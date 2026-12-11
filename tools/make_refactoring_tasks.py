@@ -26,17 +26,19 @@ DOCS = REPO / "docs" / "refactoring"
 
 # The recipes whose "use when" names the smell (PLAYBOOK.md). Anything else has no recipe.
 RECIPES = {
-    "Bumpy Road Ahead": "E",
-    "Deep, Nested Complexity": "G",
+    "Bumpy Road Ahead": "E, ET, CI, CX, XL, XR, EH",
+    "Deep, Nested Complexity": "G, CI, CX, XR, EH",
     "Complex Conditional": "P",
-    "Complex Method": "G, E, P",
+    "Complex Method": "G, E, P, ET, CI, SS, CX, XL, XR, OR",
     "Brain Method": "G, E, P",
-    "Large Method": "E",
+    "Large Method": "E, ET, SS",
     "Code Duplication": "D",
     "Lines of Code in a Single File": "S (not first)",
     "Number of Functions in a Single Module": "S (not first)",
     "Overall Code Complexity": "follows the functions",
-    "Excess Number of Function Arguments": "E (context struct, rule 12; a signature itself is frozen)",
+    "Excess Number of Function Arguments": "CX, PO (a non-private signature only as Recipe PO allows)",
+    "Primitive Obsession": "PO",
+    "String Heavy Function Arguments": "PO",
 }
 
 PARTS = {
@@ -143,7 +145,7 @@ def recipes_for(row: dict) -> list[str]:
         steps.append("**Recipe D (deduplicate)** - only if the copies are identical or differ by one or two values (see the recipe).")
     if "Excess Number of Function Arguments" in row["smells"]:
         detail = f" ({row['arguments']} arguments)" if row.get("arguments") else ""
-        steps.append(f"*Excess Number of Function Arguments*{detail} - **Recipe E rule 12 (context struct)** applies to a block that needs more than four values from this method; a non-private signature itself stays frozen.")
+        steps.append(f"*Excess Number of Function Arguments*{detail} - **Recipe CX (context struct)** applies to a block that needs more than four values from this method, **Recipe PO (parameter object)** to the method's own parameters when it is private (or public outside the plugin packages, as the recipe says); any other signature stays frozen.")
     for smell in sorted(row["smells"] - set(RECIPES)):
         detail = f" ({row['arguments']} arguments)" if smell == "Excess Number of Function Arguments" and row.get("arguments") else ""
         steps.append(f"*{smell}*{detail} - **no recipe in the playbook.** Leave it and report it.")
@@ -151,7 +153,7 @@ def recipes_for(row: dict) -> list[str]:
 
 
 def suitable(recipes: set[str]) -> str:
-    if recipes & {"E", "D", "S"}:
+    if recipes & {"E", "D", "S", "ET", "CI", "SS", "CX", "XL", "PO", "XR", "EH"}:
         return "strongest available agent"
     if "G" in recipes:
         return "mid-capability agent or better"
@@ -167,7 +169,8 @@ def task_text(task_id: str, entry: dict) -> str:
     stem = Path(rel).stem
     part, tests = PARTS[str(Path(rel).parent).replace("\\", "/")]
     rows = entry["functions"]
-    recipes = sorted({r for s in entry["smells"] for r in RECIPES.get(s["category"], "").replace(" (not first)", "").split(", ") if len(r) == 1})
+    codes = (r.split(" (")[0] for s in entry["smells"] for r in RECIPES.get(s["category"], "").split(", "))
+    recipes = sorted({c for c in codes if re.fullmatch(r"[A-Z]{1,3}", c)})
     uncovered = sorted({s["category"] for s in entry["smells"]} - set(RECIPES))
 
     out = [f"# {task_id} - refactor `{rel}`", ""]

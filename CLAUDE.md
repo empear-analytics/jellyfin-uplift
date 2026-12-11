@@ -25,7 +25,8 @@ Task files live in [`docs/refactoring/tasks/`](docs/refactoring/tasks/). They na
 commands directly, so you can execute them as written.
 
 You are the right harness for the tasks that need judgement - Recipe E (extract method)
-and Recipe S (split file), where the agent must reason about which variables cross the
+and the recipes split from it (ET, CI, SS, CX, XL, PO, XR, EH, OR), Recipe S (split file), and
+adding a recipe in phase 2, where the agent must reason about which variables cross the
 boundary, `await`, and what stays `private`. See
 [`docs/refactoring/AGENT-SETUP.md`](docs/refactoring/AGENT-SETUP.md) for how work is
 routed across harnesses.
