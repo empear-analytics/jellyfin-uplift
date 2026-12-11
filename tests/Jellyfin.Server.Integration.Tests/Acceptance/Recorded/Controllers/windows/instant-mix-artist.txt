@@ -1,0 +1,6 @@
+GET /Artists/<id1>/InstantMix?limit=4 -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

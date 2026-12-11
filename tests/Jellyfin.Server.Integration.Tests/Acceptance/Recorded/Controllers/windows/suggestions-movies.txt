@@ -1,0 +1,6 @@
+GET /Items/Suggestions?userId=<id1>&mediaType=Video&type=Movie&limit=3 -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

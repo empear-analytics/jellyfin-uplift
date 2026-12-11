@@ -1,0 +1,6 @@
+GET /Genres?includeItemTypes=Movie&sortBy=SortName&sortOrder=Descending&limit=1 -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

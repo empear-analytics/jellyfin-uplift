@@ -1,0 +1,37 @@
+GET /Sessions -> 200 OK [application/json]
+[
+  {
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "IsMuted": false,
+      "RepeatMode": "RepeatNone",
+      "PlaybackOrder": "Default"
+    },
+    "AdditionalUsers": [],
+    "Capabilities": {
+      "PlayableMediaTypes": [],
+      "SupportedCommands": [],
+      "SupportsMediaControl": false,
+      "SupportsPersistentIdentifier": true
+    },
+    "RemoteEndPoint": "127.0.0.1",
+    "PlayableMediaTypes": [],
+    "Id": "<id1>",
+    "UserId": "<id2>",
+    "UserName": "Markus Borg",
+    "Client": "Jellyfin.Server Integration Tests",
+    "LastActivityDate": "<time>",
+    "LastPlaybackCheckIn": "<time>",
+    "DeviceName": "Apple II",
+    "DeviceId": "69420",
+    "ApplicationVersion": "10.8.0",
+    "IsActive": true,
+    "SupportsMediaControl": false,
+    "SupportsRemoteControl": false,
+    "NowPlayingQueue": [],
+    "HasCustomDeviceName": false,
+    "ServerId": "<id3>",
+    "SupportedCommands": []
+  }
+]

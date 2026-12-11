@@ -1,0 +1,6 @@
+GET /Artists?fields=Genres,DateCreated&enableUserData=true&limit=5 -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

@@ -1,0 +1,51 @@
+GET /Songs/<id1>/InstantMix?limit=3 -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Track 1",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2004,
+      "IndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Artist A-Album X-0001Track 1",
+        "ItemId": "<id3>"
+      },
+      "Artists": [
+        "Artist A"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Artist A",
+          "Id": "<id4>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id5>",
+      "AlbumArtist": "Artist A",
+      "AlbumArtists": [
+        {
+          "Name": "Artist A",
+          "Id": "<id4>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

@@ -1,0 +1,5 @@
+GET /Search/Hints?searchTerm=Track&includeItemTypes=Audio&limit=2 -> 200 OK [application/json]
+{
+  "SearchHints": [],
+  "TotalRecordCount": 0
+}

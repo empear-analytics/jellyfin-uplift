@@ -1,0 +1,5 @@
+GET /Search/Hints?searchTerm=a&mediaTypes=Audio&includeArtists=false&includeGenres=true&includeStudios=true -> 200 OK [application/json]
+{
+  "SearchHints": [],
+  "TotalRecordCount": 0
+}
