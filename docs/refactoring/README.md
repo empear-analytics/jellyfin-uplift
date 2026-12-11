@@ -22,7 +22,15 @@ its recipe in a `Recipe:` trailer.
 
 ## Scope
 
-The scope is fixed in [`scope.json`](scope.json): the direct files of five folders and one
+> **Phase 2 (from 2026-12-11).** The scope is now every production C# file except tests, fuzz,
+> the generated EF migrations and the built-in plugins under `MediaBrowser.Providers/Plugins/`:
+> 1,858 files, 1,229 of them scored, LoC-weighted Code Health 8.18 at
+> [`scope-phase2-baseline.json`](scope-phase2-baseline.json). See [`scope.json`](scope.json) and
+> [`BACKLOG-round7.md`](BACKLOG-round7.md). Public and protected signatures stay frozen. The rest of
+> this section and the baseline below describe phase 1, whose scope is kept as
+> [`scope-audio-tracks.json`](scope-audio-tracks.json).
+
+The phase-1 scope: the direct files of five folders and one
 controller, about 32,000 lines.
 
 | Folder | Role |

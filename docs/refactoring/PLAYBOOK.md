@@ -1525,19 +1525,30 @@ by the usual rule. Do not retry it; report the method as blocked until its line 
 
 ## The verification loop
 
-After **every** step, before you commit it, run the four checks your task file lists. The
+The loop is **fast** from phase 2 on (owner, 2026-12-11): the checks are scaled to what a step
+can break, and nothing beyond them is run (no mutation analysis, no performance measurement).
+
+**After every step**, before you commit it, run the four checks your task file lists. The
 tools compare the working tree with `HEAD`, so they must run before the commit; to re-check a
 commit you already made, add `--base HEAD~1`.
 
 ```bash
-dotnet build Jellyfin.sln
-dotnet test tests/<the test projects in your task file> --no-build
+dotnet build <the project's .csproj, from your task file>
+dotnet test tests/<the project's unit-test project, from your task file>
 python tools/refactor_guard.py <file>
 python tools/codehealth_check.py <file>
 ```
 
-An incremental build of the solution takes about a minute; the test projects of one part
-take one to three minutes.
+A step that changes another file, or a non-private signature under Recipe PO's public-method
+exception, builds `Jellyfin.sln` instead of the project. A project with no unit-test project has
+only the build, the guard and the measurement per step.
+
+**At the end of a task**: `dotnet build Jellyfin.sln` with no new warning, and
+`dotnet test tests/Jellyfin.Server.Integration.Tests --no-build`.
+
+**Once per lane batch**, before its pull request: the full suite (`dotnet build Jellyfin.sln
+--no-incremental`, then `dotnet test Jellyfin.sln --no-build`) and, where it is set up, the
+acceptance suite. A failure there is traced to its commit and that commit is reverted.
 
 `refactor_guard.py` extracts every numeric, string, and character literal from the file
 before and after your change and compares them. A **removed** literal fails the check - it
@@ -1684,3 +1695,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-10-22 | Rule 14, non-package public methods: a `#pragma` for CA1034 around the public nested struct, and XML docs where the project requires them. | The first agent to use the exception found that a public nested struct fails the build in `Jellyfin.Api` (CA1034 is an error there) and adds a warning in `Emby.Server.Implementations`. Measured on uncommitted trials: `HlsCodecStringHelpers.Vp9` 9.68 to 10.00 and `LiveStreamHelper` 9.68 to 10.00, call-site files not down. The pragma follows three existing uses in the codebase. Made under the campaign owner's mandate, not individually reviewed. |
 | 2026-12-11 | Format: rules 7 and 10 to 17 of Recipe E became the recipes ET, CI, SS, CX, XL, PO, XR, EH and OR, each with *Use when*, *Not covered by*, *How*, *Only when*, *Before* and *After* from a landed commit, *Careful*, *Evidence* and *Provenance*; Recipe E keeps rules 1 to 6, 8 and 9 as its steps 1 to 8. No condition was added, dropped or relaxed: each rule's sentences moved into the new recipe, with references to other rules rewritten as recipe codes. | So that the catalogue reads in the same form as the campaign's two C counterparts and its use can be counted per recipe (the `Recipe:` trailer below). Phase-1 commits name the rules only in their subject lines, when at all. Converted by Claude Code (Claude Opus 5.5); decided by the campaign owner. |
 | 2026-12-11 | Phase 2: the catalogue grows. Any agent may add a recipe or an amendment (*Growing the catalogue*); every refactor commit carries a `Recipe:` trailer. The three rules, the prohibitions and the verification loop stay the owner's. | Decided by the campaign owner, at the start of phase 2. |
+| 2026-12-11 | Phase 2 scope and fast loop: the scope becomes every production C# file except tests, fuzz, the generated EF migrations and the built-in plugins under `MediaBrowser.Providers/Plugins/` (`scope.json`; the phase-1 scope is kept as `scope-audio-tracks.json`). Public and protected signatures stay frozen. *The verification loop* builds and tests the touched project per step, the solution and the integration tests per task, and the full suite once per lane batch. | Owner's decision: phase 2 compares with 3SX (whole codebase) and ImageMagick (MagickCore), and should iterate faster than the ImageMagick campaign, whose repeated mutation and performance runs slowed it. The guard and the per-step measurement are unchanged. Not run yet; the first lane batch is its test. |

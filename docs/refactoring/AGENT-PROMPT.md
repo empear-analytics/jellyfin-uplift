@@ -58,8 +58,9 @@ your task, your worktree and anything specific to the file. Everything below app
 
 Stop after at most 25 commits, or when no step scores `UP` any more, whichever comes first.
 
-Before you report, run the full solution test suite once (`dotnet test Jellyfin.sln --no-build`)
-after a `dotnet build Jellyfin.sln --no-incremental`, and give the result.
+Before you report, run the end-of-task checks of *The verification loop*: `dotnet build Jellyfin.sln`
+with no new warning, then `dotnet test tests/Jellyfin.Server.Integration.Tests --no-build`, and give
+the results. The full suite runs once per lane batch, not per task.
 
 ## What to report
 
