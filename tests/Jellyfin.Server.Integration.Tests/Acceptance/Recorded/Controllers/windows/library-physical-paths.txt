@@ -1,0 +1,4 @@
+GET /Library/PhysicalPaths -> 200 OK [application/json]
+[
+  "<root>\\data\\playlists"
+]

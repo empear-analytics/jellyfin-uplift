@@ -1,0 +1,6 @@
+GET /Items?userId=<id1>&parentId=<id2>&adjacentTo=<id3>&sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

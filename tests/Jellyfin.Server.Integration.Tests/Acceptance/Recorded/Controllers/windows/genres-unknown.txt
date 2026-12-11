@@ -8,7 +8,7 @@ GET /Genres/NoSuchGenre -> 200 OK [application/json]
   "CanDelete": false,
   "CanDownload": false,
   "SortName": "nosuchgenre",
-  "ExternalUrls": [],
+  "ExternalUrls": "<masked>",
   "Path": "<root>\\metadata\\Genre\\NoSuchGenre",
   "EnableMediaSourceDisplay": true,
   "ChannelId": null,

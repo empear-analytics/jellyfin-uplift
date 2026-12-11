@@ -1,0 +1,6 @@
+GET /Items?userId=<id1>&recursive=true&parentIndexNumber=1&includeItemTypes=Episode&sortBy=IndexNumber -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

@@ -8,7 +8,7 @@ GET /MusicGenres/Rock -> 200 OK [application/json]
   "CanDelete": false,
   "CanDownload": false,
   "SortName": "rock",
-  "ExternalUrls": [],
+  "ExternalUrls": "<masked>",
   "Path": "<root>\\metadata\\MusicGenre\\Rock",
   "EnableMediaSourceDisplay": true,
   "ChannelId": null,

@@ -8,7 +8,7 @@ GET /Studios/Studio One -> 200 OK [application/json]
   "CanDelete": false,
   "CanDownload": false,
   "SortName": "studio one",
-  "ExternalUrls": [],
+  "ExternalUrls": "<masked>",
   "Path": "<root>\\metadata\\Studio\\Studio One",
   "EnableMediaSourceDisplay": true,
   "ChannelId": null,

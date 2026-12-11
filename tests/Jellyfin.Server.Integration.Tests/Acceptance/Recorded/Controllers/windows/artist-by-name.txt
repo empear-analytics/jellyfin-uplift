@@ -1,6 +1,6 @@
-GET /Artists/Artist A -> 200 OK [application/json]
+GET /Artists/Zzyzx Acceptance Quartet -> 200 OK [application/json]
 {
-  "Name": "Artist A",
+  "Name": "Zzyzx Acceptance Quartet",
   "ServerId": "<id1>",
   "Id": "<id2>",
   "Etag": "<id3>",
@@ -8,10 +8,10 @@ GET /Artists/Artist A -> 200 OK [application/json]
   "DateLastMediaAdded": "<time>",
   "CanDelete": true,
   "CanDownload": false,
-  "SortName": "artist",
+  "SortName": "zzyzx acceptance quartet",
   "PremiereDate": "<time>",
-  "ExternalUrls": [],
-  "Path": "<root>\\root\\default\\music\\Artist A",
+  "ExternalUrls": "<masked>",
+  "Path": "<root>\\root\\default\\music\\Zzyzx Acceptance Quartet",
   "EnableMediaSourceDisplay": true,
   "ChannelId": null,
   "Taglines": [],
@@ -34,7 +34,7 @@ GET /Artists/Artist A -> 200 OK [application/json]
     "PlayCount": 0,
     "IsFavorite": false,
     "Played": false,
-    "Key": "Artist-Artist A",
+    "Key": "Artist-Zzyzx Acceptance Quartet",
     "ItemId": "<id2>"
   },
   "RecursiveItemCount": 0,

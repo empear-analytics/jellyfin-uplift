@@ -1,0 +1,6 @@
+GET /Items?userId=<id1>&recursive=true&collapseBoxSetItems=true&includeItemTypes=Movie&limit=2 -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

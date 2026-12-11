@@ -1,0 +1,6 @@
+GET /Items/<id1>/Intros?userId=<id2> -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

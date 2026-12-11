@@ -1,0 +1,15 @@
+GET /UserViews/GroupingOptions?userId=<id1> -> 200 OK [application/json]
+[
+  {
+    "Name": "mixed",
+    "Id": "<id2>"
+  },
+  {
+    "Name": "movies",
+    "Id": "<id3>"
+  },
+  {
+    "Name": "tvshows",
+    "Id": "<id4>"
+  }
+]

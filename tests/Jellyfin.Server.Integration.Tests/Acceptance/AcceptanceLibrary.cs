@@ -122,11 +122,11 @@ internal sealed record AcceptanceLibrary(
         var episodes = Enumerable.Range(1, 3)
             .Select(i => Add(new Episode { IndexNumber = i, ParentIndexNumber = 1, SeriesId = series.Id, SeasonId = season.Id, SeriesName = series.Name }, season, "Episode " + i, 11 + i))
             .ToArray();
-        var artist = Add(new MusicArtist(), folders["music"], "Artist A", 20);
-        var album = Add(new MusicAlbum { AlbumArtists = ["Artist A"], Artists = ["Artist A"], Genres = ["Rock", "Pop"] }, folders["music"], "Album X", 21);
+        var artist = Add(new MusicArtist(), folders["music"], "Zzyzx Acceptance Quartet", 20);
+        var album = Add(new MusicAlbum { AlbumArtists = ["Zzyzx Acceptance Quartet"], Artists = ["Zzyzx Acceptance Quartet"], Genres = ["Rock", "Pop"] }, folders["music"], "Album X", 21);
         var tracks = Enumerable.Range(1, 4)
             .Select(i => Add(
-                new AudioItem { Album = "Album X", AlbumArtists = ["Artist A"], Artists = ["Artist A"], Genres = i % 2 == 0 ? ["Rock"] : ["Pop", "Jazz"], IndexNumber = i },
+                new AudioItem { Album = "Album X", AlbumArtists = ["Zzyzx Acceptance Quartet"], Artists = ["Zzyzx Acceptance Quartet"], Genres = i % 2 == 0 ? ["Rock"] : ["Pop", "Jazz"], IndexNumber = i },
                 album,
                 "Track " + i,
                 21 + i))

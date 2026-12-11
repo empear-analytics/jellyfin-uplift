@@ -1,0 +1,6 @@
+GET /Movies/<id1>/Similar?userId=<id2>&limit=3&fields=Genres -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

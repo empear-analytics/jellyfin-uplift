@@ -1,0 +1,21 @@
+GET /Items/<id1>/ThemeMedia?userId=<id2>&inheritFromParent=true -> 200 OK [application/json]
+{
+  "ThemeVideosResult": {
+    "OwnerId": "<id3>",
+    "Items": [],
+    "TotalRecordCount": 0,
+    "StartIndex": 0
+  },
+  "ThemeSongsResult": {
+    "OwnerId": "<id3>",
+    "Items": [],
+    "TotalRecordCount": 0,
+    "StartIndex": 0
+  },
+  "SoundtrackSongsResult": {
+    "OwnerId": "<id4>",
+    "Items": [],
+    "TotalRecordCount": 0,
+    "StartIndex": 0
+  }
+}

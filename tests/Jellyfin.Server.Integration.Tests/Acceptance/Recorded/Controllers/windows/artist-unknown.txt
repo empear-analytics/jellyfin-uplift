@@ -8,7 +8,7 @@ GET /Artists/Nobody -> 200 OK [application/json]
   "CanDelete": false,
   "CanDownload": false,
   "SortName": "nobody",
-  "ExternalUrls": [],
+  "ExternalUrls": "<masked>",
   "Path": "<root>\\metadata\\artists\\Nobody",
   "EnableMediaSourceDisplay": true,
   "ChannelId": null,

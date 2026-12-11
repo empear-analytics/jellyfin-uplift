@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Xunit;
@@ -19,6 +21,10 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// </summary>
 internal sealed partial class HttpRecorder
 {
+    // Properties a background metadata refresh fills in while a test runs, so they differ between
+    // runs: the first request for an artist, genre or studio creates the item and queues a refresh.
+    private static readonly string[] _volatile = ["ExternalUrls"];
+
     private readonly AcceptanceApplicationFactory _factory;
     private readonly HttpClient _client;
     private readonly Dictionary<string, string> _ids = new(StringComparer.OrdinalIgnoreCase);
@@ -33,6 +39,9 @@ internal sealed partial class HttpRecorder
     [GeneratedRegex(@"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b|\b[0-9a-fA-F]{32}\b")]
     private static partial Regex IdPattern();
 
+    [GeneratedRegex(@"acceptance-host-[A-Za-z0-9]+")]
+    private static partial Regex HostFolderPattern();
+
     [GeneratedRegex(@"""traceId"":\s*""[^""]*""")]
     private static partial Regex TracePattern();
 
@@ -46,19 +55,32 @@ internal sealed partial class HttpRecorder
     /// <param name="url">The URL; it appears in the recording with its ids numbered.</param>
     /// <param name="json">The JSON request body, if any.</param>
     /// <returns>The response body as sent.</returns>
-    public async Task<string> SendAsync(HttpMethod method, string url, string? json = null)
+    public async Task<string> SendAsync(HttpMethod method, string url, string? body = null, string contentType = "application/json", string? range = null)
     {
         using var request = new HttpRequestMessage(method, url);
-        if (json is not null)
+        if (body is not null)
         {
-            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            // Image uploads are sent as base64 text with an image content type.
+            request.Content = contentType.StartsWith("image/", StringComparison.Ordinal)
+                ? new StringContent(body, Encoding.ASCII, contentType)
+                : new StringContent(body, Encoding.UTF8, contentType);
+        }
+
+        if (range is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Range", range);
         }
 
         using var response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
-        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        var contentType = response.Content.Headers.ContentType?.MediaType ?? "-";
-        Append($"{method} {url} -> {(int)response.StatusCode} {response.StatusCode} [{contentType}]\n{Pretty(body)}\n");
-        return body;
+        var type = response.Content.Headers.ContentType?.MediaType ?? "-";
+        var text = type.StartsWith("image/", StringComparison.Ordinal) || type == "application/octet-stream"
+            ? "(binary)"
+            : await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var headers = range is not null || method == HttpMethod.Head
+            ? $"  accept-ranges: {string.Join(", ", response.Headers.AcceptRanges)}; content-range: {response.Content.Headers.ContentRange?.ToString() ?? "-"}; content-length: {response.Content.Headers.ContentLength?.ToString(CultureInfo.InvariantCulture) ?? "-"}\n"
+            : string.Empty;
+        Append($"{method} {url}{(range is null ? string.Empty : " (" + range + ")")} -> {(int)response.StatusCode} {response.StatusCode} [{type}]\n{headers}{Pretty(text)}\n");
+        return text;
     }
 
     /// <summary>
@@ -83,12 +105,39 @@ internal sealed partial class HttpRecorder
             text = text.Replace(_factory.AccessToken, "<token>", StringComparison.Ordinal);
         }
 
+        text = HostFolderPattern().Replace(text, "acceptance-host");
         text = TracePattern().Replace(text, "\"traceId\": \"<trace>\"");
         text = TimePattern().Replace(text, "<time>");
         text = IdPattern().Replace(text, m => _ids.TryGetValue(m.Value, out var n)
             ? n
             : _ids[m.Value] = "<id" + (_ids.Count + 1).ToString(CultureInfo.InvariantCulture) + ">");
         _text.Append(text);
+    }
+
+    private static void Mask(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject o:
+                foreach (var name in _volatile.Where(o.ContainsKey))
+                {
+                    o[name] = "<masked>";
+                }
+
+                foreach (var child in o.Select(p => p.Value).ToList())
+                {
+                    Mask(child);
+                }
+
+                break;
+            case JsonArray a:
+                foreach (var child in a)
+                {
+                    Mask(child);
+                }
+
+                break;
+        }
     }
 
     private static string Pretty(string body)
@@ -100,11 +149,12 @@ internal sealed partial class HttpRecorder
 
         try
         {
-            using var document = JsonDocument.Parse(body);
+            var node = JsonNode.Parse(body);
+            Mask(node);
             using var stream = new MemoryStream();
             using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
             {
-                document.WriteTo(writer);
+                node?.WriteTo(writer);
             }
 
             return Encoding.UTF8.GetString(stream.ToArray()).Replace("\r\n", "\n", StringComparison.Ordinal);

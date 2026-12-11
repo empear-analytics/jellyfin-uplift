@@ -1,0 +1,6 @@
+GET /Videos/<id1>/AdditionalParts?userId=<id2> -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

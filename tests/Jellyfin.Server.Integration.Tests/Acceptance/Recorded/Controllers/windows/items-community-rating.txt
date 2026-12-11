@@ -1,0 +1,6 @@
+GET /Items?userId=<id1>&recursive=true&minCommunityRating=3&includeItemTypes=Movie&sortBy=CommunityRating&sortOrder=Descending -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

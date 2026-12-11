@@ -8,7 +8,7 @@ GET /Genres/Drama -> 200 OK [application/json]
   "CanDelete": false,
   "CanDownload": false,
   "SortName": "drama",
-  "ExternalUrls": [],
+  "ExternalUrls": "<masked>",
   "Path": "<root>\\metadata\\Genre\\Drama",
   "EnableMediaSourceDisplay": true,
   "ChannelId": null,

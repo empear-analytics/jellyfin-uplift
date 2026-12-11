@@ -8,7 +8,7 @@ GET /Years/2024 -> 200 OK [application/json]
   "CanDelete": false,
   "CanDownload": false,
   "SortName": "0000002024",
-  "ExternalUrls": [],
+  "ExternalUrls": "<masked>",
   "Path": "<root>\\metadata\\Year\\2024",
   "EnableMediaSourceDisplay": true,
   "ChannelId": null,

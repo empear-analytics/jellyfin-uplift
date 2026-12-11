@@ -1,0 +1,6 @@
+GET /Items?userId=<id1>&recursive=true&excludeItemTypes=Audio,MusicAlbum,MusicArtist,Episode,Season,Series&sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

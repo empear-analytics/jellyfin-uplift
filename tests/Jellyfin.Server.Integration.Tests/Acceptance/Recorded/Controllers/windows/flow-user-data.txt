@@ -1,0 +1,138 @@
+GET /UserItems/<id1>/UserData?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": false,
+  "Played": false,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}
+POST /UserFavoriteItems/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": true,
+  "Played": false,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}
+POST /UserPlayedItems/<id1>?userId=<id2>&datePlayed=<time> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 1,
+  "IsFavorite": true,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}
+POST /UserItems/<id1>/Rating?userId=<id2>&likes=true -> 200 OK [application/json]
+{
+  "Rating": 10,
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 1,
+  "IsFavorite": true,
+  "Likes": true,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}
+POST /UserItems/<id1>/UserData?userId=<id2> -> 200 OK [application/json]
+{
+  "Rating": 1,
+  "PlayedPercentage": 0.005555555555555556,
+  "PlaybackPositionTicks": 3000000,
+  "PlayCount": 2,
+  "IsFavorite": true,
+  "Likes": false,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}
+GET /UserItems/<id1>/UserData?userId=<id2> -> 200 OK [application/json]
+{
+  "Rating": 1,
+  "PlayedPercentage": 0.005555555555555556,
+  "PlaybackPositionTicks": 3000000,
+  "PlayCount": 2,
+  "IsFavorite": true,
+  "Likes": false,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}
+GET /Items?userId=<id2>&filters=IsFavorite&recursive=true&includeItemTypes=Movie -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id2>&filters=IsPlayed&recursive=true&includeItemTypes=Movie -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /UserItems/Resume?userId=<id2>&mediaTypes=Video -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+DELETE /UserItems/<id1>/Rating?userId=<id2> -> 200 OK [application/json]
+{
+  "PlayedPercentage": 0.005555555555555556,
+  "PlaybackPositionTicks": 3000000,
+  "PlayCount": 2,
+  "IsFavorite": true,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}
+DELETE /UserPlayedItems/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": true,
+  "Played": false,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}
+DELETE /UserFavoriteItems/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": false,
+  "Played": false,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}
+GET /UserItems/<id1>/UserData?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": false,
+  "Played": false,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}
+POST /PlayingItems/<id1>?playSessionId=acceptance&mediaSourceId=<id3> -> 204 NoContent [-]
+(empty)
+POST /PlayingItems/<id1>/Progress?positionTicks=5000&playSessionId=acceptance&mediaSourceId=<id3>&isPaused=true -> 204 NoContent [-]
+(empty)
+DELETE /PlayingItems/<id1>?positionTicks=9000&playSessionId=acceptance&mediaSourceId=<id3> -> 204 NoContent [-]
+(empty)
+GET /UserItems/<id1>/UserData?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 1,
+  "IsFavorite": false,
+  "LastPlayedDate": "<time>",
+  "Played": false,
+  "Key": "<id1>",
+  "ItemId": "<id3>"
+}

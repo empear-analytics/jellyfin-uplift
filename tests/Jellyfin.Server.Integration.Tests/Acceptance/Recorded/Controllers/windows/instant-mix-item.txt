@@ -27,24 +27,24 @@ GET /Items/<id1>/InstantMix?limit=2&fields=Genres -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "Artist A-Album X-0002Track 2",
+        "Key": "Zzyzx Acceptance Quartet-Album X-0002Track 2",
         "ItemId": "<id3>"
       },
       "Artists": [
-        "Artist A"
+        "Zzyzx Acceptance Quartet"
       ],
       "ArtistItems": [
         {
-          "Name": "Artist A",
+          "Name": "Zzyzx Acceptance Quartet",
           "Id": "<id5>"
         }
       ],
       "Album": "Album X",
       "AlbumId": "<id6>",
-      "AlbumArtist": "Artist A",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
       "AlbumArtists": [
         {
-          "Name": "Artist A",
+          "Name": "Zzyzx Acceptance Quartet",
           "Id": "<id5>"
         }
       ],
