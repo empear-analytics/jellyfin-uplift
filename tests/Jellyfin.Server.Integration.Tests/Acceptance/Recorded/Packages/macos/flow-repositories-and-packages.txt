@@ -1,0 +1,387 @@
+POST /Repositories -> 204 NoContent [-]
+(empty)
+GET /Repositories -> 200 OK [application/json]
+[
+  {
+    "Name": "Acceptance",
+    "Url": "http://upstream.acceptance.test/files/repo/manifest.json",
+    "Enabled": true
+  },
+  {
+    "Name": "Second",
+    "Url": "http://upstream.acceptance.test/files/repo/second.json",
+    "Enabled": true
+  },
+  {
+    "Name": "Missing",
+    "Url": "http://upstream.acceptance.test/files/repo/missing.json",
+    "Enabled": true
+  },
+  {
+    "Name": "Broken",
+    "Url": "http://upstream.acceptance.test/files/repo/broken.json",
+    "Enabled": true
+  },
+  {
+    "Name": "Off",
+    "Url": "http://upstream.acceptance.test/files/repo/off.json",
+    "Enabled": false
+  }
+]
+GET /Packages -> 200 OK [application/json]
+[
+  {
+    "name": "Acme",
+    "description": "The Acme package.",
+    "overview": "A package that is not one.",
+    "owner": "acceptance",
+    "category": "General",
+    "guid": "<id1>",
+    "versions": [
+      {
+        "version": "1.1.0.0",
+        "VersionNumber": "1.1.0.0",
+        "changelog": "Version 1.1.0.0.",
+        "targetAbi": "10.9.0.0",
+        "sourceUrl": "http://upstream.acceptance.test/files/pkg/acme-1.1.zip",
+        "checksum": "<id2>",
+        "timestamp": "<time>",
+        "repositoryName": "Second",
+        "repositoryUrl": "http://upstream.acceptance.test/files/repo/second.json"
+      },
+      {
+        "version": "1.0.0.0",
+        "VersionNumber": "1.0.0.0",
+        "changelog": "Version 1.0.0.0.",
+        "targetAbi": "10.9.0.0",
+        "sourceUrl": "http://upstream.acceptance.test/files/pkg/acme-1.0.zip",
+        "checksum": "<id3>",
+        "timestamp": "<time>",
+        "repositoryName": "Acceptance",
+        "repositoryUrl": "http://upstream.acceptance.test/files/repo/manifest.json"
+      }
+    ],
+    "imageUrl": "http://upstream.acceptance.test/files/pkg/image.png"
+  },
+  {
+    "name": "Bad Sum",
+    "description": "The Bad Sum package.",
+    "overview": "A package that is not one.",
+    "owner": "acceptance",
+    "category": "General",
+    "guid": "<id4>",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "VersionNumber": "1.0.0.0",
+        "changelog": "Version 1.0.0.0.",
+        "targetAbi": "10.9.0.0",
+        "sourceUrl": "http://upstream.acceptance.test/files/pkg/bad-sum.zip",
+        "checksum": "0000",
+        "timestamp": "<time>",
+        "repositoryName": "Acceptance",
+        "repositoryUrl": "http://upstream.acceptance.test/files/repo/manifest.json"
+      }
+    ],
+    "imageUrl": "http://upstream.acceptance.test/files/pkg/image.png"
+  },
+  {
+    "name": "Not Zip",
+    "description": "The Not Zip package.",
+    "overview": "A package that is not one.",
+    "owner": "acceptance",
+    "category": "General",
+    "guid": "<id5>",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "VersionNumber": "1.0.0.0",
+        "changelog": "Version 1.0.0.0.",
+        "targetAbi": "10.9.0.0",
+        "sourceUrl": "http://upstream.acceptance.test/files/pkg/not-zip.tar.gz",
+        "checksum": "<id3>",
+        "timestamp": "<time>",
+        "repositoryName": "Acceptance",
+        "repositoryUrl": "http://upstream.acceptance.test/files/repo/manifest.json"
+      }
+    ],
+    "imageUrl": "http://upstream.acceptance.test/files/pkg/image.png"
+  },
+  {
+    "name": "Missing File",
+    "description": "The Missing File package.",
+    "overview": "A package that is not one.",
+    "owner": "acceptance",
+    "category": "General",
+    "guid": "<id6>",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "VersionNumber": "1.0.0.0",
+        "changelog": "Version 1.0.0.0.",
+        "targetAbi": "10.9.0.0",
+        "sourceUrl": "http://upstream.acceptance.test/files/pkg/nowhere.zip",
+        "checksum": "<id3>",
+        "timestamp": "<time>",
+        "repositoryName": "Acceptance",
+        "repositoryUrl": "http://upstream.acceptance.test/files/repo/manifest.json"
+      }
+    ],
+    "imageUrl": "http://upstream.acceptance.test/files/pkg/image.png"
+  },
+  {
+    "name": "../Escape",
+    "description": "The ../Escape package.",
+    "overview": "A package that is not one.",
+    "owner": "acceptance",
+    "category": "General",
+    "guid": "<id7>",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "VersionNumber": "1.0.0.0",
+        "changelog": "Version 1.0.0.0.",
+        "targetAbi": "10.9.0.0",
+        "sourceUrl": "http://upstream.acceptance.test/files/pkg/escape.zip",
+        "checksum": "<id3>",
+        "timestamp": "<time>",
+        "repositoryName": "Acceptance",
+        "repositoryUrl": "http://upstream.acceptance.test/files/repo/manifest.json"
+      }
+    ],
+    "imageUrl": "http://upstream.acceptance.test/files/pkg/image.png"
+  }
+]
+GET /Packages/Acme -> 200 OK [application/json]
+{
+  "name": "Acme",
+  "description": "The Acme package.",
+  "overview": "A package that is not one.",
+  "owner": "acceptance",
+  "category": "General",
+  "guid": "<id1>",
+  "versions": [
+    {
+      "version": "1.1.0.0",
+      "VersionNumber": "1.1.0.0",
+      "changelog": "Version 1.1.0.0.",
+      "targetAbi": "10.9.0.0",
+      "sourceUrl": "http://upstream.acceptance.test/files/pkg/acme-1.1.zip",
+      "checksum": "<id2>",
+      "timestamp": "<time>",
+      "repositoryName": "Second",
+      "repositoryUrl": "http://upstream.acceptance.test/files/repo/second.json"
+    },
+    {
+      "version": "1.0.0.0",
+      "VersionNumber": "1.0.0.0",
+      "changelog": "Version 1.0.0.0.",
+      "targetAbi": "10.9.0.0",
+      "sourceUrl": "http://upstream.acceptance.test/files/pkg/acme-1.0.zip",
+      "checksum": "<id3>",
+      "timestamp": "<time>",
+      "repositoryName": "Acceptance",
+      "repositoryUrl": "http://upstream.acceptance.test/files/repo/manifest.json"
+    }
+  ],
+  "imageUrl": "http://upstream.acceptance.test/files/pkg/image.png"
+}
+GET /Packages/Acme?assemblyGuid=<id8> -> 200 OK [application/json]
+{
+  "name": "Acme",
+  "description": "The Acme package.",
+  "overview": "A package that is not one.",
+  "owner": "acceptance",
+  "category": "General",
+  "guid": "<id1>",
+  "versions": [
+    {
+      "version": "1.1.0.0",
+      "VersionNumber": "1.1.0.0",
+      "changelog": "Version 1.1.0.0.",
+      "targetAbi": "10.9.0.0",
+      "sourceUrl": "http://upstream.acceptance.test/files/pkg/acme-1.1.zip",
+      "checksum": "<id2>",
+      "timestamp": "<time>",
+      "repositoryName": "Second",
+      "repositoryUrl": "http://upstream.acceptance.test/files/repo/second.json"
+    },
+    {
+      "version": "1.0.0.0",
+      "VersionNumber": "1.0.0.0",
+      "changelog": "Version 1.0.0.0.",
+      "targetAbi": "10.9.0.0",
+      "sourceUrl": "http://upstream.acceptance.test/files/pkg/acme-1.0.zip",
+      "checksum": "<id3>",
+      "timestamp": "<time>",
+      "repositoryName": "Acceptance",
+      "repositoryUrl": "http://upstream.acceptance.test/files/repo/manifest.json"
+    }
+  ],
+  "imageUrl": "http://upstream.acceptance.test/files/pkg/image.png"
+}
+GET /Packages/Acme?assemblyGuid=<id9> -> 200 OK [application/json]
+{
+  "name": "Bad Sum",
+  "description": "The Bad Sum package.",
+  "overview": "A package that is not one.",
+  "owner": "acceptance",
+  "category": "General",
+  "guid": "<id4>",
+  "versions": [
+    {
+      "version": "1.0.0.0",
+      "VersionNumber": "1.0.0.0",
+      "changelog": "Version 1.0.0.0.",
+      "targetAbi": "10.9.0.0",
+      "sourceUrl": "http://upstream.acceptance.test/files/pkg/bad-sum.zip",
+      "checksum": "0000",
+      "timestamp": "<time>",
+      "repositoryName": "Acceptance",
+      "repositoryUrl": "http://upstream.acceptance.test/files/repo/manifest.json"
+    }
+  ],
+  "imageUrl": "http://upstream.acceptance.test/files/pkg/image.png"
+}
+GET /Packages/NoSuch -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+-- fetched: GET files/repo/broken.json, GET files/repo/manifest.json, GET files/repo/missing.json, GET files/repo/second.json
+-- install
+POST /Packages/Installed/Acme?assemblyGuid=<id8>&version=1.0.0.0&repositoryUrl=http%3A%2F%2Fupstream.acceptance.test%2Ffiles%2Frepo%2Fmanifest.json -> 204 NoContent [-]
+(empty)
+-- fetched: GET files/pkg/acme-1.0.zip, GET files/pkg/image.png, GET files/repo/broken.json, GET files/repo/manifest.json, GET files/repo/missing.json, GET files/repo/second.json
+-- plugin folder: Acme_1.0.0.0 [Acme.dll, meta.json]
+POST /Packages/Installed/Acme?assemblyGuid=<id8> -> 204 NoContent [-]
+(empty)
+-- fetched: GET files/pkg/acme-1.1.zip, GET files/pkg/image.png, GET files/repo/broken.json, GET files/repo/manifest.json, GET files/repo/missing.json, GET files/repo/second.json
+-- plugin folder: Acme_1.0.0.0 [Acme.dll, meta.json]; Acme_1.1.0.0 [Acme.Extra.dll, Acme.dll, meta.json]
+POST /Packages/Installed/Acme?assemblyGuid=<id8>&version=9.9.9.9 -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Packages/Installed/Bad%20Sum?assemblyGuid=<id9> -> 500 InternalServerError [text/plain]
+Error processing request.
+-- fetched: GET files/pkg/bad-sum.zip, GET files/pkg/image.png, GET files/repo/broken.json, GET files/repo/manifest.json, GET files/repo/missing.json, GET files/repo/second.json
+POST /Packages/Installed/Not%20Zip?assemblyGuid=<id10> -> 204 NoContent [-]
+(empty)
+-- fetched: GET files/pkg/image.png, GET files/repo/broken.json, GET files/repo/manifest.json, GET files/repo/missing.json, GET files/repo/second.json
+POST /Packages/Installed/Missing%20File?assemblyGuid=<id11> -> 500 InternalServerError [text/plain]
+Error processing request.
+-- fetched: GET files/pkg/image.png, GET files/pkg/nowhere.zip, GET files/repo/broken.json, GET files/repo/manifest.json, GET files/repo/missing.json, GET files/repo/second.json
+POST /Packages/Installed/..%2FEscape?assemblyGuid=<id12> -> 500 InternalServerError [text/plain]
+Error processing request.
+-- fetched: GET files/pkg/image.png, GET files/repo/broken.json, GET files/repo/manifest.json, GET files/repo/missing.json, GET files/repo/second.json
+-- plugin folder: Acme_1.0.0.0 [Acme.dll, meta.json]; Acme_1.1.0.0 [Acme.Extra.dll, Acme.dll, meta.json]
+DELETE /Packages/Installing/<id13> -> 204 NoContent [-]
+(empty)
+DELETE /Packages/Installing/<id14> -> 204 NoContent [-]
+(empty)
+GET /Plugins -> 200 OK [application/json]
+[
+  {
+    "Name": "Acme",
+    "Version": "1.0.0.0",
+    "Description": "The Acme package.",
+    "Id": "<id1>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Restart"
+  },
+  {
+    "Name": "Acme",
+    "Version": "1.1.0.0",
+    "Description": "The Acme package.",
+    "Id": "<id1>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Restart"
+  },
+  {
+    "Name": "AudioDB",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.AudioDb.xml",
+    "Description": "Get artist and album metadata or images from AudioDB.",
+    "Id": "<id15>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "ListenBrainz Similarity Provider",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.ListenBrainz.xml",
+    "Description": "Get similar artist recommendations from ListenBrainz Labs.",
+    "Id": "<id16>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "MusicBrainz",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.MusicBrainz.xml",
+    "Description": "Get artist and album metadata from any MusicBrainz server.",
+    "Id": "<id17>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "OMDb",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.Omdb.xml",
+    "Description": "Get metadata for movies and other video content from OMDb.",
+    "Id": "<id18>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "Studio Images",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.StudioImages.xml",
+    "Description": "Get artwork for studios from any Jellyfin-compatible repository.",
+    "Id": "<id19>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "TMDb",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.Tmdb.xml",
+    "Description": "Get metadata for movies and other video content from TheMovieDb.",
+    "Id": "<id20>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "TestPlugin",
+    "Version": "1.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Server.Integration.Tests.xml",
+    "Description": "Server test Plugin.",
+    "Id": "<id21>",
+    "CanUninstall": false,
+    "HasImage": false,
+    "Status": "Active"
+  },
+  {
+    "Name": "TestPluginWithoutPages",
+    "Version": "1.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Server.Integration.Tests.xml",
+    "Description": "Server test Plugin without web pages.",
+    "Id": "<id22>",
+    "CanUninstall": false,
+    "HasImage": false,
+    "Status": "Active"
+  }
+]

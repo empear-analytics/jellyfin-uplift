@@ -1,0 +1,108 @@
+GET /Items?userId=<id1>&ids=<id2>,<id3>,<id4>&sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Episode 3",
+      "ServerId": "<id5>",
+      "Id": "<id6>",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2012,
+      "IndexNumber": 3,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id7>001003",
+        "ItemId": "<id6>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id8>",
+      "SeasonId": "<id9>",
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id5>",
+      "Id": "<id10>",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id2>",
+        "ItemId": "<id10>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Track 1",
+      "ServerId": "<id5>",
+      "Id": "<id11>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2004,
+      "IndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0001Track 1",
+        "ItemId": "<id11>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id12>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id13>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id12>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+}

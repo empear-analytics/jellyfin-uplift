@@ -1,0 +1,54 @@
+GET /LiveTv/Programs?userId=<id1>&isNews=true&sortBy=StartDate -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Morning News",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "ChannelId": "<id4>",
+      "RunTimeTicks": 36000000000,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id3>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "IsNews": true
+    },
+    {
+      "Name": "Weather Hour",
+      "ServerId": "<id2>",
+      "Id": "<id6>",
+      "ChannelId": "<id4>",
+      "RunTimeTicks": 36000000000,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id7>",
+        "ItemId": "<id6>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "IsRepeat": true,
+      "IsNews": true
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}

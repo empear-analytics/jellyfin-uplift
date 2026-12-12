@@ -19,6 +19,7 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// timestamps are masked, so recordings do not depend on the machine. Set
 /// JELLYFIN_ACCEPTANCE_RECORD=1 to (re)record.
 /// </remarks>
+[TestCaseOrderer(typeof(OrdinalTestCaseOrderer))]
 public sealed class ControllerReadAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {
     private const string Suite = "Controllers";
@@ -49,13 +50,13 @@ public sealed class ControllerReadAcceptanceTests : IClassFixture<AcceptanceAppl
         ["search-limited-types"] = _ => "/Search/Hints?searchTerm=Track&includeItemTypes=Audio&limit=2",
         ["search-media-types"] = _ => "/Search/Hints?searchTerm=a&mediaTypes=Audio&includeArtists=false&includeGenres=true&includeStudios=true",
         ["search-nothing"] = _ => "/Search/Hints?searchTerm=zzzzzz",
-        ["instant-mix-song"] = l => $"/Songs/{l.Tracks[0].Id}/InstantMix?limit=3",
-        ["instant-mix-album"] = l => $"/Albums/{l.Album.Id}/InstantMix?limit=4",
-        ["instant-mix-item"] = l => $"/Items/{l.Tracks[1].Id}/InstantMix?limit=2&fields=Genres",
-        ["instant-mix-artist"] = l => $"/Artists/{l.Artist.Id}/InstantMix?limit=4",
-        ["instant-mix-artists-query"] = l => $"/Artists/InstantMix?id={l.Artist.Id}&limit=4",
-        ["instant-mix-genre-name"] = _ => "/MusicGenres/Rock/InstantMix?limit=4",
-        ["instant-mix-genre-query"] = l => $"/MusicGenres/InstantMix?id={l.Tracks[1].Id}&limit=4",
+        ["instant-mix-song"] = l => $"/Songs/{l.Tracks[0].Id}/InstantMix?limit=50",
+        ["instant-mix-album"] = l => $"/Albums/{l.Album.Id}/InstantMix?limit=50",
+        ["instant-mix-item"] = l => $"/Items/{l.Tracks[1].Id}/InstantMix?limit=50&fields=Genres",
+        ["instant-mix-artist"] = l => $"/Artists/{l.Artist.Id}/InstantMix?limit=50",
+        ["instant-mix-artists-query"] = l => $"/Artists/InstantMix?id={l.Artist.Id}&limit=50",
+        ["instant-mix-genre-name"] = _ => "/MusicGenres/Rock/InstantMix?limit=50",
+        ["instant-mix-genre-query"] = l => $"/MusicGenres/InstantMix?id={l.Tracks[1].Id}&limit=50",
         ["instant-mix-unknown-item"] = _ => "/Items/00000000-0000-0000-0000-000000000001/InstantMix",
         ["shows-next-up"] = l => $"/Shows/NextUp?userId={l.UserId}",
         ["shows-next-up-series"] = l => $"/Shows/NextUp?userId={l.UserId}&seriesId={l.Series.Id}&limit=2",
@@ -68,7 +69,7 @@ public sealed class ControllerReadAcceptanceTests : IClassFixture<AcceptanceAppl
         ["movie-recommendations"] = l => $"/Movies/Recommendations?userId={l.UserId}&categoryLimit=2&itemLimit=2",
         ["trailers"] = _ => "/Trailers",
         ["suggestions"] = l => $"/Items/Suggestions?userId={l.UserId}",
-        ["suggestions-movies"] = l => $"/Items/Suggestions?userId={l.UserId}&mediaType=Video&type=Movie&limit=3",
+        ["suggestions-movies"] = l => $"/Items/Suggestions?userId={l.UserId}&mediaType=Video&type=Movie&limit=50",
         ["suggestions-of-user"] = l => $"/Users/{l.UserId}/Suggestions?mediaType=Audio",
         ["channels"] = _ => "/Channels",
         ["channels-features"] = _ => "/Channels/Features",
@@ -154,6 +155,14 @@ public sealed class ControllerReadAcceptanceTests : IClassFixture<AcceptanceAppl
         ["items-year-unknown-user"] = _ => $"/Items?userId={Guid.NewGuid()}",
     };
 
+    // Cases whose items come in a random order: instant mixes and suggestions. Their limits take
+    // in every candidate, so that the set is fixed, and the recording sorts it.
+    private static readonly HashSet<string> _unordered = new(StringComparer.Ordinal)
+    {
+        "instant-mix-song", "instant-mix-album", "instant-mix-item", "instant-mix-artist", "instant-mix-artists-query",
+        "instant-mix-genre-name", "instant-mix-genre-query", "suggestions", "suggestions-movies", "suggestions-of-user"
+    };
+
     private readonly AcceptanceApplicationFactory _factory;
 
     public ControllerReadAcceptanceTests(AcceptanceApplicationFactory factory)
@@ -171,7 +180,7 @@ public sealed class ControllerReadAcceptanceTests : IClassFixture<AcceptanceAppl
         using var client = await _factory.CreateAuthenticatedClientAsync();
         var recorder = new HttpRecorder(_factory, client);
 
-        await recorder.SendAsync(HttpMethod.Get, _cases[caseId](library));
+        await recorder.SendAsync(HttpMethod.Get, _cases[caseId](library), unordered: _unordered.Contains(caseId));
 
         recorder.Verify(Suite, caseId);
     }

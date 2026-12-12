@@ -80,11 +80,44 @@ internal sealed record AcceptanceLibrary(
             await manager.AddVirtualFolder(type.ToString(), type, new LibraryOptions { PathInfos = [new MediaPathInfo(folder)] }, false);
         }
 
-        await manager.ValidateMediaLibrary(new Progress<double>(), CancellationToken.None);
+        await factory.ScanLibraryAsync();
         var folders = manager.GetUserRootFolder().Children.OfType<CollectionFolder>()
             .Where(f => f.CollectionType is not null)
             .OrderBy(f => f.Name, StringComparer.Ordinal)
             .ToDictionary(f => f.CollectionType!.Value.ToString(), f => f, StringComparer.Ordinal);
+
+        // A scan puts a library's items under the folder of its path, whose parent is the root
+        // folder; that makes the folder the items' top parent, and a query for a user looks for
+        // items whose top parent is in one of the user's libraries. Items put directly under the
+        // library itself have no top parent, and no query for a user finds them. The scan does
+        // not create these folders for the empty folders of this library, so they are made here,
+        // and each library is told its folder, as a refresh of the library would. A folder is
+        // named apart from its library, as a sort by name would not otherwise order the two.
+        var physical = new[] { "movies", "tvshows", "music" }.ToDictionary(
+            t => t,
+            t =>
+            {
+                var path = Path.Combine(root, t);
+                var folder = new Folder
+                {
+                    Id = manager.GetNewItemId(path, typeof(Folder)),
+                    Name = t + " folder",
+                    SortName = t + " folder",
+                    Path = path,
+                    ParentId = manager.RootFolder.Id,
+                    DateCreated = _epoch,
+                    DateModified = _epoch
+                };
+                folder.PresentationUniqueKey = folder.CreatePresentationUniqueKey();
+                manager.CreateItem(folder, manager.RootFolder);
+                folders[t].PhysicalFolderIds = [folder.Id];
+                return folder;
+            },
+            StringComparer.Ordinal);
+        foreach (var type in physical.Keys)
+        {
+            await folders[type].UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None);
+        }
 
         T Add<T>(T item, Folder parent, string name, int order)
             where T : BaseItem
@@ -99,6 +132,9 @@ internal sealed record AcceptanceLibrary(
             item.PremiereDate = _epoch.AddYears(-order);
             item.ProductionYear = 2026 - order;
             item.RunTimeTicks = TimeSpan.FromMinutes(90).Ticks;
+
+            // A refresh sets the key; without it a query for a user groups all items as one.
+            item.PresentationUniqueKey = item.CreatePresentationUniqueKey();
             manager.CreateItem(item, parent);
             return item;
         }
@@ -113,17 +149,22 @@ internal sealed record AcceptanceLibrary(
                     OfficialRating = i < 3 ? "PG" : "R",
                     CommunityRating = i
                 },
-                folders["movies"],
+                physical["movies"],
                 "Movie " + i,
                 i))
             .ToArray();
-        var series = Add(new Series { Genres = ["Drama"], Studios = ["Studio One"] }, folders["tvshows"], "Show S", 10);
+        var series = Add(new Series { Genres = ["Drama"], Studios = ["Studio One"] }, physical["tvshows"], "Show S", 10);
         var season = Add(new Season { IndexNumber = 1, SeriesId = series.Id, SeriesName = series.Name }, series, "Season 1", 11);
         var episodes = Enumerable.Range(1, 3)
             .Select(i => Add(new Episode { IndexNumber = i, ParentIndexNumber = 1, SeriesId = series.Id, SeasonId = season.Id, SeriesName = series.Name }, season, "Episode " + i, 11 + i))
             .ToArray();
-        var artist = Add(new MusicArtist(), folders["music"], "Zzyzx Acceptance Quartet", 20);
-        var album = Add(new MusicAlbum { AlbumArtists = ["Zzyzx Acceptance Quartet"], Artists = ["Zzyzx Acceptance Quartet"], Genres = ["Rock", "Pop"] }, folders["music"], "Album X", 21);
+        var artist = Add(new MusicArtist(), physical["music"], "Zzyzx Acceptance Quartet", 20);
+
+        // A background refresh sets an artist's run time to 0; start there so the timing of that
+        // refresh does not show in the recordings.
+        artist.RunTimeTicks = 0;
+        await artist.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None);
+        var album = Add(new MusicAlbum { AlbumArtists = ["Zzyzx Acceptance Quartet"], Artists = ["Zzyzx Acceptance Quartet"], Genres = ["Rock", "Pop"] }, physical["music"], "Album X", 21);
         var tracks = Enumerable.Range(1, 4)
             .Select(i => Add(
                 new AudioItem { Album = "Album X", AlbumArtists = ["Zzyzx Acceptance Quartet"], Artists = ["Zzyzx Acceptance Quartet"], Genres = i % 2 == 0 ? ["Rock"] : ["Pop", "Jazz"], IndexNumber = i },

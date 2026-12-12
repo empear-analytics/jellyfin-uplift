@@ -1,0 +1,1524 @@
+-- as administrator
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Wanda",
+  "ServerId": "<id1>",
+  "Id": "<id2>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+-- as administrator
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Lou",
+  "ServerId": "<id1>",
+  "Id": "<id3>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+-- as admin
+POST /SyncPlay/New -> 200 OK [application/json]
+{
+  "GroupId": "<id4>",
+  "GroupName": "Waiting room",
+  "State": "Idle",
+  "Participants": [
+    "<admin>"
+  ],
+  "LastUpdatedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "GroupJoined",
+  "GroupId": "<id4>",
+  "Data": {
+    "GroupId": "<id4>",
+    "GroupName": "Waiting room",
+    "State": "Idle",
+    "Participants": [
+      "<admin>"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+}
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id5>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+-- as Wanda
+POST /SyncPlay/Join -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "UserJoined",
+  "GroupId": "<id4>",
+  "Data": "Wanda"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "GroupJoined",
+  "GroupId": "<id4>",
+  "Data": {
+    "GroupId": "<id4>",
+    "GroupName": "Waiting room",
+    "State": "Idle",
+    "Participants": [
+      "<admin>",
+      "Wanda"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+}
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id5>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+-- a new queue: the group waits for both; requests while nobody is ready
+-- as admin
+POST /SyncPlay/SetNewQueue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Unpause -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Unpause"
+  }
+}
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Unpause"
+  }
+}
+-- as Wanda
+POST /SyncPlay/Pause -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Paused",
+    "Reason": "Pause"
+  }
+}
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Paused",
+    "Reason": "Pause"
+  }
+}
+-- as admin
+POST /SyncPlay/Unpause -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Unpause"
+  }
+}
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Unpause"
+  }
+}
+-- as admin
+POST /SyncPlay/Seek -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Seek",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Seek"
+  }
+}
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Seek",
+  "EmittedAt": "<time>"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Seek"
+  }
+}
+-- as Wanda
+POST /SyncPlay/Buffering -> 204 NoContent [-]
+(empty)
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "SetCurrentItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 100000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ping -> 204 NoContent [-]
+(empty)
+-- a member joins and one buffers while the group waits
+-- as Lou
+POST /SyncPlay/Join -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "UserJoined",
+  "GroupId": "<id4>",
+  "Data": "Lou"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "UserJoined",
+  "GroupId": "<id4>",
+  "Data": "Lou"
+}
+  => Lou: SyncPlayGroupUpdate
+{
+  "Type": "GroupJoined",
+  "GroupId": "<id4>",
+  "Data": {
+    "GroupId": "<id4>",
+    "GroupName": "Waiting room",
+    "State": "Waiting",
+    "Participants": [
+      "<admin>",
+      "Wanda",
+      "Lou"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+}
+  => Lou: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 100000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as Lou
+POST /SyncPlay/Buffering -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+  => Lou: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Wanda
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- the member still buffering leaves; the others go on
+-- as Lou
+POST /SyncPlay/Leave -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Unpause"
+  }
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "UserLeft",
+  "GroupId": "<id4>",
+  "Data": "Lou"
+}
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Unpause"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "UserLeft",
+  "GroupId": "<id4>",
+  "Data": "Lou"
+}
+  => Lou: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Lou: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Unpause"
+  }
+}
+  => Lou: SyncPlayGroupUpdate
+{
+  "Type": "GroupLeft",
+  "GroupId": "<id4>",
+  "Data": "<id12>"
+}
+-- while playing, one buffers; queue changes while the group waits for it
+-- as Wanda
+POST /SyncPlay/Buffering -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+-- as admin
+POST /SyncPlay/Queue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "Queue",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 100000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "Queue",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 100000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/SetRepeatMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 100000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 100000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- as admin
+POST /SyncPlay/SetShuffleMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 100000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 100000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- as admin
+POST /SyncPlay/MovePlaylistItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "MoveItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 100000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "MoveItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 100000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- as admin
+POST /SyncPlay/SetIgnoreWait -> 204 NoContent [-]
+(empty)
+-- as admin
+POST /SyncPlay/SetIgnoreWait -> 204 NoContent [-]
+(empty)
+-- as Wanda
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 100000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+-- next, previous and a chosen item while waiting
+-- as admin
+POST /SyncPlay/NextItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "NextItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "NextItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- as Wanda
+POST /SyncPlay/PreviousItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "PreviousItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "PreviousItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- as admin
+POST /SyncPlay/SetPlaylistItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "SetCurrentItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 2,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "SetCurrentItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 2,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- as admin
+POST /SyncPlay/RemoveFromPlaylist -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- stop while waiting; a new queue; the playing item removed while waiting
+-- as Wanda
+POST /SyncPlay/Stop -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id9>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id9>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+-- as admin
+POST /SyncPlay/SetNewQueue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 50000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 50000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/RemoveFromPlaylist -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id5>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id5>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+-- as admin
+POST /SyncPlay/SetNewQueue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id17>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id18>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id4>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id17>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id18>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id17>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Wanda
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id17>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Wanda: SyncPlayCommand
+{
+  "GroupId": "<id4>",
+  "PlaylistItemId": "<id17>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id4>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- everyone leaves
+-- as Wanda
+POST /SyncPlay/Leave -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "UserLeft",
+  "GroupId": "<id4>",
+  "Data": "Wanda"
+}
+  => Wanda: SyncPlayGroupUpdate
+{
+  "Type": "GroupLeft",
+  "GroupId": "<id4>",
+  "Data": "<id12>"
+}
+-- as admin
+POST /SyncPlay/Leave -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "GroupLeft",
+  "GroupId": "<id4>",
+  "Data": "<id12>"
+}
+-- as admin
+GET /SyncPlay/List -> 200 OK [application/json]
+[]

@@ -1,0 +1,789 @@
+POST /Playlists -> 200 OK [application/json]
+{
+  "Id": "<id1>"
+}
+GET /Playlists/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "OpenAccess": false,
+  "Shares": [],
+  "ItemIds": [
+    "<id3>",
+    "<id4>"
+  ]
+}
+GET /Playlists/<id1>/Items?userId=<id2>&fields=Genres -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Track 1",
+      "ServerId": "<id5>",
+      "Id": "<id3>",
+      "PlaylistItemId": "<id3>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "Genres": [
+        "Pop",
+        "Jazz"
+      ],
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2004,
+      "IndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Audio",
+      "GenreItems": [
+        {
+          "Name": "Pop",
+          "Id": "<id6>"
+        },
+        {
+          "Name": "Jazz",
+          "Id": "<id7>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0001Track 1",
+        "ItemId": "<id3>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 2",
+      "ServerId": "<id5>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2003,
+      "IndexNumber": 2,
+      "IsFolder": false,
+      "Type": "Audio",
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "<id10>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0002Track 2",
+        "ItemId": "<id4>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+POST /Playlists/<id1>/Items?ids=<id11>,<id12>&userId=<id2> -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id1>/Items?userId=<id2>&startIndex=1&limit=3 -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Track 2",
+      "ServerId": "<id5>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2003,
+      "IndexNumber": 2,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0002Track 2",
+        "ItemId": "<id4>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 3",
+      "ServerId": "<id5>",
+      "Id": "<id13>",
+      "PlaylistItemId": "<id13>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2002,
+      "IndexNumber": 3,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0003Track 3",
+        "ItemId": "<id13>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 4",
+      "ServerId": "<id5>",
+      "Id": "<id14>",
+      "PlaylistItemId": "<id14>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2001,
+      "IndexNumber": 4,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0004Track 4",
+        "ItemId": "<id14>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 1
+}
+entries: 3
+POST /Playlists/<id1>/Items/<id4>/Move/2 -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id1>/Items?userId=<id2> -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Track 1",
+      "ServerId": "<id5>",
+      "Id": "<id3>",
+      "PlaylistItemId": "<id3>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2004,
+      "IndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0001Track 1",
+        "ItemId": "<id3>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 3",
+      "ServerId": "<id5>",
+      "Id": "<id13>",
+      "PlaylistItemId": "<id13>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2002,
+      "IndexNumber": 3,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0003Track 3",
+        "ItemId": "<id13>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 2",
+      "ServerId": "<id5>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2003,
+      "IndexNumber": 2,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0002Track 2",
+        "ItemId": "<id4>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 4",
+      "ServerId": "<id5>",
+      "Id": "<id14>",
+      "PlaylistItemId": "<id14>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2001,
+      "IndexNumber": 4,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0004Track 4",
+        "ItemId": "<id14>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Playlists/<id1>/InstantMix?userId=<id2>&limit=50 -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Track 1",
+      "ServerId": "<id5>",
+      "Id": "<id3>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2004,
+      "IndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0001Track 1",
+        "ItemId": "<id3>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 2",
+      "ServerId": "<id5>",
+      "Id": "<id4>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2003,
+      "IndexNumber": 2,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0002Track 2",
+        "ItemId": "<id4>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 3",
+      "ServerId": "<id5>",
+      "Id": "<id13>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2002,
+      "IndexNumber": 3,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0003Track 3",
+        "ItemId": "<id13>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 4",
+      "ServerId": "<id5>",
+      "Id": "<id14>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2001,
+      "IndexNumber": 4,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0004Track 4",
+        "ItemId": "<id14>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Playlists/<id1>/Users -> 200 OK [application/json]
+[]
+POST /Playlists/<id1>/Users/<id2> -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id1>/Users/<id2> -> 200 OK [application/json]
+{
+  "UserId": "<id15>",
+  "CanEdit": true
+}
+DELETE /Playlists/<id1>/Users/<id2> -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id1>/Users/<id2> -> 200 OK [application/json]
+{
+  "UserId": "<id15>",
+  "CanEdit": true
+}
+POST /Playlists/<id1> -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "OpenAccess": true,
+  "Shares": [
+    {
+      "UserId": "<id15>",
+      "CanEdit": true
+    }
+  ],
+  "ItemIds": [
+    "<id3>",
+    "<id13>",
+    "<id4>",
+    "<id14>"
+  ]
+}
+DELETE /Playlists/<id1>/Items?entryIds=<id13>,<id14> -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id1>/Items?userId=<id2> -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Track 1",
+      "ServerId": "<id5>",
+      "Id": "<id3>",
+      "PlaylistItemId": "<id3>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2004,
+      "IndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0001Track 1",
+        "ItemId": "<id3>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 2",
+      "ServerId": "<id5>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2003,
+      "IndexNumber": 2,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0002Track 2",
+        "ItemId": "<id4>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id9>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+GET /Playlists/<id16>/Items?userId=<id2> -> 404 NotFound [application/json]
+"Playlist not found"
+POST /Playlists -> 200 OK [application/json]
+{
+  "Id": "<id17>"
+}

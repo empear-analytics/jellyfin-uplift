@@ -1,0 +1,107 @@
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "filtered",
+  "ServerId": "<id1>",
+  "Id": "<id2>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+-- no restriction
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+/Items?userId=<id2>&recursive=true&includeItemTypes=Movie,Series,Episode,MusicAlbum,Audio -> 14: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4, Episode:Episode 1, Episode:Episode 2, Episode:Episode 3, Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5, MusicAlbum:Album X, Series:Show S
+-- at most PG
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+/Items?userId=<id2>&recursive=true&includeItemTypes=Movie,Series,Episode,MusicAlbum,Audio -> 11: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4, Episode:Episode 1, Episode:Episode 2, Episode:Episode 3, Movie:Movie 1, Movie:Movie 2, MusicAlbum:Album X, Series:Show S
+-- at most PG, sub rating 0
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+/Items?userId=<id2>&recursive=true&includeItemTypes=Movie,Series,Episode,MusicAlbum,Audio -> 11: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4, Episode:Episode 1, Episode:Episode 2, Episode:Episode 3, Movie:Movie 1, Movie:Movie 2, MusicAlbum:Album X, Series:Show S
+-- unrated movies and series blocked
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+/Items?userId=<id2>&recursive=true&includeItemTypes=Movie,Series,Episode,MusicAlbum,Audio -> 10: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4, Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5, MusicAlbum:Album X
+-- unrated music blocked, at most R
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+/Items?userId=<id2>&recursive=true&includeItemTypes=Movie,Series,Episode,MusicAlbum,Audio -> 9: Episode:Episode 1, Episode:Episode 2, Episode:Episode 3, Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5, Series:Show S
+-- tag1 blocked
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+/Items?userId=<id2>&recursive=true&includeItemTypes=Movie,Series,Episode,MusicAlbum,Audio -> 13: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4, Episode:Episode 1, Episode:Episode 2, Episode:Episode 3, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5, MusicAlbum:Album X, Series:Show S
+-- only tag2 allowed
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+/Items?userId=<id2>&recursive=true&includeItemTypes=Movie,Series,Episode,MusicAlbum,Audio -> 1: Movie:Movie 2
+-- tag2 allowed and blocked
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+/Items?userId=<id2>&recursive=true&includeItemTypes=Movie,Series,Episode,MusicAlbum,Audio -> 0: 
+/Users/<id2>/Views -> 7: CollectionFolder:books, CollectionFolder:homevideos, CollectionFolder:mixed, CollectionFolder:movies, CollectionFolder:music, CollectionFolder:musicvideos, CollectionFolder:tvshows
+DELETE /Users/<id2> -> 204 NoContent [-]
+(empty)

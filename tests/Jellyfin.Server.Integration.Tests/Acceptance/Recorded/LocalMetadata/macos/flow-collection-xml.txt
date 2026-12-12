@@ -1,0 +1,274 @@
+POST /Collections?name=Local%20Saga&ids=<id1>,<id2> -> 200 OK [application/json]
+{
+  "Id": "<id3>"
+}
+-- collection.xml, written:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Item>
+  <ContentRating>PG</ContentRating>
+  <LockData>false</LockData>
+  <LocalTitle>Local Saga</LocalTitle>
+  <PremiereDate>2024-01-01</PremiereDate>
+  <DisplayOrder>PremiereDate</DisplayOrder>
+  <ProductionYear>2024</ProductionYear>
+  <Genres>
+    <Genre>Comedy</Genre>
+    <Genre>Action</Genre>
+    <Genre>Drama</Genre>
+  </Genres>
+  <Studios>
+    <Studio>Studio Two</Studio>
+    <Studio>Studio One</Studio>
+  </Studios>
+  <CollectionItems>
+    <CollectionItem>
+      <Path><media>/controllers-acceptance-host/movies/Movie 1</Path>
+    </CollectionItem>
+    <CollectionItem>
+      <Path><media>/controllers-acceptance-host/movies/Movie 2</Path>
+    </CollectionItem>
+  </CollectionItems>
+</Item>
+GET /Items?userId=<id4>&ids=<id3>&fields=Path,Overview,Genres,Tags,Studios,People,ProviderIds,SortName,OriginalTitle,Taglines,ProductionLocations,DateCreated,CustomRating,OfficialRating,LockedFields,RemoteTrailers,DisplayOrder&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Local Saga, Read Back",
+      "OriginalTitle": "Saga Originale",
+      "ServerId": "<id5>",
+      "Id": "<id3>",
+      "DateCreated": "<time>",
+      "SortName": "saga local",
+      "PremiereDate": "<time>",
+      "CriticRating": 87.5,
+      "Path": "<root>/data/collections/Local Saga [boxset]",
+      "OfficialRating": "PG-13",
+      "CustomRating": "Family",
+      "ChannelId": null,
+      "Overview": "An overview from collection.xml.",
+      "Taglines": [
+        "Second tagline"
+      ],
+      "Genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "CommunityRating": 7.8,
+      "RunTimeTicks": 57000000000,
+      "ProductionYear": 2004,
+      "RemoteTrailers": [
+        {
+          "Url": "https://trailers.example.org/one"
+        },
+        {
+          "Url": "https://trailers.example.org/two"
+        }
+      ],
+      "ProviderIds": {
+        "Imdb": "tt0000001"
+      },
+      "IsFolder": true,
+      "Type": "BoxSet",
+      "People": [
+        {
+          "Name": "Pat Person",
+          "Id": "<id6>",
+          "Role": "Boss",
+          "Type": "Producer"
+        },
+        {
+          "Name": "Ann Actor",
+          "Id": "<id7>",
+          "Role": "",
+          "Type": "Actor"
+        },
+        {
+          "Name": "Bob Actor",
+          "Id": "<id8>",
+          "Role": "",
+          "Type": "Actor"
+        },
+        {
+          "Name": "Guest Star",
+          "Id": "<id9>",
+          "Role": "",
+          "Type": "GuestStar"
+        },
+        {
+          "Name": "Dee Rector",
+          "Id": "<id10>",
+          "Role": "",
+          "Type": "Director"
+        },
+        {
+          "Name": "Co Director",
+          "Id": "<id11>",
+          "Role": "",
+          "Type": "Director"
+        },
+        {
+          "Name": "Rye Ter",
+          "Id": "<id12>",
+          "Role": "",
+          "Type": "Writer"
+        }
+      ],
+      "Studios": [
+        {
+          "Name": "Local Studio",
+          "Id": "<id13>"
+        },
+        {
+          "Name": "Local Network",
+          "Id": "<id14>"
+        },
+        {
+          "Name": "Studio Two",
+          "Id": "<id15>"
+        },
+        {
+          "Name": "Studio One",
+          "Id": "<id16>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Drama",
+          "Id": "<id17>"
+        },
+        {
+          "Name": "Mystery",
+          "Id": "<id18>"
+        }
+      ],
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 2,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id19>",
+        "ItemId": "<id3>"
+      },
+      "Tags": [
+        "local",
+        "xml"
+      ],
+      "DisplayOrder": "PremiereDate",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown",
+      "EndDate": "<time>"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id4>&parentId=<id3>&sortBy=SortName&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id5>",
+      "Id": "<id1>",
+      "PremiereDate": "<time>",
+      "Path": "<media>/controllers-acceptance-host/movies/Movie 1",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id20>",
+        "ItemId": "<id1>"
+      },
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id5>",
+      "Id": "<id2>",
+      "PremiereDate": "<time>",
+      "Path": "<media>/controllers-acceptance-host/movies/Movie 2",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id21>",
+        "ItemId": "<id2>"
+      },
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+-- collection.xml, after the refresh:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Item>
+  <LocalTitle>Local Saga, Read Back</LocalTitle>
+  <OriginalTitle>Saga Originale</OriginalTitle>
+  <SortTitle>Saga, Local</SortTitle>
+  <Overview>An overview from collection.xml.</Overview>
+  <CriticRating>87.5</CriticRating>
+  <Rating>7,8</Rating>
+  <ContentRating>PG-13</ContentRating>
+  <CustomRating>Family</CustomRating>
+  <Language>fr</Language>
+  <CountryCode>FR</CountryCode>
+  <ProductionYear>2004</ProductionYear>
+  <PremiereDate>2004-02-03</PremiereDate>
+  <EndDate>2008-09-10</EndDate>
+  <RunningTime>95 minutes</RunningTime>
+  <AspectRatio>2.35:1</AspectRatio>
+  <DisplayOrder>PremiereDate</DisplayOrder>
+  <LockData>false</LockData>
+  <LockedFields>Genres|NoSuchField|Studios</LockedFields>
+  <TagLines><Tagline>First tagline</Tagline><Tagline></Tagline><Tagline>Second tagline</Tagline></TagLines>
+  <Countries><Country>France</Country><Country>Belgium</Country></Countries>
+  <Genres><Genre>Drama</Genre><Genre>Drama</Genre><Genre>Mystery</Genre></Genres>
+  <Tags><Tag>local</Tag><Tag>xml</Tag></Tags>
+  <Studios><Studio>Local Studio</Studio></Studios>
+  <Network>Local Network</Network>
+  <Director>Dee Rector|Co Director</Director>
+  <Writer>Rye Ter</Writer>
+  <Actors>Ann Actor|Bob Actor</Actors>
+  <GuestStars>Guest Star</GuestStars>
+  <Persons>
+    <Person><Name>Pat Person</Name><Type>Producer</Type><Role>Boss</Role><SortOrder>3</SortOrder></Person>
+    <Person><Name></Name><Type>Actor</Type></Person>
+  </Persons>
+  <Trailer>https://trailers.example.org/one</Trailer>
+  <Trailers><Trailer>https://trailers.example.org/two</Trailer></Trailers>
+  <Format3D>HSBS</Format3D>
+  <Tmdb>12345</Tmdb>
+  <IMDB>tt0000001</IMDB>
+  <Unknown><Nested>skipped</Nested></Unknown>
+  <CollectionItems>
+    <CollectionItem><Path><media>/controllers-acceptance-host/movies/Movie 3</Path></CollectionItem>
+    <CollectionItem><ItemId><id1></ItemId></CollectionItem>
+    <CollectionItem><Path>/nowhere/missing.mkv</Path></CollectionItem>
+    <CollectionItem></CollectionItem>
+  </CollectionItems>
+</Item>

@@ -1,0 +1,281 @@
+-- images uploaded to a movie are saved next to it
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Backdrop -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Backdrop -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Banner -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Logo -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Thumb -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Art -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Disc -> 204 NoContent [-]
+(empty)
+-- files in movies/Bare (2004): Bare (2004).mkv, backdrop.png, backdrop1.png, banner.png, clearart.png, disc.png, folder.png, landscape.png, logo.png
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id2>",
+    "Path": "<media>/images-acceptance-host/movies/Bare (2004)/folder.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Banner",
+    "ImageTag": "<id3>",
+    "Path": "<media>/images-acceptance-host/movies/Bare (2004)/banner.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Logo",
+    "ImageTag": "<id4>",
+    "Path": "<media>/images-acceptance-host/movies/Bare (2004)/logo.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Thumb",
+    "ImageTag": "<id5>",
+    "Path": "<media>/images-acceptance-host/movies/Bare (2004)/landscape.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Art",
+    "ImageTag": "<id6>",
+    "Path": "<media>/images-acceptance-host/movies/Bare (2004)/clearart.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Disc",
+    "ImageTag": "<id7>",
+    "Path": "<media>/images-acceptance-host/movies/Bare (2004)/disc.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<id8>",
+    "Path": "<media>/images-acceptance-host/movies/Bare (2004)/backdrop.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 1,
+    "ImageTag": "<id9>",
+    "Path": "<media>/images-acceptance-host/movies/Bare (2004)/backdrop1.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+DELETE /Items/<id1>/Images/Backdrop/0 -> 204 NoContent [-]
+(empty)
+DELETE /Items/<id1>/Images/Logo -> 204 NoContent [-]
+(empty)
+-- files in movies/Bare (2004): Bare (2004).mkv, backdrop1.png, banner.png, clearart.png, disc.png, folder.png, landscape.png
+-- and to a season, an episode, an album and a movie in a mixed folder
+POST /Items/<id10>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id10>/Images/Backdrop -> 204 NoContent [-]
+(empty)
+POST /Items/<id11>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id11>/Images/Backdrop -> 204 NoContent [-]
+(empty)
+POST /Items/<id12>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id12>/Images/Backdrop -> 204 NoContent [-]
+(empty)
+POST /Items/<id13>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id13>/Images/Backdrop -> 204 NoContent [-]
+(empty)
+-- files in shows/Show I: Season 01/Show I S01E01-thumb.png, Season 01/Show I S01E01.mkv, Season 01/Show I S01E02-thumb.png, Season 01/Show I S01E02.mkv, Season 01/folder.png, Specials/Show I S00E01.mkv, banner.png, fanart.png, poster.png, season-specials-poster.png, season01-banner.png, season01-fanart.png, season01-poster.png
+-- files in music/Band I: Album I/01 - Track.mp3, Album I/backdrop.png, Album I/disc.png, Album I/folder.png, backdrop.png, folder.png
+-- files in movies, at the top: Loose (2003)-backdrop.png, Loose (2003)-poster.png, Loose (2003).mkv
+-- a removed image is gone after a refresh
+POST /Items/<id14>/Refresh?metadataRefreshMode=Default&imageRefreshMode=Default -> 204 NoContent [-]
+(empty)
+GET /Items/<id14>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id15>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Art",
+    "ImageTag": "<id16>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/clearart.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Disc",
+    "ImageTag": "<id17>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/disc.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Logo",
+    "ImageTag": "<id18>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/logo.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Thumb",
+    "ImageTag": "<id19>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/landscape.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<id20>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/fanart.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 1,
+    "ImageTag": "<id21>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/extrafanart/one.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 2,
+    "ImageTag": "<id22>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/backdrop2.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+POST /Items/<id14>/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=FullRefresh&replaceAllImages=true -> 204 NoContent [-]
+(empty)
+GET /Items/<id14>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id15>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Art",
+    "ImageTag": "<id16>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/clearart.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Disc",
+    "ImageTag": "<id17>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/disc.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Logo",
+    "ImageTag": "<id18>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/logo.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Thumb",
+    "ImageTag": "<id19>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/landscape.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<id20>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/fanart.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 1,
+    "ImageTag": "<id21>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/extrafanart/one.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 2,
+    "ImageTag": "<id22>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/backdrop2.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]

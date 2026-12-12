@@ -1,0 +1,32 @@
+/Movies/Recommendations&categoryLimit=20&itemLimit=10 -> 0
+edit Movie 1: 204
+edit Movie 2: 204
+edit Movie 3: 204
+edit Movie 4: 204
+edit Movie 5: 204
+-- one played, one favourite, one liked
+/Movies/Recommendations&categoryLimit=20&itemLimit=10 -> 4
+  HasActorFromRecentlyPlayed (Ann Actor): Movie 3
+  HasDirectorFromRecentlyPlayed (Dee Rector): Movie 2
+  SimilarToLikedItem (Movie 4): Movie 2, Movie 3
+  SimilarToRecentlyPlayed (Movie 1): Movie 2, Movie 3, Movie 5
+/Movies/Recommendations&categoryLimit=20&itemLimit=1 -> 4
+  HasActorFromRecentlyPlayed (Ann Actor): Movie 3
+  HasDirectorFromRecentlyPlayed (Dee Rector): Movie 2
+  SimilarToLikedItem (Movie 4): Movie 2
+  SimilarToRecentlyPlayed (Movie 1): Movie 2
+/Movies/Recommendations&categoryLimit=0&itemLimit=10 -> 0
+/Movies/Recommendations&categoryLimit=20&itemLimit=10&parentId=<id1> -> 0
+/Movies/<id2>/Similar?userId=<user>&limit=10 -> 3: Movie 2, Movie 3, Movie 5
+/Movies/<id3>/Similar?userId=<user>&limit=10 -> 1: Movie 4
+/Movies/<id4>/Similar?userId=<user>&limit=10 -> 2: Movie 4, Movie 5
+/Movies/<id5>/Similar?userId=<user>&limit=10 -> 2: Movie 2, Movie 3
+/Movies/<id6>/Similar?userId=<user>&limit=10 -> 1: Movie 3
+/Items/<id2>/Similar?userId=<user>&limit=10&excludeArtistIds=<id7> -> 3: Movie 2, Movie 3, Movie 5
+/Items/<id2>/Similar?userId=<user>&limit=1 -> 1: Movie 2
+/Items/<id8>/Similar?userId=<user>&limit=10 -> 0: 
+/Items/<id9>/Similar?userId=<user>&limit=10 -> 0: 
+/Items/<id10>/Similar?userId=<user>&limit=10 -> 1: Track 3
+/Items/<id11>/Similar?userId=<user>&limit=10 -> 0: 
+-- every movie played
+/Movies/Recommendations&categoryLimit=20&itemLimit=10 -> 0

@@ -1,0 +1,16 @@
+GET /LiveTv/Info -> 200 OK [application/json]
+{
+  "Services": [
+    {
+      "Name": "Emby",
+      "Status": "Ok",
+      "HasUpdateAvailable": false,
+      "IsVisible": false,
+      "Tuners": []
+    }
+  ],
+  "IsEnabled": true,
+  "EnabledUsers": [
+    "<id1>"
+  ]
+}

@@ -19,6 +19,7 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// create their own items where they would otherwise disturb the shared library, and no flow
 /// depends on another. Set JELLYFIN_ACCEPTANCE_RECORD=1 to (re)record.
 /// </remarks>
+[TestCaseOrderer(typeof(OrdinalTestCaseOrderer))]
 public sealed class ControllerFlowAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {
     private const string Suite = "Controllers";
@@ -54,7 +55,7 @@ public sealed class ControllerFlowAcceptanceTests : IClassFixture<AcceptanceAppl
         recorder.Note($"entries: {entries.Count}");
         await recorder.SendAsync(HttpMethod.Post, $"/Playlists/{id}/Items/{entries[0]}/Move/2");
         await recorder.SendAsync(HttpMethod.Get, $"/Playlists/{id}/Items?userId={user}");
-        await recorder.SendAsync(HttpMethod.Get, $"/Playlists/{id}/InstantMix?userId={user}&limit=2");
+        await recorder.SendAsync(HttpMethod.Get, $"/Playlists/{id}/InstantMix?userId={user}&limit=50", unordered: true);
         await recorder.SendAsync(HttpMethod.Get, $"/Playlists/{id}/Users");
         await recorder.SendAsync(HttpMethod.Post, $"/Playlists/{id}/Users/{user}", """{"CanEdit":true}""");
         await recorder.SendAsync(HttpMethod.Get, $"/Playlists/{id}/Users/{user}");
@@ -224,9 +225,11 @@ public sealed class ControllerFlowAcceptanceTests : IClassFixture<AcceptanceAppl
     [Fact]
     public async Task MergeAndSplitVersions_MatchRecording()
     {
+        // The library first: its first scan removes root items whose path does not exist, which
+        // on macOS and Linux includes these two (/acceptance/media/... is rooted there).
+        var (library, recorder) = await StartAsync();
         var first = await _factory.EnsureItemAsync(new TestItem("controller-merge-a", TestItem.H264Sdr.Streams));
         var second = await _factory.EnsureItemAsync(new TestItem("controller-merge-b", TestItem.Av1.Streams));
-        var (library, recorder) = await StartAsync();
         var user = library.UserId;
 
         await recorder.SendAsync(HttpMethod.Post, $"/Videos/MergeVersions?ids={first}");

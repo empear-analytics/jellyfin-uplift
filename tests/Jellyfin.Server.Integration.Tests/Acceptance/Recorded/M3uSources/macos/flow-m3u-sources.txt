@@ -1,0 +1,26 @@
+add the remote playlist: 200 OK
+add the local playlist: 200 OK
+add a missing remote playlist: 500 InternalServerError
+add a missing local playlist: 404 NotFound
+10 channels
+channel - "Name From Attribute" images []
+  Udp udp://203.0.113.9:1234: remote true, direct play true, direct stream true, transcoding true, looping false, native framerate false, ignore dts true, most compatible true, fallback bitrate 30000000, bitrate -, streams 2, headers []
+channel - "only-id" images []
+  Rtp rtp://203.0.113.10:5004: remote true, direct play true, direct stream true, transcoding true, looping false, native framerate false, ignore dts true, most compatible true, fallback bitrate 30000000, bitrate -, streams 2, headers []
+channel 101 "Remote Stream" images [Primary]
+  Http http://203.0.113.5/live/remote.ts: remote true, direct play true, direct stream true, transcoding true, looping false, native framerate false, ignore dts true, most compatible true, fallback bitrate 30000000, bitrate -, streams 2, headers [User-Agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36]
+channel 102 "Local Manifest" images []
+  Http http://127.0.0.1:8080/live/local.m3u8?token=abc: remote false, direct play false, direct stream true, transcoding true, looping false, native framerate false, ignore dts true, most compatible true, fallback bitrate 30000000, bitrate -, streams 2, headers [User-Agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36]
+channel 103 "Number In Name" images []
+  Http https://203.0.113.6/dash/manifest.mpd: remote true, direct play false, direct stream true, transcoding true, looping false, native framerate false, ignore dts true, most compatible true, fallback bitrate 30000000, bitrate -, streams 2, headers [User-Agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36]
+channel 104 "Dotted Number - Dash" images []
+  Rtsp rtsp://203.0.113.7/stream: remote true, direct play true, direct stream true, transcoding true, looping false, native framerate false, ignore dts true, most compatible true, fallback bitrate 30000000, bitrate -, streams 2, headers []
+channel 105 "Number From Url" images []
+  Http http://203.0.113.8/live/105.ts: remote true, direct play true, direct stream true, transcoding true, looping false, native framerate false, ignore dts true, most compatible true, fallback bitrate 30000000, bitrate -, streams 2, headers [User-Agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36]
+channel 106 "Shared Id Remote" images []
+  Http http://203.0.113.12/live/shared.ts: remote true, direct play true, direct stream true, transcoding true, looping false, native framerate false, ignore dts true, most compatible true, fallback bitrate 30000000, bitrate -, streams 2, headers [User-Agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36]
+channel 201 "Looping Stream" images []
+  Http http://203.0.113.20/live/loop.ts: remote true, direct play false, direct stream true, transcoding true, looping true, native framerate true, ignore dts true, most compatible false, fallback bitrate 4000000, bitrate -, streams 2, headers [User-Agent=Acceptance Agent/1.0]
+channel 202 "Shared Id Local" images []
+  Http http://203.0.113.21/live/shared.ts: remote true, direct play false, direct stream true, transcoding true, looping true, native framerate true, ignore dts true, most compatible false, fallback bitrate 4000000, bitrate -, streams 2, headers [User-Agent=Acceptance Agent/1.0]
+asked upstream: GET files/m3usources-logo.jpg, GET files/m3usources-missing.m3u, GET files/m3usources-nologo.png, GET files/m3usources-remote.m3u

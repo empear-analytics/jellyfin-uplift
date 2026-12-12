@@ -1,0 +1,210 @@
+channels (2): Channel:Acceptance Channel/, Channel:Broken Channel/
+channels for the user (2): Channel:Acceptance Channel/, Channel:Broken Channel/
+channels with latest items (2): Channel:Acceptance Channel/, Channel:Broken Channel/
+channels without latest items (0): 
+channels that delete (1): Channel:Acceptance Channel/
+favourite channels (0): 
+channels from the second (2): Channel:Broken Channel/
+a channel: Acceptance Channel, type Channel, rating PG-13, folder true
+GET /Channels/Features -> 200 OK [application/json]
+[
+  {
+    "Name": "Acceptance Channel",
+    "Id": "<id1>",
+    "CanSearch": false,
+    "MediaTypes": [
+      "Video",
+      "Audio"
+    ],
+    "ContentTypes": [
+      "Movie",
+      "Episode",
+      "Podcast"
+    ],
+    "MaxPageSize": 50,
+    "AutoRefreshLevels": 2,
+    "DefaultSortFields": [
+      "Name",
+      "PremiereDate"
+    ],
+    "SupportsSortOrderToggle": true,
+    "SupportsLatestMedia": true,
+    "CanFilter": false,
+    "SupportsContentDownloading": true
+  },
+  {
+    "Name": "Broken Channel",
+    "Id": "<id2>",
+    "CanSearch": false,
+    "MediaTypes": [],
+    "ContentTypes": [],
+    "DefaultSortFields": [],
+    "SupportsSortOrderToggle": false,
+    "SupportsLatestMedia": true,
+    "CanFilter": true,
+    "SupportsContentDownloading": false
+  },
+  {
+    "Name": "Hidden Channel",
+    "Id": "<id3>",
+    "CanSearch": false,
+    "MediaTypes": [
+      "Photo"
+    ],
+    "ContentTypes": [],
+    "DefaultSortFields": [],
+    "SupportsSortOrderToggle": false,
+    "SupportsLatestMedia": false,
+    "CanFilter": true,
+    "SupportsContentDownloading": false
+  }
+]
+GET /Channels/<id1>/Features -> 200 OK [application/json]
+{
+  "Name": "Acceptance Channel",
+  "Id": "<id1>",
+  "CanSearch": false,
+  "MediaTypes": [
+    "Video",
+    "Audio"
+  ],
+  "ContentTypes": [
+    "Movie",
+    "Episode",
+    "Podcast"
+  ],
+  "MaxPageSize": 50,
+  "AutoRefreshLevels": 2,
+  "DefaultSortFields": [
+    "Name",
+    "PremiereDate"
+  ],
+  "SupportsSortOrderToggle": true,
+  "SupportsLatestMedia": true,
+  "CanFilter": false,
+  "SupportsContentDownloading": true
+}
+GET /Channels/<id4>/Features -> 400 BadRequest [text/plain]
+Error processing request.
+root items (9): AudioBook:Channel Podcast, ChannelFolderItem:Albums/, ChannelFolderItem:Misc/, ChannelFolderItem:Photos/, Movie:Channel Movie, Series:Shows/, Trailer:Channel Trailer, Video:Channel Clip, Video:Channel Live
+in Albums (1): Audio:Channel Song
+in Misc (1): Video:Misc Video
+in Photos (0): 
+in Shows (1): Episode:Pilot
+root items sorted by name, descending (9): Series:Shows/, ChannelFolderItem:Photos/, ChannelFolderItem:Misc/, Trailer:Channel Trailer, Movie:Channel Movie, Video:Channel Live, Video:Channel Clip, ChannelFolderItem:Albums/, AudioBook:Channel Podcast
+root items that are folders (4): ChannelFolderItem:Albums/, ChannelFolderItem:Misc/, ChannelFolderItem:Photos/, Series:Shows/
+root items, two from the second (9): ChannelFolderItem:Albums/, Video:Channel Clip
+items of the hidden channel (0): 
+items of the broken channel: 500 InternalServerError
+channel item queries: albums@1, misc@1, photos@1, root@1, shows@1
+the movie: genres Drama, studios 1, people Channel Director/Director, ids Imdb=tt0000001, year 2001, rating PG, channel Acceptance Channel, can delete false, path https://channel.invalid/movie-1.mp4, sources 1
+POST /Items/<id5>/PlaybackInfo?userId=<id6> -> 200 OK [application/json]
+{
+  "MediaSources": [
+    {
+      "Protocol": "Http",
+      "Id": "<id5>",
+      "Path": "https://channel.invalid/movie-1.mp4",
+      "Type": "Default",
+      "Container": "mp4",
+      "Name": "Default",
+      "IsRemote": false,
+      "RunTimeTicks": 3000000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": false,
+      "MediaStreams": [],
+      "MediaAttachments": [],
+      "Formats": [],
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "HasSegments": false
+    },
+    {
+      "Protocol": "Http",
+      "Id": "<id5>",
+      "Path": "https://channel.invalid/movie-1-high.mp4",
+      "Type": "Default",
+      "Container": "mp4",
+      "Name": "High",
+      "IsRemote": false,
+      "RunTimeTicks": 3000000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": false,
+      "MediaStreams": [],
+      "MediaAttachments": [],
+      "Formats": [],
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "HasSegments": false
+    },
+    {
+      "Protocol": "Http",
+      "Id": "<id7>",
+      "Path": "https://channel.invalid/movie-1-low.mp4",
+      "Type": "Default",
+      "Container": "mp4",
+      "Name": "Low",
+      "IsRemote": false,
+      "RunTimeTicks": 3000000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": false,
+      "MediaStreams": [],
+      "MediaAttachments": [],
+      "Formats": [],
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "HasSegments": false
+    }
+  ],
+  "PlaySessionId": "<id8>"
+}
+media info asked for: movie-1
+latest: 500 InternalServerError
+latest of the acceptance channel (8): Audio:Channel Song, AudioBook:Channel Podcast, Episode:Pilot, Movie:Channel Movie, Trailer:Channel Trailer, Video:Channel Clip, Video:Channel Live, Video:Misc Video
+latest of the broken channel: 500 InternalServerError
+latest, two: 500 InternalServerError
+root items after the change (8): ChannelFolderItem:Albums/, ChannelFolderItem:Misc Renamed/, ChannelFolderItem:Photos/, Movie:Channel Movie, Series:Shows/, Trailer:Channel Trailer, Video:Channel Clip, Video:Channel Live
+in Misc Renamed after the change (1): Video:Other Misc Video
+root items again (from the cache) (8): ChannelFolderItem:Albums/, ChannelFolderItem:Misc Renamed/, ChannelFolderItem:Photos/, Movie:Channel Movie, Series:Shows/, Trailer:Channel Trailer, Video:Channel Clip, Video:Channel Live
+delete Channel Clip: 204 NoContent
+delete Channel Movie: 401 Unauthorized
+deleted by the channel: clip-1
+root items after deleting (7): ChannelFolderItem:Albums/, ChannelFolderItem:Misc Renamed/, ChannelFolderItem:Photos/, Movie:Channel Movie, Series:Shows/, Trailer:Channel Trailer, Video:Channel Live
+views: Acceptance Channel/-, Broken Channel/-
+favourite channels after marking one (1): Channel:Acceptance Channel/
+not favourite channels (1): Channel:Broken Channel/
+channel items in /Items (12): Audio:Channel Song, Channel:Acceptance Channel/, Channel:Broken Channel/, ChannelFolderItem:Albums/, ChannelFolderItem:Misc Renamed/, ChannelFolderItem:Photos/, Episode:Pilot, Movie:Channel Movie, Series:Shows/, Trailer:Channel Trailer, Video:Channel Live, Video:Other Misc Video
+channels after another refresh (2): Channel:Acceptance Channel/, Channel:Broken Channel/

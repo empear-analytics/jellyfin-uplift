@@ -1,0 +1,36 @@
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&personIds=<id2>&personTypes=GuestStar -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "PremiereDate": "<time>",
+      "CriticRating": 40,
+      "OfficialRating": "PG-13",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

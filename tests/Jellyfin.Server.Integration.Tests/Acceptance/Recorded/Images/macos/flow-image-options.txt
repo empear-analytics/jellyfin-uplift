@@ -1,0 +1,282 @@
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Backdrop -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Thumb -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Banner -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Art -> 400 BadRequest [application/json]
+"Incorrect ContentType."
+POST /Items/<id1>/Images/Primary/0 -> 204 NoContent [-]
+(empty)
+POST /Items/<id2>/Images/Primary -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id3>",
+    "Path": "<root>/metadata/library/<xx>/<id4>/poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Thumb",
+    "ImageTag": "<id5>",
+    "Path": "<root>/metadata/library/<xx>/<id4>/landscape.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Banner",
+    "ImageTag": "<id6>",
+    "Path": "<root>/metadata/library/<xx>/<id4>/banner.jpg",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<id7>",
+    "Path": "<root>/metadata/library/<xx>/<id4>/backdrop.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+GET /Items/<id1>/Images/Primary?fillWidth=10&fillHeight=10 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?width=2&height=2 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?maxWidth=1&maxHeight=1&quality=10 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?blur=5 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?backgroundColor=ff0000 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?foregroundLayer=00ff00 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?percentPlayed=50&unplayedCount=3 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?addPlayedIndicator=true -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?cropWhitespace=true -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?format=Jpg -> 200 OK [image/jpeg]
+(binary)
+GET /Items/<id1>/Images/Primary?format=Webp -> 200 OK [image/webp]
+(binary)
+GET /Items/<id1>/Images/Primary?format=Gif -> 200 OK [image/jpeg]
+(binary)
+GET /Items/<id1>/Images/Primary?format=Svg -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?tag=<id3> -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?tag=stale -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?imageIndex=0 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary?format=Bmp&maxWidth=0 -> 200 OK [image/jpeg]
+(binary)
+GET /Items/<id1>/Images/Primary/0/<id3>/Png/1/1/50/2 -> 200 OK [image/png]
+(binary)
+HEAD /Items/<id1>/Images/Primary/0/<id3>/Png/1/1/50/2 -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 86
+(binary)
+GET /Items/<id1>/Images/Backdrop/0/<id3>/Jpg/10/10/0/0 -> 200 OK [image/jpeg]
+(binary)
+GET /Items/<id1>/Images/Backdrop/5/<id3>/Png/1/1/0/0 -> 404 NotFound [application/json]
+"Movie 4 does not have an image of type Backdrop"
+HEAD /Items/<id1>/Images/Primary -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+HEAD /Items/<id1>/Images/Primary/0 -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+HEAD /Items/<id1>/Images/Banner -> 200 OK [image/jpeg]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+HEAD /Items/<id2>/Images/Primary/0 -> 400 BadRequest [text/plain]
+  accept-ranges: ; content-range: -; content-length: 25
+Error processing request.
+GET /Items/<id1>/Images/Backdrop/1 -> 404 NotFound [application/json]
+"Movie 4 does not have an image of type Backdrop"
+DELETE /Items/<id1>/Images/Backdrop/3 -> 204 NoContent [-]
+(empty)
+DELETE /Items/<id2>/Images/Primary -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id3>",
+    "Path": "<root>/metadata/library/<xx>/<id4>/poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Thumb",
+    "ImageTag": "<id5>",
+    "Path": "<root>/metadata/library/<xx>/<id4>/landscape.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Banner",
+    "ImageTag": "<id6>",
+    "Path": "<root>/metadata/library/<xx>/<id4>/banner.jpg",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<id7>",
+    "Path": "<root>/metadata/library/<xx>/<id4>/backdrop.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+GET /Items/<id1>?userId=<id8>&fields=PrimaryImageAspectRatio&enableImageTypes=Primary,Backdrop,Thumb,Banner -> 200 OK [application/json]
+{
+  "Name": "Movie 4",
+  "ServerId": "<id9>",
+  "Id": "<id4>",
+  "Etag": "<id10>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "Movie 4",
+  "PremiereDate": "<time>",
+  "ExternalUrls": "<masked>",
+  "MediaSources": [
+    {
+      "Protocol": "File",
+      "Id": "<id4>",
+      "Path": "<media>/controllers-acceptance-host/movies/Movie 4",
+      "Type": "Default",
+      "Container": "",
+      "Name": "Movie 4",
+      "IsRemote": false,
+      "ETag": "<id11>",
+      "RunTimeTicks": 54000000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "VideoType": "VideoFile",
+      "MediaStreams": [],
+      "MediaAttachments": [],
+      "Formats": [],
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "HasSegments": false
+    }
+  ],
+  "ProductionLocations": [],
+  "Path": "<media>/controllers-acceptance-host/movies/Movie 4",
+  "EnableMediaSourceDisplay": true,
+  "OfficialRating": "R",
+  "ChannelId": null,
+  "Taglines": [],
+  "Genres": [
+    "Action",
+    "Drama"
+  ],
+  "CommunityRating": 4,
+  "RunTimeTicks": 54000000000,
+  "PlayAccess": "Full",
+  "ProductionYear": 2022,
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "IsFolder": false,
+  "ParentId": "<id12>",
+  "Type": "Movie",
+  "People": [],
+  "Studios": [
+    {
+      "Name": "Studio One",
+      "Id": "<id13>"
+    }
+  ],
+  "GenreItems": [
+    {
+      "Name": "Action",
+      "Id": "<id14>"
+    },
+    {
+      "Name": "Drama",
+      "Id": "<id15>"
+    }
+  ],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id1>",
+    "ItemId": "<id4>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id16>",
+  "Tags": [
+    "tag4"
+  ],
+  "PrimaryImageAspectRatio": 1,
+  "MediaStreams": [],
+  "VideoType": "VideoFile",
+  "ImageTags": {
+    "Banner": "<id6>",
+    "Primary": "<id3>",
+    "Thumb": "<id5>"
+  },
+  "BackdropImageTags": [
+    "<id7>"
+  ],
+  "ImageBlurHashes": {
+    "Backdrop": [
+      "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+    ],
+    "Banner": [
+      "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+    ],
+    "Primary": [
+      "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+    ],
+    "Thumb": [
+      "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+    ]
+  },
+  "Chapters": [],
+  "Trickplay": {},
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "LockedFields": [],
+  "LockData": false
+}

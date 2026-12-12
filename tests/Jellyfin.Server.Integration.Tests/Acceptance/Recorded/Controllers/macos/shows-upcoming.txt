@@ -1,0 +1,6 @@
+GET /Shows/Upcoming?userId=<id1> -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

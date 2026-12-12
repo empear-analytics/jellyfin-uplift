@@ -1,0 +1,9 @@
+GET /Videos/<id1>/<id2>/Subtitles/4/Stream.srt -> 200 OK [application/x-subrip]
+1
+00:00:02,000 --> 00:00:04,000
+{\b1}Konnichiwa{\b0}
+second line
+
+2
+00:00:30,000 --> 00:00:33,000
+Later

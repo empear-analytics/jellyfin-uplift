@@ -1,0 +1,130 @@
+POST /LiveTv/Programs -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Cartoon Time",
+      "ServerId": "<id1>",
+      "Id": "<id2>",
+      "ChannelId": "<id3>",
+      "RunTimeTicks": 18000000000,
+      "IndexNumber": 3,
+      "ParentIndexNumber": 2,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Cartoon TimeThe Middle",
+        "ItemId": "<id2>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "The Middle",
+      "IsSeries": true,
+      "IsKids": true
+    },
+    {
+      "Name": "Cartoon Time",
+      "ServerId": "<id1>",
+      "Id": "<id4>",
+      "ChannelId": "<id3>",
+      "RunTimeTicks": 18000000000,
+      "IndexNumber": 2,
+      "ParentIndexNumber": 2,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Cartoon TimeThe Start",
+        "ItemId": "<id4>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "The Start",
+      "IsSeries": true,
+      "IsKids": true
+    },
+    {
+      "Name": "Radio Show",
+      "ServerId": "<id1>",
+      "Id": "<id5>",
+      "ChannelId": "<id6>",
+      "Overview": "Music all morning.",
+      "RunTimeTicks": 108000000000,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id7>",
+        "ItemId": "<id5>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>"
+    }
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+}
+POST /LiveTv/Programs -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "The Acceptance Movie",
+      "ServerId": "<id1>",
+      "Id": "<id8>",
+      "OfficialRating": "PG-13",
+      "ChannelId": "<id9>",
+      "RunTimeTicks": 72000000000,
+      "ProductionYear": 1999,
+      "Type": "Program",
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "IsMovie": true
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+POST /LiveTv/Programs -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Sequel of Acceptance",
+      "ServerId": "<id1>",
+      "Id": "<id10>",
+      "ChannelId": "<id9>",
+      "RunTimeTicks": 72000000000,
+      "ProductionYear": 2001,
+      "Type": "Program",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "IsMovie": true,
+      "IsPremiere": true
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

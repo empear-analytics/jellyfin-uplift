@@ -1,0 +1,431 @@
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=Photo,PhotoAlbum&fields=Path,Width,Height&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Album A",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "Path": "<media>/photos-acceptance-host/Album A",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "PhotoAlbum",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id4>",
+        "ItemId": "<id3>"
+      },
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Album B",
+      "ServerId": "<id2>",
+      "Id": "<id5>",
+      "Path": "<media>/photos-acceptance-host/Album B",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "PhotoAlbum",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id6>",
+        "ItemId": "<id5>"
+      },
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Inner",
+      "ServerId": "<id2>",
+      "Id": "<id7>",
+      "Path": "<media>/photos-acceptance-host/Album B/Inner",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "PhotoAlbum",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "broken",
+      "ServerId": "<id2>",
+      "Id": "<id9>",
+      "Path": "<media>/photos-acceptance-host/Album B/broken.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "Album": "Album B",
+      "AlbumId": "<id5>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo"
+    },
+    {
+      "Name": "deep",
+      "ServerId": "<id2>",
+      "Id": "<id11>",
+      "Path": "<media>/photos-acceptance-host/Album B/Inner/deep.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "Album": "Inner",
+      "AlbumId": "<id7>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8,
+      "ImageOrientation": "BottomRight"
+    },
+    {
+      "Name": "no-exif",
+      "ServerId": "<id2>",
+      "Id": "<id13>",
+      "Path": "<media>/photos-acceptance-host/Album A/no-exif.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "Album": "Album A",
+      "AlbumId": "<id3>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8
+    },
+    {
+      "Name": "orientation-1",
+      "ServerId": "<id2>",
+      "Id": "<id15>",
+      "Path": "<media>/photos-acceptance-host/Album A/orientation-1.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id16>",
+        "ItemId": "<id15>"
+      },
+      "Album": "Album A",
+      "AlbumId": "<id3>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8,
+      "ImageOrientation": "TopLeft"
+    },
+    {
+      "Name": "orientation-2",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "Path": "<media>/photos-acceptance-host/Album A/orientation-2.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id18>",
+        "ItemId": "<id17>"
+      },
+      "Album": "Album A",
+      "AlbumId": "<id3>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8,
+      "ImageOrientation": "TopRight"
+    },
+    {
+      "Name": "orientation-3",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "Path": "<media>/photos-acceptance-host/Album A/orientation-3.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id20>",
+        "ItemId": "<id19>"
+      },
+      "Album": "Album A",
+      "AlbumId": "<id3>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8,
+      "ImageOrientation": "BottomRight"
+    },
+    {
+      "Name": "orientation-4",
+      "ServerId": "<id2>",
+      "Id": "<id21>",
+      "Path": "<media>/photos-acceptance-host/Album A/orientation-4.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id22>",
+        "ItemId": "<id21>"
+      },
+      "Album": "Album A",
+      "AlbumId": "<id3>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8,
+      "ImageOrientation": "BottomLeft"
+    },
+    {
+      "Name": "orientation-5",
+      "ServerId": "<id2>",
+      "Id": "<id23>",
+      "Path": "<media>/photos-acceptance-host/Album A/orientation-5.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id24>",
+        "ItemId": "<id23>"
+      },
+      "Album": "Album A",
+      "AlbumId": "<id3>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8,
+      "ImageOrientation": "LeftTop"
+    },
+    {
+      "Name": "orientation-6",
+      "ServerId": "<id2>",
+      "Id": "<id25>",
+      "Path": "<media>/photos-acceptance-host/Album A/orientation-6.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id26>",
+        "ItemId": "<id25>"
+      },
+      "Album": "Album A",
+      "AlbumId": "<id3>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8,
+      "CameraMake": "Acme",
+      "CameraModel": "Acme Camera 6",
+      "ImageOrientation": "RightTop"
+    },
+    {
+      "Name": "orientation-7",
+      "ServerId": "<id2>",
+      "Id": "<id27>",
+      "Path": "<media>/photos-acceptance-host/Album A/orientation-7.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id28>",
+        "ItemId": "<id27>"
+      },
+      "Album": "Album A",
+      "AlbumId": "<id3>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8,
+      "ImageOrientation": "RightBottom"
+    },
+    {
+      "Name": "orientation-8",
+      "ServerId": "<id2>",
+      "Id": "<id29>",
+      "Path": "<media>/photos-acceptance-host/Album A/orientation-8.jpg",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id30>",
+        "ItemId": "<id29>"
+      },
+      "Album": "Album A",
+      "AlbumId": "<id3>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8,
+      "ImageOrientation": "LeftBottom"
+    },
+    {
+      "Name": "plain",
+      "ServerId": "<id2>",
+      "Id": "<id31>",
+      "Path": "<media>/photos-acceptance-host/Album A/plain.png",
+      "ChannelId": null,
+      "Type": "Photo",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id32>",
+        "ItemId": "<id31>"
+      },
+      "Album": "Album A",
+      "AlbumId": "<id3>",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo",
+      "Width": 16,
+      "Height": 8
+    }
+  ],
+  "TotalRecordCount": 15,
+  "StartIndex": 0
+}
+-- served images (size; colours at top-left, top-right, bottom-left, bottom-right)
+no-exif.jpg: 16x8 red green blue white
+orientation-1.jpg: 16x8 red green blue white
+orientation-2.jpg: 16x8 green red white blue
+orientation-3.jpg: 16x8 white blue green red
+orientation-4.jpg: 16x8 blue white red green
+orientation-5.jpg: 8x16 red blue green white
+orientation-6.jpg: 8x16 blue red white green
+orientation-7.jpg: 8x16 white green blue red
+orientation-8.jpg: 8x16 green white red blue
+plain.png: 16x8 red green blue white
+deep.jpg: 16x8 white blue green red
+broken.jpg: not an image (image/jpeg)
+GET /Items/<id25>?userId=<id1> -> 200 OK [application/json]
+{
+  "Name": "orientation-6",
+  "ServerId": "<id2>",
+  "Id": "<id25>",
+  "Etag": "<id33>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "orientation0000000006",
+  "ExternalUrls": "<masked>",
+  "Path": "<media>/photos-acceptance-host/Album A/orientation-6.jpg",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Overview": "",
+  "Taglines": [],
+  "Genres": [],
+  "PlayAccess": "Full",
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "ParentId": "<id3>",
+  "Type": "Photo",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id26>",
+    "ItemId": "<id25>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id34>",
+  "Tags": [],
+  "PrimaryImageAspectRatio": 2,
+  "Album": "Album A",
+  "AlbumId": "<id3>",
+  "ImageTags": {
+    "Primary": "<id35>"
+  },
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {
+    "Primary": [
+      "N~KeDsqRn9yBWCnTxh[XwwOSa#s9si#:soSdayo0"
+    ]
+  },
+  "Chapters": [],
+  "LocationType": "FileSystem",
+  "MediaType": "Photo",
+  "LockedFields": [],
+  "LockData": false,
+  "Width": 16,
+  "Height": 8,
+  "CameraMake": "Acme",
+  "CameraModel": "Acme Camera 6",
+  "ImageOrientation": "RightTop"
+}
+GET /Items/<id25>/Images/Primary?format=Jpg&maxHeight=8 -> 200 OK [image/jpeg]
+(binary)
+GET /Items/<id25>/Images/Primary?format=Webp&width=8&height=8 -> 200 OK [image/webp]
+(binary)
+GET /Items/<id25>/Images/Primary -> 200 OK [image/jpeg]
+(binary)

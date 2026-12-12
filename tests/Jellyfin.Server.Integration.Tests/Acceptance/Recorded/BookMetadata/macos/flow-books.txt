@@ -1,0 +1,589 @@
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=Book&sortBy=Path&fields=Path,People,Genres,Studios,ProviderIds,Overview,SortName,PremiereDate&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Book Two, From Its Own OPF",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "SortName": "book two from its own opf",
+      "Path": "<media>/books-acceptance-host/Solo Author/Book Two.pdf",
+      "ChannelId": null,
+      "Genres": [],
+      "ProviderIds": {},
+      "Type": "Book",
+      "People": [
+        {
+          "Name": "Solo Author",
+          "Id": "<id4>",
+          "Role": "",
+          "Type": "Author"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id3>"
+      },
+      "SeriesName": "",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Book"
+    },
+    {
+      "Name": "Broken",
+      "ServerId": "<id2>",
+      "Id": "<id6>",
+      "SortName": "broken",
+      "Path": "<media>/books-acceptance-host/Epub Author/Broken.epub",
+      "ChannelId": null,
+      "Genres": [],
+      "RunTimeTicks": 10000000,
+      "ProviderIds": {},
+      "Type": "Book",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id7>",
+        "ItemId": "<id6>"
+      },
+      "SeriesName": "Epub Author",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Book"
+    },
+    {
+      "Name": "The Main Title",
+      "ServerId": "<id2>",
+      "Id": "<id8>",
+      "SortName": "main title",
+      "Path": "<media>/books-acceptance-host/Epub Author/Book Three.epub",
+      "ChannelId": null,
+      "Genres": [
+        "Mystery"
+      ],
+      "RunTimeTicks": 10000000,
+      "ProviderIds": {},
+      "Type": "Book",
+      "People": [
+        {
+          "Name": "Epub Author",
+          "Id": "<id9>",
+          "Role": "",
+          "Type": "Author"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Mystery",
+          "Id": "<id10>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id11>",
+        "ItemId": "<id8>"
+      },
+      "SeriesName": "Epub Author",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Book"
+    },
+    {
+      "Name": "Book One",
+      "ServerId": "<id2>",
+      "Id": "<id12>",
+      "SortName": "one book",
+      "PremiereDate": "<time>",
+      "Path": "<media>/books-acceptance-host/Wanda Writer/Book One/Book One.epub",
+      "ChannelId": null,
+      "Overview": "<p>A book with a Calibre metadata.opf.</p>",
+      "Genres": [
+        "Fantasy",
+        "Adventure",
+        "Science Fiction",
+        "Space",
+        "Time"
+      ],
+      "CommunityRating": 8,
+      "RunTimeTicks": 10000000,
+      "ProductionYear": 2001,
+      "IndexNumber": 2,
+      "ProviderIds": {
+        "Amazon": "B000000001",
+        "GoogleBooks": "gb0001",
+        "ISBN": "9780000000001"
+      },
+      "Type": "Book",
+      "People": [
+        {
+          "Name": "Wanda Writer",
+          "Id": "<id13>",
+          "Role": "",
+          "Type": "Author"
+        },
+        {
+          "Name": "I. M. Painter",
+          "Id": "<id14>",
+          "Role": "",
+          "Type": "Illustrator"
+        },
+        {
+          "Name": "Ed Itor",
+          "Id": "<id15>",
+          "Role": "",
+          "Type": "Editor"
+        },
+        {
+          "Name": "Co Editor",
+          "Id": "<id16>",
+          "Role": "",
+          "Type": "Editor"
+        },
+        {
+          "Name": "Trans Lator",
+          "Id": "<id17>",
+          "Role": "",
+          "Type": "Translator"
+        },
+        {
+          "Name": "Nar Rator",
+          "Id": "<id18>",
+          "Role": "",
+          "Type": "Narrator"
+        },
+        {
+          "Name": "Odd Role",
+          "Id": "<id19>",
+          "Role": "",
+          "Type": "Author"
+        },
+        {
+          "Name": "No Role",
+          "Id": "<id20>",
+          "Role": "",
+          "Type": "Author"
+        }
+      ],
+      "Studios": [
+        {
+          "Name": "Acceptance Press",
+          "Id": "<id21>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Fantasy",
+          "Id": "<id22>"
+        },
+        {
+          "Name": "Adventure",
+          "Id": "<id23>"
+        },
+        {
+          "Name": "Science Fiction",
+          "Id": "<id24>"
+        },
+        {
+          "Name": "Space",
+          "Id": "<id25>"
+        },
+        {
+          "Name": "Time",
+          "Id": "<id26>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id27>",
+        "ItemId": "<id12>"
+      },
+      "SeriesName": "The Series",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Book"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Items/<id3>/Images -> 200 OK [application/json]
+[]
+GET /Items/<id6>/Images -> 200 OK [application/json]
+[]
+GET /Items/<id8>/Images -> 200 OK [application/json]
+[]
+GET /Items/<id12>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id28>",
+    "Path": "<media>/books-acceptance-host/Wanda Writer/Book One/cover.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+GET /Persons?userId=<id1>&sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Co Editor",
+      "ServerId": "<id2>",
+      "Id": "<id16>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Co Editor",
+        "ItemId": "<id16>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Ed Itor",
+      "ServerId": "<id2>",
+      "Id": "<id15>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Ed Itor",
+        "ItemId": "<id15>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Epub Author",
+      "ServerId": "<id2>",
+      "Id": "<id9>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Epub Author",
+        "ItemId": "<id9>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "I. M. Painter",
+      "ServerId": "<id2>",
+      "Id": "<id14>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-I. M. Painter",
+        "ItemId": "<id14>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Nar Rator",
+      "ServerId": "<id2>",
+      "Id": "<id18>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Nar Rator",
+        "ItemId": "<id18>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "No Role",
+      "ServerId": "<id2>",
+      "Id": "<id20>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-No Role",
+        "ItemId": "<id20>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Odd Role",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Odd Role",
+        "ItemId": "<id19>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Solo Author",
+      "ServerId": "<id2>",
+      "Id": "<id4>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Solo Author",
+        "ItemId": "<id4>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Trans Lator",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Trans Lator",
+        "ItemId": "<id17>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Wanda Writer",
+      "ServerId": "<id2>",
+      "Id": "<id13>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Wanda Writer",
+        "ItemId": "<id13>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 10,
+  "StartIndex": 0
+}
+GET /Genres?userId=<id1>&sortBy=SortName&includeItemTypes=Book -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Adventure",
+      "ServerId": "<id2>",
+      "Id": "<id23>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ChildCount": 1,
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown",
+      "TrailerCount": 0,
+      "MovieCount": 0,
+      "SeriesCount": 0,
+      "ProgramCount": 0,
+      "EpisodeCount": 0,
+      "SongCount": 0,
+      "AlbumCount": 0,
+      "ArtistCount": 0,
+      "MusicVideoCount": 0
+    },
+    {
+      "Name": "Fantasy",
+      "ServerId": "<id2>",
+      "Id": "<id22>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ChildCount": 1,
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown",
+      "TrailerCount": 0,
+      "MovieCount": 0,
+      "SeriesCount": 0,
+      "ProgramCount": 0,
+      "EpisodeCount": 0,
+      "SongCount": 0,
+      "AlbumCount": 0,
+      "ArtistCount": 0,
+      "MusicVideoCount": 0
+    },
+    {
+      "Name": "Mystery",
+      "ServerId": "<id2>",
+      "Id": "<id10>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ChildCount": 1,
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown",
+      "TrailerCount": 0,
+      "MovieCount": 0,
+      "SeriesCount": 0,
+      "ProgramCount": 0,
+      "EpisodeCount": 0,
+      "SongCount": 0,
+      "AlbumCount": 0,
+      "ArtistCount": 0,
+      "MusicVideoCount": 0
+    },
+    {
+      "Name": "Science Fiction",
+      "ServerId": "<id2>",
+      "Id": "<id24>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ChildCount": 1,
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown",
+      "TrailerCount": 0,
+      "MovieCount": 0,
+      "SeriesCount": 0,
+      "ProgramCount": 0,
+      "EpisodeCount": 0,
+      "SongCount": 0,
+      "AlbumCount": 0,
+      "ArtistCount": 0,
+      "MusicVideoCount": 0
+    },
+    {
+      "Name": "Space",
+      "ServerId": "<id2>",
+      "Id": "<id25>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ChildCount": 1,
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown",
+      "TrailerCount": 0,
+      "MovieCount": 0,
+      "SeriesCount": 0,
+      "ProgramCount": 0,
+      "EpisodeCount": 0,
+      "SongCount": 0,
+      "AlbumCount": 0,
+      "ArtistCount": 0,
+      "MusicVideoCount": 0
+    },
+    {
+      "Name": "Time",
+      "ServerId": "<id2>",
+      "Id": "<id26>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ChildCount": 1,
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown",
+      "TrailerCount": 0,
+      "MovieCount": 0,
+      "SeriesCount": 0,
+      "ProgramCount": 0,
+      "EpisodeCount": 0,
+      "SongCount": 0,
+      "AlbumCount": 0,
+      "ArtistCount": 0,
+      "MusicVideoCount": 0
+    }
+  ],
+  "TotalRecordCount": 6,
+  "StartIndex": 0
+}

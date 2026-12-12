@@ -1,0 +1,737 @@
+-- a playlist read from a file has no owner, so no one may edit it
+POST /Playlists/<id1>/Items?ids=<id2>&userId=<id3> -> 403 Forbidden [-]
+(empty)
+-- the administrator is made the owner of each playlist
+-- Extended.m3u: add at the end, add at the start, add in the middle, move, remove
+POST /Playlists/<id1>/Items?ids=<id2>&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id1>/Items?ids=<id4>&position=0&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id1>/Items?ids=<id5>&position=1&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id1>/Items?ids=<id2>&position=99&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id1>/Items/<id4>/Move/2 -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id1>/Items/<id2>/Move/0 -> 204 NoContent [-]
+(empty)
+DELETE /Playlists/<id1>/Items?entryIds=<id5> -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id1>/Items?userId=<id3>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id6>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id4>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id6>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id4>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}
+-- Extended.m3u as saved:
+#EXTM3U
+#EXTINF:0,01 - First
+Artist A/Album One/01 - First.mp3
+#EXTINF:0,02 - Second
+Artist A/Album One/02 - Second.mp3
+#EXTINF:0,02 - Second
+Artist A/Album One/02 - Second.mp3
+#EXTINF:0,01 - First
+Artist A/Album One/01 - First.mp3
+#EXTINF:0,01 - First
+Artist A/Album One/01 - First.mp3
+-- Unicode.m3u8: add at the end, add at the start, add in the middle, move, remove
+POST /Playlists/<id8>/Items?ids=<id2>&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id8>/Items?ids=<id4>&position=0&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id8>/Items?ids=<id5>&position=1&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id8>/Items?ids=<id2>&position=99&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id8>/Items/<id4>/Move/2 -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id8>/Items/<id2>/Move/0 -> 204 NoContent [-]
+(empty)
+DELETE /Playlists/<id8>/Items?entryIds=<id5> -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id8>/Items?userId=<id3>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id6>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id4>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+-- Unicode.m3u8 as saved:
+#EXTM3U
+#EXTINF:0,01 - First
+Artist A/Album One/01 - First.mp3
+#EXTINF:0,02 - Second
+Artist A/Album One/02 - Second.mp3
+#EXTINF:0,01 - First
+Artist A/Album One/01 - First.mp3
+#EXTINF:0,01 - First
+Artist A/Album One/01 - First.mp3
+-- Windows.wpl: add at the end, add at the start, add in the middle, move, remove
+POST /Playlists/<id9>/Items?ids=<id2>&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id9>/Items?ids=<id4>&position=0&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id9>/Items?ids=<id5>&position=1&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id9>/Items?ids=<id2>&position=99&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id9>/Items/<id4>/Move/2 -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id9>/Items/<id2>/Move/0 -> 204 NoContent [-]
+(empty)
+DELETE /Playlists/<id9>/Items?entryIds=<id5> -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id9>/Items?userId=<id3>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id6>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id4>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id6>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id4>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+-- Windows.wpl as saved:
+<?wpl version="1.0"?>
+<smil>
+  <head>
+    <title />
+  </head>
+  <body>
+    <seq>
+      <media src="Artist A/Album One/01 - First.mp3" trackTitle="01 - First" />
+      <media src="Artist A/Album One/02 - Second.mp3" trackTitle="02 - Second" />
+      <media src="Artist A/Album One/02 - Second.mp3" trackTitle="02 - Second" />
+      <media src="Artist A/Album One/01 - First.mp3" trackTitle="01 - First" />
+    </seq>
+  </body>
+</smil>
+-- Zune.zpl: add at the end, add at the start, add in the middle, move, remove
+POST /Playlists/<id10>/Items?ids=<id2>&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id10>/Items?ids=<id4>&position=0&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id10>/Items?ids=<id5>&position=1&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id10>/Items?ids=<id2>&position=99&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id10>/Items/<id4>/Move/2 -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id10>/Items/<id2>/Move/0 -> 204 NoContent [-]
+(empty)
+DELETE /Playlists/<id10>/Items?entryIds=<id5> -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id10>/Items?userId=<id3>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id6>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id4>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+-- Zune.zpl as saved:
+<?zpl version="2.0"?>
+<smil>
+  <head>
+    <title />
+  </head>
+  <body>
+    <seq>
+      <media src="Artist A/Album One/01 - First.mp3" trackTitle="01 - First" />
+      <media src="Artist A/Album One/02 - Second.mp3" trackTitle="02 - Second" />
+      <media src="Artist A/Album One/01 - First.mp3" trackTitle="01 - First" />
+      <media src="Artist A/Album One/01 - First.mp3" trackTitle="01 - First" />
+    </seq>
+  </body>
+</smil>
+-- Shout.pls: add at the end, add at the start, add in the middle, move, remove
+POST /Playlists/<id11>/Items?ids=<id2>&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id11>/Items?ids=<id4>&position=0&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id11>/Items?ids=<id5>&position=1&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id11>/Items?ids=<id2>&position=99&userId=<id3> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id11>/Items/<id4>/Move/2 -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id11>/Items/<id2>/Move/0 -> 204 NoContent [-]
+(empty)
+DELETE /Playlists/<id11>/Items?entryIds=<id5> -> 204 NoContent [-]
+(empty)
+GET /Playlists/<id11>/Items?userId=<id3>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id6>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id4>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id6>",
+      "Id": "<id4>",
+      "PlaylistItemId": "<id4>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id4>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id6>",
+      "Id": "<id2>",
+      "PlaylistItemId": "<id2>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id2>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id7>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+-- Shout.pls as saved:
+[playlist]
+
+File1=Artist A/Album One/01 - First.mp3
+Title1=01 - First
+
+File2=Artist A/Album One/02 - Second.mp3
+Title2=02 - Second
+
+File3=Artist A/Album One/02 - Second.mp3
+Title3=02 - Second
+
+File4=Artist A/Album One/01 - First.mp3
+Title4=01 - First
+
+NumberOfEntries=4
+
+Version=2
+-- unknown entries and a playlist that does not exist
+POST /Playlists/<id1>/Items/<id12>/Move/0 -> 204 NoContent [-]
+(empty)
+DELETE /Playlists/<id1>/Items?entryIds=<id12> -> 204 NoContent [-]
+(empty)
+POST /Playlists/<id12>/Items?ids=<id2> -> 404 NotFound [application/json]
+"Playlist not found"

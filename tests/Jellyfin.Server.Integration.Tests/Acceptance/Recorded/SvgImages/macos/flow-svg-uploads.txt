@@ -1,0 +1,217 @@
+-- a safe drawing
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id2>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Height": 20,
+    "Width": 40,
+    "Size": 156
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/png]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a reference inside the document
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id3>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Height": 20,
+    "Width": 20,
+    "Size": 184
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/png]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- an embedded PNG
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id4>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Height": 20,
+    "Width": 20,
+    "Size": 226
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/png]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- an embedded SVG
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id5>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Size": 239
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- an entity declaration
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id6>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Size": 172
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a link to an outside image
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id7>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Size": 189
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a local file
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id8>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Size": 125
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- an outside style sheet
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id9>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Size": 183
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- an outside URL in a style attribute
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id10>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Size": 153
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a fragment URL in a style attribute
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id11>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Height": 20,
+    "Width": 20,
+    "Size": 158
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/png]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- not XML at all
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id12>",
+    "Path": "<root>/metadata/library/<xx>/<id1>/poster.svg",
+    "BlurHash": "",
+    "Size": 19
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)

@@ -1,0 +1,103 @@
+GET /LiveTv/Channels?enableFavoriteSorting=true -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Acceptance News",
+      "ServerId": "<id1>",
+      "Id": "<id2>",
+      "ChannelId": null,
+      "Number": "1",
+      "ChannelNumber": "1",
+      "IsFolder": false,
+      "Type": "TvChannel",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id3>",
+        "ItemId": "<id2>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Remote",
+      "MediaType": "Video",
+      "ChannelType": "TV"
+    },
+    {
+      "Name": "Acceptance Movies",
+      "ServerId": "<id1>",
+      "Id": "<id4>",
+      "ChannelId": null,
+      "Number": "2",
+      "ChannelNumber": "2",
+      "IsFolder": false,
+      "Type": "TvChannel",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Remote",
+      "MediaType": "Video",
+      "ChannelType": "TV"
+    },
+    {
+      "Name": "Acceptance Kids",
+      "ServerId": "<id1>",
+      "Id": "<id6>",
+      "ChannelId": null,
+      "Number": "3",
+      "ChannelNumber": "3",
+      "IsFolder": false,
+      "Type": "TvChannel",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id7>",
+        "ItemId": "<id6>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Remote",
+      "MediaType": "Video",
+      "ChannelType": "TV"
+    },
+    {
+      "Name": "Acceptance Radio",
+      "ServerId": "<id1>",
+      "Id": "<id8>",
+      "ChannelId": null,
+      "Number": "4",
+      "ChannelNumber": "4",
+      "IsFolder": false,
+      "Type": "TvChannel",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id9>",
+        "ItemId": "<id8>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Remote",
+      "MediaType": "Video",
+      "ChannelType": "TV"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}

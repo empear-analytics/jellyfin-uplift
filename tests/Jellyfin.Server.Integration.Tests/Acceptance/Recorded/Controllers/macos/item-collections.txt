@@ -1,0 +1,6 @@
+GET /Items/<id1>/Collections -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

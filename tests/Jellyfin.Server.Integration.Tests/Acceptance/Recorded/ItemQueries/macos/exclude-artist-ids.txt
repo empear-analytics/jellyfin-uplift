@@ -1,0 +1,6 @@
+GET /Items?userId=<id1>&recursive=true&excludeArtistIds=<id2>&includeItemTypes=Audio,MusicAlbum -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
