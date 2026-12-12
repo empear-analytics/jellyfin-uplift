@@ -1,0 +1,19 @@
+Folder Comic v5 c2/any name.cbz: name "Folder Comic v5 c2", series "-", volume 5, number 2, year -
+Folder Dated (1975)/book.pdf: name "Folder Dated", series "-", volume -, number -, year 1975
+Folder Series #9/Folder Series #9.pdf: name "Folder Series #9", series "Folder Series", volume -, number 9, year -
+Loose/12 - Twelfth Tale (2012).azw3: name "Twelfth Tale", series "Loose", volume -, number 12, year 2012
+Loose/13 - Thirteenth Tale.azw: name "Thirteenth Tale", series "Loose", volume -, number 13, year -
+Loose/Dated Novel (1984).pdf: name "Dated Novel", series "Loose", volume -, number -, year 1984
+Loose/Hero Comic c7.cb7: name "Hero Comic c7", series "Loose", volume -, number 7, year -
+Loose/Hero Comic v2 c15.cbz: name "Hero Comic v2 c15", series "Loose", volume 2, number 15, year -
+Loose/Hero Comic v3.cbr: name "Hero Comic v3", series "Loose", volume 3, number -, year -
+Loose/Hero Comic v4 c20 (2021).cbt: name "Hero Comic v4 c20", series "Loose", volume 4, number 20, year 2021
+Loose/Plain Name.pdf: name "Plain Name", series "Loose", volume -, number -, year -
+Loose/Saga Of Things #3.pdf: name "Saga Of Things #3", series "Saga Of Things", volume -, number 3, year -
+Loose/Saga Of Things #5.0.pdf: name "Saga Of Things #5.0", series "Saga Of Things", volume -, number 5, year -
+Loose/Saga Of Things (1999) #4 (of 7) (2003).pdf: name "Saga Of Things (1999) #4 (of 7) (2003)", series "Saga Of Things", volume -, number 4, year 2003
+Loose/The Found Map (Saga Of Maps, #3).0.mobi: name "The Found Map", series "Saga Of Maps", volume -, number 3, year -
+Loose/The Lost Map (Saga Of Maps, #2) (2010).epub: name "The Lost Map", series "Saga Of Maps", volume -, number 2, year 2010
+Two Books/First.pdf: name "First", series "Two Books", volume -, number -, year -
+Two Books/Second.pdf: name "Second", series "Two Books", volume -, number -, year -
+not a book: Empty Folder/notes.txt, Loose/Not A Book.txt
