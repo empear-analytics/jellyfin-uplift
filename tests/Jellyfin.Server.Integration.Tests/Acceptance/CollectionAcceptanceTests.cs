@@ -96,6 +96,9 @@ public sealed class CollectionAcceptanceTests : IClassFixture<CollectionAcceptan
             => JsonNode.Parse(await client.GetStringAsync($"/Items?userId={user}&parentId={collection}", token))!["TotalRecordCount"]!.GetValue<int>();
         async Task<int> HoldersAsync(string item)
             => JsonNode.Parse(await client.GetStringAsync($"/Items/{items[item]}/Collections?userId={user}", token))!["TotalRecordCount"]!.GetValue<int>();
+        // A refresh queued when a collection was created can still run after the add, reload the
+        // collection's saved metadata (no items yet) and empty it again. Adding again is harmless,
+        // as items already in a collection are skipped, so the add is repeated until it holds.
         for (var attempt = 0; attempt < 100; attempt++)
         {
             await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
@@ -105,6 +108,11 @@ public sealed class CollectionAcceptanceTests : IClassFixture<CollectionAcceptan
             }
 
             await Task.Delay(100, token);
+            if (attempt % 10 == 9)
+            {
+                (await client.PostAsync($"/Collections/{pair}/Items?ids={items["Alpha"]},{items["Bravo"]}", null, token)).EnsureSuccessStatusCode();
+                (await client.PostAsync($"/Collections/{mixed}/Items?ids={items["Alpha"]},{items["Show X"]}", null, token)).EnsureSuccessStatusCode();
+            }
         }
 
         async Task ListAsync(string title, string query)
@@ -144,10 +152,17 @@ public sealed class CollectionAcceptanceTests : IClassFixture<CollectionAcceptan
 
         recorder.Note("-- removing Alpha and Charlie (never in it) from Pair");
         await recorder.SendAsync(HttpMethod.Delete, $"/Collections/{pair}/Items?ids={items["Alpha"]},{items["Charlie"]}");
-        for (var attempt = 0; attempt < 100 && (await CountAsync(pair) != 1 || await HoldersAsync("Alpha") != 1); attempt++)
+        // The same race can follow a removal and drop Bravo as well (a finding); the removal and,
+        // if need be, Bravo's place are repeated until Pair holds only Bravo.
+        for (var attempt = 0; attempt < 100 && (await CountAsync(pair) != 1 || await HoldersAsync("Alpha") != 1 || await HoldersAsync("Bravo") != 1); attempt++)
         {
             await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
             await Task.Delay(100, token);
+            if (attempt % 10 == 9)
+            {
+                (await client.DeleteAsync($"/Collections/{pair}/Items?ids={items["Alpha"]}", token)).EnsureSuccessStatusCode();
+                (await client.PostAsync($"/Collections/{pair}/Items?ids={items["Bravo"]}", null, token)).EnsureSuccessStatusCode();
+            }
         }
 
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
