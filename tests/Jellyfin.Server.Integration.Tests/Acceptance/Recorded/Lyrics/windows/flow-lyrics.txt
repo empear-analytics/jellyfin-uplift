@@ -1,0 +1,331 @@
+GET /Audio/<id1>/Lyrics -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Audio/<id1>/Lyrics?fileName=song.lrc -> 200 OK [application/json]
+{
+  "Metadata": {},
+  "Lyrics": [
+    {
+      "Text": "First line",
+      "Start": 15000000,
+      "Cues": []
+    },
+    {
+      "Text": "Second line, given first",
+      "Start": 120000000,
+      "Cues": []
+    },
+    {
+      "Text": "A repeated chorus",
+      "Start": 200000000,
+      "Cues": []
+    },
+    {
+      "Text": "",
+      "Start": 300000000,
+      "Cues": []
+    },
+    {
+      "Text": "A repeated chorus",
+      "Start": 400000000,
+      "Cues": []
+    },
+    {
+      "Text": "Last line",
+      "Start": 451230000,
+      "Cues": []
+    }
+  ]
+}
+POST /Audio/<id1>/Lyrics?fileName=song.elrc -> 200 OK [application/json]
+{
+  "Metadata": {},
+  "Lyrics": [
+    {
+      "Text": "Word by word",
+      "Start": 10000000,
+      "Cues": [
+        {
+          "Position": 0,
+          "EndPosition": 5,
+          "Start": 10000000,
+          "End": 15000000
+        },
+        {
+          "Position": 5,
+          "EndPosition": 8,
+          "Start": 15000000,
+          "End": 20000000
+        },
+        {
+          "Position": 8,
+          "EndPosition": 12,
+          "Start": 20000000,
+          "End": 30000000
+        }
+      ]
+    },
+    {
+      "Text": "Two words",
+      "Start": 30000000,
+      "Cues": [
+        {
+          "Position": 0,
+          "EndPosition": 4,
+          "Start": 30000000,
+          "End": 34000000
+        },
+        {
+          "Position": 4,
+          "EndPosition": 9,
+          "Start": 34000000,
+          "End": 40000000
+        }
+      ]
+    },
+    {
+      "Text": "No word times here",
+      "Start": 50000000,
+      "Cues": []
+    }
+  ]
+}
+POST /Audio/<id1>/Lyrics?fileName=song.LRC -> 200 OK [application/json]
+{
+  "Metadata": {},
+  "Lyrics": [
+    {
+      "Text": "Word by word",
+      "Start": 10000000,
+      "Cues": [
+        {
+          "Position": 0,
+          "EndPosition": 5,
+          "Start": 10000000,
+          "End": 15000000
+        },
+        {
+          "Position": 5,
+          "EndPosition": 8,
+          "Start": 15000000,
+          "End": 20000000
+        },
+        {
+          "Position": 8,
+          "EndPosition": 12,
+          "Start": 20000000,
+          "End": 30000000
+        }
+      ]
+    },
+    {
+      "Text": "Two words",
+      "Start": 30000000,
+      "Cues": [
+        {
+          "Position": 0,
+          "EndPosition": 4,
+          "Start": 30000000,
+          "End": 34000000
+        },
+        {
+          "Position": 4,
+          "EndPosition": 9,
+          "Start": 34000000,
+          "End": 40000000
+        }
+      ]
+    },
+    {
+      "Text": "No word times here",
+      "Start": 50000000,
+      "Cues": []
+    }
+  ]
+}
+POST /Audio/<id1>/Lyrics?fileName=song.txt -> 200 OK [application/json]
+{
+  "Metadata": {},
+  "Lyrics": [
+    {
+      "Text": "A song without times"
+    },
+    {
+      "Text": "Second line"
+    },
+    {
+      "Text": ""
+    },
+    {
+      "Text": "After an empty line"
+    }
+  ]
+}
+POST /Audio/<id1>/Lyrics?fileName=song.lrc -> 200 OK [application/json]
+{
+  "Metadata": {},
+  "Lyrics": [
+    {
+      "Text": "A song without times"
+    },
+    {
+      "Text": "Second line"
+    },
+    {
+      "Text": ""
+    },
+    {
+      "Text": "After an empty line"
+    }
+  ]
+}
+POST /Audio/<id1>/Lyrics?fileName=song.lrc -> 200 OK [application/json]
+{
+  "Metadata": {},
+  "Lyrics": [
+    {
+      "Text": "",
+      "Start": 10000000,
+      "Cues": []
+    }
+  ]
+}
+POST /Audio/<id1>/Lyrics?fileName=song.srt -> 400 BadRequest [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "Bad Request",
+  "status": 400,
+  "traceId": "<trace>"
+}
+POST /Audio/<id1>/Lyrics?fileName=song -> 400 BadRequest [application/json]
+"Extension is required on filename"
+POST /Audio/<id1>/Lyrics?fileName=song. -> 400 BadRequest [application/json]
+"Extension is required on filename"
+POST /Audio/<id1>/Lyrics?fileName=song.lrc -> 400 BadRequest [application/json]
+"No lyrics uploaded"
+POST /Audio/<id1>/Lyrics -> 400 BadRequest [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "fileName": [
+      "The fileName field is required."
+    ]
+  },
+  "traceId": "<trace>"
+}
+POST /Audio/<id2>/Lyrics?fileName=song.lrc -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Audio/<id3>/Lyrics?fileName=song.lrc -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Audio/<id4>/Lyrics?fileName=../../escape.lrc -> 200 OK [application/json]
+{
+  "Metadata": {},
+  "Lyrics": [
+    {
+      "Text": "First line",
+      "Start": 15000000,
+      "Cues": []
+    },
+    {
+      "Text": "Second line, given first",
+      "Start": 120000000,
+      "Cues": []
+    },
+    {
+      "Text": "A repeated chorus",
+      "Start": 200000000,
+      "Cues": []
+    },
+    {
+      "Text": "",
+      "Start": 300000000,
+      "Cues": []
+    },
+    {
+      "Text": "A repeated chorus",
+      "Start": 400000000,
+      "Cues": []
+    },
+    {
+      "Text": "Last line",
+      "Start": 451230000,
+      "Cues": []
+    }
+  ]
+}
+GET /Audio/<id1>/Lyrics -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Audio/<id4>/Lyrics -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Audio/<id2>/Lyrics -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Audio/<id1>/RemoteSearch/Lyrics -> 200 OK [application/json]
+[]
+POST /Audio/<id1>/RemoteSearch/Lyrics/no-such-lyric -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Providers/Lyrics/no-such-lyric -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+DELETE /Audio/<id1>/Lyrics -> 204 NoContent [-]
+(empty)
+DELETE /Audio/<id2>/Lyrics -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+DELETE /Audio/<id5>/Lyrics -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Audio/<id1>/Lyrics -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}

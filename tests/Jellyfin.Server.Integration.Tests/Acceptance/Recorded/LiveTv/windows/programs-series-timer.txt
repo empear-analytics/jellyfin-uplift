@@ -1,0 +1,6 @@
+GET /LiveTv/Programs?userId=<id1>&seriesTimerId=nosuch -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

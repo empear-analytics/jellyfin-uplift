@@ -1,0 +1,32 @@
+GET /LiveTv/Timers/Defaults -> 200 OK [application/json]
+{
+  "RecordAnyTime": true,
+  "SkipEpisodesInLibrary": true,
+  "RecordAnyChannel": false,
+  "KeepUpTo": 0,
+  "RecordNewOnly": true,
+  "Days": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "DayPattern": "Daily",
+  "ImageTags": {},
+  "Id": "<id1>",
+  "Type": "SeriesTimer",
+  "ServerId": "<id2>",
+  "ChannelId": "<id3>",
+  "StartDate": "<time>",
+  "EndDate": "<time>",
+  "ServiceName": "Emby",
+  "Priority": 0,
+  "PrePaddingSeconds": 0,
+  "PostPaddingSeconds": 0,
+  "IsPrePaddingRequired": false,
+  "IsPostPaddingRequired": false,
+  "KeepUntil": "UntilDeleted"
+}

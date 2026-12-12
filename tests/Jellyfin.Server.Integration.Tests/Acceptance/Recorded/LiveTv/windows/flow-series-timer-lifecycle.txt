@@ -1,0 +1,590 @@
+GET /LiveTv/Timers/Defaults?programId=<id1> -> 200 OK [application/json]
+{
+  "RecordAnyTime": true,
+  "SkipEpisodesInLibrary": true,
+  "RecordAnyChannel": false,
+  "KeepUpTo": 0,
+  "RecordNewOnly": true,
+  "Days": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "DayPattern": "Daily",
+  "ImageTags": {},
+  "Id": "<id2>",
+  "Type": "SeriesTimer",
+  "ServerId": "<id3>",
+  "ChannelId": "<id4>",
+  "ChannelName": "Acceptance News",
+  "ProgramId": "<id1>",
+  "ExternalProgramId": "news.acc_<time>_<id5>",
+  "Name": "Acceptance Report",
+  "Overview": "The fifth report.",
+  "StartDate": "<time>",
+  "EndDate": "<time>",
+  "ServiceName": "Emby",
+  "Priority": 0,
+  "PrePaddingSeconds": 0,
+  "PostPaddingSeconds": 0,
+  "IsPrePaddingRequired": false,
+  "IsPostPaddingRequired": false,
+  "KeepUntil": "UntilDeleted"
+}
+POST /LiveTv/SeriesTimers -> 204 NoContent [-]
+(empty)
+GET /LiveTv/SeriesTimers?sortBy=Priority&sortOrder=Descending -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "RecordAnyTime": true,
+      "SkipEpisodesInLibrary": true,
+      "RecordAnyChannel": false,
+      "KeepUpTo": 3,
+      "RecordNewOnly": false,
+      "Days": [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday"
+      ],
+      "DayPattern": "Daily",
+      "ImageTags": {},
+      "Id": "<id6>",
+      "Type": "SeriesTimer",
+      "ServerId": "<id3>",
+      "ExternalId": "<id7>",
+      "ChannelId": "<id4>",
+      "ExternalChannelId": "<id5>",
+      "ChannelName": "Acceptance News",
+      "ProgramId": "<id1>",
+      "ExternalProgramId": "news.acc_<time>_<id5>",
+      "Name": "Acceptance Report",
+      "Overview": "The fifth report.",
+      "StartDate": "<time>",
+      "EndDate": "<time>",
+      "ServiceName": "Emby",
+      "Priority": 0,
+      "PrePaddingSeconds": 0,
+      "PostPaddingSeconds": 0,
+      "IsPrePaddingRequired": false,
+      "IsPostPaddingRequired": false,
+      "KeepUntil": "UntilDeleted"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /LiveTv/SeriesTimers/<id6> -> 200 OK [application/json]
+{
+  "RecordAnyTime": true,
+  "SkipEpisodesInLibrary": true,
+  "RecordAnyChannel": false,
+  "KeepUpTo": 3,
+  "RecordNewOnly": false,
+  "Days": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "DayPattern": "Daily",
+  "ImageTags": {},
+  "Id": "<id6>",
+  "Type": "SeriesTimer",
+  "ServerId": "<id3>",
+  "ExternalId": "<id7>",
+  "ChannelId": "<id4>",
+  "ExternalChannelId": "<id5>",
+  "ChannelName": "Acceptance News",
+  "ProgramId": "<id1>",
+  "ExternalProgramId": "news.acc_<time>_<id5>",
+  "Name": "Acceptance Report",
+  "Overview": "The fifth report.",
+  "StartDate": "<time>",
+  "EndDate": "<time>",
+  "ServiceName": "Emby",
+  "Priority": 0,
+  "PrePaddingSeconds": 0,
+  "PostPaddingSeconds": 0,
+  "IsPrePaddingRequired": false,
+  "IsPostPaddingRequired": false,
+  "KeepUntil": "UntilDeleted"
+}
+GET /LiveTv/Timers?seriesTimerId=<id6> -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Status": "New",
+      "SeriesTimerId": "<id6>",
+      "ExternalSeriesTimerId": "<id7>",
+      "RunTimeTicks": 36000000000,
+      "ProgramInfo": {
+        "Name": "Acceptance Report",
+        "ServerId": "<id3>",
+        "Id": "<id1>",
+        "Etag": "<id8>",
+        "DateCreated": "<time>",
+        "CanDelete": false,
+        "CanDownload": false,
+        "SortName": "acceptance report",
+        "ExternalUrls": "<masked>",
+        "EnableMediaSourceDisplay": true,
+        "ChannelId": "<id4>",
+        "ChannelName": "Acceptance News",
+        "Overview": "The fifth report.",
+        "Taglines": [],
+        "Genres": [
+          "Series"
+        ],
+        "RunTimeTicks": 36000000000,
+        "ChannelNumber": "1",
+        "IndexNumber": 5,
+        "ParentIndexNumber": 1,
+        "RemoteTrailers": [],
+        "ProviderIds": {
+          "ProgramEtag": "<masked>"
+        },
+        "ParentId": "<id4>",
+        "Type": "Program",
+        "People": [],
+        "Studios": [],
+        "GenreItems": [
+          {
+            "Name": "Series",
+            "Id": "<id9>"
+          }
+        ],
+        "LocalTrailerCount": 0,
+        "SpecialFeatureCount": 0,
+        "DisplayPreferencesId": "<id10>",
+        "Status": "New",
+        "Tags": [
+          "Series"
+        ],
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "Chapters": [],
+        "MediaType": "Video",
+        "EndDate": "<time>",
+        "LockedFields": [],
+        "LockData": false,
+        "SeriesTimerId": "<id6>",
+        "StartDate": "<time>",
+        "EpisodeTitle": "Episode Five",
+        "IsSeries": true,
+        "TimerId": "<id11>"
+      },
+      "Id": "<id11>",
+      "Type": "Timer",
+      "ServerId": "<id3>",
+      "ExternalId": "<id12>",
+      "ChannelId": "<id4>",
+      "ExternalChannelId": "<id5>",
+      "ChannelName": "Acceptance News",
+      "ProgramId": "<id1>",
+      "ExternalProgramId": "news.acc_<time>_<id5>",
+      "Name": "Acceptance Report",
+      "Overview": "The fifth report.",
+      "StartDate": "<time>",
+      "EndDate": "<time>",
+      "ServiceName": "Emby",
+      "Priority": 0,
+      "PrePaddingSeconds": 0,
+      "PostPaddingSeconds": 0,
+      "IsPrePaddingRequired": false,
+      "IsPostPaddingRequired": false,
+      "KeepUntil": "UntilDeleted"
+    },
+    {
+      "Status": "New",
+      "SeriesTimerId": "<id6>",
+      "ExternalSeriesTimerId": "<id7>",
+      "RunTimeTicks": 36000000000,
+      "ProgramInfo": {
+        "Name": "Acceptance Report",
+        "ServerId": "<id3>",
+        "Id": "<id13>",
+        "Etag": "<id8>",
+        "DateCreated": "<time>",
+        "CanDelete": false,
+        "CanDownload": false,
+        "SortName": "acceptance report",
+        "ExternalUrls": "<masked>",
+        "EnableMediaSourceDisplay": true,
+        "ChannelId": "<id4>",
+        "ChannelName": "Acceptance News",
+        "Taglines": [],
+        "Genres": [
+          "Series"
+        ],
+        "RunTimeTicks": 36000000000,
+        "ChannelNumber": "1",
+        "IndexNumber": 6,
+        "ParentIndexNumber": 1,
+        "RemoteTrailers": [],
+        "ProviderIds": {
+          "ProgramEtag": "<masked>"
+        },
+        "ParentId": "<id4>",
+        "Type": "Program",
+        "People": [],
+        "Studios": [],
+        "GenreItems": [
+          {
+            "Name": "Series",
+            "Id": "<id9>"
+          }
+        ],
+        "LocalTrailerCount": 0,
+        "SpecialFeatureCount": 0,
+        "DisplayPreferencesId": "<id10>",
+        "Status": "New",
+        "Tags": [
+          "Premiere",
+          "Series"
+        ],
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "Chapters": [],
+        "MediaType": "Video",
+        "EndDate": "<time>",
+        "LockedFields": [],
+        "LockData": false,
+        "SeriesTimerId": "<id6>",
+        "StartDate": "<time>",
+        "EpisodeTitle": "Episode Six",
+        "IsSeries": true,
+        "IsPremiere": true,
+        "TimerId": "<id14>"
+      },
+      "Id": "<id14>",
+      "Type": "Timer",
+      "ServerId": "<id3>",
+      "ExternalId": "<id15>",
+      "ChannelId": "<id4>",
+      "ExternalChannelId": "<id5>",
+      "ChannelName": "Acceptance News",
+      "ProgramId": "<id13>",
+      "ExternalProgramId": "news.acc_<time>_<id5>",
+      "Name": "Acceptance Report",
+      "StartDate": "<time>",
+      "EndDate": "<time>",
+      "ServiceName": "Emby",
+      "Priority": 0,
+      "PrePaddingSeconds": 0,
+      "PostPaddingSeconds": 0,
+      "IsPrePaddingRequired": false,
+      "IsPostPaddingRequired": false,
+      "KeepUntil": "UntilDeleted"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+GET /LiveTv/Programs?userId=<id16>&seriesTimerId=<id6> -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Acceptance Report",
+      "ServerId": "<id3>",
+      "Id": "<id1>",
+      "ChannelId": "<id4>",
+      "RunTimeTicks": 36000000000,
+      "IndexNumber": 5,
+      "ParentIndexNumber": 1,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Acceptance ReportEpisode Five",
+        "ItemId": "<id1>"
+      },
+      "Status": "New",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "SeriesTimerId": "<id6>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "Episode Five",
+      "IsSeries": true,
+      "TimerId": "<id11>"
+    },
+    {
+      "Name": "Acceptance Report",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "ChannelId": "<id4>",
+      "RunTimeTicks": 36000000000,
+      "IndexNumber": 6,
+      "ParentIndexNumber": 1,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Acceptance ReportEpisode Six",
+        "ItemId": "<id13>"
+      },
+      "Status": "New",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "SeriesTimerId": "<id6>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "Episode Six",
+      "IsSeries": true,
+      "IsPremiere": true,
+      "TimerId": "<id14>"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+POST /LiveTv/SeriesTimers/<id6> -> 204 NoContent [-]
+(empty)
+GET /LiveTv/SeriesTimers/<id6> -> 200 OK [application/json]
+{
+  "RecordAnyTime": true,
+  "SkipEpisodesInLibrary": true,
+  "RecordAnyChannel": false,
+  "KeepUpTo": 1,
+  "RecordNewOnly": true,
+  "Days": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "DayPattern": "Daily",
+  "ImageTags": {},
+  "Id": "<id6>",
+  "Type": "SeriesTimer",
+  "ServerId": "<id3>",
+  "ExternalId": "<id7>",
+  "ChannelId": "<id4>",
+  "ExternalChannelId": "<id5>",
+  "ChannelName": "Acceptance News",
+  "ProgramId": "<id1>",
+  "ExternalProgramId": "news.acc_<time>_<id5>",
+  "Name": "Acceptance Report",
+  "Overview": "The fifth report.",
+  "StartDate": "<time>",
+  "EndDate": "<time>",
+  "ServiceName": "Emby",
+  "Priority": 0,
+  "PrePaddingSeconds": 0,
+  "PostPaddingSeconds": 0,
+  "IsPrePaddingRequired": false,
+  "IsPostPaddingRequired": false,
+  "KeepUntil": "UntilDeleted"
+}
+GET /LiveTv/Timers?seriesTimerId=<id6> -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Status": "New",
+      "SeriesTimerId": "<id6>",
+      "ExternalSeriesTimerId": "<id7>",
+      "RunTimeTicks": 36000000000,
+      "ProgramInfo": {
+        "Name": "Acceptance Report",
+        "ServerId": "<id3>",
+        "Id": "<id1>",
+        "Etag": "<id8>",
+        "DateCreated": "<time>",
+        "CanDelete": false,
+        "CanDownload": false,
+        "SortName": "acceptance report",
+        "ExternalUrls": "<masked>",
+        "EnableMediaSourceDisplay": true,
+        "ChannelId": "<id4>",
+        "ChannelName": "Acceptance News",
+        "Overview": "The fifth report.",
+        "Taglines": [],
+        "Genres": [
+          "Series"
+        ],
+        "RunTimeTicks": 36000000000,
+        "ChannelNumber": "1",
+        "IndexNumber": 5,
+        "ParentIndexNumber": 1,
+        "RemoteTrailers": [],
+        "ProviderIds": {
+          "ProgramEtag": "<masked>"
+        },
+        "ParentId": "<id4>",
+        "Type": "Program",
+        "People": [],
+        "Studios": [],
+        "GenreItems": [
+          {
+            "Name": "Series",
+            "Id": "<id9>"
+          }
+        ],
+        "LocalTrailerCount": 0,
+        "SpecialFeatureCount": 0,
+        "DisplayPreferencesId": "<id10>",
+        "Status": "New",
+        "Tags": [
+          "Series"
+        ],
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "Chapters": [],
+        "MediaType": "Video",
+        "EndDate": "<time>",
+        "LockedFields": [],
+        "LockData": false,
+        "SeriesTimerId": "<id6>",
+        "StartDate": "<time>",
+        "EpisodeTitle": "Episode Five",
+        "IsSeries": true,
+        "TimerId": "<id11>"
+      },
+      "Id": "<id11>",
+      "Type": "Timer",
+      "ServerId": "<id3>",
+      "ExternalId": "<id12>",
+      "ChannelId": "<id4>",
+      "ExternalChannelId": "<id5>",
+      "ChannelName": "Acceptance News",
+      "ProgramId": "<id1>",
+      "ExternalProgramId": "news.acc_<time>_<id5>",
+      "Name": "Acceptance Report",
+      "Overview": "The fifth report.",
+      "StartDate": "<time>",
+      "EndDate": "<time>",
+      "ServiceName": "Emby",
+      "Priority": 0,
+      "PrePaddingSeconds": 0,
+      "PostPaddingSeconds": 0,
+      "IsPrePaddingRequired": false,
+      "IsPostPaddingRequired": false,
+      "KeepUntil": "UntilDeleted"
+    },
+    {
+      "Status": "New",
+      "SeriesTimerId": "<id6>",
+      "ExternalSeriesTimerId": "<id7>",
+      "RunTimeTicks": 36000000000,
+      "ProgramInfo": {
+        "Name": "Acceptance Report",
+        "ServerId": "<id3>",
+        "Id": "<id13>",
+        "Etag": "<id8>",
+        "DateCreated": "<time>",
+        "CanDelete": false,
+        "CanDownload": false,
+        "SortName": "acceptance report",
+        "ExternalUrls": "<masked>",
+        "EnableMediaSourceDisplay": true,
+        "ChannelId": "<id4>",
+        "ChannelName": "Acceptance News",
+        "Taglines": [],
+        "Genres": [
+          "Series"
+        ],
+        "RunTimeTicks": 36000000000,
+        "ChannelNumber": "1",
+        "IndexNumber": 6,
+        "ParentIndexNumber": 1,
+        "RemoteTrailers": [],
+        "ProviderIds": {
+          "ProgramEtag": "<masked>"
+        },
+        "ParentId": "<id4>",
+        "Type": "Program",
+        "People": [],
+        "Studios": [],
+        "GenreItems": [
+          {
+            "Name": "Series",
+            "Id": "<id9>"
+          }
+        ],
+        "LocalTrailerCount": 0,
+        "SpecialFeatureCount": 0,
+        "DisplayPreferencesId": "<id10>",
+        "Status": "New",
+        "Tags": [
+          "Premiere",
+          "Series"
+        ],
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "Chapters": [],
+        "MediaType": "Video",
+        "EndDate": "<time>",
+        "LockedFields": [],
+        "LockData": false,
+        "SeriesTimerId": "<id6>",
+        "StartDate": "<time>",
+        "EpisodeTitle": "Episode Six",
+        "IsSeries": true,
+        "IsPremiere": true,
+        "TimerId": "<id14>"
+      },
+      "Id": "<id14>",
+      "Type": "Timer",
+      "ServerId": "<id3>",
+      "ExternalId": "<id15>",
+      "ChannelId": "<id4>",
+      "ExternalChannelId": "<id5>",
+      "ChannelName": "Acceptance News",
+      "ProgramId": "<id13>",
+      "ExternalProgramId": "news.acc_<time>_<id5>",
+      "Name": "Acceptance Report",
+      "StartDate": "<time>",
+      "EndDate": "<time>",
+      "ServiceName": "Emby",
+      "Priority": 0,
+      "PrePaddingSeconds": 0,
+      "PostPaddingSeconds": 0,
+      "IsPrePaddingRequired": false,
+      "IsPostPaddingRequired": false,
+      "KeepUntil": "UntilDeleted"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+DELETE /LiveTv/SeriesTimers/<id6> -> 204 NoContent [-]
+(empty)
+GET /LiveTv/SeriesTimers -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /LiveTv/Timers -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

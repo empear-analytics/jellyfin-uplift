@@ -1,0 +1,36 @@
+GET /UserItems/Resume?userId=<id1>&mediaTypes=Video -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id4>",
+        "ItemId": "<id3>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

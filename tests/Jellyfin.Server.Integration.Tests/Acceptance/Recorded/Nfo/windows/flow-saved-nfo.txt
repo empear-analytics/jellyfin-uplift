@@ -1,0 +1,281 @@
+-- a movie, in a folder of its own: movie.nfo
+POST /Items/<id1> -> 204 NoContent [-]
+(empty)
+-- movies/Gamma (2003)/movie.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <plot>Written by the NFO saver.</plot>
+  <lockdata>false</lockdata>
+  <lockedfields>Genres</lockedfields>
+  <dateadded><time></dateadded>
+  <title>Gamma (2003)</title>
+  <director>Dee Rector</director>
+  <year>2003</year>
+  <mpaa>R</mpaa>
+  <imdbid>tt0300003</imdbid>
+  <tmdbid>300003</tmdbid>
+  <tagline>Third time lucky.</tagline>
+  <genre>Thriller</genre>
+  <tag>saved</tag>
+  <art />
+  <actor>
+    <name>Ann Actor</name>
+    <role>Villain</role>
+    <type>Actor</type>
+  </actor>
+  <id>tt0300003</id>
+  <fileinfo>
+    <streamdetails />
+  </fileinfo>
+</movie>
+-- a movie whose NFO file is named after it
+POST /Items/<id2> -> 204 NoContent [-]
+(empty)
+-- movies/Beta (2002)/Beta (2002).nfo:
+<?xml version="1.0" encoding="utf-8"?>
+<movie>
+  <title>Beta</title>
+  <year>2002</year>
+  <plot><![CDATA[Second <b>movie</b>, with CDATA.]]></plot>
+  <genre>Comedy / Drama</genre>
+  <set>Greek Letters</set>
+  <uniqueid type="tvdb">200002</uniqueid>
+  <lockedfields>Name|Overview</lockedfields>
+  <dateadded><time></dateadded>
+</movie>
+https://www.imdb.com/title/tt0200002/
+-- the series, an episode, the album and the artist
+POST /Items/<id3> -> 204 NoContent [-]
+(empty)
+-- tvshows/Show N/tvshow.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<tvshow>
+  <plot>A series read from tvshow.nfo.</plot>
+  <outline>A series read from tvshow.nfo.</outline>
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Show N</title>
+  <year>2010</year>
+  <premiered>2010-09-01</premiered>
+  <releasedate>2010-09-01</releasedate>
+  <enddate>2015-01-01</enddate>
+  <displayorder>aired</displayorder>
+  <genre>Science Fiction</genre>
+  <studio>Nfo Network</studio>
+  <tvdbid>300003</tvdbid>
+  <art />
+  <actor>
+    <name>Ann Actor</name>
+    <role>Captain</role>
+    <type>Actor</type>
+  </actor>
+  <id>300003</id>
+  <episodeguide>
+    <url cache="300003.xml">http://www.thetvdb.com/api/1D62F2F90030C444/series/300003/all/en.zip</url>
+  </episodeguide>
+  <season>-1</season>
+  <episode>-1</episode>
+  <status>Ended</status>
+  <airs_dayofweek>Wednesday</airs_dayofweek>
+  <airs_time>21:00</airs_time>
+  <uniqueid type="tvdb" default="true">300003</uniqueid>
+</tvshow>
+POST /Items/<id4> -> 204 NoContent [-]
+(empty)
+-- tvshows/Show N/Season 01/Show N - S01E01 - Pilot.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <plot>The pilot, edited.</plot>
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Pilot</title>
+  <director>Dee Rector</director>
+  <writer>Wren Writer</writer>
+  <credits>Wren Writer</credits>
+  <year>2010</year>
+  <tvdbid>300101</tvdbid>
+  <art />
+  <showtitle>Show N</showtitle>
+  <episode>1</episode>
+  <season>1</season>
+  <aired>2010-09-01</aired>
+  <fileinfo>
+    <streamdetails />
+  </fileinfo>
+  <uniqueid type="tvdb">300101</uniqueid>
+</episodedetails>
+POST /Items/<id5> -> 204 NoContent [-]
+(empty)
+-- tvshows/Show N/Season 01/season.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<season>
+  <plot>Season one, edited.</plot>
+  <outline>Season one, edited.</outline>
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Season 1</title>
+  <art />
+  <seasonnumber>1</seasonnumber>
+</season>
+POST /Items/<id6> -> 204 NoContent [-]
+(empty)
+-- music/Band B/Record R/album.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<album>
+  <review>Edited album.</review>
+  <outline>Edited album.</outline>
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Record R</title>
+  <year>2005</year>
+  <premiered>2005-06-07</premiered>
+  <releasedate>2005-06-07</releasedate>
+  <runtime>0</runtime>
+  <genre>Rock</genre>
+  <musicbrainzalbumid><id7></musicbrainzalbumid>
+  <art />
+  <track>
+    <title>01 - Song One</title>
+  </track>
+  <track>
+    <title>02 - Song Two</title>
+  </track>
+</album>
+POST /Items/<id8> -> 204 NoContent [-]
+(empty)
+-- music/Band B/artist.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<artist>
+  <biography>Edited band.</biography>
+  <outline>Edited band.</outline>
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Band B</title>
+  <runtime>0</runtime>
+  <genre>Rock</genre>
+  <musicbrainzartistid><id9></musicbrainzartistid>
+  <art />
+  <album>
+    <title>Record R</title>
+    <year>2005</year>
+  </album>
+  <name>Band B</name>
+</artist>
+-- a full refresh reads the saved NFO file again
+POST /Items/<id1>/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=None&replaceAllMetadata=true -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>?userId=<id10>&fields=Overview,Genres,Studios,Tags,Taglines,People,ProviderIds,OriginalTitle,ProductionLocations,SortName,CustomRating,Path,LockedFields,RemoteTrailers,AirTime,DisplayOrder -> 200 OK [application/json]
+{
+  "Name": "Gamma (2003)",
+  "ServerId": "<id11>",
+  "Id": "<id1>",
+  "Etag": "<id12>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "gamma (0000002003)",
+  "ExternalUrls": "<masked>",
+  "MediaSources": [
+    {
+      "Protocol": "File",
+      "Id": "<id1>",
+      "Path": "<media>\\nfo-acceptance-host\\movies\\Gamma (2003)\\Gamma (2003).mkv",
+      "Type": "Default",
+      "Container": "mkv",
+      "Size": 18,
+      "Name": "Gamma (2003)",
+      "IsRemote": false,
+      "ETag": "<id13>",
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "VideoType": "VideoFile",
+      "MediaStreams": [],
+      "MediaAttachments": [],
+      "Formats": [],
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "HasSegments": false
+    }
+  ],
+  "ProductionLocations": [],
+  "Path": "<media>\\nfo-acceptance-host\\movies\\Gamma (2003)\\Gamma (2003).mkv",
+  "EnableMediaSourceDisplay": true,
+  "OfficialRating": "R",
+  "ChannelId": null,
+  "Overview": "Written by the NFO saver.",
+  "Taglines": [
+    "Third time lucky."
+  ],
+  "Genres": [
+    "Thriller"
+  ],
+  "PlayAccess": "Full",
+  "ProductionYear": 2003,
+  "RemoteTrailers": [],
+  "ProviderIds": {
+    "Imdb": "tt0300003",
+    "Tmdb": "300003"
+  },
+  "IsFolder": false,
+  "ParentId": "<id14>",
+  "Type": "Movie",
+  "People": [
+    {
+      "Name": "Ann Actor",
+      "Id": "<id15>",
+      "Role": "Villain",
+      "Type": "Actor"
+    },
+    {
+      "Name": "Dee Rector",
+      "Id": "<id16>",
+      "Role": "",
+      "Type": "Director"
+    }
+  ],
+  "Studios": [],
+  "GenreItems": [
+    {
+      "Name": "Thriller",
+      "Id": "<id17>"
+    }
+  ],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "300003",
+    "ItemId": "<id1>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id18>",
+  "Tags": [
+    "saved"
+  ],
+  "MediaStreams": [],
+  "VideoType": "VideoFile",
+  "ImageTags": {},
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {},
+  "Chapters": [],
+  "Trickplay": {},
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "LockedFields": [
+    "Genres"
+  ],
+  "LockData": false
+}

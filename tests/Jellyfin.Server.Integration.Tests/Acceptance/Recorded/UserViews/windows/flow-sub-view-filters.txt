@@ -1,0 +1,2161 @@
+GET /Items?userId=<id1>&parentId=<id2>&filters=IsFavorite&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&filters=IsPlayed&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id7>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&filters=IsUnplayed&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id3>",
+      "Id": "<id9>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&filters=IsResumable&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&filters=Likes&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id3>",
+      "Id": "<id9>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&filters=Dislikes&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id7>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&isFavorite=true&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&isPlayed=false&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id3>",
+      "Id": "<id9>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&years=2001,2003&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&genres=Drama&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id7>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&studios=Studio%20One&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id7>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&officialRatings=PG-13&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&minCommunityRating=1&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id7>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id3>",
+      "Id": "<id9>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&hasOverview=false&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id7>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id3>",
+      "Id": "<id9>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&is4K=true&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&isHd=true&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&sortBy=ProductionYear&sortOrder=Descending&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id7>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id3>",
+      "Id": "<id9>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&sortBy=DateCreated&sortOrder=Descending&startIndex=1&limit=2&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id3>",
+      "Id": "<id9>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 1
+}
+GET /Items?userId=<id1>&parentId=<id2>&nameStartsWith=M&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id7>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id3>",
+      "Id": "<id9>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&searchTerm=Movie&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id7>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id3>",
+      "Id": "<id9>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id2>&mediaTypes=Video&sortBy=SortName&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id4>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id3>",
+      "Id": "<id7>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id3>",
+      "Id": "<id9>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 10,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": true,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id11>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "Rating": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Likes": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id3>",
+      "Id": "<id13>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlayedPercentage": 11.11111111111111,
+        "PlaybackPositionTicks": 6000000000,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "DisplayPreferencesId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id15>&startIndex=0&limit=1&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Show S",
+      "ServerId": "<id3>",
+      "Id": "<id16>",
+      "SortName": "show s",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2016,
+      "IsFolder": true,
+      "Type": "Series",
+      "UserData": {
+        "PlayedPercentage": 33.33333333333333,
+        "UnplayedItemCount": 2,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id17>",
+        "ItemId": "<id16>"
+      },
+      "ChildCount": 1,
+      "DisplayPreferencesId": "<id18>",
+      "AirDays": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id15>&isPlayed=false&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Show S",
+      "ServerId": "<id3>",
+      "Id": "<id16>",
+      "SortName": "show s",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2016,
+      "IsFolder": true,
+      "Type": "Series",
+      "UserData": {
+        "PlayedPercentage": 33.33333333333333,
+        "UnplayedItemCount": 2,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id17>",
+        "ItemId": "<id16>"
+      },
+      "ChildCount": 1,
+      "DisplayPreferencesId": "<id18>",
+      "AirDays": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id19>&startIndex=0&limit=1&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Show S",
+      "ServerId": "<id3>",
+      "Id": "<id16>",
+      "SortName": "show s",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2016,
+      "IsFolder": true,
+      "Type": "Series",
+      "UserData": {
+        "PlayedPercentage": 33.33333333333333,
+        "UnplayedItemCount": 2,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id17>",
+        "ItemId": "<id16>"
+      },
+      "ChildCount": 1,
+      "DisplayPreferencesId": "<id18>",
+      "AirDays": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id19>&isPlayed=false&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Show S",
+      "ServerId": "<id3>",
+      "Id": "<id16>",
+      "SortName": "show s",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2016,
+      "IsFolder": true,
+      "Type": "Series",
+      "UserData": {
+        "PlayedPercentage": 33.33333333333333,
+        "UnplayedItemCount": 2,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": true,
+        "Played": false,
+        "Key": "<id17>",
+        "ItemId": "<id16>"
+      },
+      "ChildCount": 1,
+      "DisplayPreferencesId": "<id18>",
+      "AirDays": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id20>&startIndex=0&limit=1&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Episode 2",
+      "ServerId": "<id3>",
+      "Id": "<id21>",
+      "SortName": "001 - 0002 - Episode 2",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2013,
+      "IndexNumber": 2,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlayedPercentage": 5.555555555555555,
+        "PlaybackPositionTicks": 3000000000,
+        "PlayCount": 1,
+        "IsFavorite": true,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id22>",
+        "ItemId": "<id21>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id16>",
+      "SeasonId": "<id23>",
+      "DisplayPreferencesId": "<id24>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id20>&isPlayed=false&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Episode 2",
+      "ServerId": "<id3>",
+      "Id": "<id21>",
+      "SortName": "001 - 0002 - Episode 2",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2013,
+      "IndexNumber": 2,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlayedPercentage": 5.555555555555555,
+        "PlaybackPositionTicks": 3000000000,
+        "PlayCount": 1,
+        "IsFavorite": true,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id22>",
+        "ItemId": "<id21>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id16>",
+      "SeasonId": "<id23>",
+      "DisplayPreferencesId": "<id24>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id25>&startIndex=0&limit=1&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Episode 2",
+      "ServerId": "<id3>",
+      "Id": "<id21>",
+      "SortName": "001 - 0002 - Episode 2",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2013,
+      "IndexNumber": 2,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlayedPercentage": 5.555555555555555,
+        "PlaybackPositionTicks": 3000000000,
+        "PlayCount": 1,
+        "IsFavorite": true,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id22>",
+        "ItemId": "<id21>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id16>",
+      "SeasonId": "<id23>",
+      "DisplayPreferencesId": "<id24>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id25>&isPlayed=false&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Episode 2",
+      "ServerId": "<id3>",
+      "Id": "<id21>",
+      "SortName": "001 - 0002 - Episode 2",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2013,
+      "IndexNumber": 2,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlayedPercentage": 5.555555555555555,
+        "PlaybackPositionTicks": 3000000000,
+        "PlayCount": 1,
+        "IsFavorite": true,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id22>",
+        "ItemId": "<id21>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id16>",
+      "SeasonId": "<id23>",
+      "DisplayPreferencesId": "<id24>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id26>&startIndex=0&limit=1&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Episode 3",
+      "ServerId": "<id3>",
+      "Id": "<id27>",
+      "SortName": "001 - 0003 - Episode 3",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2012,
+      "IndexNumber": 3,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id17>001003",
+        "ItemId": "<id27>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id16>",
+      "SeasonId": "<id23>",
+      "DisplayPreferencesId": "<id24>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Episode 2",
+      "ServerId": "<id3>",
+      "Id": "<id21>",
+      "SortName": "001 - 0002 - Episode 2",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2013,
+      "IndexNumber": 2,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlayedPercentage": 5.555555555555555,
+        "PlaybackPositionTicks": 3000000000,
+        "PlayCount": 1,
+        "IsFavorite": true,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id22>",
+        "ItemId": "<id21>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id16>",
+      "SeasonId": "<id23>",
+      "DisplayPreferencesId": "<id24>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Episode 1",
+      "ServerId": "<id3>",
+      "Id": "<id28>",
+      "SortName": "001 - 0001 - Episode 1",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2014,
+      "IndexNumber": 1,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 1,
+        "IsFavorite": false,
+        "LastPlayedDate": "<time>",
+        "Played": true,
+        "Key": "<id29>",
+        "ItemId": "<id28>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id16>",
+      "SeasonId": "<id23>",
+      "DisplayPreferencesId": "<id24>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id26>&isPlayed=false&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Episode 3",
+      "ServerId": "<id3>",
+      "Id": "<id27>",
+      "SortName": "001 - 0003 - Episode 3",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2012,
+      "IndexNumber": 3,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id17>001003",
+        "ItemId": "<id27>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id16>",
+      "SeasonId": "<id23>",
+      "DisplayPreferencesId": "<id24>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Episode 2",
+      "ServerId": "<id3>",
+      "Id": "<id21>",
+      "SortName": "001 - 0002 - Episode 2",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2013,
+      "IndexNumber": 2,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlayedPercentage": 5.555555555555555,
+        "PlaybackPositionTicks": 3000000000,
+        "PlayCount": 1,
+        "IsFavorite": true,
+        "LastPlayedDate": "<time>",
+        "Played": false,
+        "Key": "<id22>",
+        "ItemId": "<id21>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id16>",
+      "SeasonId": "<id23>",
+      "DisplayPreferencesId": "<id24>",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id30>&startIndex=0&limit=1&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id30>&isPlayed=false&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id31>&startIndex=0&limit=1&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "<id32>",
+      "ServerId": "<id3>",
+      "Id": "<id33>",
+      "SortName": "drama",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "UserView",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id34>",
+        "ItemId": "<id33>"
+      },
+      "ChildCount": 0,
+      "DisplayPreferencesId": "<id35>",
+      "CollectionType": "tvgenre",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&parentId=<id31>&isPlayed=false&fields=SortName,ChildCount,DisplayPreferencesId&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

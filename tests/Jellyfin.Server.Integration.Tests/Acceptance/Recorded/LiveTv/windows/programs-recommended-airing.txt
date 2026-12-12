@@ -1,0 +1,6 @@
+GET /LiveTv/Programs/Recommended?userId=<id1>&isAiring=true -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

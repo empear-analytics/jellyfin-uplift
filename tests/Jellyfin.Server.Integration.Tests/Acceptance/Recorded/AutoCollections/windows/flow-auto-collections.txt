@@ -1,0 +1,11 @@
+-- after the first scan
+Existing Set: Joiner
+Saga: Saga One, Saga Three, Saga Two
+Versions Set: Versions, Versions Partner
+movies: Joiner (1 sources), Lonely (1 sources), No Set (1 sources), Saga One (1 sources), Saga Three (1 sources), Saga Two (1 sources), Versions (2 sources), Versions Partner (1 sources)
+-- after adding movies and scanning again
+Existing Set: Joiner
+Saga: Saga Four, Saga One, Saga Three, Saga Two
+Solo Set: Lonely, Lonely Too
+Versions Set: Versions, Versions Partner
+movies: Joiner (1 sources), Lonely (1 sources), Lonely Too (1 sources), No Set (1 sources), Saga Four (1 sources), Saga One (1 sources), Saga Three (1 sources), Saga Two (1 sources), Versions (2 sources), Versions Partner (1 sources)

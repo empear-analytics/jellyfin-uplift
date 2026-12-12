@@ -1,0 +1,685 @@
+GET /System/Configuration/network -> 200 OK [application/json]
+{
+  "BaseUrl": "",
+  "EnableHttps": false,
+  "RequireHttps": false,
+  "CertificatePath": "",
+  "CertificatePassword": "",
+  "InternalHttpPort": 8096,
+  "InternalHttpsPort": 8920,
+  "PublicHttpPort": 8096,
+  "PublicHttpsPort": 8920,
+  "AutoDiscovery": true,
+  "EnableUPnP": false,
+  "EnableIPv4": true,
+  "EnableIPv6": false,
+  "EnableRemoteAccess": true,
+  "LocalNetworkSubnets": [],
+  "LocalNetworkAddresses": [],
+  "KnownProxies": [],
+  "IgnoreVirtualInterfaces": true,
+  "VirtualInterfaceNames": [
+    "veth"
+  ],
+  "EnablePublishedServerUriByRequest": false,
+  "PublishedServerUriBySubnet": [],
+  "RemoteIPFilter": [],
+  "IsRemoteIPFilterBlacklist": false
+}
+-- local subnets and addresses
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- published server URLs
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- published URL for all
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "https://everyone.example.org:8920",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "https://everyone.example.org:8920",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- IPv6 on, IPv4 off
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "http://[::1]:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://[::1]:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- virtual interfaces ignored
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "http://<host-address>:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://<host-address>:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- known proxies
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- remote filter, allow list
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- remote filter, block list of the caller
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- remote access off
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- local subnet that leaves out the caller
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": false,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- ports and HTTPS
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info -> 200 OK [application/json]
+{
+  "OperatingSystemDisplayName": "",
+  "HasPendingRestart": true,
+  "IsShuttingDown": false,
+  "SupportsLibraryMonitor": true,
+  "WebSocketPortNumber": 8096,
+  "CompletedInstallations": [],
+  "CanSelfRestart": true,
+  "CanLaunchWebBrowser": false,
+  "ProgramDataPath": "<root>",
+  "WebPath": "<root>\\jellyfin-web",
+  "ItemsByNamePath": "<root>\\metadata",
+  "CachePath": "<root>\\cache",
+  "LogPath": "<root>\\logs",
+  "InternalMetadataPath": "<root>\\metadata",
+  "TranscodingTempPath": "<root>\\cache\\transcodes",
+  "CastReceiverApplications": [
+    {
+      "Id": "F007D354",
+      "Name": "Stable"
+    },
+    {
+      "Id": "6F511C87",
+      "Name": "Unstable"
+    }
+  ],
+  "HasUpdateAvailable": false,
+  "EncoderLocation": "System",
+  "SystemArchitecture": "X64",
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Endpoint -> 200 OK [application/json]
+{
+  "IsLocal": true,
+  "IsInNetwork": true
+}
+-- back to the original settings
+POST /System/Configuration/network -> 204 NoContent [-]
+(empty)
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id1>",
+  "StartupWizardCompleted": true
+}
+GET /System/Configuration/network -> 200 OK [application/json]
+{
+  "BaseUrl": "",
+  "EnableHttps": false,
+  "RequireHttps": false,
+  "CertificatePath": "",
+  "CertificatePassword": "",
+  "InternalHttpPort": 8096,
+  "InternalHttpsPort": 8920,
+  "PublicHttpPort": 8096,
+  "PublicHttpsPort": 8920,
+  "AutoDiscovery": true,
+  "EnableUPnP": false,
+  "EnableIPv4": true,
+  "EnableIPv6": false,
+  "EnableRemoteAccess": true,
+  "LocalNetworkSubnets": [],
+  "LocalNetworkAddresses": [],
+  "KnownProxies": [],
+  "IgnoreVirtualInterfaces": true,
+  "VirtualInterfaceNames": [
+    "veth"
+  ],
+  "EnablePublishedServerUriByRequest": false,
+  "PublishedServerUriBySubnet": [],
+  "RemoteIPFilter": [],
+  "IsRemoteIPFilterBlacklist": false
+}

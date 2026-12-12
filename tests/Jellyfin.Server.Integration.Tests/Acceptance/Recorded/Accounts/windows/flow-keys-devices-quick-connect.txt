@@ -1,0 +1,184 @@
+GET /Auth/Keys -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+POST /Auth/Keys?app=Acceptance -> 200 OK [application/json]
+{
+  "Id": 0,
+  "AccessToken": "<id1>",
+  "DeviceId": "",
+  "AppName": "Acceptance",
+  "AppVersion": "",
+  "DeviceName": "",
+  "UserId": "<id2>",
+  "IsActive": false,
+  "DateCreated": "<time>",
+  "DateLastActivity": "<time>"
+}
+GET /Auth/Keys -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Id": 0,
+      "AccessToken": "<id1>",
+      "DeviceId": "",
+      "AppName": "Acceptance",
+      "AppVersion": "",
+      "DeviceName": "",
+      "UserId": "<id2>",
+      "IsActive": false,
+      "DateCreated": "<time>",
+      "DateLastActivity": "<time>"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+-- as API key
+GET /System/Info/Public -> 200 OK [application/json]
+{
+  "LocalAddress": "http://127.0.0.1:8096",
+  "ServerName": "MARKUSHEMMA",
+  "Version": "13.0.0",
+  "ProductName": "Jellyfin.Server.Integration.Tests",
+  "OperatingSystem": "",
+  "Id": "<id3>",
+  "StartupWizardCompleted": true
+}
+GET /Auth/Keys -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Id": 0,
+      "AccessToken": "<id1>",
+      "DeviceId": "",
+      "AppName": "Acceptance",
+      "AppVersion": "",
+      "DeviceName": "",
+      "UserId": "<id2>",
+      "IsActive": false,
+      "DateCreated": "<time>",
+      "DateLastActivity": "<time>"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+-- as administrator
+DELETE /Auth/Keys/<id1> -> 204 NoContent [-]
+(empty)
+GET /Auth/Keys -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Devices -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Apple II",
+      "Id": "69420",
+      "LastUserName": "<admin>",
+      "AppName": "Jellyfin.Server Integration Tests",
+      "AppVersion": "10.8.0",
+      "LastUserId": "<id4>",
+      "DateLastActivity": "<time>",
+      "Capabilities": {
+        "PlayableMediaTypes": [],
+        "SupportedCommands": [],
+        "SupportsMediaControl": false,
+        "SupportsPersistentIdentifier": true
+      }
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Devices/Info?id=69420 -> 200 OK [application/json]
+{
+  "Name": "Apple II",
+  "Id": "69420",
+  "LastUserName": "<admin>",
+  "AppName": "Jellyfin.Server Integration Tests",
+  "AppVersion": "10.8.0",
+  "LastUserId": "<id4>",
+  "DateLastActivity": "<time>",
+  "Capabilities": {
+    "PlayableMediaTypes": [],
+    "SupportedCommands": [],
+    "SupportsMediaControl": false,
+    "SupportsPersistentIdentifier": true
+  }
+}
+GET /Devices/Info?id=nosuch -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Devices/Options?id=69420 -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Devices/Options?id=69420 -> 204 NoContent [-]
+(empty)
+GET /Devices/Info?id=69420 -> 200 OK [application/json]
+{
+  "Name": "Apple II",
+  "CustomName": "Acceptance device",
+  "Id": "69420",
+  "LastUserName": "<admin>",
+  "AppName": "Jellyfin.Server Integration Tests",
+  "AppVersion": "10.8.0",
+  "LastUserId": "<id4>",
+  "DateLastActivity": "<time>",
+  "Capabilities": {
+    "PlayableMediaTypes": [],
+    "SupportedCommands": [],
+    "SupportsMediaControl": false,
+    "SupportsPersistentIdentifier": true
+  }
+}
+DELETE /Devices?id=nosuch -> 400 BadRequest [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "Bad Request",
+  "status": 400,
+  "traceId": "<trace>"
+}
+GET /QuickConnect/Enabled -> 200 OK [application/json]
+true
+-- as anonymous
+POST /QuickConnect/Initiate -> 200 OK [application/json]
+{
+  "Authenticated": false,
+  "Secret": "<masked>",
+  "Code": "<masked>",
+  "DeviceId": "69420",
+  "DeviceName": "Apple II",
+  "AppName": "Jellyfin.Server Integration Tests",
+  "AppVersion": "10.8.0",
+  "DateAdded": "<time>"
+}
+GET /QuickConnect/Connect?secret=nosuch -> 404 NotFound [application/json]
+"Unknown secret"
+POST /Users/AuthenticateWithQuickConnect -> 404 NotFound [text/plain]
+Error processing request.
+POST /Users/ForgotPassword -> 200 OK [application/json]
+{
+  "Action": "PinCode",
+  "PinFile": "<root>\\passwordreset47b1a35c0dd55d0a1ff7da75c749646a.json",
+  "PinExpirationDate": "<time>"
+}
+POST /Users/ForgotPassword/Pin -> 404 NotFound [text/plain]
+Error processing request.
+-- as administrator
+POST /QuickConnect/Authorize?code=000000 -> 404 NotFound [text/plain]
+Error processing request.

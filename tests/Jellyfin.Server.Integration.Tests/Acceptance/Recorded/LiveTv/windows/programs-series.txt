@@ -1,0 +1,114 @@
+GET /LiveTv/Programs?userId=<id1>&isSeries=true&sortBy=StartDate,SortName -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Cartoon Time",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "ChannelId": "<id4>",
+      "RunTimeTicks": 18000000000,
+      "IndexNumber": 2,
+      "ParentIndexNumber": 2,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Cartoon TimeThe Start",
+        "ItemId": "<id3>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "The Start",
+      "IsSeries": true,
+      "IsKids": true
+    },
+    {
+      "Name": "Cartoon Time",
+      "ServerId": "<id2>",
+      "Id": "<id5>",
+      "ChannelId": "<id4>",
+      "RunTimeTicks": 18000000000,
+      "IndexNumber": 3,
+      "ParentIndexNumber": 2,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Cartoon TimeThe Middle",
+        "ItemId": "<id5>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "The Middle",
+      "IsSeries": true,
+      "IsKids": true
+    },
+    {
+      "Name": "Acceptance Report",
+      "ServerId": "<id2>",
+      "Id": "<id6>",
+      "ChannelId": "<id7>",
+      "RunTimeTicks": 36000000000,
+      "IndexNumber": 5,
+      "ParentIndexNumber": 1,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Acceptance ReportEpisode Five",
+        "ItemId": "<id6>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "Episode Five",
+      "IsSeries": true
+    },
+    {
+      "Name": "Acceptance Report",
+      "ServerId": "<id2>",
+      "Id": "<id8>",
+      "ChannelId": "<id7>",
+      "RunTimeTicks": 36000000000,
+      "IndexNumber": 6,
+      "ParentIndexNumber": 1,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Acceptance ReportEpisode Six",
+        "ItemId": "<id8>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "Episode Six",
+      "IsSeries": true,
+      "IsPremiere": true
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
