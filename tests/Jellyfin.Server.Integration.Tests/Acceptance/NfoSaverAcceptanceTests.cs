@@ -79,7 +79,7 @@ public sealed partial class NfoSaverAcceptanceTests : IClassFixture<AcceptanceAp
         async Task<JsonObject> Find(string type, string prefix)
         {
             var items = JsonNode.Parse(await client.GetStringAsync($"/Items?userId={user}&recursive=true&includeItemTypes={type}&fields=Path", TestContext.Current.CancellationToken))!["Items"]!.AsArray();
-            var found = items.FirstOrDefault(i => i!["Name"]!.GetValue<string>().StartsWith(prefix, StringComparison.Ordinal) && i["Path"]!.GetValue<string>().StartsWith("smb://nas/media/", StringComparison.Ordinal))
+            var found = items.FirstOrDefault(i => i!["Name"]!.GetValue<string>().StartsWith(prefix, StringComparison.Ordinal) && i["Path"]!.GetValue<string>().StartsWith("smb://nas/media", StringComparison.Ordinal))
                 ?? throw new InvalidOperationException($"No {type} {prefix} in: " + string.Join(", ", items.Select(i => i!["Name"] + " @ " + i["Path"])));
             var id = found["Id"]!.GetValue<string>();
             return JsonNode.Parse(await client.GetStringAsync($"/Items/{id}?userId={user}&fields={Fields}", TestContext.Current.CancellationToken))!.AsObject();
