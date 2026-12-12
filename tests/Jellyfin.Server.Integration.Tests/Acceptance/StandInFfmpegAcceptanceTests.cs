@@ -201,7 +201,9 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     /// Writes the stand-in for ffmpeg and its canned answers, and returns its path. Besides the
     /// questions of the ffmpeg check, it answers a loudness measurement (ebur128) of a file with
     /// the value in "&lt;file&gt;.lufs" next to it, if there is one, and of a list of files (concat)
-    /// with -9.5 LUFS.
+    /// with -9.5 LUFS. It dumps an attachment (-dump_attachment) of a file as the word in
+    /// "&lt;file&gt;.dump" next to it says: "ok" writes a short text, "fail" exits with an error,
+    /// anything else exits without writing.
     /// </summary>
     private static string WriteStandInFfmpeg(string folder)
     {
@@ -244,7 +246,19 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "if \"%~1\"==\"-hide_banner\" if \"%~2\"==\"-f\" echo     I:         -9.5 LUFS 1>&2 & exit /b 0",
                 "if \"%~1\"==\"-hide_banner\" if \"%~2\"==\"-i\" goto lufs",
                 "if \"%~1\"==\"-loglevel\" exit /b 0",
+                "set \"first=%~1\"",
+                "if \"%first:~0,17%\"==\"-dump_attachment:\" goto dump",
                 "exit /b 1",
+                ":dump",
+                "set \"out=%~2\"",
+                "set input=%4",
+                "set input=%input:file:=%",
+                "set input=%input:\"=%",
+                "if not exist \"%input%.dump\" exit /b 1",
+                "set /p mode=<\"%input%.dump\"",
+                "if \"%mode%\"==\"ok\" (echo attachment %first:~17%)> \"%out%\"",
+                "if \"%mode%\"==\"fail\" exit /b 1",
+                "exit /b 0",
                 ":lufs",
                 "if not exist \"%~3.lufs\" exit /b 0",
                 "set /p lufs=<\"%~3.lufs\"",
@@ -279,6 +293,14 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                       exit 0
                     fi ;;
                   -loglevel) exit 0 ;;
+                  -dump_attachment:*)
+                    input="${4#file:}"
+                    [ -f "$input.dump" ] || exit 1
+                    case "$(cat "$input.dump")" in
+                      ok) echo "attachment ${1#-dump_attachment:}" > "$2"; exit 0 ;;
+                      fail) exit 1 ;;
+                    esac
+                    exit 0 ;;
                 esac
                 exit 1
 
