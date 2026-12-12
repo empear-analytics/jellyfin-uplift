@@ -15,7 +15,7 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
           "Size": 2,
           "Name": "Blank Shortcut (2022)",
           "IsRemote": false,
-          "ETag": "<id4>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -48,7 +48,7 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id5>",
+        "Key": "<id4>",
         "ItemId": "<id3>"
       },
       "MediaStreams": [],
@@ -60,18 +60,18 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
     {
       "Name": "Film (2020)",
       "ServerId": "<id2>",
-      "Id": "<id6>",
+      "Id": "<id5>",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id6>",
+          "Id": "<id5>",
           "Path": "<media>/external-movies-acceptance-host/Film (2020)/Film (2020).mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 14,
           "Name": "Film (2020)",
           "IsRemote": false,
-          "ETag": "<id7>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -104,8 +104,8 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id8>",
-        "ItemId": "<id6>"
+        "Key": "<id6>",
+        "ItemId": "<id5>"
       },
       "MediaStreams": [],
       "VideoType": "VideoFile",
@@ -116,18 +116,18 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
     {
       "Name": "Shortcut (2021)",
       "ServerId": "<id2>",
-      "Id": "<id9>",
+      "Id": "<id7>",
       "MediaSources": [
         {
           "Protocol": "Http",
-          "Id": "<id9>",
+          "Id": "<id7>",
           "Path": "http://upstream.acceptance.test/files/stream.mkv",
           "Type": "Default",
           "Container": "strm",
           "Size": 65,
           "Name": "Shortcut (2021)",
           "IsRemote": true,
-          "ETag": "<id10>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -160,8 +160,8 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id11>",
-        "ItemId": "<id9>"
+        "Key": "<id8>",
+        "ItemId": "<id7>"
       },
       "MediaStreams": [],
       "VideoType": "VideoFile",
@@ -179,19 +179,19 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
     {
       "Name": "01 - Song",
       "ServerId": "<id2>",
-      "Id": "<id12>",
+      "Id": "<id9>",
       "HasLyrics": false,
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id12>",
+          "Id": "<id9>",
           "Path": "<media>/external-music-acceptance-host/Band/Record/01 - Song.mp3",
           "Type": "Default",
           "Container": "mp3",
           "Size": 14,
           "Name": "01 - Song",
           "IsRemote": false,
-          "ETag": "<id13>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -223,11 +223,11 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
         "IsFavorite": false,
         "Played": false,
         "Key": "01 - Song",
-        "ItemId": "<id12>"
+        "ItemId": "<id9>"
       },
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id14>",
+      "AlbumId": "<id10>",
       "AlbumArtists": [],
       "MediaStreams": [],
       "ImageBlurHashes": {},
@@ -237,19 +237,19 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
     {
       "Name": "02 - Other",
       "ServerId": "<id2>",
-      "Id": "<id15>",
+      "Id": "<id11>",
       "HasLyrics": false,
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id15>",
+          "Id": "<id11>",
           "Path": "<media>/external-music-acceptance-host/Band/Record/02 - Other.mp3",
           "Type": "Default",
           "Container": "mp3",
           "Size": 14,
           "Name": "02 - Other",
           "IsRemote": false,
-          "ETag": "<id16>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -281,11 +281,11 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
         "IsFavorite": false,
         "Played": false,
         "Key": "02 - Other",
-        "ItemId": "<id15>"
+        "ItemId": "<id11>"
       },
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id14>",
+      "AlbumId": "<id10>",
       "AlbumArtists": [],
       "MediaStreams": [],
       "ImageBlurHashes": {},
@@ -295,19 +295,19 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
     {
       "Name": "03 - Third",
       "ServerId": "<id2>",
-      "Id": "<id17>",
+      "Id": "<id12>",
       "HasLyrics": false,
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id17>",
+          "Id": "<id12>",
           "Path": "<media>/external-music-acceptance-host/Band/Record/03 - Third.flac",
           "Type": "Default",
           "Container": "flac",
           "Size": 14,
           "Name": "03 - Third",
           "IsRemote": false,
-          "ETag": "<id18>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -339,11 +339,11 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
         "IsFavorite": false,
         "Played": false,
         "Key": "03 - Third",
-        "ItemId": "<id17>"
+        "ItemId": "<id12>"
       },
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id14>",
+      "AlbumId": "<id10>",
       "AlbumArtists": [],
       "MediaStreams": [],
       "ImageBlurHashes": {},
@@ -372,7 +372,7 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
           "Size": 2,
           "Name": "Blank Shortcut (2022)",
           "IsRemote": false,
-          "ETag": "<id4>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -405,7 +405,7 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id5>",
+        "Key": "<id4>",
         "ItemId": "<id3>"
       },
       "MediaStreams": [],
@@ -417,18 +417,18 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
     {
       "Name": "Film (2020)",
       "ServerId": "<id2>",
-      "Id": "<id6>",
+      "Id": "<id5>",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id6>",
+          "Id": "<id5>",
           "Path": "<media>/external-movies-acceptance-host/Film (2020)/Film (2020).mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 14,
           "Name": "Film (2020)",
           "IsRemote": false,
-          "ETag": "<id7>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -461,8 +461,8 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id8>",
-        "ItemId": "<id6>"
+        "Key": "<id6>",
+        "ItemId": "<id5>"
       },
       "MediaStreams": [],
       "VideoType": "VideoFile",
@@ -473,18 +473,18 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
     {
       "Name": "Shortcut (2021)",
       "ServerId": "<id2>",
-      "Id": "<id9>",
+      "Id": "<id7>",
       "MediaSources": [
         {
           "Protocol": "Http",
-          "Id": "<id9>",
+          "Id": "<id7>",
           "Path": "http://upstream.acceptance.test/files/stream.mkv",
           "Type": "Default",
           "Container": "strm",
           "Size": 65,
           "Name": "Shortcut (2021)",
           "IsRemote": true,
-          "ETag": "<id10>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -517,8 +517,8 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fi
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id11>",
-        "ItemId": "<id9>"
+        "Key": "<id8>",
+        "ItemId": "<id7>"
       },
       "MediaStreams": [],
       "VideoType": "VideoFile",
@@ -536,19 +536,19 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
     {
       "Name": "01 - Song",
       "ServerId": "<id2>",
-      "Id": "<id12>",
+      "Id": "<id9>",
       "HasLyrics": false,
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id12>",
+          "Id": "<id9>",
           "Path": "<media>/external-music-acceptance-host/Band/Record/01 - Song.mp3",
           "Type": "Default",
           "Container": "mp3",
           "Size": 14,
           "Name": "01 - Song",
           "IsRemote": false,
-          "ETag": "<id13>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -580,11 +580,11 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
         "IsFavorite": false,
         "Played": false,
         "Key": "01 - Song",
-        "ItemId": "<id12>"
+        "ItemId": "<id9>"
       },
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id14>",
+      "AlbumId": "<id10>",
       "AlbumArtists": [],
       "MediaStreams": [],
       "ImageBlurHashes": {},
@@ -594,19 +594,19 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
     {
       "Name": "02 - Other",
       "ServerId": "<id2>",
-      "Id": "<id15>",
+      "Id": "<id11>",
       "HasLyrics": false,
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id15>",
+          "Id": "<id11>",
           "Path": "<media>/external-music-acceptance-host/Band/Record/02 - Other.mp3",
           "Type": "Default",
           "Container": "mp3",
           "Size": 14,
           "Name": "02 - Other",
           "IsRemote": false,
-          "ETag": "<id16>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -638,11 +638,11 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
         "IsFavorite": false,
         "Played": false,
         "Key": "02 - Other",
-        "ItemId": "<id15>"
+        "ItemId": "<id11>"
       },
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id14>",
+      "AlbumId": "<id10>",
       "AlbumArtists": [],
       "MediaStreams": [],
       "ImageBlurHashes": {},
@@ -652,19 +652,19 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
     {
       "Name": "03 - Third",
       "ServerId": "<id2>",
-      "Id": "<id17>",
+      "Id": "<id12>",
       "HasLyrics": false,
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id17>",
+          "Id": "<id12>",
           "Path": "<media>/external-music-acceptance-host/Band/Record/03 - Third.flac",
           "Type": "Default",
           "Container": "flac",
           "Size": 14,
           "Name": "03 - Third",
           "IsRemote": false,
-          "ETag": "<id18>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -696,11 +696,11 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
         "IsFavorite": false,
         "Played": false,
         "Key": "03 - Third",
-        "ItemId": "<id17>"
+        "ItemId": "<id12>"
       },
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id14>",
+      "AlbumId": "<id10>",
       "AlbumArtists": [],
       "MediaStreams": [],
       "ImageBlurHashes": {},
@@ -711,19 +711,19 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Audio&sortBy=SortName&fi
   "TotalRecordCount": 3,
   "StartIndex": 0
 }
-GET /Items/<id6>/PlaybackInfo?userId=<id1> -> 200 OK [application/json]
+GET /Items/<id5>/PlaybackInfo?userId=<id1> -> 200 OK [application/json]
 {
   "MediaSources": [
     {
       "Protocol": "File",
-      "Id": "<id6>",
+      "Id": "<id5>",
       "Path": "<media>/external-movies-acceptance-host/Film (2020)/Film (2020).mkv",
       "Type": "Default",
       "Container": "mkv",
       "Size": 14,
       "Name": "Film (2020)",
       "IsRemote": false,
-      "ETag": "<id7>",
+      "ETag": "<etag>",
       "ReadAtNativeFramerate": false,
       "IgnoreDts": false,
       "IgnoreIndex": false,
@@ -746,5 +746,5 @@ GET /Items/<id6>/PlaybackInfo?userId=<id1> -> 200 OK [application/json]
       "HasSegments": false
     }
   ],
-  "PlaySessionId": "<id19>"
+  "PlaySessionId": "<id13>"
 }

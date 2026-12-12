@@ -18,7 +18,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
           "Size": 16,
           "Name": "01 - Artist X - Song",
           "IsRemote": false,
-          "ETag": "<id5>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -44,7 +44,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id6>",
+      "ParentId": "<id5>",
       "Type": "Audio",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -58,7 +58,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "SpecialFeatureCount": 0,
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id6>",
+      "AlbumId": "<id5>",
       "AlbumArtists": [],
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -69,20 +69,20 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "01 - Closing",
       "ServerId": "<id3>",
-      "Id": "<id7>",
+      "Id": "<id6>",
       "HasLyrics": false,
       "SortName": "01 - Closing",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id7>",
+          "Id": "<id6>",
           "Path": "<media>/scan-acceptance-host/music/Artist A/Album Two/Disc 2/01 - Closing.flac",
           "Type": "Default",
           "Container": "flac",
           "Size": 16,
           "Name": "01 - Closing",
           "IsRemote": false,
-          "ETag": "<id8>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -108,7 +108,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id9>",
+      "ParentId": "<id7>",
       "Type": "Audio",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -117,13 +117,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "IsFavorite": false,
         "Played": false,
         "Key": "01 - Closing",
-        "ItemId": "<id7>"
+        "ItemId": "<id6>"
       },
       "SpecialFeatureCount": 0,
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id10>",
-      "AlbumPrimaryImageTag": "<id11>",
+      "AlbumId": "<id8>",
+      "AlbumPrimaryImageTag": "<id9>",
       "AlbumArtists": [],
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -134,20 +134,20 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "01 - First",
       "ServerId": "<id3>",
-      "Id": "<id12>",
+      "Id": "<id10>",
       "HasLyrics": false,
       "SortName": "01 - First",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id12>",
+          "Id": "<id10>",
           "Path": "<media>/scan-acceptance-host/music/Artist A/Album One (2000)/01 - First.mp3",
           "Type": "Default",
           "Container": "mp3",
           "Size": 16,
           "Name": "01 - First",
           "IsRemote": false,
-          "ETag": "<id13>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -173,7 +173,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id14>",
+      "ParentId": "<id11>",
       "Type": "Audio",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -182,12 +182,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "IsFavorite": false,
         "Played": false,
         "Key": "01 - First",
-        "ItemId": "<id12>"
+        "ItemId": "<id10>"
       },
       "SpecialFeatureCount": 0,
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id14>",
+      "AlbumId": "<id11>",
       "AlbumArtists": [],
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -198,20 +198,20 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "01 - Opening",
       "ServerId": "<id3>",
-      "Id": "<id15>",
+      "Id": "<id12>",
       "HasLyrics": false,
       "SortName": "01 - Opening",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id15>",
+          "Id": "<id12>",
           "Path": "<media>/scan-acceptance-host/music/Artist A/Album Two/Disc 1/01 - Opening.flac",
           "Type": "Default",
           "Container": "flac",
           "Size": 16,
           "Name": "01 - Opening",
           "IsRemote": false,
-          "ETag": "<id16>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -237,7 +237,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id17>",
+      "ParentId": "<id13>",
       "Type": "Audio",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -246,13 +246,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "IsFavorite": false,
         "Played": false,
         "Key": "01 - Opening",
-        "ItemId": "<id15>"
+        "ItemId": "<id12>"
       },
       "SpecialFeatureCount": 0,
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id10>",
-      "AlbumPrimaryImageTag": "<id11>",
+      "AlbumId": "<id8>",
+      "AlbumPrimaryImageTag": "<id9>",
       "AlbumArtists": [],
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -263,20 +263,20 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "02 - Second",
       "ServerId": "<id3>",
-      "Id": "<id18>",
+      "Id": "<id14>",
       "HasLyrics": false,
       "SortName": "02 - Second",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id18>",
+          "Id": "<id14>",
           "Path": "<media>/scan-acceptance-host/music/Artist A/Album One (2000)/02 - Second.mp3",
           "Type": "Default",
           "Container": "mp3",
           "Size": 16,
           "Name": "02 - Second",
           "IsRemote": false,
-          "ETag": "<id19>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -302,7 +302,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id14>",
+      "ParentId": "<id11>",
       "Type": "Audio",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -311,12 +311,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "IsFavorite": false,
         "Played": false,
         "Key": "02 - Second",
-        "ItemId": "<id18>"
+        "ItemId": "<id14>"
       },
       "SpecialFeatureCount": 0,
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id14>",
+      "AlbumId": "<id11>",
       "AlbumArtists": [],
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -327,14 +327,14 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Album One (2000)",
       "ServerId": "<id3>",
-      "Id": "<id14>",
+      "Id": "<id11>",
       "SortName": "album one (0000002000)",
       "Path": "<media>/scan-acceptance-host/music/Artist A/Album One (2000)",
       "ChannelId": null,
       "RunTimeTicks": 0,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id20>",
+      "ParentId": "<id15>",
       "Type": "MusicAlbum",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -342,8 +342,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id21>",
-        "ItemId": "<id14>"
+        "Key": "<id16>",
+        "ItemId": "<id11>"
       },
       "ChildCount": 2,
       "SpecialFeatureCount": 0,
@@ -359,14 +359,14 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Album Two",
       "ServerId": "<id3>",
-      "Id": "<id10>",
+      "Id": "<id8>",
       "SortName": "album two",
       "Path": "<media>/scan-acceptance-host/music/Artist A/Album Two",
       "ChannelId": null,
       "RunTimeTicks": 0,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id20>",
+      "ParentId": "<id15>",
       "Type": "MusicAlbum",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -374,8 +374,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id22>",
-        "ItemId": "<id10>"
+        "Key": "<id17>",
+        "ItemId": "<id8>"
       },
       "ChildCount": 2,
       "SpecialFeatureCount": 0,
@@ -383,7 +383,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ArtistItems": [],
       "AlbumArtists": [],
       "ImageTags": {
-        "Primary": "<id11>"
+        "Primary": "<id9>"
       },
       "BackdropImageTags": [],
       "ImageBlurHashes": {},
@@ -393,14 +393,14 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Artist A",
       "ServerId": "<id3>",
-      "Id": "<id20>",
+      "Id": "<id15>",
       "SortName": "artist",
       "Path": "<media>/scan-acceptance-host/music/Artist A",
       "ChannelId": null,
       "RunTimeTicks": 0,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id23>",
+      "ParentId": "<id18>",
       "Type": "MusicArtist",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -409,7 +409,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "IsFavorite": false,
         "Played": false,
         "Key": "Artist-Artist A",
-        "ItemId": "<id20>"
+        "ItemId": "<id15>"
       },
       "ChildCount": 2,
       "SpecialFeatureCount": 0,
@@ -422,14 +422,14 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Compilation",
       "ServerId": "<id3>",
-      "Id": "<id6>",
+      "Id": "<id5>",
       "SortName": "compilation",
       "Path": "<media>/scan-acceptance-host/music/Various/Compilation",
       "ChannelId": null,
       "RunTimeTicks": 0,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id24>",
+      "ParentId": "<id19>",
       "Type": "MusicAlbum",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -437,8 +437,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id25>",
-        "ItemId": "<id6>"
+        "Key": "<id20>",
+        "ItemId": "<id5>"
       },
       "ChildCount": 1,
       "SpecialFeatureCount": 0,
@@ -454,13 +454,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Disc 1",
       "ServerId": "<id3>",
-      "Id": "<id17>",
+      "Id": "<id13>",
       "SortName": "disc 0000000001",
       "Path": "<media>/scan-acceptance-host/music/Artist A/Album Two/Disc 1",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id10>",
+      "ParentId": "<id8>",
       "Type": "Folder",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -470,8 +470,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id26>",
-        "ItemId": "<id17>"
+        "Key": "<id21>",
+        "ItemId": "<id13>"
       },
       "ChildCount": 1,
       "SpecialFeatureCount": 0,
@@ -484,13 +484,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Disc 2",
       "ServerId": "<id3>",
-      "Id": "<id9>",
+      "Id": "<id7>",
       "SortName": "disc 0000000002",
       "Path": "<media>/scan-acceptance-host/music/Artist A/Album Two/Disc 2",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id10>",
+      "ParentId": "<id8>",
       "Type": "Folder",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -500,8 +500,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id27>",
-        "ItemId": "<id9>"
+        "Key": "<id22>",
+        "ItemId": "<id7>"
       },
       "ChildCount": 1,
       "SpecialFeatureCount": 0,
@@ -514,20 +514,20 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Loose Song",
       "ServerId": "<id3>",
-      "Id": "<id28>",
+      "Id": "<id23>",
       "HasLyrics": false,
       "SortName": "Loose Song",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id28>",
+          "Id": "<id23>",
           "Path": "<media>/scan-acceptance-host/music/Loose Song.ogg",
           "Type": "Default",
           "Container": "ogg",
           "Size": 16,
           "Name": "Loose Song",
           "IsRemote": false,
-          "ETag": "<id29>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -553,7 +553,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id23>",
+      "ParentId": "<id18>",
       "Type": "Audio",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -562,7 +562,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "IsFavorite": false,
         "Played": false,
         "Key": "Loose Song",
-        "ItemId": "<id28>"
+        "ItemId": "<id23>"
       },
       "SpecialFeatureCount": 0,
       "Artists": [],
@@ -577,14 +577,14 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Various",
       "ServerId": "<id3>",
-      "Id": "<id24>",
+      "Id": "<id19>",
       "SortName": "various",
       "Path": "<media>/scan-acceptance-host/music/Various",
       "ChannelId": null,
       "RunTimeTicks": 0,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id23>",
+      "ParentId": "<id18>",
       "Type": "MusicArtist",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -593,7 +593,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "IsFavorite": false,
         "Played": false,
         "Key": "Artist-Various",
-        "ItemId": "<id24>"
+        "ItemId": "<id19>"
       },
       "ChildCount": 1,
       "SpecialFeatureCount": 0,
@@ -606,13 +606,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "music",
       "ServerId": "<id3>",
-      "Id": "<id23>",
+      "Id": "<id18>",
       "SortName": "music",
       "Path": "<media>/scan-acceptance-host/music",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id30>",
+      "ParentId": "<id24>",
       "Type": "Folder",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -622,8 +622,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>",
-        "ItemId": "<id23>"
+        "Key": "<id25>",
+        "ItemId": "<id18>"
       },
       "ChildCount": 3,
       "SpecialFeatureCount": 0,
@@ -643,7 +643,7 @@ GET /Items?userId=<id1>&parentId=<id2>&sortBy=SortName&fields=Path -> 200 OK [ap
     {
       "Name": "Artist A",
       "ServerId": "<id3>",
-      "Id": "<id20>",
+      "Id": "<id15>",
       "Path": "<media>/scan-acceptance-host/music/Artist A",
       "ChannelId": null,
       "RunTimeTicks": 0,
@@ -655,7 +655,7 @@ GET /Items?userId=<id1>&parentId=<id2>&sortBy=SortName&fields=Path -> 200 OK [ap
         "IsFavorite": false,
         "Played": false,
         "Key": "Artist-Artist A",
-        "ItemId": "<id20>"
+        "ItemId": "<id15>"
       },
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -666,7 +666,7 @@ GET /Items?userId=<id1>&parentId=<id2>&sortBy=SortName&fields=Path -> 200 OK [ap
     {
       "Name": "Loose Song",
       "ServerId": "<id3>",
-      "Id": "<id28>",
+      "Id": "<id23>",
       "HasLyrics": false,
       "Path": "<media>/scan-acceptance-host/music/Loose Song.ogg",
       "ChannelId": null,
@@ -678,7 +678,7 @@ GET /Items?userId=<id1>&parentId=<id2>&sortBy=SortName&fields=Path -> 200 OK [ap
         "IsFavorite": false,
         "Played": false,
         "Key": "Loose Song",
-        "ItemId": "<id28>"
+        "ItemId": "<id23>"
       },
       "Artists": [],
       "ArtistItems": [],
@@ -692,7 +692,7 @@ GET /Items?userId=<id1>&parentId=<id2>&sortBy=SortName&fields=Path -> 200 OK [ap
     {
       "Name": "Various",
       "ServerId": "<id3>",
-      "Id": "<id24>",
+      "Id": "<id19>",
       "Path": "<media>/scan-acceptance-host/music/Various",
       "ChannelId": null,
       "RunTimeTicks": 0,
@@ -704,7 +704,7 @@ GET /Items?userId=<id1>&parentId=<id2>&sortBy=SortName&fields=Path -> 200 OK [ap
         "IsFavorite": false,
         "Played": false,
         "Key": "Artist-Various",
-        "ItemId": "<id24>"
+        "ItemId": "<id19>"
       },
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -717,19 +717,19 @@ GET /Items?userId=<id1>&parentId=<id2>&sortBy=SortName&fields=Path -> 200 OK [ap
   "StartIndex": 0
 }
 -- Scan Books
-GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fields=Path,MediaSources,SortName,ParentId,ProviderIds,ChildCount,SpecialFeatureCount,LocalTrailerCount,ExtraType -> 200 OK [application/json]
+GET /Items?userId=<id1>&parentId=<id26>&recursive=true&sortBy=SortName,Path&fields=Path,MediaSources,SortName,ParentId,ProviderIds,ChildCount,SpecialFeatureCount,LocalTrailerCount,ExtraType -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Audio Book",
       "ServerId": "<id3>",
-      "Id": "<id33>",
+      "Id": "<id27>",
       "SortName": "audio book",
       "Path": "<media>/scan-acceptance-host/books/Audio Book",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id34>",
+      "ParentId": "<id28>",
       "Type": "Folder",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -739,8 +739,8 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id35>",
-        "ItemId": "<id33>"
+        "Key": "<id29>",
+        "ItemId": "<id27>"
       },
       "ChildCount": 2,
       "SpecialFeatureCount": 0,
@@ -753,13 +753,13 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "Author A",
       "ServerId": "<id3>",
-      "Id": "<id36>",
+      "Id": "<id30>",
       "SortName": "author",
       "Path": "<media>/scan-acceptance-host/books/Author A",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id34>",
+      "ParentId": "<id28>",
       "Type": "Folder",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -769,8 +769,8 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id37>",
-        "ItemId": "<id36>"
+        "Key": "<id31>",
+        "ItemId": "<id30>"
       },
       "ChildCount": 2,
       "SpecialFeatureCount": 0,
@@ -783,12 +783,12 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "Author B",
       "ServerId": "<id3>",
-      "Id": "<id38>",
+      "Id": "<id32>",
       "SortName": "author b",
       "Path": "<media>/scan-acceptance-host/books/Author B/Comic.cbz",
       "ChannelId": null,
       "ProviderIds": {},
-      "ParentId": "<id34>",
+      "ParentId": "<id28>",
       "Type": "Book",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -796,8 +796,8 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id39>",
-        "ItemId": "<id38>"
+        "Key": "<id33>",
+        "ItemId": "<id32>"
       },
       "SeriesName": "",
       "SpecialFeatureCount": 0,
@@ -810,13 +810,13 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "Book One",
       "ServerId": "<id3>",
-      "Id": "<id40>",
+      "Id": "<id34>",
       "SortName": "book one",
       "Path": "<media>/scan-acceptance-host/books/Author A/Book One.epub",
       "ChannelId": null,
       "RunTimeTicks": 10000000,
       "ProviderIds": {},
-      "ParentId": "<id36>",
+      "ParentId": "<id30>",
       "Type": "Book",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -824,8 +824,8 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id41>",
-        "ItemId": "<id40>"
+        "Key": "<id35>",
+        "ItemId": "<id34>"
       },
       "SeriesName": "Author A",
       "SpecialFeatureCount": 0,
@@ -838,12 +838,12 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "Book Two",
       "ServerId": "<id3>",
-      "Id": "<id42>",
+      "Id": "<id36>",
       "SortName": "book two",
       "Path": "<media>/scan-acceptance-host/books/Author A/Book Two.pdf",
       "ChannelId": null,
       "ProviderIds": {},
-      "ParentId": "<id36>",
+      "ParentId": "<id30>",
       "Type": "Book",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -851,8 +851,8 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id43>",
-        "ItemId": "<id42>"
+        "Key": "<id37>",
+        "ItemId": "<id36>"
       },
       "SeriesName": "Author A",
       "SpecialFeatureCount": 0,
@@ -865,20 +865,20 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "Chapter 1",
       "ServerId": "<id3>",
-      "Id": "<id44>",
+      "Id": "<id38>",
       "HasLyrics": false,
       "SortName": "Chapter 1",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id44>",
+          "Id": "<id38>",
           "Path": "<media>/scan-acceptance-host/books/Audio Book/Chapter 1.mp3",
           "Type": "Default",
           "Container": "mp3",
           "Size": 16,
           "Name": "Chapter 1",
           "IsRemote": false,
-          "ETag": "<id45>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -904,7 +904,7 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id33>",
+      "ParentId": "<id27>",
       "Type": "AudioBook",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -913,7 +913,7 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
         "IsFavorite": false,
         "Played": false,
         "Key": "Chapter 1",
-        "ItemId": "<id44>"
+        "ItemId": "<id38>"
       },
       "SpecialFeatureCount": 0,
       "Artists": [],
@@ -928,20 +928,20 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "Chapter 2",
       "ServerId": "<id3>",
-      "Id": "<id46>",
+      "Id": "<id39>",
       "HasLyrics": false,
       "SortName": "Chapter 2",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id46>",
+          "Id": "<id39>",
           "Path": "<media>/scan-acceptance-host/books/Audio Book/Chapter 2.mp3",
           "Type": "Default",
           "Container": "mp3",
           "Size": 16,
           "Name": "Chapter 2",
           "IsRemote": false,
-          "ETag": "<id47>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -967,7 +967,7 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id33>",
+      "ParentId": "<id27>",
       "Type": "AudioBook",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -976,7 +976,7 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
         "IsFavorite": false,
         "Played": false,
         "Key": "Chapter 2",
-        "ItemId": "<id46>"
+        "ItemId": "<id39>"
       },
       "SpecialFeatureCount": 0,
       "Artists": [],
@@ -991,13 +991,13 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "books",
       "ServerId": "<id3>",
-      "Id": "<id34>",
+      "Id": "<id28>",
       "SortName": "books",
       "Path": "<media>/scan-acceptance-host/books",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id30>",
+      "ParentId": "<id24>",
       "Type": "Folder",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1007,8 +1007,8 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id48>",
-        "ItemId": "<id34>"
+        "Key": "<id40>",
+        "ItemId": "<id28>"
       },
       "ChildCount": 3,
       "SpecialFeatureCount": 0,
@@ -1022,13 +1022,13 @@ GET /Items?userId=<id1>&parentId=<id32>&recursive=true&sortBy=SortName,Path&fiel
   "TotalRecordCount": 8,
   "StartIndex": 0
 }
-GET /Items?userId=<id1>&parentId=<id32>&sortBy=SortName&fields=Path -> 200 OK [application/json]
+GET /Items?userId=<id1>&parentId=<id26>&sortBy=SortName&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Audio Book",
       "ServerId": "<id3>",
-      "Id": "<id33>",
+      "Id": "<id27>",
       "Path": "<media>/scan-acceptance-host/books/Audio Book",
       "ChannelId": null,
       "IsFolder": true,
@@ -1040,8 +1040,8 @@ GET /Items?userId=<id1>&parentId=<id32>&sortBy=SortName&fields=Path -> 200 OK [a
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id35>",
-        "ItemId": "<id33>"
+        "Key": "<id29>",
+        "ItemId": "<id27>"
       },
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -1052,7 +1052,7 @@ GET /Items?userId=<id1>&parentId=<id32>&sortBy=SortName&fields=Path -> 200 OK [a
     {
       "Name": "Author A",
       "ServerId": "<id3>",
-      "Id": "<id36>",
+      "Id": "<id30>",
       "Path": "<media>/scan-acceptance-host/books/Author A",
       "ChannelId": null,
       "IsFolder": true,
@@ -1064,8 +1064,8 @@ GET /Items?userId=<id1>&parentId=<id32>&sortBy=SortName&fields=Path -> 200 OK [a
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id37>",
-        "ItemId": "<id36>"
+        "Key": "<id31>",
+        "ItemId": "<id30>"
       },
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -1076,7 +1076,7 @@ GET /Items?userId=<id1>&parentId=<id32>&sortBy=SortName&fields=Path -> 200 OK [a
     {
       "Name": "Author B",
       "ServerId": "<id3>",
-      "Id": "<id38>",
+      "Id": "<id32>",
       "Path": "<media>/scan-acceptance-host/books/Author B/Comic.cbz",
       "ChannelId": null,
       "Type": "Book",
@@ -1085,8 +1085,8 @@ GET /Items?userId=<id1>&parentId=<id32>&sortBy=SortName&fields=Path -> 200 OK [a
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id39>",
-        "ItemId": "<id38>"
+        "Key": "<id33>",
+        "ItemId": "<id32>"
       },
       "SeriesName": "",
       "ImageTags": {},
@@ -1100,19 +1100,19 @@ GET /Items?userId=<id1>&parentId=<id32>&sortBy=SortName&fields=Path -> 200 OK [a
   "StartIndex": 0
 }
 -- Scan Photos
-GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fields=Path,MediaSources,SortName,ParentId,ProviderIds,ChildCount,SpecialFeatureCount,LocalTrailerCount,ExtraType -> 200 OK [application/json]
+GET /Items?userId=<id1>&parentId=<id41>&recursive=true&sortBy=SortName,Path&fields=Path,MediaSources,SortName,ParentId,ProviderIds,ChildCount,SpecialFeatureCount,LocalTrailerCount,ExtraType -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Day Two",
       "ServerId": "<id3>",
-      "Id": "<id50>",
+      "Id": "<id42>",
       "SortName": "day two",
       "Path": "<media>/scan-acceptance-host/photos/Trip/Day Two",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id51>",
+      "ParentId": "<id43>",
       "Type": "PhotoAlbum",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1120,8 +1120,8 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id52>",
-        "ItemId": "<id50>"
+        "Key": "<id44>",
+        "ItemId": "<id42>"
       },
       "ChildCount": 1,
       "SpecialFeatureCount": 0,
@@ -1134,13 +1134,13 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "Trip",
       "ServerId": "<id3>",
-      "Id": "<id51>",
+      "Id": "<id43>",
       "SortName": "trip",
       "Path": "<media>/scan-acceptance-host/photos/Trip",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id53>",
+      "ParentId": "<id45>",
       "Type": "PhotoAlbum",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1148,8 +1148,8 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id54>",
-        "ItemId": "<id51>"
+        "Key": "<id46>",
+        "ItemId": "<id43>"
       },
       "ChildCount": 4,
       "SpecialFeatureCount": 0,
@@ -1162,19 +1162,19 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "clip",
       "ServerId": "<id3>",
-      "Id": "<id55>",
+      "Id": "<id47>",
       "SortName": "clip",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id55>",
+          "Id": "<id47>",
           "Path": "<media>/scan-acceptance-host/photos/Trip/clip.mp4",
           "Type": "Default",
           "Container": "mp4",
           "Size": 16,
           "Name": "clip",
           "IsRemote": false,
-          "ETag": "<id56>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -1201,7 +1201,7 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id51>",
+      "ParentId": "<id43>",
       "Type": "Video",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1209,8 +1209,8 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id57>",
-        "ItemId": "<id55>"
+        "Key": "<id48>",
+        "ItemId": "<id47>"
       },
       "SpecialFeatureCount": 0,
       "VideoType": "VideoFile",
@@ -1223,12 +1223,100 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "loose",
       "ServerId": "<id3>",
-      "Id": "<id58>",
+      "Id": "<id49>",
       "SortName": "loose",
       "Path": "<media>/scan-acceptance-host/photos/loose.gif",
       "ChannelId": null,
       "ProviderIds": {},
-      "ParentId": "<id53>",
+      "ParentId": "<id45>",
+      "Type": "Photo",
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id50>",
+        "ItemId": "<id49>"
+      },
+      "SpecialFeatureCount": 0,
+      "ImageTags": {
+        "Primary": "<id51>"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo"
+    },
+    {
+      "Name": "photo1",
+      "ServerId": "<id3>",
+      "Id": "<id52>",
+      "SortName": "photo0000000001",
+      "Path": "<media>/scan-acceptance-host/photos/Trip/photo1.jpg",
+      "ChannelId": null,
+      "ProviderIds": {},
+      "ParentId": "<id43>",
+      "Type": "Photo",
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id53>",
+        "ItemId": "<id52>"
+      },
+      "SpecialFeatureCount": 0,
+      "Album": "Trip",
+      "AlbumId": "<id43>",
+      "ImageTags": {
+        "Primary": "<id54>"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo"
+    },
+    {
+      "Name": "photo2",
+      "ServerId": "<id3>",
+      "Id": "<id55>",
+      "SortName": "photo0000000002",
+      "Path": "<media>/scan-acceptance-host/photos/Trip/photo2.png",
+      "ChannelId": null,
+      "ProviderIds": {},
+      "ParentId": "<id43>",
+      "Type": "Photo",
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id56>",
+        "ItemId": "<id55>"
+      },
+      "SpecialFeatureCount": 0,
+      "Album": "Trip",
+      "AlbumId": "<id43>",
+      "ImageTags": {
+        "Primary": "<id57>"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Photo"
+    },
+    {
+      "Name": "photo3",
+      "ServerId": "<id3>",
+      "Id": "<id58>",
+      "SortName": "photo0000000003",
+      "Path": "<media>/scan-acceptance-host/photos/Trip/Day Two/photo3.jpeg",
+      "ChannelId": null,
+      "ProviderIds": {},
+      "ParentId": "<id42>",
       "Type": "Photo",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1240,6 +1328,8 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
         "ItemId": "<id58>"
       },
       "SpecialFeatureCount": 0,
+      "Album": "Day Two",
+      "AlbumId": "<id42>",
       "ImageTags": {
         "Primary": "<id60>"
       },
@@ -1249,105 +1339,15 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
       "MediaType": "Photo"
     },
     {
-      "Name": "photo1",
-      "ServerId": "<id3>",
-      "Id": "<id61>",
-      "SortName": "photo0000000001",
-      "Path": "<media>/scan-acceptance-host/photos/Trip/photo1.jpg",
-      "ChannelId": null,
-      "ProviderIds": {},
-      "ParentId": "<id51>",
-      "Type": "Photo",
-      "LocalTrailerCount": 0,
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id62>",
-        "ItemId": "<id61>"
-      },
-      "SpecialFeatureCount": 0,
-      "Album": "Trip",
-      "AlbumId": "<id51>",
-      "ImageTags": {
-        "Primary": "<id63>"
-      },
-      "BackdropImageTags": [],
-      "ImageBlurHashes": {},
-      "LocationType": "FileSystem",
-      "MediaType": "Photo"
-    },
-    {
-      "Name": "photo2",
-      "ServerId": "<id3>",
-      "Id": "<id64>",
-      "SortName": "photo0000000002",
-      "Path": "<media>/scan-acceptance-host/photos/Trip/photo2.png",
-      "ChannelId": null,
-      "ProviderIds": {},
-      "ParentId": "<id51>",
-      "Type": "Photo",
-      "LocalTrailerCount": 0,
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id65>",
-        "ItemId": "<id64>"
-      },
-      "SpecialFeatureCount": 0,
-      "Album": "Trip",
-      "AlbumId": "<id51>",
-      "ImageTags": {
-        "Primary": "<id66>"
-      },
-      "BackdropImageTags": [],
-      "ImageBlurHashes": {},
-      "LocationType": "FileSystem",
-      "MediaType": "Photo"
-    },
-    {
-      "Name": "photo3",
-      "ServerId": "<id3>",
-      "Id": "<id67>",
-      "SortName": "photo0000000003",
-      "Path": "<media>/scan-acceptance-host/photos/Trip/Day Two/photo3.jpeg",
-      "ChannelId": null,
-      "ProviderIds": {},
-      "ParentId": "<id50>",
-      "Type": "Photo",
-      "LocalTrailerCount": 0,
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id68>",
-        "ItemId": "<id67>"
-      },
-      "SpecialFeatureCount": 0,
-      "Album": "Day Two",
-      "AlbumId": "<id50>",
-      "ImageTags": {
-        "Primary": "<id69>"
-      },
-      "BackdropImageTags": [],
-      "ImageBlurHashes": {},
-      "LocationType": "FileSystem",
-      "MediaType": "Photo"
-    },
-    {
       "Name": "photos",
       "ServerId": "<id3>",
-      "Id": "<id53>",
+      "Id": "<id45>",
       "SortName": "photos",
       "Path": "<media>/scan-acceptance-host/photos",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id30>",
+      "ParentId": "<id24>",
       "Type": "Folder",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1357,8 +1357,8 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id70>",
-        "ItemId": "<id53>"
+        "Key": "<id61>",
+        "ItemId": "<id45>"
       },
       "ChildCount": 2,
       "SpecialFeatureCount": 0,
@@ -1372,13 +1372,13 @@ GET /Items?userId=<id1>&parentId=<id49>&recursive=true&sortBy=SortName,Path&fiel
   "TotalRecordCount": 8,
   "StartIndex": 0
 }
-GET /Items?userId=<id1>&parentId=<id49>&sortBy=SortName&fields=Path -> 200 OK [application/json]
+GET /Items?userId=<id1>&parentId=<id41>&sortBy=SortName&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Trip",
       "ServerId": "<id3>",
-      "Id": "<id51>",
+      "Id": "<id43>",
       "Path": "<media>/scan-acceptance-host/photos/Trip",
       "ChannelId": null,
       "IsFolder": true,
@@ -1388,8 +1388,8 @@ GET /Items?userId=<id1>&parentId=<id49>&sortBy=SortName&fields=Path -> 200 OK [a
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id54>",
-        "ItemId": "<id51>"
+        "Key": "<id46>",
+        "ItemId": "<id43>"
       },
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -1400,7 +1400,7 @@ GET /Items?userId=<id1>&parentId=<id49>&sortBy=SortName&fields=Path -> 200 OK [a
     {
       "Name": "loose",
       "ServerId": "<id3>",
-      "Id": "<id58>",
+      "Id": "<id49>",
       "Path": "<media>/scan-acceptance-host/photos/loose.gif",
       "ChannelId": null,
       "Type": "Photo",
@@ -1409,11 +1409,11 @@ GET /Items?userId=<id1>&parentId=<id49>&sortBy=SortName&fields=Path -> 200 OK [a
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id59>",
-        "ItemId": "<id58>"
+        "Key": "<id50>",
+        "ItemId": "<id49>"
       },
       "ImageTags": {
-        "Primary": "<id60>"
+        "Primary": "<id51>"
       },
       "BackdropImageTags": [],
       "ImageBlurHashes": {},
@@ -1425,25 +1425,25 @@ GET /Items?userId=<id1>&parentId=<id49>&sortBy=SortName&fields=Path -> 200 OK [a
   "StartIndex": 0
 }
 -- Scan Mixed
-GET /Items?userId=<id1>&parentId=<id71>&recursive=true&sortBy=SortName,Path&fields=Path,MediaSources,SortName,ParentId,ProviderIds,ChildCount,SpecialFeatureCount,LocalTrailerCount,ExtraType -> 200 OK [application/json]
+GET /Items?userId=<id1>&parentId=<id62>&recursive=true&sortBy=SortName,Path&fields=Path,MediaSources,SortName,ParentId,ProviderIds,ChildCount,SpecialFeatureCount,LocalTrailerCount,ExtraType -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Some Folder",
       "ServerId": "<id3>",
-      "Id": "<id72>",
+      "Id": "<id63>",
       "SortName": "some folder",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id72>",
+          "Id": "<id63>",
           "Path": "<media>/scan-acceptance-host/mixed/Some Folder/Another Movie (2016).mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Another Movie (2016)",
           "IsRemote": false,
-          "ETag": "<id73>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -1471,7 +1471,7 @@ GET /Items?userId=<id1>&parentId=<id71>&recursive=true&sortBy=SortName,Path&fiel
       "ProductionYear": 2016,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id74>",
+      "ParentId": "<id64>",
       "Type": "Movie",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1479,8 +1479,8 @@ GET /Items?userId=<id1>&parentId=<id71>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id75>",
-        "ItemId": "<id72>"
+        "Key": "<id65>",
+        "ItemId": "<id63>"
       },
       "SpecialFeatureCount": 0,
       "VideoType": "VideoFile",
@@ -1493,19 +1493,19 @@ GET /Items?userId=<id1>&parentId=<id71>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "Some Movie",
       "ServerId": "<id3>",
-      "Id": "<id76>",
+      "Id": "<id66>",
       "SortName": "some movie",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id76>",
+          "Id": "<id66>",
           "Path": "<media>/scan-acceptance-host/mixed/Some Movie (2015).mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Some Movie (2015)",
           "IsRemote": false,
-          "ETag": "<id77>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -1533,7 +1533,7 @@ GET /Items?userId=<id1>&parentId=<id71>&recursive=true&sortBy=SortName,Path&fiel
       "ProductionYear": 2015,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id74>",
+      "ParentId": "<id64>",
       "Type": "Movie",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1541,8 +1541,8 @@ GET /Items?userId=<id1>&parentId=<id71>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id78>",
-        "ItemId": "<id76>"
+        "Key": "<id67>",
+        "ItemId": "<id66>"
       },
       "SpecialFeatureCount": 0,
       "VideoType": "VideoFile",
@@ -1555,13 +1555,13 @@ GET /Items?userId=<id1>&parentId=<id71>&recursive=true&sortBy=SortName,Path&fiel
     {
       "Name": "mixed",
       "ServerId": "<id3>",
-      "Id": "<id74>",
+      "Id": "<id64>",
       "SortName": "mixed",
       "Path": "<media>/scan-acceptance-host/mixed",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id30>",
+      "ParentId": "<id24>",
       "Type": "Folder",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1571,8 +1571,8 @@ GET /Items?userId=<id1>&parentId=<id71>&recursive=true&sortBy=SortName,Path&fiel
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id79>",
-        "ItemId": "<id74>"
+        "Key": "<id68>",
+        "ItemId": "<id64>"
       },
       "ChildCount": 2,
       "SpecialFeatureCount": 0,
@@ -1586,13 +1586,13 @@ GET /Items?userId=<id1>&parentId=<id71>&recursive=true&sortBy=SortName,Path&fiel
   "TotalRecordCount": 3,
   "StartIndex": 0
 }
-GET /Items?userId=<id1>&parentId=<id71>&sortBy=SortName&fields=Path -> 200 OK [application/json]
+GET /Items?userId=<id1>&parentId=<id62>&sortBy=SortName&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Some Folder",
       "ServerId": "<id3>",
-      "Id": "<id72>",
+      "Id": "<id63>",
       "Path": "<media>/scan-acceptance-host/mixed/Some Folder/Another Movie (2016).mkv",
       "ChannelId": null,
       "ProductionYear": 2016,
@@ -1603,8 +1603,8 @@ GET /Items?userId=<id1>&parentId=<id71>&sortBy=SortName&fields=Path -> 200 OK [a
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id75>",
-        "ItemId": "<id72>"
+        "Key": "<id65>",
+        "ItemId": "<id63>"
       },
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1616,7 +1616,7 @@ GET /Items?userId=<id1>&parentId=<id71>&sortBy=SortName&fields=Path -> 200 OK [a
     {
       "Name": "Some Movie",
       "ServerId": "<id3>",
-      "Id": "<id76>",
+      "Id": "<id66>",
       "Path": "<media>/scan-acceptance-host/mixed/Some Movie (2015).mkv",
       "ChannelId": null,
       "ProductionYear": 2015,
@@ -1627,8 +1627,8 @@ GET /Items?userId=<id1>&parentId=<id71>&sortBy=SortName&fields=Path -> 200 OK [a
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id78>",
-        "ItemId": "<id76>"
+        "Key": "<id67>",
+        "ItemId": "<id66>"
       },
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1653,13 +1653,13 @@ GET /Artists/AlbumArtists?userId=<id1>&sortBy=SortName -> 200 OK [application/js
   "TotalRecordCount": 0,
   "StartIndex": 0
 }
-GET /Items?userId=<id1>&parentId=<id10>&sortBy=ParentIndexNumber,IndexNumber,SortName&fields=Path -> 200 OK [application/json]
+GET /Items?userId=<id1>&parentId=<id8>&sortBy=ParentIndexNumber,IndexNumber,SortName&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "01 - Closing",
       "ServerId": "<id3>",
-      "Id": "<id7>",
+      "Id": "<id6>",
       "HasLyrics": false,
       "Path": "<media>/scan-acceptance-host/music/Artist A/Album Two/Disc 2/01 - Closing.flac",
       "ChannelId": null,
@@ -1671,12 +1671,12 @@ GET /Items?userId=<id1>&parentId=<id10>&sortBy=ParentIndexNumber,IndexNumber,Sor
         "IsFavorite": false,
         "Played": false,
         "Key": "01 - Closing",
-        "ItemId": "<id7>"
+        "ItemId": "<id6>"
       },
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id10>",
-      "AlbumPrimaryImageTag": "<id11>",
+      "AlbumId": "<id8>",
+      "AlbumPrimaryImageTag": "<id9>",
       "AlbumArtists": [],
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -1687,7 +1687,7 @@ GET /Items?userId=<id1>&parentId=<id10>&sortBy=ParentIndexNumber,IndexNumber,Sor
     {
       "Name": "01 - Opening",
       "ServerId": "<id3>",
-      "Id": "<id15>",
+      "Id": "<id12>",
       "HasLyrics": false,
       "Path": "<media>/scan-acceptance-host/music/Artist A/Album Two/Disc 1/01 - Opening.flac",
       "ChannelId": null,
@@ -1699,12 +1699,12 @@ GET /Items?userId=<id1>&parentId=<id10>&sortBy=ParentIndexNumber,IndexNumber,Sor
         "IsFavorite": false,
         "Played": false,
         "Key": "01 - Opening",
-        "ItemId": "<id15>"
+        "ItemId": "<id12>"
       },
       "Artists": [],
       "ArtistItems": [],
-      "AlbumId": "<id10>",
-      "AlbumPrimaryImageTag": "<id11>",
+      "AlbumId": "<id8>",
+      "AlbumPrimaryImageTag": "<id9>",
       "AlbumArtists": [],
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -1722,7 +1722,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
     {
       "Name": "Scan Books",
       "ServerId": "<id3>",
-      "Id": "<id32>",
+      "Id": "<id26>",
       "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
@@ -1739,7 +1739,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id80>",
+      "ParentId": "<id69>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1750,12 +1750,12 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id81>",
-        "ItemId": "<id32>"
+        "Key": "<id70>",
+        "ItemId": "<id26>"
       },
       "ChildCount": 3,
       "SpecialFeatureCount": 0,
-      "DisplayPreferencesId": "<id32>",
+      "DisplayPreferencesId": "<id26>",
       "Tags": [],
       "CollectionType": "books",
       "ImageTags": {},
@@ -1770,7 +1770,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
     {
       "Name": "Scan Mixed",
       "ServerId": "<id3>",
-      "Id": "<id71>",
+      "Id": "<id62>",
       "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
@@ -1787,7 +1787,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id80>",
+      "ParentId": "<id69>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1798,12 +1798,12 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id82>",
-        "ItemId": "<id71>"
+        "Key": "<id71>",
+        "ItemId": "<id62>"
       },
       "ChildCount": 2,
       "SpecialFeatureCount": 0,
-      "DisplayPreferencesId": "<id71>",
+      "DisplayPreferencesId": "<id62>",
       "Tags": [],
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -1817,7 +1817,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
     {
       "Name": "Scan Movies",
       "ServerId": "<id3>",
-      "Id": "<id83>",
+      "Id": "<id72>",
       "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
@@ -1834,7 +1834,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id80>",
+      "ParentId": "<id69>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1845,12 +1845,12 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id84>",
-        "ItemId": "<id83>"
+        "Key": "<id73>",
+        "ItemId": "<id72>"
       },
       "ChildCount": 11,
       "SpecialFeatureCount": 0,
-      "DisplayPreferencesId": "<id83>",
+      "DisplayPreferencesId": "<id72>",
       "Tags": [],
       "CollectionType": "movies",
       "ImageTags": {},
@@ -1882,7 +1882,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id80>",
+      "ParentId": "<id69>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1893,7 +1893,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id85>",
+        "Key": "<id74>",
         "ItemId": "<id2>"
       },
       "ChildCount": 3,
@@ -1913,7 +1913,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
     {
       "Name": "Scan Photos",
       "ServerId": "<id3>",
-      "Id": "<id49>",
+      "Id": "<id41>",
       "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
@@ -1930,7 +1930,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id80>",
+      "ParentId": "<id69>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1941,17 +1941,17 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id86>",
-        "ItemId": "<id49>"
+        "Key": "<id75>",
+        "ItemId": "<id41>"
       },
       "ChildCount": 2,
       "SpecialFeatureCount": 0,
-      "DisplayPreferencesId": "<id49>",
+      "DisplayPreferencesId": "<id41>",
       "Tags": [],
       "PrimaryImageAspectRatio": 1.7777777777777777,
       "CollectionType": "homevideos",
       "ImageTags": {
-        "Primary": "<id87>"
+        "Primary": "<id76>"
       },
       "BackdropImageTags": [],
       "ImageBlurHashes": {
@@ -1968,7 +1968,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
     {
       "Name": "Scan Shows",
       "ServerId": "<id3>",
-      "Id": "<id88>",
+      "Id": "<id77>",
       "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
@@ -1985,7 +1985,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id80>",
+      "ParentId": "<id69>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1996,12 +1996,12 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id89>",
-        "ItemId": "<id88>"
+        "Key": "<id78>",
+        "ItemId": "<id77>"
       },
       "ChildCount": 5,
       "SpecialFeatureCount": 0,
-      "DisplayPreferencesId": "<id88>",
+      "DisplayPreferencesId": "<id77>",
       "Tags": [],
       "CollectionType": "tvshows",
       "ImageTags": {},
@@ -2021,14 +2021,14 @@ GET /UserViews/GroupingOptions?userId=<id1> -> 200 OK [application/json]
 [
   {
     "Name": "Scan Mixed",
-    "Id": "<id71>"
+    "Id": "<id62>"
   },
   {
     "Name": "Scan Movies",
-    "Id": "<id83>"
+    "Id": "<id72>"
   },
   {
     "Name": "Scan Shows",
-    "Id": "<id88>"
+    "Id": "<id77>"
   }
 ]

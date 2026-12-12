@@ -216,6 +216,7 @@ public sealed class RemoteSubtitleAcceptanceTests : IClassFixture<RemoteSubtitle
         recorder.Note($"activity log {type}: " + string.Join(" | ", entries.Select(e => $"{e!["Name"]} / {e["ShortOverview"]}").Order(StringComparer.Ordinal)));
     }
 
+#pragma warning disable CA1034 // The suite's xUnit class fixture; nested to keep it with its only user
     /// <summary>
     /// The acceptance server with a subtitle and a lyric provider added.
     /// </summary>
@@ -231,6 +232,7 @@ public sealed class RemoteSubtitleAcceptanceTests : IClassFixture<RemoteSubtitle
             });
         }
     }
+#pragma warning restore CA1034
 
     /// <summary>
     /// A subtitle provider: English finds three subtitles (one of them broken), French fails,

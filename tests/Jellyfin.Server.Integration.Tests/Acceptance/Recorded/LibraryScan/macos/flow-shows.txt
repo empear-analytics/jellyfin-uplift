@@ -16,7 +16,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
           "Size": 16,
           "Name": "Absolute Show - 001",
           "IsRemote": false,
-          "ETag": "<id5>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -44,7 +44,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "IndexNumber": 1,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id6>",
+      "ParentId": "<id5>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -52,12 +52,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id7>",
+        "Key": "<id6>",
         "ItemId": "<id4>"
       },
       "SeriesName": "Absolute Show",
-      "SeriesId": "<id8>",
-      "SeasonId": "<id6>",
+      "SeriesId": "<id7>",
+      "SeasonId": "<id5>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season Unknown",
       "VideoType": "VideoFile",
@@ -70,19 +70,19 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Absolute Show",
       "ServerId": "<id3>",
-      "Id": "<id9>",
+      "Id": "<id8>",
       "SortName": "0002 - Absolute Show",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id9>",
+          "Id": "<id8>",
           "Path": "<media>/scan-acceptance-host/shows/Absolute Show/Absolute Show - 002.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Absolute Show - 002",
           "IsRemote": false,
-          "ETag": "<id10>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -110,7 +110,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "IndexNumber": 2,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id6>",
+      "ParentId": "<id5>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -118,12 +118,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id11>",
-        "ItemId": "<id9>"
+        "Key": "<id9>",
+        "ItemId": "<id8>"
       },
       "SeriesName": "Absolute Show",
-      "SeriesId": "<id8>",
-      "SeasonId": "<id6>",
+      "SeriesId": "<id7>",
+      "SeasonId": "<id5>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season Unknown",
       "VideoType": "VideoFile",
@@ -136,13 +136,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Absolute Show",
       "ServerId": "<id3>",
-      "Id": "<id8>",
+      "Id": "<id7>",
       "SortName": "absolute show",
       "Path": "<media>/scan-acceptance-host/shows/Absolute Show",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id12>",
+      "ParentId": "<id10>",
       "Type": "Series",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -152,8 +152,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id13>",
-        "ItemId": "<id8>"
+        "Key": "<id11>",
+        "ItemId": "<id7>"
       },
       "ChildCount": 1,
       "SpecialFeatureCount": 0,
@@ -167,13 +167,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Dated Show",
       "ServerId": "<id3>",
-      "Id": "<id14>",
+      "Id": "<id12>",
       "SortName": "dated show",
       "Path": "<media>/scan-acceptance-host/shows/Dated Show",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id12>",
+      "ParentId": "<id10>",
       "Type": "Series",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -183,8 +183,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id15>",
-        "ItemId": "<id14>"
+        "Key": "<id13>",
+        "ItemId": "<id12>"
       },
       "ChildCount": 1,
       "SpecialFeatureCount": 0,
@@ -198,20 +198,20 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Dated Show 2020-01-15",
       "ServerId": "<id3>",
-      "Id": "<id16>",
+      "Id": "<id14>",
       "SortName": "Dated Show 2020-01-15",
       "PremiereDate": "<time>",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id16>",
+          "Id": "<id14>",
           "Path": "<media>/scan-acceptance-host/shows/Dated Show/Dated Show 2020-01-15.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Dated Show 2020-01-15",
           "IsRemote": false,
-          "ETag": "<id17>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -239,7 +239,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ProductionYear": 2020,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id18>",
+      "ParentId": "<id15>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -247,12 +247,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id19>",
-        "ItemId": "<id16>"
+        "Key": "<id16>",
+        "ItemId": "<id14>"
       },
       "SeriesName": "Dated Show",
-      "SeriesId": "<id14>",
-      "SeasonId": "<id18>",
+      "SeriesId": "<id12>",
+      "SeasonId": "<id15>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season Unknown",
       "VideoType": "VideoFile",
@@ -265,20 +265,20 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Dated Show 2020-02-15",
       "ServerId": "<id3>",
-      "Id": "<id20>",
+      "Id": "<id17>",
       "SortName": "Dated Show 2020-02-15",
       "PremiereDate": "<time>",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id20>",
+          "Id": "<id17>",
           "Path": "<media>/scan-acceptance-host/shows/Dated Show/Dated Show 2020-02-15.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Dated Show 2020-02-15",
           "IsRemote": false,
-          "ETag": "<id21>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -306,7 +306,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ProductionYear": 2020,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id18>",
+      "ParentId": "<id15>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -314,12 +314,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id22>",
-        "ItemId": "<id20>"
+        "Key": "<id18>",
+        "ItemId": "<id17>"
       },
       "SeriesName": "Dated Show",
-      "SeriesId": "<id14>",
-      "SeasonId": "<id18>",
+      "SeriesId": "<id12>",
+      "SeasonId": "<id15>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season Unknown",
       "VideoType": "VideoFile",
@@ -332,13 +332,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Flat Show",
       "ServerId": "<id3>",
-      "Id": "<id23>",
+      "Id": "<id19>",
       "SortName": "flat show",
       "Path": "<media>/scan-acceptance-host/shows/Flat Show",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id12>",
+      "ParentId": "<id10>",
       "Type": "Series",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -348,8 +348,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id24>",
-        "ItemId": "<id23>"
+        "Key": "<id20>",
+        "ItemId": "<id19>"
       },
       "ChildCount": 1,
       "SpecialFeatureCount": 0,
@@ -363,19 +363,19 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Flat Show S03E07",
       "ServerId": "<id3>",
-      "Id": "<id25>",
+      "Id": "<id21>",
       "SortName": "003 - 0007 - Flat Show S03E07",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id25>",
+          "Id": "<id21>",
           "Path": "<media>/scan-acceptance-host/shows/Flat Show/Flat Show S03E07.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Flat Show S03E07",
           "IsRemote": false,
-          "ETag": "<id26>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -404,7 +404,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ParentIndexNumber": 3,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id27>",
+      "ParentId": "<id22>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -412,12 +412,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id24>003007",
-        "ItemId": "<id25>"
+        "Key": "<id20>003007",
+        "ItemId": "<id21>"
       },
       "SeriesName": "Flat Show",
-      "SeriesId": "<id23>",
-      "SeasonId": "<id27>",
+      "SeriesId": "<id19>",
+      "SeasonId": "<id22>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season 3",
       "VideoType": "VideoFile",
@@ -430,19 +430,19 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Flat Show S03E08",
       "ServerId": "<id3>",
-      "Id": "<id28>",
+      "Id": "<id23>",
       "SortName": "003 - 0008 - Flat Show S03E08",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id28>",
+          "Id": "<id23>",
           "Path": "<media>/scan-acceptance-host/shows/Flat Show/Flat Show S03E08.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Flat Show S03E08",
           "IsRemote": false,
-          "ETag": "<id29>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -471,7 +471,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ParentIndexNumber": 3,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id27>",
+      "ParentId": "<id22>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -479,12 +479,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id24>003008",
-        "ItemId": "<id28>"
+        "Key": "<id20>003008",
+        "ItemId": "<id23>"
       },
       "SeriesName": "Flat Show",
-      "SeriesId": "<id23>",
-      "SeasonId": "<id27>",
+      "SeriesId": "<id19>",
+      "SeasonId": "<id22>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season 3",
       "VideoType": "VideoFile",
@@ -497,13 +497,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Plain Show",
       "ServerId": "<id3>",
-      "Id": "<id30>",
+      "Id": "<id24>",
       "SortName": "plain show",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id12>",
+      "ParentId": "<id10>",
       "Type": "Series",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -513,8 +513,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>",
-        "ItemId": "<id30>"
+        "Key": "<id25>",
+        "ItemId": "<id24>"
       },
       "ChildCount": 3,
       "SpecialFeatureCount": 0,
@@ -528,19 +528,19 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Plain Show - s02e01 - Return",
       "ServerId": "<id3>",
-      "Id": "<id32>",
+      "Id": "<id26>",
       "SortName": "002 - 0001 - Plain Show - s02e01 - Return",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id32>",
+          "Id": "<id26>",
           "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 2/Plain Show - s02e01 - Return.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Plain Show - s02e01 - Return",
           "IsRemote": false,
-          "ETag": "<id33>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -569,7 +569,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ParentIndexNumber": 2,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id34>",
+      "ParentId": "<id27>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -577,12 +577,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>002001",
-        "ItemId": "<id32>"
+        "Key": "<id25>002001",
+        "ItemId": "<id26>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id34>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id27>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season 2",
       "VideoType": "VideoFile",
@@ -595,19 +595,19 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Plain Show 1x04",
       "ServerId": "<id3>",
-      "Id": "<id35>",
+      "Id": "<id28>",
       "SortName": "001 - 0004 - Plain Show 1x04",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id35>",
+          "Id": "<id28>",
           "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1/Plain Show 1x04.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Plain Show 1x04",
           "IsRemote": false,
-          "ETag": "<id36>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -636,7 +636,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ParentIndexNumber": 1,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id37>",
+      "ParentId": "<id29>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -644,12 +644,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001004",
-        "ItemId": "<id35>"
+        "Key": "<id25>001004",
+        "ItemId": "<id28>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
@@ -662,19 +662,19 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Plain Show S00E01",
       "ServerId": "<id3>",
-      "Id": "<id38>",
+      "Id": "<id30>",
       "SortName": "000 - 0001 - Plain Show S00E01",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id38>",
+          "Id": "<id30>",
           "Path": "<media>/scan-acceptance-host/shows/Plain Show/Specials/Plain Show S00E01.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Plain Show S00E01",
           "IsRemote": false,
-          "ETag": "<id39>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -703,7 +703,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ParentIndexNumber": 0,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id40>",
+      "ParentId": "<id31>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -711,12 +711,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>000001",
-        "ItemId": "<id38>"
+        "Key": "<id25>000001",
+        "ItemId": "<id30>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id40>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id31>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Specials",
       "VideoType": "VideoFile",
@@ -729,19 +729,19 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Plain Show S01E01",
       "ServerId": "<id3>",
-      "Id": "<id41>",
+      "Id": "<id32>",
       "SortName": "001 - 0001 - Plain Show S01E01",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id41>",
+          "Id": "<id32>",
           "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1/Plain Show S01E01.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Plain Show S01E01",
           "IsRemote": false,
-          "ETag": "<id42>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -770,7 +770,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ParentIndexNumber": 1,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id37>",
+      "ParentId": "<id29>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -778,12 +778,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001001",
-        "ItemId": "<id41>"
+        "Key": "<id25>001001",
+        "ItemId": "<id32>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
@@ -796,19 +796,19 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Plain Show S01E02-E03",
       "ServerId": "<id3>",
-      "Id": "<id43>",
+      "Id": "<id33>",
       "SortName": "001 - 0002 - Plain Show S01E02-E03",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id43>",
+          "Id": "<id33>",
           "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1/Plain Show S01E02-E03.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Plain Show S01E02-E03",
           "IsRemote": false,
-          "ETag": "<id44>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -838,7 +838,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ParentIndexNumber": 1,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id37>",
+      "ParentId": "<id29>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -846,12 +846,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001002",
-        "ItemId": "<id43>"
+        "Key": "<id25>001002",
+        "ItemId": "<id33>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
@@ -864,14 +864,14 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Season 1",
       "ServerId": "<id3>",
-      "Id": "<id37>",
+      "Id": "<id29>",
       "SortName": "0001",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1",
       "ChannelId": null,
       "IndexNumber": 1,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id30>",
+      "ParentId": "<id24>",
       "Type": "Season",
       "LocalTrailerCount": 1,
       "UserData": {
@@ -881,12 +881,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001",
-        "ItemId": "<id37>"
+        "Key": "<id25>001",
+        "ItemId": "<id29>"
       },
       "ChildCount": 3,
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
+      "SeriesId": "<id24>",
       "SpecialFeatureCount": 1,
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -897,7 +897,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Season 1",
       "ServerId": "<id3>",
-      "Id": "<id45>",
+      "Id": "<id34>",
       "SortName": "0001",
       "Path": "<media>/scan-acceptance-host/shows/Show With Year (1999)/Season 01",
       "ChannelId": null,
@@ -905,7 +905,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "IndexNumber": 1,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id46>",
+      "ParentId": "<id35>",
       "Type": "Season",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -915,12 +915,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id47>001",
-        "ItemId": "<id45>"
+        "Key": "<id36>001",
+        "ItemId": "<id34>"
       },
       "ChildCount": 1,
       "SeriesName": "Show With Year",
-      "SeriesId": "<id46>",
+      "SeriesId": "<id35>",
       "SpecialFeatureCount": 0,
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -931,14 +931,14 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Season 2",
       "ServerId": "<id3>",
-      "Id": "<id34>",
+      "Id": "<id27>",
       "SortName": "0002",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 2",
       "ChannelId": null,
       "IndexNumber": 2,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id30>",
+      "ParentId": "<id24>",
       "Type": "Season",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -948,12 +948,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>002",
-        "ItemId": "<id34>"
+        "Key": "<id25>002",
+        "ItemId": "<id27>"
       },
       "ChildCount": 1,
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
+      "SeriesId": "<id24>",
       "SpecialFeatureCount": 0,
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -964,13 +964,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Season 3",
       "ServerId": "<id3>",
-      "Id": "<id27>",
+      "Id": "<id22>",
       "SortName": "0003",
       "ChannelId": null,
       "IndexNumber": 3,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id23>",
+      "ParentId": "<id19>",
       "Type": "Season",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -980,12 +980,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id24>003",
-        "ItemId": "<id27>"
+        "Key": "<id20>003",
+        "ItemId": "<id22>"
       },
       "ChildCount": 2,
       "SeriesName": "Flat Show",
-      "SeriesId": "<id23>",
+      "SeriesId": "<id19>",
       "SpecialFeatureCount": 0,
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -996,12 +996,43 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Season Unknown",
       "ServerId": "<id3>",
-      "Id": "<id6>",
+      "Id": "<id5>",
       "SortName": "Season Unknown",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id8>",
+      "ParentId": "<id7>",
+      "Type": "Season",
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 2,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id11>000",
+        "ItemId": "<id5>"
+      },
+      "ChildCount": 2,
+      "SeriesName": "Absolute Show",
+      "SeriesId": "<id7>",
+      "SpecialFeatureCount": 0,
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Virtual",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Season Unknown",
+      "ServerId": "<id3>",
+      "Id": "<id15>",
+      "SortName": "Season Unknown",
+      "ChannelId": null,
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "<id12>",
       "Type": "Season",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1012,42 +1043,11 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "IsFavorite": false,
         "Played": false,
         "Key": "<id13>000",
-        "ItemId": "<id6>"
-      },
-      "ChildCount": 2,
-      "SeriesName": "Absolute Show",
-      "SeriesId": "<id8>",
-      "SpecialFeatureCount": 0,
-      "ImageTags": {},
-      "BackdropImageTags": [],
-      "ImageBlurHashes": {},
-      "LocationType": "Virtual",
-      "MediaType": "Unknown"
-    },
-    {
-      "Name": "Season Unknown",
-      "ServerId": "<id3>",
-      "Id": "<id18>",
-      "SortName": "Season Unknown",
-      "ChannelId": null,
-      "ProviderIds": {},
-      "IsFolder": true,
-      "ParentId": "<id14>",
-      "Type": "Season",
-      "LocalTrailerCount": 0,
-      "UserData": {
-        "PlayedPercentage": 0,
-        "UnplayedItemCount": 2,
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id15>000",
-        "ItemId": "<id18>"
+        "ItemId": "<id15>"
       },
       "ChildCount": 2,
       "SeriesName": "Dated Show",
-      "SeriesId": "<id14>",
+      "SeriesId": "<id12>",
       "SpecialFeatureCount": 0,
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -1058,19 +1058,19 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Show With Year",
       "ServerId": "<id3>",
-      "Id": "<id48>",
+      "Id": "<id37>",
       "SortName": "001 - 0001 - Show With Year",
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id48>",
+          "Id": "<id37>",
           "Path": "<media>/scan-acceptance-host/shows/Show With Year (1999)/Season 01/Show With Year (1999) S01E01.mkv",
           "Type": "Default",
           "Container": "mkv",
           "Size": 16,
           "Name": "Show With Year (1999) S01E01",
           "IsRemote": false,
-          "ETag": "<id49>",
+          "ETag": "<etag>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -1100,7 +1100,7 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
       "ParentIndexNumber": 1,
       "ProviderIds": {},
       "IsFolder": false,
-      "ParentId": "<id45>",
+      "ParentId": "<id34>",
       "Type": "Episode",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1108,12 +1108,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id47>001001",
-        "ItemId": "<id48>"
+        "Key": "<id36>001001",
+        "ItemId": "<id37>"
       },
       "SeriesName": "Show With Year",
-      "SeriesId": "<id46>",
-      "SeasonId": "<id45>",
+      "SeriesId": "<id35>",
+      "SeasonId": "<id34>",
       "SpecialFeatureCount": 0,
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
@@ -1126,14 +1126,14 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Show With Year",
       "ServerId": "<id3>",
-      "Id": "<id46>",
+      "Id": "<id35>",
       "SortName": "show with year",
       "Path": "<media>/scan-acceptance-host/shows/Show With Year (1999)",
       "ChannelId": null,
       "ProductionYear": 1999,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id12>",
+      "ParentId": "<id10>",
       "Type": "Series",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1143,8 +1143,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id47>",
-        "ItemId": "<id46>"
+        "Key": "<id36>",
+        "ItemId": "<id35>"
       },
       "ChildCount": 1,
       "SpecialFeatureCount": 0,
@@ -1158,14 +1158,14 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "Specials",
       "ServerId": "<id3>",
-      "Id": "<id40>",
+      "Id": "<id31>",
       "SortName": "0000",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Specials",
       "ChannelId": null,
       "IndexNumber": 0,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id30>",
+      "ParentId": "<id24>",
       "Type": "Season",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1175,12 +1175,12 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>000",
-        "ItemId": "<id40>"
+        "Key": "<id25>000",
+        "ItemId": "<id31>"
       },
       "ChildCount": 1,
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
+      "SeriesId": "<id24>",
       "SpecialFeatureCount": 0,
       "ImageTags": {},
       "BackdropImageTags": [],
@@ -1191,13 +1191,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
     {
       "Name": "shows",
       "ServerId": "<id3>",
-      "Id": "<id12>",
+      "Id": "<id10>",
       "SortName": "shows",
       "Path": "<media>/scan-acceptance-host/shows",
       "ChannelId": null,
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id50>",
+      "ParentId": "<id38>",
       "Type": "Folder",
       "LocalTrailerCount": 0,
       "UserData": {
@@ -1207,8 +1207,8 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id51>",
-        "ItemId": "<id12>"
+        "Key": "<id39>",
+        "ItemId": "<id10>"
       },
       "ChildCount": 5,
       "SpecialFeatureCount": 0,
@@ -1223,13 +1223,13 @@ GET /Items?userId=<id1>&parentId=<id2>&recursive=true&sortBy=SortName,Path&field
   "StartIndex": 0
 }
 -- Plain Show
-GET /Shows/<id30>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
+GET /Shows/<id24>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Specials",
       "ServerId": "<id3>",
-      "Id": "<id40>",
+      "Id": "<id31>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Specials",
       "ChannelId": null,
       "IndexNumber": 0,
@@ -1242,11 +1242,11 @@ GET /Shows/<id30>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>000",
-        "ItemId": "<id40>"
+        "Key": "<id25>000",
+        "ItemId": "<id31>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
+      "SeriesId": "<id24>",
       "ImageTags": {},
       "BackdropImageTags": [],
       "ImageBlurHashes": {},
@@ -1256,7 +1256,7 @@ GET /Shows/<id30>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
     {
       "Name": "Season 1",
       "ServerId": "<id3>",
-      "Id": "<id37>",
+      "Id": "<id29>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1",
       "ChannelId": null,
       "IndexNumber": 1,
@@ -1269,11 +1269,11 @@ GET /Shows/<id30>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001",
-        "ItemId": "<id37>"
+        "Key": "<id25>001",
+        "ItemId": "<id29>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
+      "SeriesId": "<id24>",
       "ImageTags": {},
       "BackdropImageTags": [],
       "ImageBlurHashes": {},
@@ -1283,7 +1283,7 @@ GET /Shows/<id30>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
     {
       "Name": "Season 2",
       "ServerId": "<id3>",
-      "Id": "<id34>",
+      "Id": "<id27>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 2",
       "ChannelId": null,
       "IndexNumber": 2,
@@ -1296,11 +1296,11 @@ GET /Shows/<id30>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>002",
-        "ItemId": "<id34>"
+        "Key": "<id25>002",
+        "ItemId": "<id27>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
+      "SeriesId": "<id24>",
       "ImageTags": {},
       "BackdropImageTags": [],
       "ImageBlurHashes": {},
@@ -1311,13 +1311,13 @@ GET /Shows/<id30>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
   "TotalRecordCount": 3,
   "StartIndex": 0
 }
-GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
+GET /Shows/<id24>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Plain Show S00E01",
       "ServerId": "<id3>",
-      "Id": "<id38>",
+      "Id": "<id30>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Specials/Plain Show S00E01.mkv",
       "ChannelId": null,
       "IndexNumber": 1,
@@ -1329,12 +1329,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>000001",
-        "ItemId": "<id38>"
+        "Key": "<id25>000001",
+        "ItemId": "<id30>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id40>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id31>",
       "SeasonName": "Specials",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1346,7 +1346,7 @@ GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
     {
       "Name": "Plain Show S01E01",
       "ServerId": "<id3>",
-      "Id": "<id41>",
+      "Id": "<id32>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1/Plain Show S01E01.mkv",
       "ChannelId": null,
       "IndexNumber": 1,
@@ -1358,12 +1358,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001001",
-        "ItemId": "<id41>"
+        "Key": "<id25>001001",
+        "ItemId": "<id32>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1375,7 +1375,7 @@ GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
     {
       "Name": "Plain Show S01E02-E03",
       "ServerId": "<id3>",
-      "Id": "<id43>",
+      "Id": "<id33>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1/Plain Show S01E02-E03.mkv",
       "ChannelId": null,
       "IndexNumber": 2,
@@ -1388,12 +1388,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001002",
-        "ItemId": "<id43>"
+        "Key": "<id25>001002",
+        "ItemId": "<id33>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1405,7 +1405,7 @@ GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
     {
       "Name": "Plain Show 1x04",
       "ServerId": "<id3>",
-      "Id": "<id35>",
+      "Id": "<id28>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1/Plain Show 1x04.mkv",
       "ChannelId": null,
       "IndexNumber": 4,
@@ -1417,12 +1417,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001004",
-        "ItemId": "<id35>"
+        "Key": "<id25>001004",
+        "ItemId": "<id28>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1434,7 +1434,7 @@ GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
     {
       "Name": "Plain Show - s02e01 - Return",
       "ServerId": "<id3>",
-      "Id": "<id32>",
+      "Id": "<id26>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 2/Plain Show - s02e01 - Return.mkv",
       "ChannelId": null,
       "IndexNumber": 1,
@@ -1446,12 +1446,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>002001",
-        "ItemId": "<id32>"
+        "Key": "<id25>002001",
+        "ItemId": "<id26>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id34>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id27>",
       "SeasonName": "Season 2",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1464,21 +1464,21 @@ GET /Shows/<id30>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
   "TotalRecordCount": 5,
   "StartIndex": 0
 }
-GET /Items/<id30>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [application/json]
+GET /Items/<id24>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [application/json]
 {
   "ThemeVideosResult": {
-    "OwnerId": "<id50>",
+    "OwnerId": "<id38>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   },
   "ThemeSongsResult": {
-    "OwnerId": "<id30>",
+    "OwnerId": "<id24>",
     "Items": [
       {
         "Name": "Theme Song",
         "ServerId": "<id3>",
-        "Id": "<id52>",
+        "Id": "<id40>",
         "Etag": "<etag>",
         "DateCreated": "<time>",
         "ExtraType": "ThemeSong",
@@ -1490,14 +1490,14 @@ GET /Items/<id30>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [appl
         "MediaSources": [
           {
             "Protocol": "File",
-            "Id": "<id52>",
+            "Id": "<id40>",
             "Path": "<media>/scan-acceptance-host/shows/Plain Show/theme.mp3",
             "Type": "Default",
             "Container": "mp3",
             "Size": 16,
             "Name": "theme",
             "IsRemote": false,
-            "ETag": "<id53>",
+            "ETag": "<etag>",
             "ReadAtNativeFramerate": false,
             "IgnoreDts": false,
             "IgnoreIndex": false,
@@ -1540,10 +1540,10 @@ GET /Items/<id30>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [appl
           "IsFavorite": false,
           "Played": false,
           "Key": "Theme Song",
-          "ItemId": "<id52>"
+          "ItemId": "<id40>"
         },
         "SpecialFeatureCount": 0,
-        "DisplayPreferencesId": "<id54>",
+        "DisplayPreferencesId": "<id41>",
         "Tags": [],
         "Artists": [],
         "ArtistItems": [],
@@ -1563,20 +1563,20 @@ GET /Items/<id30>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [appl
     "StartIndex": 0
   },
   "SoundtrackSongsResult": {
-    "OwnerId": "<id55>",
+    "OwnerId": "<id42>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   }
 }
 -- Dated Show
-GET /Shows/<id14>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
+GET /Shows/<id12>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Season Unknown",
       "ServerId": "<id3>",
-      "Id": "<id18>",
+      "Id": "<id15>",
       "ChannelId": null,
       "IsFolder": true,
       "Type": "Season",
@@ -1587,11 +1587,11 @@ GET /Shows/<id14>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id15>000",
-        "ItemId": "<id18>"
+        "Key": "<id13>000",
+        "ItemId": "<id15>"
       },
       "SeriesName": "Dated Show",
-      "SeriesId": "<id14>",
+      "SeriesId": "<id12>",
       "ImageTags": {},
       "BackdropImageTags": [],
       "ImageBlurHashes": {},
@@ -1602,13 +1602,13 @@ GET /Shows/<id14>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
   "TotalRecordCount": 1,
   "StartIndex": 0
 }
-GET /Shows/<id14>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
+GET /Shows/<id12>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Dated Show 2020-01-15",
       "ServerId": "<id3>",
-      "Id": "<id16>",
+      "Id": "<id14>",
       "PremiereDate": "<time>",
       "Path": "<media>/scan-acceptance-host/shows/Dated Show/Dated Show 2020-01-15.mkv",
       "ChannelId": null,
@@ -1620,12 +1620,12 @@ GET /Shows/<id14>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id19>",
-        "ItemId": "<id16>"
+        "Key": "<id16>",
+        "ItemId": "<id14>"
       },
       "SeriesName": "Dated Show",
-      "SeriesId": "<id14>",
-      "SeasonId": "<id18>",
+      "SeriesId": "<id12>",
+      "SeasonId": "<id15>",
       "SeasonName": "Season Unknown",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1637,7 +1637,7 @@ GET /Shows/<id14>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
     {
       "Name": "Dated Show 2020-02-15",
       "ServerId": "<id3>",
-      "Id": "<id20>",
+      "Id": "<id17>",
       "PremiereDate": "<time>",
       "Path": "<media>/scan-acceptance-host/shows/Dated Show/Dated Show 2020-02-15.mkv",
       "ChannelId": null,
@@ -1649,12 +1649,12 @@ GET /Shows/<id14>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id22>",
-        "ItemId": "<id20>"
+        "Key": "<id18>",
+        "ItemId": "<id17>"
       },
       "SeriesName": "Dated Show",
-      "SeriesId": "<id14>",
-      "SeasonId": "<id18>",
+      "SeriesId": "<id12>",
+      "SeasonId": "<id15>",
       "SeasonName": "Season Unknown",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1667,35 +1667,35 @@ GET /Shows/<id14>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
   "TotalRecordCount": 2,
   "StartIndex": 0
 }
-GET /Items/<id14>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [application/json]
+GET /Items/<id12>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [application/json]
 {
   "ThemeVideosResult": {
-    "OwnerId": "<id50>",
+    "OwnerId": "<id38>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   },
   "ThemeSongsResult": {
-    "OwnerId": "<id50>",
+    "OwnerId": "<id38>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   },
   "SoundtrackSongsResult": {
-    "OwnerId": "<id55>",
+    "OwnerId": "<id42>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   }
 }
 -- Absolute Show
-GET /Shows/<id8>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
+GET /Shows/<id7>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Season Unknown",
       "ServerId": "<id3>",
-      "Id": "<id6>",
+      "Id": "<id5>",
       "ChannelId": null,
       "IsFolder": true,
       "Type": "Season",
@@ -1706,11 +1706,11 @@ GET /Shows/<id8>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id13>000",
-        "ItemId": "<id6>"
+        "Key": "<id11>000",
+        "ItemId": "<id5>"
       },
       "SeriesName": "Absolute Show",
-      "SeriesId": "<id8>",
+      "SeriesId": "<id7>",
       "ImageTags": {},
       "BackdropImageTags": [],
       "ImageBlurHashes": {},
@@ -1721,7 +1721,7 @@ GET /Shows/<id8>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
   "TotalRecordCount": 1,
   "StartIndex": 0
 }
-GET /Shows/<id8>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
+GET /Shows/<id7>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
@@ -1738,12 +1738,12 @@ GET /Shows/<id8>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id7>",
+        "Key": "<id6>",
         "ItemId": "<id4>"
       },
       "SeriesName": "Absolute Show",
-      "SeriesId": "<id8>",
-      "SeasonId": "<id6>",
+      "SeriesId": "<id7>",
+      "SeasonId": "<id5>",
       "SeasonName": "Season Unknown",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1755,7 +1755,7 @@ GET /Shows/<id8>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
     {
       "Name": "Absolute Show",
       "ServerId": "<id3>",
-      "Id": "<id9>",
+      "Id": "<id8>",
       "Path": "<media>/scan-acceptance-host/shows/Absolute Show/Absolute Show - 002.mkv",
       "ChannelId": null,
       "IndexNumber": 2,
@@ -1766,12 +1766,12 @@ GET /Shows/<id8>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id11>",
-        "ItemId": "<id9>"
+        "Key": "<id9>",
+        "ItemId": "<id8>"
       },
       "SeriesName": "Absolute Show",
-      "SeriesId": "<id8>",
-      "SeasonId": "<id6>",
+      "SeriesId": "<id7>",
+      "SeasonId": "<id5>",
       "SeasonName": "Season Unknown",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1784,35 +1784,35 @@ GET /Shows/<id8>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
   "TotalRecordCount": 2,
   "StartIndex": 0
 }
-GET /Items/<id8>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [application/json]
+GET /Items/<id7>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [application/json]
 {
   "ThemeVideosResult": {
-    "OwnerId": "<id50>",
+    "OwnerId": "<id38>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   },
   "ThemeSongsResult": {
-    "OwnerId": "<id50>",
+    "OwnerId": "<id38>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   },
   "SoundtrackSongsResult": {
-    "OwnerId": "<id55>",
+    "OwnerId": "<id42>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   }
 }
 -- Flat Show
-GET /Shows/<id23>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
+GET /Shows/<id19>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Season 3",
       "ServerId": "<id3>",
-      "Id": "<id27>",
+      "Id": "<id22>",
       "ChannelId": null,
       "IndexNumber": 3,
       "IsFolder": true,
@@ -1824,11 +1824,11 @@ GET /Shows/<id23>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id24>003",
-        "ItemId": "<id27>"
+        "Key": "<id20>003",
+        "ItemId": "<id22>"
       },
       "SeriesName": "Flat Show",
-      "SeriesId": "<id23>",
+      "SeriesId": "<id19>",
       "ImageTags": {},
       "BackdropImageTags": [],
       "ImageBlurHashes": {},
@@ -1839,13 +1839,13 @@ GET /Shows/<id23>/Seasons?userId=<id1>&fields=Path -> 200 OK [application/json]
   "TotalRecordCount": 1,
   "StartIndex": 0
 }
-GET /Shows/<id23>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
+GET /Shows/<id19>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Flat Show S03E07",
       "ServerId": "<id3>",
-      "Id": "<id25>",
+      "Id": "<id21>",
       "Path": "<media>/scan-acceptance-host/shows/Flat Show/Flat Show S03E07.mkv",
       "ChannelId": null,
       "IndexNumber": 7,
@@ -1857,12 +1857,12 @@ GET /Shows/<id23>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id24>003007",
-        "ItemId": "<id25>"
+        "Key": "<id20>003007",
+        "ItemId": "<id21>"
       },
       "SeriesName": "Flat Show",
-      "SeriesId": "<id23>",
-      "SeasonId": "<id27>",
+      "SeriesId": "<id19>",
+      "SeasonId": "<id22>",
       "SeasonName": "Season 3",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1874,7 +1874,7 @@ GET /Shows/<id23>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
     {
       "Name": "Flat Show S03E08",
       "ServerId": "<id3>",
-      "Id": "<id28>",
+      "Id": "<id23>",
       "Path": "<media>/scan-acceptance-host/shows/Flat Show/Flat Show S03E08.mkv",
       "ChannelId": null,
       "IndexNumber": 8,
@@ -1886,12 +1886,12 @@ GET /Shows/<id23>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id24>003008",
-        "ItemId": "<id28>"
+        "Key": "<id20>003008",
+        "ItemId": "<id23>"
       },
       "SeriesName": "Flat Show",
-      "SeriesId": "<id23>",
-      "SeasonId": "<id27>",
+      "SeriesId": "<id19>",
+      "SeasonId": "<id22>",
       "SeasonName": "Season 3",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1904,34 +1904,34 @@ GET /Shows/<id23>/Episodes?userId=<id1>&fields=Path -> 200 OK [application/json]
   "TotalRecordCount": 2,
   "StartIndex": 0
 }
-GET /Items/<id23>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [application/json]
+GET /Items/<id19>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [application/json]
 {
   "ThemeVideosResult": {
-    "OwnerId": "<id50>",
+    "OwnerId": "<id38>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   },
   "ThemeSongsResult": {
-    "OwnerId": "<id50>",
+    "OwnerId": "<id38>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   },
   "SoundtrackSongsResult": {
-    "OwnerId": "<id55>",
+    "OwnerId": "<id42>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
   }
 }
-GET /Shows/<id30>/Episodes?userId=<id1>&season=1&fields=Path -> 200 OK [application/json]
+GET /Shows/<id24>/Episodes?userId=<id1>&season=1&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Plain Show S01E01",
       "ServerId": "<id3>",
-      "Id": "<id41>",
+      "Id": "<id32>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1/Plain Show S01E01.mkv",
       "ChannelId": null,
       "IndexNumber": 1,
@@ -1943,12 +1943,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&season=1&fields=Path -> 200 OK [applicat
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001001",
-        "ItemId": "<id41>"
+        "Key": "<id25>001001",
+        "ItemId": "<id32>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1960,7 +1960,7 @@ GET /Shows/<id30>/Episodes?userId=<id1>&season=1&fields=Path -> 200 OK [applicat
     {
       "Name": "Plain Show S01E02-E03",
       "ServerId": "<id3>",
-      "Id": "<id43>",
+      "Id": "<id33>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1/Plain Show S01E02-E03.mkv",
       "ChannelId": null,
       "IndexNumber": 2,
@@ -1973,12 +1973,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&season=1&fields=Path -> 200 OK [applicat
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001002",
-        "ItemId": "<id43>"
+        "Key": "<id25>001002",
+        "ItemId": "<id33>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -1990,7 +1990,7 @@ GET /Shows/<id30>/Episodes?userId=<id1>&season=1&fields=Path -> 200 OK [applicat
     {
       "Name": "Plain Show 1x04",
       "ServerId": "<id3>",
-      "Id": "<id35>",
+      "Id": "<id28>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Season 1/Plain Show 1x04.mkv",
       "ChannelId": null,
       "IndexNumber": 4,
@@ -2002,12 +2002,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&season=1&fields=Path -> 200 OK [applicat
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001004",
-        "ItemId": "<id35>"
+        "Key": "<id25>001004",
+        "ItemId": "<id28>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -2020,13 +2020,13 @@ GET /Shows/<id30>/Episodes?userId=<id1>&season=1&fields=Path -> 200 OK [applicat
   "TotalRecordCount": 3,
   "StartIndex": 0
 }
-GET /Shows/<id30>/Episodes?userId=<id1>&season=0&fields=Path -> 200 OK [application/json]
+GET /Shows/<id24>/Episodes?userId=<id1>&season=0&fields=Path -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Plain Show S00E01",
       "ServerId": "<id3>",
-      "Id": "<id38>",
+      "Id": "<id30>",
       "Path": "<media>/scan-acceptance-host/shows/Plain Show/Specials/Plain Show S00E01.mkv",
       "ChannelId": null,
       "IndexNumber": 1,
@@ -2038,12 +2038,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&season=0&fields=Path -> 200 OK [applicat
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>000001",
-        "ItemId": "<id38>"
+        "Key": "<id25>000001",
+        "ItemId": "<id30>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id40>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id31>",
       "SeasonName": "Specials",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -2056,13 +2056,13 @@ GET /Shows/<id30>/Episodes?userId=<id1>&season=0&fields=Path -> 200 OK [applicat
   "TotalRecordCount": 1,
   "StartIndex": 0
 }
-GET /Shows/<id30>/Episodes?userId=<id1>&isMissing=false&startIndex=1&limit=2 -> 200 OK [application/json]
+GET /Shows/<id24>/Episodes?userId=<id1>&isMissing=false&startIndex=1&limit=2 -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Plain Show S01E01",
       "ServerId": "<id3>",
-      "Id": "<id41>",
+      "Id": "<id32>",
       "ChannelId": null,
       "IndexNumber": 1,
       "ParentIndexNumber": 1,
@@ -2073,12 +2073,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&isMissing=false&startIndex=1&limit=2 -> 
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001001",
-        "ItemId": "<id41>"
+        "Key": "<id25>001001",
+        "ItemId": "<id32>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -2090,7 +2090,7 @@ GET /Shows/<id30>/Episodes?userId=<id1>&isMissing=false&startIndex=1&limit=2 -> 
     {
       "Name": "Plain Show S01E02-E03",
       "ServerId": "<id3>",
-      "Id": "<id43>",
+      "Id": "<id33>",
       "ChannelId": null,
       "IndexNumber": 2,
       "IndexNumberEnd": 3,
@@ -2102,12 +2102,12 @@ GET /Shows/<id30>/Episodes?userId=<id1>&isMissing=false&startIndex=1&limit=2 -> 
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001002",
-        "ItemId": "<id43>"
+        "Key": "<id25>001002",
+        "ItemId": "<id33>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
       "ImageTags": {},
@@ -2120,13 +2120,13 @@ GET /Shows/<id30>/Episodes?userId=<id1>&isMissing=false&startIndex=1&limit=2 -> 
   "TotalRecordCount": 5,
   "StartIndex": 1
 }
-GET /Shows/NextUp?userId=<id1>&seriesId=<id30> -> 200 OK [application/json]
+GET /Shows/NextUp?userId=<id1>&seriesId=<id24> -> 200 OK [application/json]
 {
   "Items": [
     {
       "Name": "Plain Show S01E01",
       "ServerId": "<id3>",
-      "Id": "<id41>",
+      "Id": "<id32>",
       "ChannelId": null,
       "IndexNumber": 1,
       "ParentIndexNumber": 1,
@@ -2137,12 +2137,12 @@ GET /Shows/NextUp?userId=<id1>&seriesId=<id30> -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id31>001001",
-        "ItemId": "<id41>"
+        "Key": "<id25>001001",
+        "ItemId": "<id32>"
       },
       "SeriesName": "Plain Show",
-      "SeriesId": "<id30>",
-      "SeasonId": "<id37>",
+      "SeriesId": "<id24>",
+      "SeasonId": "<id29>",
       "SeasonName": "Season 1",
       "VideoType": "VideoFile",
       "ImageTags": {},

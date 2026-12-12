@@ -54,11 +54,11 @@ internal sealed partial class HttpRecorder
     /// <summary>
     /// Gets or sets a value indicating whether item Etags are masked rather than numbered like ids.
     /// An Etag hashes the time an item was last saved, so two items saved in the same tick share
-    /// one, and that shifts the numbering of every id after it.
+    /// one, and that shifts the numbering of every id after it. Media sources spell it ETag.
     /// </summary>
     public bool MaskEtags { get; set; }
 
-    [GeneratedRegex(@"""Etag"":\s*""[0-9a-fA-F]{32}""")]
+    [GeneratedRegex(@"""(Etag|ETag)"":\s*""[0-9a-fA-F]{32}""")]
     private static partial Regex EtagPattern();
 
     // GUIDs in both forms, and the ids of M3U tuner channels, which hash the tuner's random id.
@@ -180,7 +180,7 @@ internal sealed partial class HttpRecorder
         text = BackupNamePattern().Replace(text, "jellyfin-backup-<time>");
         if (MaskEtags)
         {
-            text = EtagPattern().Replace(text, "\"Etag\": \"<etag>\"");
+            text = EtagPattern().Replace(text, "\"$1\": \"<etag>\"");
         }
 
         text = IdPattern().Replace(text, m => _ids.TryGetValue(m.Value, out var n)

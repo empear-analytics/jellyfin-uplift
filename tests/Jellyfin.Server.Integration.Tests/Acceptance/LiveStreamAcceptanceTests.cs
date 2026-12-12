@@ -142,6 +142,7 @@ public sealed class LiveStreamAcceptanceTests : IClassFixture<LiveStreamAcceptan
         recorder.Verify(Suite, "flow-live-streams");
     }
 
+#pragma warning disable CA1034 // The suite's xUnit class fixture; nested to keep it with its only user
     /// <summary>
     /// The acceptance server with <see cref="StreamTuner"/> added.
     /// </summary>
@@ -153,6 +154,7 @@ public sealed class LiveStreamAcceptanceTests : IClassFixture<LiveStreamAcceptan
             builder.ConfigureTestServices(services => services.AddSingleton<ITunerHost, StreamTuner>());
         }
     }
+#pragma warning restore CA1034
 
     /// <summary>
     /// A tuner whose live streams are in memory: one that opens, one with unknown streams, one

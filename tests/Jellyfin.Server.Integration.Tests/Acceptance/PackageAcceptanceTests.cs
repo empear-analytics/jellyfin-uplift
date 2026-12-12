@@ -106,7 +106,9 @@ public sealed class PackageAcceptanceTests : IClassFixture<AcceptanceApplication
             changelog = $"Version {version}.",
             targetAbi,
             sourceUrl = UpstreamStub.FilesUrl + file,
+#pragma warning disable CA5351 // The package manager checks each download against its MD5 checksum
             checksum = checksum ?? Convert.ToHexString(MD5.HashData(body)).ToLowerInvariant(),
+#pragma warning restore CA5351
             timestamp = "2020-01-01T00:00:00Z"
         };
 

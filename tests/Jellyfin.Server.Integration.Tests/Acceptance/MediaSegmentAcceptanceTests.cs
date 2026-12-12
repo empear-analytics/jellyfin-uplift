@@ -147,6 +147,7 @@ public sealed class MediaSegmentAcceptanceTests : IClassFixture<MediaSegmentAcce
         recorder.Note("segment extraction task: did not finish");
     }
 
+#pragma warning disable CA1034 // The suite's xUnit class fixture; nested to keep it with its only user
     /// <summary>
     /// The acceptance server with <see cref="AcceptanceSegmentProvider"/> added.
     /// </summary>
@@ -158,6 +159,7 @@ public sealed class MediaSegmentAcceptanceTests : IClassFixture<MediaSegmentAcce
             builder.ConfigureTestServices(services => services.AddSingleton<IMediaSegmentProvider, AcceptanceSegmentProvider>());
         }
     }
+#pragma warning restore CA1034
 
     /// <summary>
     /// A segment provider that answers by the movie's name: Steady always gives the same

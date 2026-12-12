@@ -175,6 +175,7 @@ public sealed class ChannelAcceptanceTests : IClassFixture<ChannelAcceptanceTest
         recorder.Verify(Suite, "flow-channels");
     }
 
+#pragma warning disable CA1034 // The suite's xUnit class fixture; nested to keep it with its only user
     /// <summary>
     /// The acceptance server with the three channels added.
     /// </summary>
@@ -191,6 +192,7 @@ public sealed class ChannelAcceptanceTests : IClassFixture<ChannelAcceptanceTest
             });
         }
     }
+#pragma warning restore CA1034
 
     /// <summary>
     /// A channel with folders of each kind, media of each kind, latest items, deletion, media

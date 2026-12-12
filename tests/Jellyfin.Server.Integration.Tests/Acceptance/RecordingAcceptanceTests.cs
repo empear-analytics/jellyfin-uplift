@@ -220,6 +220,7 @@ public sealed partial class RecordingAcceptanceTests : IClassFixture<RecordingAc
         return xml.Append("</tv>\n").ToString();
     }
 
+#pragma warning disable CA1034 // The suite's xUnit class fixture; nested to keep it with its only user
     /// <summary>
     /// The acceptance server with <see cref="AcceptanceTuner"/> added.
     /// </summary>
@@ -231,6 +232,7 @@ public sealed partial class RecordingAcceptanceTests : IClassFixture<RecordingAc
             builder.ConfigureTestServices(services => services.AddSingleton<ITunerHost, AcceptanceTuner>());
         }
     }
+#pragma warning restore CA1034
 
     /// <summary>
     /// A tuner with four channels whose streams are MPEG-TS files of the upstream stub; the

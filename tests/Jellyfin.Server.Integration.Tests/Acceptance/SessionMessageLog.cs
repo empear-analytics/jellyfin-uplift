@@ -62,7 +62,7 @@ internal sealed class SessionMessageLog : ISessionController
         {
             lock (_lock)
             {
-                return _playQueue?["Playlist"]?.AsArray().Select(i => Guid.Parse(i!["PlaylistItemId"]!.GetValue<string>())).ToList() ?? [];
+                return _playQueue?[nameof(Playlist)]?.AsArray().Select(i => Guid.Parse(i!["PlaylistItemId"]!.GetValue<string>())).ToList() ?? [];
             }
         }
     }
@@ -133,9 +133,9 @@ internal sealed class SessionMessageLog : ISessionController
                     o[key] = ticks - (ticks % TicksPerSecond);
                 }
 
-                if (o["ShuffleMode"]?.GetValue<string>() == "Shuffle" && o["Playlist"] is JsonArray playlist)
+                if (o["ShuffleMode"]?.GetValue<string>() == "Shuffle" && o[nameof(Playlist)] is JsonArray playlist)
                 {
-                    o["Playlist"] = new JsonArray([.. playlist.OrderBy(i => i!["ItemId"]!.GetValue<string>(), StringComparer.Ordinal).Select(i => i!.DeepClone())]);
+                    o[nameof(Playlist)] = new JsonArray([.. playlist.OrderBy(i => i!["ItemId"]!.GetValue<string>(), StringComparer.Ordinal).Select(i => i!.DeepClone())]);
                 }
 
                 foreach (var child in o.Select(p => p.Value).ToList())
