@@ -1,0 +1,16 @@
+32 movies
+local providers only: 200 [Similar Genre Mate]; asked 0 times, failing asked 0, unused asked 0
+remote providers on, the acceptance one first: 204
+with the remote providers: 200 [Similar Three, Similar Hidden, Similar Two, Similar Four, Similar Batch 00, Similar Batch 01, Similar Batch 02, Similar Batch 03, Similar Batch 04, Similar Batch 05, Similar Batch 06, Similar Batch 07]; asked 1 times, failing asked 0, unused asked 0
+again (from the cache): 200 [Similar Three, Similar Hidden, Similar Two, Similar Four, Similar Batch 00, Similar Batch 01, Similar Batch 02, Similar Batch 03, Similar Batch 04, Similar Batch 05, Similar Batch 06, Similar Batch 07]; asked 1 times, failing asked 0, unused asked 0
+a limit of two: 200 [Similar Three, Similar Hidden]; asked 1 times, failing asked 0, unused asked 0
+a movie the provider knows nothing about: 200 []; asked 1 times, failing asked 1, unused asked 0
+cache written: True
+a broken cache: 200 [Similar Three, Similar Hidden, Similar Two, Similar Four, Similar Batch 00, Similar Batch 01, Similar Batch 02, Similar Batch 03, Similar Batch 04, Similar Batch 05, Similar Batch 06, Similar Batch 07]; asked 2 times, failing asked 1, unused asked 0
+an expired cache: 200 [Similar Three, Similar Hidden, Similar Two, Similar Four, Similar Batch 00, Similar Batch 01, Similar Batch 02, Similar Batch 03, Similar Batch 04, Similar Batch 05, Similar Batch 06, Similar Batch 07]; asked 3 times, failing asked 1, unused asked 0
+a cache that names one movie: 200 [Similar Three, Similar Genre Mate]; asked 3 times, failing asked 2, unused asked 0
+a user who may not see the hidden library: 200 [Similar Three, Similar Two, Similar Four, Similar Batch 00, Similar Batch 01, Similar Batch 02, Similar Batch 03, Similar Batch 04, Similar Batch 05, Similar Batch 06, Similar Batch 07, Similar Batch 08]; asked 4 times, failing asked 2, unused asked 0
+the failing provider first: 204
+failing first, local before remote: 200 [Similar Genre Mate, Similar Three, Similar Hidden, Similar Two, Similar Four, Similar Batch 00, Similar Batch 01, Similar Batch 02, Similar Batch 03, Similar Batch 04, Similar Batch 05, Similar Batch 06]; asked 5 times, failing asked 3, unused asked 0
+remote providers off: 204
+remote providers off: 200 [Similar Genre Mate]; asked 5 times, failing asked 3, unused asked 0
