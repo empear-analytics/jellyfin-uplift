@@ -23,8 +23,8 @@ using Xunit;
 namespace Jellyfin.Server.Integration.Tests.Acceptance;
 
 /// <summary>
-/// Where recordings are written: with recording subfolders on and folders of their own for
-/// movies and series, programmes for kids, sports, news, a film with a year, an episode, and one
+/// Where recordings are written: with recording subfolders on, NFO files saved, and folders of their
+/// own for movies and series, programmes for kids, sports, news, a film with a year, an episode, and one
 /// with no category are recorded until they end; the files and the libraries made for the
 /// recording folders are listed, and the folders of their own are given up again.
 /// </summary>
@@ -34,11 +34,11 @@ public sealed class RecordingPathAcceptanceTests : IClassFixture<RecordingPathAc
 
     private static readonly (string Id, string Name, string Number, string Programme)[] _channels =
     [
-        ("path.kids", "Path Kids", "31", """<title lang="en">Cartoon Hour</title><category lang="en">Kids</category>"""),
-        ("path.sports", "Path Sports", "32", """<title lang="en">Match Day</title><category lang="en">Sports</category>"""),
+        ("path.kids", "Path Kids", "31", """<title lang="en">Cartoon Hour</title><desc lang="en">Drawn &lt;b&gt;fun&lt;/b&gt; with &quot;quotes&quot;.</desc><category lang="en">Kids</category><rating system="VCHIP"><value>TV-Y</value></rating>"""),
+        ("path.sports", "Path Sports", "32", """<title lang="en">Match Day</title><category lang="en">Sports</category><star-rating><value>8/10</value></star-rating>"""),
         ("path.news", "Path News", "33", """<title lang="en">Evening News</title><category lang="en">News</category>"""),
-        ("path.movie", "Path Movie", "34", """<title lang="en">Path Film</title><date>2004</date><category lang="en">Movie</category>"""),
-        ("path.series", "Path Series", "35", """<title lang="en">Path Show</title><sub-title lang="en">Second Step</sub-title><category lang="en">Series</category><episode-num system="xmltv_ns">1.1.</episode-num>"""),
+        ("path.movie", "Path Movie", "34", """<title lang="en">Path Film</title><desc lang="en">A film about paths.</desc><credits><director>Dee Rector</director><writer>Wren Writer</writer><actor role="Walker">Ann Actor</actor></credits><date>20040315</date><category lang="en">Movie</category><category lang="en">Drama</category><rating system="MPAA"><value>PG-13</value></rating><star-rating><value>7.5/10</value></star-rating>"""),
+        ("path.series", "Path Series", "35", """<title lang="en">Path Show</title><sub-title lang="en">Second Step</sub-title><desc lang="en">The second step.</desc><category lang="en">Series</category><category lang="en">Comedy</category><episode-num system="xmltv_ns">1.1.</episode-num><episode-num system="dd_progid">EP00000001.0002</episode-num><rating system="VCHIP"><value>TV-PG</value></rating><previously-shown start="20200101000000 +0000" />"""),
         ("path.other", "Path Other", "36", """<title lang="en">Plain Programme</title>"""),
     ];
 
@@ -82,7 +82,7 @@ public sealed class RecordingPathAcceptanceTests : IClassFixture<RecordingPathAc
             o["MovieRecordingPath"] = movies;
             o["SeriesRecordingPath"] = series;
             o["EnableRecordingSubfolders"] = true;
-            o["SaveRecordingNFO"] = false;
+            o["SaveRecordingNFO"] = true;
             o["SaveRecordingImages"] = false;
         });
 
@@ -149,17 +149,23 @@ public sealed class RecordingPathAcceptanceTests : IClassFixture<RecordingPathAc
         recorder.Note("timers left: " + string.Join(", ", timers.Select(t => $"{t!["Name"]}={t["Status"]}").Order(StringComparer.Ordinal)));
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
 
+        static string Dates(string text)
+            => System.Text.RegularExpressions.Regex.Replace(text, @"\d{4}[-_]\d{2}[-_]\d{2}([ T_]\d{2}[:_]\d{2}([:_]\d{2})?)?", "<date>");
+
         void NoteFiles(string title)
         {
             recorder.Note("-- files " + title);
             var files = Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
-                .Select(f => Path.GetRelativePath(folder, f).Replace('\\', '/'))
-                .Where(f => f != "guide.xml")
-                .Select(f => System.Text.RegularExpressions.Regex.Replace(f, @"\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}", "<date>"))
-                .Order(StringComparer.Ordinal);
-            foreach (var file in files)
+                .Select(f => (Path: f, Shown: Dates(Path.GetRelativePath(folder, f).Replace('\\', '/'))))
+                .Where(f => f.Shown != "guide.xml")
+                .OrderBy(f => f.Shown, StringComparer.Ordinal);
+            foreach (var (path, shown) in files)
             {
-                recorder.Note(file);
+                recorder.Note(shown);
+                if (shown.EndsWith(".nfo", StringComparison.Ordinal))
+                {
+                    recorder.Note(Dates(File.ReadAllText(path)).ReplaceLineEndings("\n").TrimEnd());
+                }
             }
         }
 

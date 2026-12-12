@@ -10,11 +10,83 @@ timer for Path Show: 204
 timer for Plain Programme: 204
 timers left: 
 -- files after recording
+recorded-movies/Path Film (2004)/Path Film (2004).nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Path Film</title>
+  <dateadded><date></dateadded>
+  <year>2004</year>
+  <mpaa>PG-13</mpaa>
+  <plot>A film about paths.</plot>
+  <genre>Movie</genre>
+  <genre>Drama</genre>
+  <studio />
+</movie>
 recorded-movies/Path Film (2004)/Path Film (2004).ts
+recorded-series/Path Show/Season 2/Path Show S02E02 Second Step.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <title>Second Step</title>
+  <episode>2</episode>
+  <season>2</season>
+  <dateadded><date></dateadded>
+  <mpaa>TV-PG</mpaa>
+  <plot>The second step.</plot>
+  <genre>Series</genre>
+  <genre>Comedy</genre>
+  <studio />
+</episodedetails>
 recorded-series/Path Show/Season 2/Path Show S02E02 Second Step.ts
+recorded-series/Path Show/tvshow.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<tvshow>
+  <title>Path Show</title>
+  <mpaa>TV-PG</mpaa>
+</tvshow>
+recordings/Kids/Cartoon Hour/Cartoon Hour <date>.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Cartoon Hour</title>
+  <dateadded><date></dateadded>
+  <mpaa>TV-Y</mpaa>
+  <plot>Drawn fun with "quotes".</plot>
+  <genre>Kids</genre>
+  <genre>Children</genre>
+  <lockdata>true</lockdata>
+  <studio />
+</movie>
 recordings/Kids/Cartoon Hour/Cartoon Hour <date>.ts
+recordings/Other/Evening News/Evening News <date>.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Evening News</title>
+  <dateadded><date></dateadded>
+  <plot />
+  <genre>News</genre>
+  <lockdata>true</lockdata>
+  <studio />
+</movie>
 recordings/Other/Evening News/Evening News <date>.ts
+recordings/Other/Plain Programme/Plain Programme <date>.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Plain Programme</title>
+  <dateadded><date></dateadded>
+  <plot />
+  <lockdata>true</lockdata>
+  <studio />
+</movie>
 recordings/Other/Plain Programme/Plain Programme <date>.ts
+recordings/Sports/Match Day/Match Day <date>.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Match Day</title>
+  <dateadded><date></dateadded>
+  <plot />
+  <genre>Sports</genre>
+  <lockdata>true</lockdata>
+  <studio />
+</movie>
 recordings/Sports/Match Day/Match Day <date>.ts
 libraries after recording: Recorded Movies/movies at recorded-movies, Recorded Shows/tvshows at recorded-series, Recordings/- at recordings
 own folders cleared: 204
