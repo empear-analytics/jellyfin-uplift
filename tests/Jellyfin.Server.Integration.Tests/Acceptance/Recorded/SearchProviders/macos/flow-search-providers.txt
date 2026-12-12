@@ -1,0 +1,33 @@
+alp, for the administrator: Alpha Show (Series), Alpha (2001) (Movie), Beta (2003) (Movie), Alpine (2002) (Movie), Versions (2004) (Movie) (total 5)
+  Acceptance Broken: alp types [] limit - parent - user set
+  Acceptance Echo: alp types [] limit - parent - user set
+  Acceptance Exact: alp types [] limit - parent - user set
+alp, movies only: Alpha (2001) (Movie), Beta (2003) (Movie), Alpine (2002) (Movie), Versions (2004) (Movie) (total 4)
+  Acceptance Broken: alp types [Movie] limit - parent - user set
+  Acceptance Echo: alp types [Movie] limit - parent - user set
+  Acceptance Exact: alp types [Movie] limit - parent - user set
+alp, series only: Alpha Show (Series) (total 1)
+  Acceptance Broken: alp types [Series] limit - parent - user set
+  Acceptance Echo: alp types [Series] limit - parent - user set
+  Acceptance Exact: alp types [Series] limit - parent - user set
+  Acceptance Series: alp types [Series] limit - parent - user set
+alp, at most one: Alpha Show (Series) (total 3)
+  Acceptance Broken: alp types [] limit 3 parent - user set
+  Acceptance Echo: alp types [] limit 3 parent - user set
+  Acceptance Exact: alp types [] limit 3 parent - user set
+alp, under the movies library: Alpha Show (Series), Alpha (2001) (Movie), Beta (2003) (Movie), Alpine (2002) (Movie), Versions (2004) (Movie) (total 5)
+  Acceptance Broken: alp types [] limit - parent set user set
+  Acceptance Echo: alp types [] limit - parent set user set
+  Acceptance Exact: alp types [] limit - parent set user set
+alp, for a user who may not see the shows: Alpha (2001) (Movie), Beta (2003) (Movie), Alpine (2002) (Movie), Versions (2004) (Movie) (total 4)
+  Acceptance Broken: alp types [] limit - parent - user set
+  Acceptance Echo: alp types [] limit - parent - user set
+  Acceptance Exact: alp types [] limit - parent - user set
+bet, which no external provider knows: Beta (2003) (Movie) (total 1)
+  Acceptance Broken: bet types [] limit - parent - user set
+  Acceptance Echo: bet types [] limit - parent - user set
+  Acceptance Exact: bet types [] limit - parent - user set
+zzz, which nothing finds:  (total 0)
+  Acceptance Broken: zzz types [] limit - parent - user set
+  Acceptance Echo: zzz types [] limit - parent - user set
+  Acceptance Exact: zzz types [] limit - parent - user set
