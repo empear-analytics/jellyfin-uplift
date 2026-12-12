@@ -214,7 +214,10 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     /// "transcoded &lt;input name&gt;" to the last argument (for HLS, -hls_segment_filename, it
     /// writes four segments from -start_number, the fMP4 init file if one is named, and a playlist
     /// of them as the last argument), unless "&lt;input&gt;.transcode" says "fail" (an error) or
-    /// "hold" (it then waits for a line on stdin, the "q" the server sends to stop it).
+    /// "hold" (it then waits for a line on stdin, the "q" the server sends to stop it). A transcode
+    /// to an image (.jpg, .png, .webp) copies "&lt;input&gt;.frame.jpg" to the output, unless
+    /// "&lt;input&gt;.image" says "fail" (an error), "keyfail" (an error when only key frames are
+    /// asked for) or "empty" (an empty file).
     /// </summary>
     private static string WriteStandInFfmpeg(string folder)
     {
@@ -275,6 +278,7 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "set \"input=\"",
                 "set \"last=\"",
                 "set \"segpat=\"",
+                "set \"skipped=\"",
                 "set \"start=0\"",
                 "set \"init=\"",
                 ":tcloop",
@@ -282,6 +286,7 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "if \"%~1\"==\"-i\" if not defined input goto tcinput",
                 "if \"%~1\"==\"-hls_segment_filename\" set \"segpat=%~2\"",
                 "if \"%~1\"==\"-start_number\" set \"start=%~2\"",
+                "if \"%~1\"==\"-skip_frame\" set \"skipped=yes\"",
                 "if \"%~1\"==\"-hls_fmp4_init_filename\" set \"init=%~2\"",
                 "set \"last=%~1\"",
                 "shift",
@@ -297,6 +302,11 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 ":tcdone",
                 "if not defined input exit /b 1",
                 "if not \"%last:~1,2%\"==\":\\\" exit /b 1",
+                "set \"lext=%last:~-4%\"",
+                "if /i \"%lext%\"==\".jpg\" goto tcimage",
+                "if /i \"%lext%\"==\"jpeg\" goto tcimage",
+                "if /i \"%lext%\"==\".png\" goto tcimage",
+                "if /i \"%lext%\"==\"webp\" goto tcimage",
                 "set \"mode=ok\"",
                 "if exist \"%input%.transcode\" set /p mode=<\"%input%.transcode\"",
                 "if \"%mode%\"==\"fail\" echo Conversion failed! 1>&2 & exit /b 1",
@@ -312,6 +322,14 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "(echo #EXTM3U& echo #EXT-X-VERSION:7& echo #EXT-X-TARGETDURATION:6& echo #EXT-X-MEDIA-SEQUENCE:%start%& for /l %%N in (%start%,1,%final%) do @(echo #EXTINF:6.000000,& echo %segbase%%%N%segext%))> \"%last%\"",
                 ":tcafter",
                 "if \"%mode%\"==\"hold\" set /p line=",
+                "exit /b 0",
+                ":tcimage",
+                "set \"image=ok\"",
+                "if exist \"%input%.image\" set /p image=<\"%input%.image\"",
+                "if \"%image%\"==\"fail\" exit /b 1",
+                "if \"%image%\"==\"keyfail\" if defined skipped exit /b 1",
+                "if \"%image%\"==\"empty\" (type nul > \"%last%\") & exit /b 0",
+                "copy /y \"%input%.frame.jpg\" \"%last%\" > nul || exit /b 1",
                 "exit /b 0",
                 ":trick",
                 "set \"mode=ok\"",
@@ -474,6 +492,18 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 done
                 [ -n "$input" ] || exit 1
                 case "$last" in /*) ;; *) exit 1 ;; esac
+                case "$last" in
+                  *.jpg|*.jpeg|*.png|*.webp)
+                    image=ok
+                    if [ -f "$input.image" ]; then image=$(cat "$input.image"); fi
+                    skipped=no
+                    for a in "$@"; do [ "$a" = "-skip_frame" ] && skipped=yes; done
+                    [ "$image" = "fail" ] && exit 1
+                    [ "$image" = "keyfail" ] && [ "$skipped" = "yes" ] && exit 1
+                    if [ "$image" = "empty" ]; then : > "$last"; exit 0; fi
+                    cp "$input.frame.jpg" "$last" || exit 1
+                    exit 0 ;;
+                esac
                 mode=ok
                 if [ -f "$input.transcode" ]; then mode=$(cat "$input.transcode"); fi
                 if [ "$mode" = "fail" ]; then echo "Conversion failed!" >&2; exit 1; fi
