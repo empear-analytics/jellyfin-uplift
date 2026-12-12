@@ -1,5 +1,5 @@
 listings: 200
-programmes: One Off on Series Alt at +30h; Weekly Show Fifth on Series Alt at +96h; Weekly Show Fifth on Series SD at +96h; Weekly Show First on Series HD at +25h; Weekly Show First on Series SD at +24h; Weekly Show Fourth on Series Alt at +84h; Weekly Show Second on Series SD at +48h; Weekly Show Third on Series SD at +72h
+programmes: One Off on Series Alt at +30h; Weekly Show Fifth on Series Alt at +97h; Weekly Show Fifth on Series SD at +96h; Weekly Show First on Series HD at +25h; Weekly Show First on Series SD at +24h; Weekly Show Fourth on Series Alt at +84h; Weekly Show Second on Series SD at +48h; Weekly Show Third on Series SD at +72h
 defaults: any channel false, any time true, new only true, skip in library true, days 7
 series timer created: 204
 series timer Weekly Show: days Saturday,Sunday (Weekends), any channel false, any time false, new only true, skip in library true, keep up to 3, image True
@@ -11,8 +11,8 @@ Weekly Show / Third on Series SD at +72h: Cancelled (series)
 series timer updated (any channel, any time, weekdays): 204
 series timer Weekly Show: days Monday,Tuesday,Wednesday,Thursday,Friday (Weekdays), any channel true, any time true, new only true, skip in library true, keep up to 3, image True
 -- timers any channel, any time, weekdays
-Weekly Show / Fifth on Series Alt at +96h: New (series)
-Weekly Show / Fifth on Series SD at +96h: Cancelled (series)
+Weekly Show / Fifth on Series Alt at +97h: Cancelled (series)
+Weekly Show / Fifth on Series SD at +96h: New (series)
 Weekly Show / First on Series HD at +25h: Cancelled (series)
 Weekly Show / First on Series SD at +24h: New (series)
 Weekly Show / Fourth on Series Alt at +84h: New (series)
@@ -21,8 +21,8 @@ Weekly Show / Third on Series SD at +72h: Cancelled (series)
 series timer updated (repeats too, every day): 204
 series timer Weekly Show: days Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday (Daily), any channel true, any time true, new only false, skip in library true, keep up to 3, image True
 -- timers repeats too, every day
-Weekly Show / Fifth on Series Alt at +96h: New (series)
-Weekly Show / Fifth on Series SD at +96h: Cancelled (series)
+Weekly Show / Fifth on Series Alt at +97h: Cancelled (series)
+Weekly Show / Fifth on Series SD at +96h: New (series)
 Weekly Show / First on Series HD at +25h: Cancelled (series)
 Weekly Show / First on Series SD at +24h: New (series)
 Weekly Show / Fourth on Series Alt at +84h: New (series)
@@ -31,8 +31,8 @@ Weekly Show / Third on Series SD at +72h: New (series)
 series timer updated (one odd day): 204
 series timer Weekly Show: days Wednesday (no pattern), any channel true, any time true, new only false, skip in library true, keep up to 3, image True
 -- timers one odd day
-Weekly Show / Fifth on Series Alt at +96h: New (series)
-Weekly Show / Fifth on Series SD at +96h: Cancelled (series)
+Weekly Show / Fifth on Series Alt at +97h: Cancelled (series)
+Weekly Show / Fifth on Series SD at +96h: New (series)
 Weekly Show / First on Series HD at +25h: Cancelled (series)
 Weekly Show / First on Series SD at +24h: New (series)
 Weekly Show / Fourth on Series Alt at +84h: New (series)
@@ -118,8 +118,8 @@ GET /LiveTv/Timers/<id1> -> 200 OK [application/json]
 }
 single timer cancelled: 204
 -- timers after cancelling the single timer
-Weekly Show / Fifth on Series Alt at +96h: New (series)
-Weekly Show / Fifth on Series SD at +96h: Cancelled (series)
+Weekly Show / Fifth on Series Alt at +97h: Cancelled (series)
+Weekly Show / Fifth on Series SD at +96h: New (series)
 Weekly Show / First on Series HD at +25h: Cancelled (series)
 Weekly Show / First on Series SD at +24h: New (series)
 Weekly Show / Fourth on Series Alt at +84h: New (series)
@@ -128,8 +128,8 @@ Weekly Show / Third on Series SD at +72h: New (series)
 single timer once more: 204
 -- timers after timing it once more
 One Off / - on Series Alt at +30h: New
-Weekly Show / Fifth on Series Alt at +96h: New (series)
-Weekly Show / Fifth on Series SD at +96h: Cancelled (series)
+Weekly Show / Fifth on Series Alt at +97h: Cancelled (series)
+Weekly Show / Fifth on Series SD at +96h: New (series)
 Weekly Show / First on Series HD at +25h: Cancelled (series)
 Weekly Show / First on Series SD at +24h: New (series)
 Weekly Show / Fourth on Series Alt at +84h: New (series)

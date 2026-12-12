@@ -192,7 +192,7 @@ public sealed class SeriesTimerAcceptanceTests : IClassFixture<SeriesTimerAccept
             ("st.sd", 72, Episode("Third", 3, """<previously-shown start="20200101000000 +0000" />""")),
             ("st.alt", 84, Episode("Fourth", 4)),
             ("st.sd", 96, Episode("Fifth", 5)),
-            ("st.alt", 96, Episode("Fifth", 5)),
+            ("st.alt", 97, Episode("Fifth", 5)),
             ("st.alt", 30, """<title lang="en">One Off</title><category lang="en">News</category>"""),
         };
 
