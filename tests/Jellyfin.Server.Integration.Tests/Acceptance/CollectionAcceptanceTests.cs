@@ -99,21 +99,26 @@ public sealed class CollectionAcceptanceTests : IClassFixture<CollectionAcceptan
         // A refresh queued when a collection was created can still run after the add, reload the
         // collection's saved metadata (no items yet) and empty it again. Adding again is harmless,
         // as items already in a collection are skipped, so the add is repeated until it holds.
-        for (var attempt = 0; attempt < 100; attempt++)
+        async Task EnsureHeldAsync()
         {
-            await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
-            if (await CountAsync(pair) == 2 && await CountAsync(mixed) == 2 && await HoldersAsync("Alpha") == 2 && await HoldersAsync("Bravo") == 1 && await HoldersAsync("Show X") == 1)
+            for (var attempt = 0; attempt < 100; attempt++)
             {
-                break;
-            }
+                await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
+                if (await CountAsync(pair) == 2 && await CountAsync(mixed) == 2 && await HoldersAsync("Alpha") == 2 && await HoldersAsync("Bravo") == 1 && await HoldersAsync("Show X") == 1)
+                {
+                    break;
+                }
 
-            await Task.Delay(100, token);
-            if (attempt % 10 == 9)
-            {
-                (await client.PostAsync($"/Collections/{pair}/Items?ids={items["Alpha"]},{items["Bravo"]}", null, token)).EnsureSuccessStatusCode();
-                (await client.PostAsync($"/Collections/{mixed}/Items?ids={items["Alpha"]},{items["Show X"]}", null, token)).EnsureSuccessStatusCode();
+                await Task.Delay(100, token);
+                if (attempt % 10 == 9)
+                {
+                    (await client.PostAsync($"/Collections/{pair}/Items?ids={items["Alpha"]},{items["Bravo"]}", null, token)).EnsureSuccessStatusCode();
+                    (await client.PostAsync($"/Collections/{mixed}/Items?ids={items["Alpha"]},{items["Show X"]}", null, token)).EnsureSuccessStatusCode();
+                }
             }
         }
+
+        await EnsureHeldAsync();
 
         async Task ListAsync(string title, string query)
         {
@@ -137,6 +142,10 @@ public sealed class CollectionAcceptanceTests : IClassFixture<CollectionAcceptan
                 configuration.EnableGroupingMoviesIntoCollections = groupMovies;
                 configuration.EnableGroupingShowsIntoCollections = groupShows;
                 var setting = $"movies grouped {groupMovies}, shows grouped {groupShows}";
+
+                // The race above can also empty a collection later on, so the collections are
+                // checked again before each setting is listed.
+                await EnsureHeldAsync();
                 await ListAsync($"movies, {setting}", $"parentId={movies}");
                 await ListAsync($"shows, {setting}", $"parentId={shows}");
                 await ListAsync($"movies asking to collapse, {setting}", $"parentId={movies}&collapseBoxSetItems=true");
