@@ -272,3 +272,92 @@ GET /Items?userId=<id4>&parentId=<id3>&sortBy=SortName&fields=Path&enableImages=
     <CollectionItem></CollectionItem>
   </CollectionItems>
 </Item>
+saved as read: 204
+-- collection.xml, saved as read:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Item>
+  <ContentRating>PG-13</ContentRating>
+  <LockData>false</LockData>
+  <LockedFields>Genres|Studios</LockedFields>
+  <CriticRating>87.5</CriticRating>
+  <Overview>An overview from collection.xml.</Overview>
+  <OriginalTitle>Saga Originale</OriginalTitle>
+  <CustomRating>Family</CustomRating>
+  <LocalTitle>Local Saga, Read Back</LocalTitle>
+  <SortTitle>Saga, Local</SortTitle>
+  <PremiereDate>2004-02-03</PremiereDate>
+  <EndDate>2008-09-10</EndDate>
+  <Trailers>
+    <Trailer>https://trailers.example.org/one</Trailer>
+    <Trailer>https://trailers.example.org/two</Trailer>
+  </Trailers>
+  <DisplayOrder>PremiereDate</DisplayOrder>
+  <Rating>7.8</Rating>
+  <ProductionYear>2004</ProductionYear>
+  <Language>fr</Language>
+  <CountryCode>FR</CountryCode>
+  <RunningTime>95</RunningTime>
+  <ImdbId>tt0000001</ImdbId>
+  <Taglines>
+    <Tagline>Second tagline</Tagline>
+  </Taglines>
+  <Genres>
+    <Genre>Drama</Genre>
+    <Genre>Mystery</Genre>
+  </Genres>
+  <Studios>
+    <Studio>Local Studio</Studio>
+    <Studio>Local Network</Studio>
+    <Studio>Studio Two</Studio>
+    <Studio>Studio One</Studio>
+  </Studios>
+  <Tags>
+    <Tag>local</Tag>
+    <Tag>xml</Tag>
+  </Tags>
+  <Persons>
+    <Person>
+      <Name>Pat Person</Name>
+      <Type>Producer</Type>
+      <Role>Boss</Role>
+    </Person>
+    <Person>
+      <Name>Ann Actor</Name>
+      <Type>Actor</Type>
+      <Role />
+    </Person>
+    <Person>
+      <Name>Bob Actor</Name>
+      <Type>Actor</Type>
+      <Role />
+    </Person>
+    <Person>
+      <Name>Guest Star</Name>
+      <Type>GuestStar</Type>
+      <Role />
+    </Person>
+    <Person>
+      <Name>Dee Rector</Name>
+      <Type>Director</Type>
+      <Role />
+    </Person>
+    <Person>
+      <Name>Co Director</Name>
+      <Type>Director</Type>
+      <Role />
+    </Person>
+    <Person>
+      <Name>Rye Ter</Name>
+      <Type>Writer</Type>
+      <Role />
+    </Person>
+  </Persons>
+  <CollectionItems>
+    <CollectionItem>
+      <Path><media>/controllers-acceptance-host/movies/Movie 1</Path>
+    </CollectionItem>
+    <CollectionItem>
+      <Path><media>/controllers-acceptance-host/movies/Movie 2</Path>
+    </CollectionItem>
+  </CollectionItems>
+</Item>

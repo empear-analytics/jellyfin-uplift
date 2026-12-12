@@ -118,6 +118,20 @@ public sealed class LocalMetadataAcceptanceTests : IClassFixture<AcceptanceAppli
         await recorder.SendAsync(HttpMethod.Get, $"/Items?userId={user}&parentId={id}&sortBy=SortName&fields=Path&enableImages=false");
         await NoteFileAsync(recorder, "after the refresh", xml);
 
+        // Saving the collection as it was read writes every field it now holds to the file.
+        var dto = JsonNode.Parse(await client.GetStringAsync($"/Items/{id}?userId={user}&{Fields}", TestContext.Current.CancellationToken))!.AsObject();
+        await _factory.WhileRefreshingAsync(async () =>
+        {
+            using var response = await client.PostAsync(new Uri($"/Items/{id}", UriKind.Relative), new StringContent(dto.ToJsonString(), System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
+            recorder.Note($"saved as read: {(int)response.StatusCode}");
+        });
+        for (var i = 0; i < 100 && !(await File.ReadAllTextAsync(xml, TestContext.Current.CancellationToken)).Contains("<OriginalTitle>", StringComparison.Ordinal); i++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+
+        await NoteFileAsync(recorder, "saved as read", xml);
+
         recorder.Verify(Suite, "flow-collection-xml");
     }
 
