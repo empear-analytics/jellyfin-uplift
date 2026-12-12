@@ -1,0 +1,70 @@
+items: Alpha, Bravo, Charlie, Delta, Show X, Show Y
+-- three collections, created empty, then filled
+POST /Collections?name=Pair&ids= -> 200 OK [application/json]
+{
+  "Id": "<id1>"
+}
+POST /Collections?name=Mixed&ids= -> 200 OK [application/json]
+{
+  "Id": "<id2>"
+}
+POST /Collections?name=Empty&ids= -> 200 OK [application/json]
+{
+  "Id": "<id3>"
+}
+POST /Collections/<id1>/Items?ids=<id4>,<id5> -> 204 NoContent [-]
+(empty)
+POST /Collections/<id2>/Items?ids=<id4>,<id6> -> 204 NoContent [-]
+(empty)
+POST /Collections/<id2>/Items?ids=<id4> -> 204 NoContent [-]
+(empty)
+-- which collections hold an item
+Alpha: Mixed, Pair (total 2)
+Alpha, second page of one: Pair (total 2)
+Charlie:  (total 0)
+Show X: Mixed (total 1)
+GET /Items/<id7>/Collections?userId=<id8> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+-- movies, movies grouped False, shows grouped False (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- shows, movies grouped False, shows grouped False (total 2): Show X (Series), Show Y (Series)
+-- movies asking to collapse, movies grouped False, shows grouped False (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- movies asking not to collapse, movies grouped False, shows grouped False (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- movies asking to collapse, with a filter, movies grouped False, shows grouped False (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- movies, movies grouped True, shows grouped False (total 4): Charlie (2003) (Movie), Delta (2004) (Movie), Mixed (BoxSet), Pair (BoxSet)
+-- shows, movies grouped True, shows grouped False (total 2): Show X (Series), Show Y (Series)
+-- movies asking to collapse, movies grouped True, shows grouped False (total 4): Charlie (2003) (Movie), Delta (2004) (Movie), Mixed (BoxSet), Pair (BoxSet)
+-- movies asking not to collapse, movies grouped True, shows grouped False (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- movies asking to collapse, with a filter, movies grouped True, shows grouped False (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- movies, movies grouped False, shows grouped True (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- shows, movies grouped False, shows grouped True (total 2): Mixed (BoxSet), Show Y (Series)
+-- movies asking to collapse, movies grouped False, shows grouped True (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- movies asking not to collapse, movies grouped False, shows grouped True (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- movies asking to collapse, with a filter, movies grouped False, shows grouped True (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- movies, movies grouped True, shows grouped True (total 4): Charlie (2003) (Movie), Delta (2004) (Movie), Mixed (BoxSet), Pair (BoxSet)
+-- shows, movies grouped True, shows grouped True (total 2): Mixed (BoxSet), Show Y (Series)
+-- movies asking to collapse, movies grouped True, shows grouped True (total 4): Charlie (2003) (Movie), Delta (2004) (Movie), Mixed (BoxSet), Pair (BoxSet)
+-- movies asking not to collapse, movies grouped True, shows grouped True (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- movies asking to collapse, with a filter, movies grouped True, shows grouped True (total 4): Alpha (2001) (Movie), Bravo (2002) (Movie), Charlie (2003) (Movie), Delta (2004) (Movie)
+-- removing Alpha and Charlie (never in it) from Pair
+DELETE /Collections/<id1>/Items?ids=<id4>,<id9> -> 204 NoContent [-]
+(empty)
+-- in Pair (total 1): Bravo (2002) (Movie)
+Alpha: Mixed (total 1)
+-- removing only items that are not in Mixed
+DELETE /Collections/<id2>/Items?ids=<id10> -> 204 NoContent [-]
+(empty)
+-- in Mixed (total 2): Alpha (2001) (Movie), Show X (Series)
+-- collections and items that do not exist
+POST /Collections/<id1>/Items?ids=<id7> -> 400 BadRequest [text/plain]
+Error processing request.
+POST /Collections/<id7>/Items?ids=<id9> -> 400 BadRequest [text/plain]
+Error processing request.
+DELETE /Collections/<id7>/Items?ids=<id5> -> 400 BadRequest [text/plain]
+Error processing request.
+POST /Collections/<id9>/Items?ids=<id10> -> 400 BadRequest [text/plain]
+Error processing request.

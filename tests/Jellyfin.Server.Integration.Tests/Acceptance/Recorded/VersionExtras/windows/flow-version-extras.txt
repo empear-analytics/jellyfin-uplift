@@ -1,0 +1,15 @@
+versions: Cut (2001), [2160p]
+Cut (2001): trailers Trailer (Trailer), Trailer 2 (Trailer); features Behind The Cut (Unknown), Sample (Sample)
+[2160p]: trailers Trailer (Trailer), Trailer 2 (Trailer); features Behind The Cut (Unknown), Sample (Sample)
+at first: Cut (2001) played false, count 0, position 0; [2160p] played false, count 0, position 0
+Cut (2001) marked played: Cut (2001) played true, count 1, position 0; [2160p] played true, count 0, position 0
+[2160p] marked unplayed: Cut (2001) played false, count 0, position 0; [2160p] played false, count 0, position 0
+-- where playback stops
+Trailer (Trailer) stopped at 10 minutes: position 0, played true, count 1
+Trailer 2 (Trailer) stopped at 10 minutes: position 0, played true, count 1
+Behind The Cut (Unknown) stopped at 10 minutes: position 0, played true, count 1
+Sample (Sample) stopped at 10 minutes: position 0, played true, count 1
+Cut (movie) stopped at 10 minutes: position 0, played true, count 1
+-- the 2160p version and its extras removed
+versions: Cut (2001)
+trailers: Trailer 2 (Trailer); features Behind The Cut (Unknown)

@@ -1,0 +1,69 @@
+-- scanned
+Cuts (2019) [A] at Cuts (2019)/Cuts (2019) - Directors Cut.mkv: played false, favourite false
+  version Directors Cut [A] at Cuts (2019)/Cuts (2019) - Directors Cut.mkv
+  version Theatrical [B] at Cuts (2019)/Cuts (2019) - Theatrical.mkv
+Single (2018) [C] at Single (2018)/Single (2018).mkv: played false, favourite false
+  version Single (2018) [C] at Single (2018)/Single (2018).mkv
+Versions (2021) [D] at Versions (2021)/Versions (2021) - 1080p.mkv: played false, favourite false
+  version 1080p [D] at Versions (2021)/Versions (2021) - 1080p.mkv
+  version 720p [E] at Versions (2021)/Versions (2021) - 720p.mkv
+movies listed: 3
+-- primaries played and favourite
+Cuts (2019) [A] at Cuts (2019)/Cuts (2019) - Directors Cut.mkv: played true, favourite true
+  version Directors Cut [A] at Cuts (2019)/Cuts (2019) - Directors Cut.mkv
+  version Theatrical [B] at Cuts (2019)/Cuts (2019) - Theatrical.mkv
+Single (2018) [C] at Single (2018)/Single (2018).mkv: played true, favourite true
+  version Single (2018) [C] at Single (2018)/Single (2018).mkv
+Versions (2021) [D] at Versions (2021)/Versions (2021) - 1080p.mkv: played true, favourite true
+  version 1080p [D] at Versions (2021)/Versions (2021) - 1080p.mkv
+  version 720p [E] at Versions (2021)/Versions (2021) - 720p.mkv
+movies listed: 3
+-- a 2160p version added
+Cuts (2019) [A] at Cuts (2019)/Cuts (2019) - Directors Cut.mkv: played true, favourite true
+  version Directors Cut [A] at Cuts (2019)/Cuts (2019) - Directors Cut.mkv
+  version Theatrical [B] at Cuts (2019)/Cuts (2019) - Theatrical.mkv
+Single (2018) [C] at Single (2018)/Single (2018).mkv: played true, favourite true
+  version Single (2018) [C] at Single (2018)/Single (2018).mkv
+Versions (2021) [F] at Versions (2021)/Versions (2021) - 2160p.mkv: played true, favourite false
+  version 2160p [F] at Versions (2021)/Versions (2021) - 2160p.mkv
+  version 1080p [D] at Versions (2021)/Versions (2021) - 1080p.mkv
+  version 720p [E] at Versions (2021)/Versions (2021) - 720p.mkv
+movies listed: 3
+-- the 2160p version removed again: the replaced primary still listed with its removed file: True
+-- the 720p version removed
+Cuts (2019) [A] at Cuts (2019)/Cuts (2019) - Directors Cut.mkv: played true, favourite true
+  version Directors Cut [A] at Cuts (2019)/Cuts (2019) - Directors Cut.mkv
+  version Theatrical [B] at Cuts (2019)/Cuts (2019) - Theatrical.mkv
+Single (2018) [C] at Single (2018)/Single (2018).mkv: played true, favourite true
+  version Single (2018) [C] at Single (2018)/Single (2018).mkv
+Versions (2021) [D] at Versions (2021)/Versions (2021) - 1080p.mkv: played true, favourite true
+  version Versions (2021) - 1080p [D] at Versions (2021)/Versions (2021) - 1080p.mkv
+movies listed: 3
+-- a cut that sorts first added
+Cuts (2019) [G] at Cuts (2019)/Cuts (2019) - Anniversary Cut.mkv: played true, favourite false
+  version Anniversary Cut [G] at Cuts (2019)/Cuts (2019) - Anniversary Cut.mkv
+  version Directors Cut [A] at Cuts (2019)/Cuts (2019) - Directors Cut.mkv
+  version Theatrical [B] at Cuts (2019)/Cuts (2019) - Theatrical.mkv
+Single (2018) [C] at Single (2018)/Single (2018).mkv: played true, favourite true
+  version Single (2018) [C] at Single (2018)/Single (2018).mkv
+Versions (2021) [D] at Versions (2021)/Versions (2021) - 1080p.mkv: played true, favourite true
+  version Versions (2021) - 1080p [D] at Versions (2021)/Versions (2021) - 1080p.mkv
+movies listed: 3
+-- the first two cuts removed
+Cuts (2019) [B] at Cuts (2019)/Cuts (2019) - Theatrical.mkv: played true, favourite false
+  version Cuts (2019) - Theatrical [B] at Cuts (2019)/Cuts (2019) - Theatrical.mkv
+Single (2018) [C] at Single (2018)/Single (2018).mkv: played true, favourite true
+  version Single (2018) [C] at Single (2018)/Single (2018).mkv
+Versions (2021) [D] at Versions (2021)/Versions (2021) - 1080p.mkv: played true, favourite true
+  version Versions (2021) - 1080p [D] at Versions (2021)/Versions (2021) - 1080p.mkv
+movies listed: 3
+-- versions added to a single movie
+Cuts (2019) [B] at Cuts (2019)/Cuts (2019) - Theatrical.mkv: played true, favourite false
+  version Cuts (2019) - Theatrical [B] at Cuts (2019)/Cuts (2019) - Theatrical.mkv
+Single (2018) [C] at Single (2018)/Single (2018).mkv: played true, favourite true
+  version Single (2018) [C] at Single (2018)/Single (2018).mkv
+  version 480p [H] at Single (2018)/Single (2018) - 480p.mkv
+  version 4K [I] at Single (2018)/Single (2018) - 4K.mkv
+Versions (2021) [D] at Versions (2021)/Versions (2021) - 1080p.mkv: played true, favourite true
+  version Versions (2021) - 1080p [D] at Versions (2021)/Versions (2021) - 1080p.mkv
+movies listed: 3
