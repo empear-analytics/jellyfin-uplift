@@ -1,6 +1,138 @@
 GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&limit=3&fields=Genres,Studios -> 200 OK [application/json]
 {
-  "Items": [],
-  "TotalRecordCount": 0,
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "Genres": [
+        "Comedy"
+      ],
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "Studios": [
+        {
+          "Name": "Studio Two",
+          "Id": "<id4>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Comedy",
+          "Id": "<id5>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id6>",
+        "ItemId": "<id3>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id2>",
+      "Id": "<id7>",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "Genres": [
+        "Action",
+        "Drama"
+      ],
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "Studios": [
+        {
+          "Name": "Studio One",
+          "Id": "<id8>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Action",
+          "Id": "<id9>"
+        },
+        {
+          "Name": "Drama",
+          "Id": "<id10>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id11>",
+        "ItemId": "<id7>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id2>",
+      "Id": "<id12>",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "Genres": [
+        "Comedy"
+      ],
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "Studios": [
+        {
+          "Name": "Studio Two",
+          "Id": "<id4>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Comedy",
+          "Id": "<id5>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id13>",
+        "ItemId": "<id12>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
   "StartIndex": 0
 }

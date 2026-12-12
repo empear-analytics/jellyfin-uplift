@@ -1,4 +1,4 @@
-GET /Songs/<id1>/InstantMix?limit=3 -> 200 OK [application/json]
+GET /Songs/<id1>/InstantMix?limit=50 -> 200 OK [application/json]
 {
   "Items": [
     {
@@ -44,8 +44,52 @@ GET /Songs/<id1>/InstantMix?limit=3 -> 200 OK [application/json]
       "ImageBlurHashes": {},
       "LocationType": "FileSystem",
       "MediaType": "Audio"
+    },
+    {
+      "Name": "Track 3",
+      "ServerId": "<id2>",
+      "Id": "<id6>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2002,
+      "IndexNumber": 3,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0003Track 3",
+        "ItemId": "<id6>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id4>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id5>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id4>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
     }
   ],
-  "TotalRecordCount": 1,
+  "TotalRecordCount": 2,
   "StartIndex": 0
 }

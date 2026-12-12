@@ -10,7 +10,7 @@ GET /Items/<id1>?userId=<id2> -> 200 OK [application/json]
   "SortName": "Album X",
   "PremiereDate": "<time>",
   "ExternalUrls": "<masked>",
-  "Path": "<root>\\root\\default\\music\\Album X",
+  "Path": "<media>\\controllers-acceptance-host\\music\\Album X",
   "EnableMediaSourceDisplay": true,
   "ChannelId": null,
   "Taglines": [],

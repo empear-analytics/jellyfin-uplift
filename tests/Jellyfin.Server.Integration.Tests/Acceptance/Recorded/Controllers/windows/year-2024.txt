@@ -31,7 +31,7 @@ GET /Years/2024 -> 200 OK [application/json]
     "Key": "Year-2024",
     "ItemId": "<id2>"
   },
-  "ChildCount": 0,
+  "ChildCount": 1,
   "SpecialFeatureCount": 0,
   "DisplayPreferencesId": "<id4>",
   "Tags": [],
@@ -43,7 +43,7 @@ GET /Years/2024 -> 200 OK [application/json]
   "MediaType": "Unknown",
   "LockedFields": [],
   "TrailerCount": 0,
-  "MovieCount": 0,
+  "MovieCount": 1,
   "SeriesCount": 0,
   "ProgramCount": 0,
   "EpisodeCount": 0,

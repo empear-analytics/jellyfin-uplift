@@ -178,7 +178,7 @@ GET /Users/<id1>/Views -> 200 OK [application/json]
         "Key": "<id15>",
         "ItemId": "<id13>"
       },
-      "ChildCount": 0,
+      "ChildCount": 5,
       "SpecialFeatureCount": 0,
       "DisplayPreferencesId": "<id13>",
       "Tags": [],
@@ -226,7 +226,7 @@ GET /Users/<id1>/Views -> 200 OK [application/json]
         "Key": "<id18>",
         "ItemId": "<id16>"
       },
-      "ChildCount": 0,
+      "ChildCount": 2,
       "SpecialFeatureCount": 0,
       "DisplayPreferencesId": "<id16>",
       "Tags": [],
@@ -322,7 +322,7 @@ GET /Users/<id1>/Views -> 200 OK [application/json]
         "Key": "<id24>",
         "ItemId": "<id22>"
       },
-      "ChildCount": 0,
+      "ChildCount": 1,
       "SpecialFeatureCount": 0,
       "DisplayPreferencesId": "<id22>",
       "Tags": [],

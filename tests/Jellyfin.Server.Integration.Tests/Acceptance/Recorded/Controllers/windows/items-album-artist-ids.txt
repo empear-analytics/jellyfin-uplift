@@ -1,6 +1,47 @@
 GET /Items?userId=<id1>&recursive=true&albumArtistIds=<id2>&includeItemTypes=MusicAlbum -> 200 OK [application/json]
 {
-  "Items": [],
-  "TotalRecordCount": 0,
+  "Items": [
+    {
+      "Name": "Album X",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2005,
+      "IsFolder": true,
+      "Type": "MusicAlbum",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X",
+        "ItemId": "<id4>"
+      },
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id5>"
+        }
+      ],
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id5>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
   "StartIndex": 0
 }

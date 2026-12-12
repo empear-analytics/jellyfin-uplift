@@ -14,7 +14,7 @@ GET /Users/<id1>/Items/<id2> -> 200 OK [application/json]
     {
       "Protocol": "File",
       "Id": "<id4>",
-      "Path": "<root>\\root\\default\\movies\\Movie 1",
+      "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 1",
       "Type": "Default",
       "Container": "",
       "Name": "Movie 1",
@@ -44,7 +44,7 @@ GET /Users/<id1>/Items/<id2> -> 200 OK [application/json]
     }
   ],
   "ProductionLocations": [],
-  "Path": "<root>\\root\\default\\movies\\Movie 1",
+  "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 1",
   "EnableMediaSourceDisplay": true,
   "OfficialRating": "PG",
   "ChannelId": null,

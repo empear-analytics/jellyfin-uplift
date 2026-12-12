@@ -1,6 +1,34 @@
 GET /Items?userId=<id1>&recursive=true&videoTypes=VideoFile&includeItemTypes=Movie&limit=1 -> 200 OK [application/json]
 {
-  "Items": [],
-  "TotalRecordCount": 0,
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id4>",
+        "ItemId": "<id3>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
   "StartIndex": 0
 }

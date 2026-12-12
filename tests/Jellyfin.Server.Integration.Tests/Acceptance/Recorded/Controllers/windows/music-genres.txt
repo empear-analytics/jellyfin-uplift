@@ -1,6 +1,19 @@
 GET /MusicGenres -> 200 OK [application/json]
 {
-  "Items": [],
-  "TotalRecordCount": 0,
+  "Items": [
+    {
+      "Name": "Jazz",
+      "ServerId": "<id1>",
+      "Id": "<id2>",
+      "ChannelId": null,
+      "Type": "MusicGenre",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
   "StartIndex": 0
 }

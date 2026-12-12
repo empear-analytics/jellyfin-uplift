@@ -1,5 +1,74 @@
 GET /Search/Hints?searchTerm=a&mediaTypes=Audio&includeArtists=false&includeGenres=true&includeStudios=true -> 200 OK [application/json]
 {
-  "SearchHints": [],
-  "TotalRecordCount": 0
+  "SearchHints": [
+    {
+      "ItemId": "<id1>",
+      "Id": "<id1>",
+      "Name": "Track 1",
+      "IndexNumber": 1,
+      "ProductionYear": 2004,
+      "Type": "Audio",
+      "RunTimeTicks": 54000000000,
+      "MediaType": "Audio",
+      "Album": "Album X",
+      "AlbumId": "<id2>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ChannelId": null
+    },
+    {
+      "ItemId": "<id3>",
+      "Id": "<id3>",
+      "Name": "Track 2",
+      "IndexNumber": 2,
+      "ProductionYear": 2003,
+      "Type": "Audio",
+      "RunTimeTicks": 54000000000,
+      "MediaType": "Audio",
+      "Album": "Album X",
+      "AlbumId": "<id2>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ChannelId": null
+    },
+    {
+      "ItemId": "<id4>",
+      "Id": "<id4>",
+      "Name": "Track 3",
+      "IndexNumber": 3,
+      "ProductionYear": 2002,
+      "Type": "Audio",
+      "RunTimeTicks": 54000000000,
+      "MediaType": "Audio",
+      "Album": "Album X",
+      "AlbumId": "<id2>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ChannelId": null
+    },
+    {
+      "ItemId": "<id5>",
+      "Id": "<id5>",
+      "Name": "Track 4",
+      "IndexNumber": 4,
+      "ProductionYear": 2001,
+      "Type": "Audio",
+      "RunTimeTicks": 54000000000,
+      "MediaType": "Audio",
+      "Album": "Album X",
+      "AlbumId": "<id2>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ChannelId": null
+    }
+  ],
+  "TotalRecordCount": 4
 }

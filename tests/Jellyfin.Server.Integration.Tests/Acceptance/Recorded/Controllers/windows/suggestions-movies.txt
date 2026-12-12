@@ -1,6 +1,522 @@
-GET /Items/Suggestions?userId=<id1>&mediaType=Video&type=Movie&limit=3 -> 200 OK [application/json]
+GET /Items/Suggestions?userId=<id1>&mediaType=Video&type=Movie&limit=50 -> 200 OK [application/json]
 {
-  "Items": [],
-  "TotalRecordCount": 0,
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "Etag": "<id4>",
+      "DateCreated": "<time>",
+      "CanDelete": true,
+      "CanDownload": true,
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "<id3>",
+          "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 1",
+          "Type": "Default",
+          "Container": "",
+          "Name": "Movie 1",
+          "IsRemote": false,
+          "ETag": "<id5>",
+          "RunTimeTicks": 54000000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "VideoType": "VideoFile",
+          "MediaStreams": [],
+          "MediaAttachments": [],
+          "Formats": [],
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "HasSegments": false
+        }
+      ],
+      "ProductionLocations": [],
+      "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 1",
+      "EnableMediaSourceDisplay": true,
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Comedy"
+      ],
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "PlayAccess": "Full",
+      "ProductionYear": 2025,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id6>",
+      "Type": "Movie",
+      "People": [],
+      "Studios": [
+        {
+          "Name": "Studio Two",
+          "Id": "<id7>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Comedy",
+          "Id": "<id8>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id9>",
+        "ItemId": "<id3>"
+      },
+      "SpecialFeatureCount": 0,
+      "DisplayPreferencesId": "<id10>",
+      "Tags": [
+        "tag1"
+      ],
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "Trickplay": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video",
+      "LockedFields": [],
+      "LockData": false
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id2>",
+      "Id": "<id11>",
+      "Etag": "<id4>",
+      "DateCreated": "<time>",
+      "CanDelete": true,
+      "CanDownload": true,
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "<id11>",
+          "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 2",
+          "Type": "Default",
+          "Container": "",
+          "Name": "Movie 2",
+          "IsRemote": false,
+          "ETag": "<id12>",
+          "RunTimeTicks": 54000000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "VideoType": "VideoFile",
+          "MediaStreams": [],
+          "MediaAttachments": [],
+          "Formats": [],
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "HasSegments": false
+        }
+      ],
+      "ProductionLocations": [],
+      "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 2",
+      "EnableMediaSourceDisplay": true,
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Action",
+        "Drama"
+      ],
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "PlayAccess": "Full",
+      "ProductionYear": 2024,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id6>",
+      "Type": "Movie",
+      "People": [],
+      "Studios": [
+        {
+          "Name": "Studio One",
+          "Id": "<id13>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Action",
+          "Id": "<id14>"
+        },
+        {
+          "Name": "Drama",
+          "Id": "<id15>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id16>",
+        "ItemId": "<id11>"
+      },
+      "SpecialFeatureCount": 0,
+      "DisplayPreferencesId": "<id10>",
+      "Tags": [
+        "tag2"
+      ],
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "Trickplay": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video",
+      "LockedFields": [],
+      "LockData": false
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "Etag": "<id4>",
+      "DateCreated": "<time>",
+      "CanDelete": true,
+      "CanDownload": true,
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "<id17>",
+          "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 3",
+          "Type": "Default",
+          "Container": "",
+          "Name": "Movie 3",
+          "IsRemote": false,
+          "ETag": "<id18>",
+          "RunTimeTicks": 54000000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "VideoType": "VideoFile",
+          "MediaStreams": [],
+          "MediaAttachments": [],
+          "Formats": [],
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "HasSegments": false
+        }
+      ],
+      "ProductionLocations": [],
+      "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 3",
+      "EnableMediaSourceDisplay": true,
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Comedy"
+      ],
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "PlayAccess": "Full",
+      "ProductionYear": 2023,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id6>",
+      "Type": "Movie",
+      "People": [],
+      "Studios": [
+        {
+          "Name": "Studio Two",
+          "Id": "<id7>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Comedy",
+          "Id": "<id8>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id19>",
+        "ItemId": "<id17>"
+      },
+      "SpecialFeatureCount": 0,
+      "DisplayPreferencesId": "<id10>",
+      "Tags": [
+        "tag3"
+      ],
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "Trickplay": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video",
+      "LockedFields": [],
+      "LockData": false
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id2>",
+      "Id": "<id20>",
+      "Etag": "<id4>",
+      "DateCreated": "<time>",
+      "CanDelete": true,
+      "CanDownload": true,
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "<id20>",
+          "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 4",
+          "Type": "Default",
+          "Container": "",
+          "Name": "Movie 4",
+          "IsRemote": false,
+          "ETag": "<id21>",
+          "RunTimeTicks": 54000000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "VideoType": "VideoFile",
+          "MediaStreams": [],
+          "MediaAttachments": [],
+          "Formats": [],
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "HasSegments": false
+        }
+      ],
+      "ProductionLocations": [],
+      "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 4",
+      "EnableMediaSourceDisplay": true,
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Action",
+        "Drama"
+      ],
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "PlayAccess": "Full",
+      "ProductionYear": 2022,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id6>",
+      "Type": "Movie",
+      "People": [],
+      "Studios": [
+        {
+          "Name": "Studio One",
+          "Id": "<id13>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Action",
+          "Id": "<id14>"
+        },
+        {
+          "Name": "Drama",
+          "Id": "<id15>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id22>",
+        "ItemId": "<id20>"
+      },
+      "SpecialFeatureCount": 0,
+      "DisplayPreferencesId": "<id10>",
+      "Tags": [
+        "tag4"
+      ],
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "Trickplay": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video",
+      "LockedFields": [],
+      "LockData": false
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id2>",
+      "Id": "<id23>",
+      "Etag": "<id4>",
+      "DateCreated": "<time>",
+      "CanDelete": true,
+      "CanDownload": true,
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "<id23>",
+          "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 5",
+          "Type": "Default",
+          "Container": "",
+          "Name": "Movie 5",
+          "IsRemote": false,
+          "ETag": "<id24>",
+          "RunTimeTicks": 54000000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "VideoType": "VideoFile",
+          "MediaStreams": [],
+          "MediaAttachments": [],
+          "Formats": [],
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "HasSegments": false
+        }
+      ],
+      "ProductionLocations": [],
+      "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 5",
+      "EnableMediaSourceDisplay": true,
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Comedy"
+      ],
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "PlayAccess": "Full",
+      "ProductionYear": 2021,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id6>",
+      "Type": "Movie",
+      "People": [],
+      "Studios": [
+        {
+          "Name": "Studio Two",
+          "Id": "<id7>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Comedy",
+          "Id": "<id8>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id25>",
+        "ItemId": "<id23>"
+      },
+      "SpecialFeatureCount": 0,
+      "DisplayPreferencesId": "<id10>",
+      "Tags": [
+        "tag5"
+      ],
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "Trickplay": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video",
+      "LockedFields": [],
+      "LockData": false
+    }
+  ],
+  "TotalRecordCount": 5,
   "StartIndex": 0
 }

@@ -11,7 +11,7 @@ GET /Artists/Zzyzx Acceptance Quartet -> 200 OK [application/json]
   "SortName": "zzyzx acceptance quartet",
   "PremiereDate": "<time>",
   "ExternalUrls": "<masked>",
-  "Path": "<root>\\root\\default\\music\\Zzyzx Acceptance Quartet",
+  "Path": "<media>\\controllers-acceptance-host\\music\\Zzyzx Acceptance Quartet",
   "EnableMediaSourceDisplay": true,
   "ChannelId": null,
   "Taglines": [],
@@ -38,7 +38,7 @@ GET /Artists/Zzyzx Acceptance Quartet -> 200 OK [application/json]
     "ItemId": "<id2>"
   },
   "RecursiveItemCount": 0,
-  "ChildCount": 0,
+  "ChildCount": 5,
   "SpecialFeatureCount": 0,
   "DisplayPreferencesId": "<id5>",
   "Tags": [],
@@ -54,8 +54,8 @@ GET /Artists/Zzyzx Acceptance Quartet -> 200 OK [application/json]
   "SeriesCount": 0,
   "ProgramCount": 0,
   "EpisodeCount": 0,
-  "SongCount": 0,
-  "AlbumCount": 0,
+  "SongCount": 4,
+  "AlbumCount": 1,
   "ArtistCount": 0,
   "MusicVideoCount": 0,
   "LockData": false

@@ -31,7 +31,7 @@ GET /MusicGenres/Rock -> 200 OK [application/json]
     "Key": "MusicGenre-Rock",
     "ItemId": "<id2>"
   },
-  "ChildCount": 0,
+  "ChildCount": 3,
   "SpecialFeatureCount": 0,
   "DisplayPreferencesId": "<id4>",
   "Tags": [],
@@ -47,8 +47,8 @@ GET /MusicGenres/Rock -> 200 OK [application/json]
   "SeriesCount": 0,
   "ProgramCount": 0,
   "EpisodeCount": 0,
-  "SongCount": 0,
-  "AlbumCount": 0,
+  "SongCount": 2,
+  "AlbumCount": 1,
   "ArtistCount": 0,
   "MusicVideoCount": 0,
   "LockData": false

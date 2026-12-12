@@ -1,2 +1,57 @@
 GET /Users/<id1>/Items/Latest?parentId=<id2>&limit=2 -> 200 OK [application/json]
-[]
+[
+  {
+    "Name": "Movie 5",
+    "ServerId": "<id3>",
+    "Id": "<id4>",
+    "PremiereDate": "<time>",
+    "OfficialRating": "R",
+    "ChannelId": null,
+    "CommunityRating": 5,
+    "RunTimeTicks": 54000000000,
+    "ProductionYear": 2021,
+    "IsFolder": false,
+    "Type": "Movie",
+    "UserData": {
+      "PlaybackPositionTicks": 0,
+      "PlayCount": 0,
+      "IsFavorite": false,
+      "Played": false,
+      "Key": "<id5>",
+      "ItemId": "<id4>"
+    },
+    "VideoType": "VideoFile",
+    "ImageTags": {},
+    "BackdropImageTags": [],
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Video"
+  },
+  {
+    "Name": "Movie 4",
+    "ServerId": "<id3>",
+    "Id": "<id6>",
+    "PremiereDate": "<time>",
+    "OfficialRating": "R",
+    "ChannelId": null,
+    "CommunityRating": 4,
+    "RunTimeTicks": 54000000000,
+    "ProductionYear": 2022,
+    "IsFolder": false,
+    "Type": "Movie",
+    "UserData": {
+      "PlaybackPositionTicks": 0,
+      "PlayCount": 0,
+      "IsFavorite": false,
+      "Played": false,
+      "Key": "<id7>",
+      "ItemId": "<id6>"
+    },
+    "VideoType": "VideoFile",
+    "ImageTags": {},
+    "BackdropImageTags": [],
+    "ImageBlurHashes": {},
+    "LocationType": "FileSystem",
+    "MediaType": "Video"
+  }
+]

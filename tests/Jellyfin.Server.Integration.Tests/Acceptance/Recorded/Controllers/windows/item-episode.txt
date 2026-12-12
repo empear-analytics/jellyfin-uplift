@@ -14,7 +14,7 @@ GET /Items/<id1>?userId=<id2> -> 200 OK [application/json]
     {
       "Protocol": "File",
       "Id": "<id4>",
-      "Path": "<root>\\root\\default\\tvshows\\Show S\\Season 1\\Episode 2",
+      "Path": "<media>\\controllers-acceptance-host\\tvshows\\Show S\\Season 1\\Episode 2",
       "Type": "Default",
       "Container": "",
       "Name": "Episode 2",
@@ -43,7 +43,7 @@ GET /Items/<id1>?userId=<id2> -> 200 OK [application/json]
       "HasSegments": false
     }
   ],
-  "Path": "<root>\\root\\default\\tvshows\\Show S\\Season 1\\Episode 2",
+  "Path": "<media>\\controllers-acceptance-host\\tvshows\\Show S\\Season 1\\Episode 2",
   "EnableMediaSourceDisplay": true,
   "ChannelId": null,
   "Taglines": [],
@@ -67,14 +67,14 @@ GET /Items/<id1>?userId=<id2> -> 200 OK [application/json]
     "PlayCount": 0,
     "IsFavorite": false,
     "Played": false,
-    "Key": "a1e1c74b-a0dc-580e-7f4d-ab93af2fe484001002",
+    "Key": "<id8>001002",
     "ItemId": "<id4>"
   },
   "SeriesName": "Show S",
-  "SeriesId": "<id8>",
+  "SeriesId": "<id9>",
   "SeasonId": "<id7>",
   "SpecialFeatureCount": 0,
-  "DisplayPreferencesId": "<id9>",
+  "DisplayPreferencesId": "<id10>",
   "Tags": [],
   "MediaStreams": [],
   "VideoType": "VideoFile",

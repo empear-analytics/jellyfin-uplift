@@ -1,6 +1,29 @@
 GET /Genres?includeItemTypes=Movie&sortBy=SortName&sortOrder=Descending&limit=1 -> 200 OK [application/json]
 {
-  "Items": [],
-  "TotalRecordCount": 0,
+  "Items": [
+    {
+      "Name": "Drama",
+      "ServerId": "<id1>",
+      "Id": "<id2>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ChildCount": 6,
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown",
+      "TrailerCount": 0,
+      "MovieCount": 2,
+      "SeriesCount": 1,
+      "ProgramCount": 0,
+      "EpisodeCount": 3,
+      "SongCount": 0,
+      "AlbumCount": 0,
+      "ArtistCount": 0,
+      "MusicVideoCount": 0
+    }
+  ],
+  "TotalRecordCount": 1,
   "StartIndex": 0
 }

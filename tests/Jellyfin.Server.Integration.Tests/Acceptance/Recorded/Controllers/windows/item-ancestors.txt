@@ -11,7 +11,7 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
     "SortName": "Season 1",
     "PremiereDate": "<time>",
     "ExternalUrls": "<masked>",
-    "Path": "<root>\\root\\default\\tvshows\\Show S\\Season 1",
+    "Path": "<media>\\controllers-acceptance-host\\tvshows\\Show S\\Season 1",
     "EnableMediaSourceDisplay": true,
     "ChannelId": null,
     "Taglines": [],
@@ -37,7 +37,7 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "a1e1c74b-a0dc-580e-7f4d-ab93af2fe484001",
+      "Key": "<id7>001",
       "ItemId": "<id4>"
     },
     "RecursiveItemCount": 3,
@@ -45,7 +45,7 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
     "SeriesName": "Show S",
     "SeriesId": "<id6>",
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id7>",
+    "DisplayPreferencesId": "<id8>",
     "Tags": [],
     "ImageTags": {},
     "BackdropImageTags": [],
@@ -68,7 +68,7 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
     "SortName": "Show S",
     "PremiereDate": "<time>",
     "ExternalUrls": "<masked>",
-    "Path": "<root>\\root\\default\\tvshows\\Show S",
+    "Path": "<media>\\controllers-acceptance-host\\tvshows\\Show S",
     "EnableMediaSourceDisplay": true,
     "ChannelId": null,
     "Taglines": [],
@@ -82,19 +82,19 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
     "RemoteTrailers": [],
     "ProviderIds": {},
     "IsFolder": true,
-    "ParentId": "<id8>",
+    "ParentId": "<id9>",
     "Type": "Series",
     "People": [],
     "Studios": [
       {
         "Name": "Studio One",
-        "Id": "<id9>"
+        "Id": "<id10>"
       }
     ],
     "GenreItems": [
       {
         "Name": "Drama",
-        "Id": "<id10>"
+        "Id": "<id11>"
       }
     ],
     "LocalTrailerCount": 0,
@@ -105,7 +105,7 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id11>",
+      "Key": "<id7>",
       "ItemId": "<id6>"
     },
     "RecursiveItemCount": 3,
@@ -126,8 +126,8 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
   {
     "Name": "tvshows",
     "ServerId": "<id3>",
-    "Id": "<id8>",
-    "Etag": "<id13>",
+    "Id": "<id13>",
+    "Etag": "<id14>",
     "DateCreated": "<time>",
     "DateLastMediaAdded": "<time>",
     "CanDelete": false,
@@ -143,7 +143,7 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
     "RemoteTrailers": [],
     "ProviderIds": {},
     "IsFolder": true,
-    "ParentId": "<id14>",
+    "ParentId": "<id15>",
     "Type": "CollectionFolder",
     "People": [],
     "Studios": [],
@@ -154,12 +154,12 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id15>",
-      "ItemId": "<id8>"
+      "Key": "<id16>",
+      "ItemId": "<id13>"
     },
-    "ChildCount": 0,
+    "ChildCount": 1,
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id8>",
+    "DisplayPreferencesId": "<id13>",
     "Tags": [],
     "CollectionType": "tvshows",
     "ImageTags": {},
@@ -174,8 +174,8 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
   {
     "Name": "Media Folders",
     "ServerId": "<id3>",
-    "Id": "<id14>",
-    "Etag": "<id16>",
+    "Id": "<id15>",
+    "Etag": "<id17>",
     "DateCreated": "<time>",
     "CanDelete": false,
     "CanDownload": false,
@@ -201,12 +201,12 @@ GET /Items/<id1>/Ancestors?userId=<id2> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id17>",
-      "ItemId": "<id14>"
+      "Key": "<id18>",
+      "ItemId": "<id15>"
     },
     "ChildCount": 8,
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id18>",
+    "DisplayPreferencesId": "<id19>",
     "Tags": [],
     "ImageTags": {},
     "BackdropImageTags": [],
