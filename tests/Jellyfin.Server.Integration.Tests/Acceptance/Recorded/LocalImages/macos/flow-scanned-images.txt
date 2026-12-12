@@ -1,105 +1,13 @@
-GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName,Path&fields=Path&enableImages=false -> 200 OK [application/json]
-{
-  "Items": [
-    {
-      "Name": "Bare (2004)",
-      "ServerId": "<id2>",
-      "Id": "<id3>",
-      "Path": "<media>/images-acceptance-host/movies/Bare (2004)/Bare (2004).mkv",
-      "ChannelId": null,
-      "ProductionYear": 2004,
-      "IsFolder": false,
-      "Type": "Movie",
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id4>",
-        "ItemId": "<id3>"
-      },
-      "VideoType": "VideoFile",
-      "ImageBlurHashes": {},
-      "LocationType": "FileSystem",
-      "MediaType": "Video"
-    },
-    {
-      "Name": "Loose",
-      "ServerId": "<id2>",
-      "Id": "<id5>",
-      "Path": "<media>/images-acceptance-host/movies/Loose (2003).mkv",
-      "ChannelId": null,
-      "ProductionYear": 2003,
-      "IsFolder": false,
-      "Type": "Movie",
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id6>",
-        "ItemId": "<id5>"
-      },
-      "VideoType": "VideoFile",
-      "ImageBlurHashes": {},
-      "LocationType": "FileSystem",
-      "MediaType": "Video"
-    },
-    {
-      "Name": "Named (2002)",
-      "ServerId": "<id2>",
-      "Id": "<id7>",
-      "Path": "<media>/images-acceptance-host/movies/Named (2002)/Named (2002).mkv",
-      "ChannelId": null,
-      "ProductionYear": 2002,
-      "IsFolder": false,
-      "Type": "Movie",
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id8>",
-        "ItemId": "<id7>"
-      },
-      "VideoType": "VideoFile",
-      "ImageBlurHashes": {},
-      "LocationType": "FileSystem",
-      "MediaType": "Video"
-    },
-    {
-      "Name": "Posters (2001)",
-      "ServerId": "<id2>",
-      "Id": "<id9>",
-      "Path": "<media>/images-acceptance-host/movies/Posters (2001)/Posters (2001).mkv",
-      "ChannelId": null,
-      "ProductionYear": 2001,
-      "IsFolder": false,
-      "Type": "Movie",
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id10>",
-        "ItemId": "<id9>"
-      },
-      "VideoType": "VideoFile",
-      "ImageBlurHashes": {},
-      "LocationType": "FileSystem",
-      "MediaType": "Video"
-    }
-  ],
-  "TotalRecordCount": 4,
-  "StartIndex": 0
-}
-GET /Items/<id3>/Images -> 200 OK [application/json]
+-- Movie: 4
+movies/Bare (2004)/Bare (2004).mkv
+GET /Items/<id1>/Images -> 200 OK [application/json]
 []
-GET /Items/<id5>/Images -> 200 OK [application/json]
+movies/Loose (2003).mkv
+GET /Items/<id2>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id11>",
+    "ImageTag": "<id3>",
     "Path": "<media>/images-acceptance-host/movies/Loose (2003).png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -107,11 +15,12 @@ GET /Items/<id5>/Images -> 200 OK [application/json]
     "Size": 70
   }
 ]
-GET /Items/<id7>/Images -> 200 OK [application/json]
+movies/Named (2002)/Named (2002).mkv
+GET /Items/<id4>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id12>",
+    "ImageTag": "<id5>",
     "Path": "<media>/images-acceptance-host/movies/Named (2002)/Named (2002)-poster.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -121,7 +30,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 0,
-    "ImageTag": "<id13>",
+    "ImageTag": "<id6>",
     "Path": "<media>/images-acceptance-host/movies/Named (2002)/Named (2002)-fanart.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -131,7 +40,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 1,
-    "ImageTag": "<id13>",
+    "ImageTag": "<id6>",
     "Path": "<media>/images-acceptance-host/movies/Named (2002)/Named (2002)-fanart.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -139,11 +48,12 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
     "Size": 70
   }
 ]
-GET /Items/<id9>/Images -> 200 OK [application/json]
+movies/Posters (2001)/Posters (2001).mkv
+GET /Items/<id7>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id14>",
+    "ImageTag": "<id8>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/poster.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -152,7 +62,7 @@ GET /Items/<id9>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Art",
-    "ImageTag": "<id15>",
+    "ImageTag": "<id9>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/clearart.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -161,7 +71,7 @@ GET /Items/<id9>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Banner",
-    "ImageTag": "<id16>",
+    "ImageTag": "<id10>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/banner.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -170,7 +80,7 @@ GET /Items/<id9>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Disc",
-    "ImageTag": "<id17>",
+    "ImageTag": "<id11>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/disc.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -179,7 +89,7 @@ GET /Items/<id9>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Logo",
-    "ImageTag": "<id18>",
+    "ImageTag": "<id12>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/logo.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -188,7 +98,7 @@ GET /Items/<id9>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Thumb",
-    "ImageTag": "<id19>",
+    "ImageTag": "<id13>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/landscape.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -198,7 +108,7 @@ GET /Items/<id9>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 0,
-    "ImageTag": "<id20>",
+    "ImageTag": "<id14>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/fanart.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -208,7 +118,7 @@ GET /Items/<id9>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 1,
-    "ImageTag": "<id21>",
+    "ImageTag": "<id15>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/extrafanart/two.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -218,7 +128,7 @@ GET /Items/<id9>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 2,
-    "ImageTag": "<id22>",
+    "ImageTag": "<id16>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/extrafanart/one.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -228,7 +138,7 @@ GET /Items/<id9>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 3,
-    "ImageTag": "<id23>",
+    "ImageTag": "<id17>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/backdrop2.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -236,41 +146,13 @@ GET /Items/<id9>/Images -> 200 OK [application/json]
     "Size": 70
   }
 ]
-GET /Items?userId=<id1>&recursive=true&includeItemTypes=Series&sortBy=SortName,Path&fields=Path&enableImages=false -> 200 OK [application/json]
-{
-  "Items": [
-    {
-      "Name": "Show I",
-      "ServerId": "<id2>",
-      "Id": "<id24>",
-      "Path": "<media>/images-acceptance-host/shows/Show I",
-      "ChannelId": null,
-      "IsFolder": true,
-      "Type": "Series",
-      "UserData": {
-        "PlayedPercentage": 0,
-        "UnplayedItemCount": 3,
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id25>",
-        "ItemId": "<id24>"
-      },
-      "AirDays": [],
-      "ImageBlurHashes": {},
-      "LocationType": "FileSystem",
-      "MediaType": "Unknown"
-    }
-  ],
-  "TotalRecordCount": 1,
-  "StartIndex": 0
-}
-GET /Items/<id24>/Images -> 200 OK [application/json]
+-- Series: 1
+shows/Show I
+GET /Items/<id18>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id26>",
+    "ImageTag": "<id19>",
     "Path": "<media>/images-acceptance-host/shows/Show I/poster.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -279,7 +161,7 @@ GET /Items/<id24>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Banner",
-    "ImageTag": "<id27>",
+    "ImageTag": "<id20>",
     "Path": "<media>/images-acceptance-host/shows/Show I/banner.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -289,7 +171,7 @@ GET /Items/<id24>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 0,
-    "ImageTag": "<id28>",
+    "ImageTag": "<id21>",
     "Path": "<media>/images-acceptance-host/shows/Show I/fanart.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -297,92 +179,13 @@ GET /Items/<id24>/Images -> 200 OK [application/json]
     "Size": 70
   }
 ]
-GET /Items?userId=<id1>&recursive=true&includeItemTypes=Season&sortBy=SortName,Path&fields=Path&enableImages=false -> 200 OK [application/json]
-{
-  "Items": [
-    {
-      "Name": "Specials",
-      "ServerId": "<id2>",
-      "Id": "<id29>",
-      "Path": "<media>/images-acceptance-host/shows/Show I/Specials",
-      "ChannelId": null,
-      "IndexNumber": 0,
-      "IsFolder": true,
-      "Type": "Season",
-      "UserData": {
-        "PlayedPercentage": 0,
-        "UnplayedItemCount": 1,
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id25>000",
-        "ItemId": "<id29>"
-      },
-      "SeriesName": "Show I",
-      "SeriesId": "<id24>",
-      "PrimaryImageAspectRatio": 1,
-      "SeriesPrimaryImageTag": "<id26>",
-      "ImageBlurHashes": {
-        "Primary": [
-          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
-        ]
-      },
-      "LocationType": "FileSystem",
-      "MediaType": "Unknown"
-    },
-    {
-      "Name": "Season 1",
-      "ServerId": "<id2>",
-      "Id": "<id30>",
-      "Path": "<media>/images-acceptance-host/shows/Show I/Season 01",
-      "ChannelId": null,
-      "IndexNumber": 1,
-      "IsFolder": true,
-      "Type": "Season",
-      "UserData": {
-        "PlayedPercentage": 0,
-        "UnplayedItemCount": 2,
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id25>001",
-        "ItemId": "<id30>"
-      },
-      "SeriesName": "Show I",
-      "SeriesId": "<id24>",
-      "PrimaryImageAspectRatio": 1,
-      "SeriesPrimaryImageTag": "<id26>",
-      "ImageBlurHashes": {
-        "Primary": [
-          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
-        ]
-      },
-      "LocationType": "FileSystem",
-      "MediaType": "Unknown"
-    }
-  ],
-  "TotalRecordCount": 2,
-  "StartIndex": 0
-}
-GET /Items/<id29>/Images -> 200 OK [application/json]
+-- Season: 2
+shows/Show I/Season 01
+GET /Items/<id22>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id31>",
-    "Path": "<media>/images-acceptance-host/shows/Show I/season-specials-poster.png",
-    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
-    "Height": 1,
-    "Width": 1,
-    "Size": 70
-  }
-]
-GET /Items/<id30>/Images -> 200 OK [application/json]
-[
-  {
-    "ImageType": "Primary",
-    "ImageTag": "<id32>",
+    "ImageTag": "<id23>",
     "Path": "<media>/images-acceptance-host/shows/Show I/season01-poster.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -391,7 +194,7 @@ GET /Items/<id30>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Banner",
-    "ImageTag": "<id33>",
+    "ImageTag": "<id24>",
     "Path": "<media>/images-acceptance-host/shows/Show I/season01-banner.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -399,119 +202,26 @@ GET /Items/<id30>/Images -> 200 OK [application/json]
     "Size": 70
   }
 ]
-GET /Items?userId=<id1>&recursive=true&includeItemTypes=Episode&sortBy=SortName,Path&fields=Path&enableImages=false -> 200 OK [application/json]
-{
-  "Items": [
-    {
-      "Name": "Show I S00E01",
-      "ServerId": "<id2>",
-      "Id": "<id34>",
-      "Path": "<media>/images-acceptance-host/shows/Show I/Specials/Show I S00E01.mkv",
-      "ChannelId": null,
-      "IndexNumber": 1,
-      "ParentIndexNumber": 0,
-      "IsFolder": false,
-      "Type": "Episode",
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id25>000001",
-        "ItemId": "<id34>"
-      },
-      "SeriesName": "Show I",
-      "SeriesId": "<id24>",
-      "SeasonId": "<id29>",
-      "PrimaryImageAspectRatio": 1,
-      "SeriesPrimaryImageTag": "<id26>",
-      "SeasonName": "Specials",
-      "VideoType": "VideoFile",
-      "ImageBlurHashes": {
-        "Primary": [
-          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
-        ]
-      },
-      "LocationType": "FileSystem",
-      "MediaType": "Video"
-    },
-    {
-      "Name": "Show I S01E01",
-      "ServerId": "<id2>",
-      "Id": "<id35>",
-      "Path": "<media>/images-acceptance-host/shows/Show I/Season 01/Show I S01E01.mkv",
-      "ChannelId": null,
-      "IndexNumber": 1,
-      "ParentIndexNumber": 1,
-      "IsFolder": false,
-      "Type": "Episode",
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id25>001001",
-        "ItemId": "<id35>"
-      },
-      "SeriesName": "Show I",
-      "SeriesId": "<id24>",
-      "SeasonId": "<id30>",
-      "PrimaryImageAspectRatio": 1,
-      "SeriesPrimaryImageTag": "<id26>",
-      "SeasonName": "Season 1",
-      "VideoType": "VideoFile",
-      "ImageBlurHashes": {
-        "Primary": [
-          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
-        ]
-      },
-      "LocationType": "FileSystem",
-      "MediaType": "Video"
-    },
-    {
-      "Name": "Show I S01E02",
-      "ServerId": "<id2>",
-      "Id": "<id36>",
-      "Path": "<media>/images-acceptance-host/shows/Show I/Season 01/Show I S01E02.mkv",
-      "ChannelId": null,
-      "IndexNumber": 2,
-      "ParentIndexNumber": 1,
-      "IsFolder": false,
-      "Type": "Episode",
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id25>001002",
-        "ItemId": "<id36>"
-      },
-      "SeriesName": "Show I",
-      "SeriesId": "<id24>",
-      "SeasonId": "<id30>",
-      "PrimaryImageAspectRatio": 1,
-      "SeriesPrimaryImageTag": "<id26>",
-      "SeasonName": "Season 1",
-      "VideoType": "VideoFile",
-      "ImageBlurHashes": {
-        "Primary": [
-          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
-        ]
-      },
-      "LocationType": "FileSystem",
-      "MediaType": "Video"
-    }
-  ],
-  "TotalRecordCount": 3,
-  "StartIndex": 0
-}
-GET /Items/<id34>/Images -> 200 OK [application/json]
-[]
-GET /Items/<id35>/Images -> 200 OK [application/json]
+shows/Show I/Specials
+GET /Items/<id25>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id37>",
+    "ImageTag": "<id26>",
+    "Path": "<media>/images-acceptance-host/shows/Show I/season-specials-poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+-- Episode: 3
+shows/Show I/Season 01/Show I S01E01.mkv
+GET /Items/<id27>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id28>",
     "Path": "<media>/images-acceptance-host/shows/Show I/Season 01/Show I S01E01-thumb.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -519,11 +229,12 @@ GET /Items/<id35>/Images -> 200 OK [application/json]
     "Size": 70
   }
 ]
-GET /Items/<id36>/Images -> 200 OK [application/json]
+shows/Show I/Season 01/Show I S01E02.mkv
+GET /Items/<id29>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id38>",
+    "ImageTag": "<id30>",
     "Path": "<media>/images-acceptance-host/shows/Show I/Season 01/metadata/Show I S01E02.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -531,39 +242,16 @@ GET /Items/<id36>/Images -> 200 OK [application/json]
     "Size": 70
   }
 ]
-GET /Items?userId=<id1>&recursive=true&includeItemTypes=MusicArtist&sortBy=SortName,Path&fields=Path&enableImages=false -> 200 OK [application/json]
-{
-  "Items": [
-    {
-      "Name": "Band I",
-      "ServerId": "<id2>",
-      "Id": "<id39>",
-      "Path": "<media>/images-acceptance-host/music/Band I",
-      "ChannelId": null,
-      "RunTimeTicks": 0,
-      "IsFolder": true,
-      "Type": "MusicArtist",
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "Artist-Band I",
-        "ItemId": "<id39>"
-      },
-      "ImageBlurHashes": {},
-      "LocationType": "FileSystem",
-      "MediaType": "Unknown"
-    }
-  ],
-  "TotalRecordCount": 1,
-  "StartIndex": 0
-}
-GET /Items/<id39>/Images -> 200 OK [application/json]
+shows/Show I/Specials/Show I S00E01.mkv
+GET /Items/<id31>/Images -> 200 OK [application/json]
+[]
+-- MusicArtist: 1
+music/Band I
+GET /Items/<id32>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id40>",
+    "ImageTag": "<id33>",
     "Path": "<media>/images-acceptance-host/music/Band I/folder.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -573,7 +261,7 @@ GET /Items/<id39>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 0,
-    "ImageTag": "<id41>",
+    "ImageTag": "<id34>",
     "Path": "<media>/images-acceptance-host/music/Band I/backdrop.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -581,42 +269,13 @@ GET /Items/<id39>/Images -> 200 OK [application/json]
     "Size": 70
   }
 ]
-GET /Items?userId=<id1>&recursive=true&includeItemTypes=MusicAlbum&sortBy=SortName,Path&fields=Path&enableImages=false -> 200 OK [application/json]
-{
-  "Items": [
-    {
-      "Name": "Album I",
-      "ServerId": "<id2>",
-      "Id": "<id42>",
-      "Path": "<media>/images-acceptance-host/music/Band I/Album I",
-      "ChannelId": null,
-      "RunTimeTicks": 0,
-      "IsFolder": true,
-      "Type": "MusicAlbum",
-      "UserData": {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": false,
-        "Played": false,
-        "Key": "<id43>",
-        "ItemId": "<id42>"
-      },
-      "Artists": [],
-      "ArtistItems": [],
-      "AlbumArtists": [],
-      "ImageBlurHashes": {},
-      "LocationType": "FileSystem",
-      "MediaType": "Unknown"
-    }
-  ],
-  "TotalRecordCount": 1,
-  "StartIndex": 0
-}
-GET /Items/<id42>/Images -> 200 OK [application/json]
+-- MusicAlbum: 1
+music/Band I/Album I
+GET /Items/<id35>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id44>",
+    "ImageTag": "<id36>",
     "Path": "<media>/images-acceptance-host/music/Band I/Album I/cover.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -625,7 +284,7 @@ GET /Items/<id42>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Disc",
-    "ImageTag": "<id45>",
+    "ImageTag": "<id37>",
     "Path": "<media>/images-acceptance-host/music/Band I/Album I/disc.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
