@@ -209,7 +209,10 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     /// "empty" (it writes empty files). It extracts images on an interval (-loglevel ... "%08d.jpg")
     /// by copying "&lt;input&gt;.frame.jpg" five times into the output folder, unless
     /// "&lt;input&gt;.trick" says "fail" (an error), "keyfail" (an error when only key frames are
-    /// asked for) or "none" (no images).
+    /// asked for) or "none" (no images). Any other call with an input (-i) is taken as a transcode:
+    /// when its last argument is an absolute path, it prints one progress line to stderr and writes "transcoded &lt;input name&gt;" to the last
+    /// argument, unless "&lt;input&gt;.transcode" says "fail" (an error) or "hold" (it then waits
+    /// for a line on stdin, the "q" the server sends to stop it, before it exits).
     /// </summary>
     private static string WriteStandInFfmpeg(string folder)
     {
@@ -255,7 +258,7 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "if \"%~1\"==\"-nostdin\" goto subs",
                 "set \"first=%~1\"",
                 "if \"%first:~0,17%\"==\"-dump_attachment:\" goto dump",
-                "exit /b 1",
+                "goto transcode",
                 ":dump",
                 "set \"out=%~2\"",
                 "set input=%4",
@@ -265,6 +268,33 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "set /p mode=<\"%input%.dump\"",
                 "if \"%mode%\"==\"ok\" (echo attachment %first:~17%)> \"%out%\"",
                 "if \"%mode%\"==\"fail\" exit /b 1",
+                "exit /b 0",
+                ":transcode",
+                "set \"input=\"",
+                "set \"last=\"",
+                ":tcloop",
+                "if \"%~1\"==\"\" goto tcdone",
+                "if \"%~1\"==\"-i\" if not defined input goto tcinput",
+                "set \"last=%~1\"",
+                "shift",
+                "goto tcloop",
+                ":tcinput",
+                "set input=%2",
+                "set input=%input:file:=%",
+                "set input=%input:\"=%",
+                "set \"last=%~2\"",
+                "shift",
+                "shift",
+                "goto tcloop",
+                ":tcdone",
+                "if not defined input exit /b 1",
+                "if not \"%last:~1,2%\"==\":\\\" exit /b 1",
+                "set \"mode=ok\"",
+                "if exist \"%input%.transcode\" set /p mode=<\"%input%.transcode\"",
+                "if \"%mode%\"==\"fail\" echo Conversion failed! 1>&2 & exit /b 1",
+                "echo frame=  240 fps= 48 q=28.0 size=    1024kB time=00:00:10.00 bitrate= 838.9kbits/s speed=2.00x 1>&2",
+                "for %%F in (\"%input%\") do (echo transcoded %%~nxF)> \"%last%\"",
+                "if \"%mode%\"==\"hold\" set /p line=",
                 "exit /b 0",
                 ":trick",
                 "set \"mode=ok\"",
@@ -417,7 +447,20 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                     esac
                     exit 0 ;;
                 esac
-                exit 1
+                input=""; prev=""; last=""
+                for a in "$@"; do
+                  if [ "$prev" = "-i" ] && [ -z "$input" ]; then input="${a#file:}"; fi
+                  prev="$a"; last="$a"
+                done
+                [ -n "$input" ] || exit 1
+                case "$last" in /*) ;; *) exit 1 ;; esac
+                mode=ok
+                if [ -f "$input.transcode" ]; then mode=$(cat "$input.transcode"); fi
+                if [ "$mode" = "fail" ]; then echo "Conversion failed!" >&2; exit 1; fi
+                echo "frame=  240 fps= 48 q=28.0 size=    1024kB time=00:00:10.00 bitrate= 838.9kbits/s speed=2.00x" >&2
+                printf 'transcoded %s\n' "${input##*/}" > "$last"
+                if [ "$mode" = "hold" ]; then read line; fi
+                exit 0
 
                 """);
             File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
