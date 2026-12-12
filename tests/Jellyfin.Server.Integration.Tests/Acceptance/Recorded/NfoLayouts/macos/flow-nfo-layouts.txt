@@ -1,0 +1,20 @@
+items: MusicVideo Layout Clip (2006), Movie Mixed One, Movie Mixed Two, Movie Blu Movie (2002), Movie Dvd Movie (2001), Movie Set Movie, MusicAlbum Layout Album, Audio 01 - First Song, Audio 02 - Second Song, Audio 01 - Third Song, Episode Layout Show S01E01-E02, Episode Layout Show S01E03, Episode Layout Show S00E01
+edit Movie Dvd Movie (2001): 204
+edit Movie Blu Movie (2002): 204
+edit Movie Mixed One: 204
+edit Movie Set Movie: 204
+edit MusicVideo Layout Clip (2006): 204
+edit Episode Layout Show S01E01-E02: 204
+edit Episode Layout Show S00E01: 204
+edit Audio 01 - First Song: 204
+edit Audio 02 - Second Song: 204
+edit Audio Third Song: 204
+edit MusicAlbum Layout Album: 204
+clips/Layout Clip (2006)/Layout Clip (2006).nfo <musicvideo>: title Layout Clip (2006); album Clip Album
+mixed/Mixed One (2003).nfo <movie>: title Mixed One
+movies/Blu Movie (2002)/movie.nfo <movie>: title Blu Movie (2002)
+movies/Dvd Movie (2001)/VIDEO_TS/VIDEO_TS.nfo <movie>: title Dvd Movie (2001)
+movies/Set Movie (2005)/movie.nfo <movie>: title Set Movie; id tt0000005; set(name Acceptance Set)
+music/Layout Band/Layout Album/album.nfo <album>: title Layout Album; artist Guest Player; artist Layout Band; albumartist Layout Band; track(disc 1, position 1, title 01 - First Song); track(disc 1, position 2, title 02 - Second Song); track(disc 2, position 1, title Third Song)
+shows/Layout Show/Season 1/Layout Show S01E01-E02.nfo <episodedetails>: title Layout Show S01E01-E02; episode 1; episodenumberend 2; season 1
+shows/Layout Show/Specials/Layout Show S00E01.nfo <episodedetails>: title Layout Show S00E01; episode 1; season 0; aired 2019-02-03; airsafter_season 1; airsbefore_episode 3; airsbefore_season 1; displayepisode 3; displayseason 1
