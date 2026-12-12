@@ -70,6 +70,7 @@ public sealed class NfoLayoutAcceptanceTests : IClassFixture<AcceptanceApplicati
         await OfflineLibraries.AddAsync(_factory, client, "Nfo Layout Music", "music", Path.Combine(root, "music"), saveNfo: true);
         await _factory.ScanLibraryAsync();
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
+        await SeriesNames.SettleAsync(_factory, client, user, root);
 
         var items = JsonNode.Parse(await client.GetStringAsync($"/Items?userId={user}&recursive=true&includeItemTypes=Movie,MusicVideo,Episode,MusicAlbum,Audio&fields=Path", token))!["Items"]!.AsArray()
             .Where(i => i!["Path"]?.GetValue<string>().StartsWith(root, StringComparison.Ordinal) == true)

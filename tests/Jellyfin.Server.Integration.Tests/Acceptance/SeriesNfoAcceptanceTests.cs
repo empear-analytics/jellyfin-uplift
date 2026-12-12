@@ -101,6 +101,7 @@ public sealed class SeriesNfoAcceptanceTests : IClassFixture<AcceptanceApplicati
         await OfflineLibraries.AddAsync(_factory, client, "Series Nfo", "tvshows", Path.Combine(root, "shows"));
         await _factory.ScanLibraryAsync();
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
+        await SeriesNames.SettleAsync(_factory, client, user, root);
 
         var shows = JsonNode.Parse(await client.GetStringAsync($"/Items?userId={user}&recursive=true&includeItemTypes=Series&fields=Path", token))!["Items"]!.AsArray()
             .Where(s => s!["Path"]!.GetValue<string>().StartsWith(root, StringComparison.Ordinal))

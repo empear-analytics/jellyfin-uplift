@@ -63,6 +63,7 @@ public sealed class SearchProviderAcceptanceTests : IClassFixture<AcceptanceAppl
         await OfflineLibraries.AddAsync(_factory, client, "Search Shows", "tvshows", Path.Combine(root, "shows"));
         await _factory.ScanLibraryAsync();
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
+        await SeriesNames.SettleAsync(_factory, client, admin, root);
 
         var items = JsonNode.Parse(await client.GetStringAsync($"/Items?userId={admin}&recursive=true&includeItemTypes=Movie,Series&fields=Path,MediaSources", token))!["Items"]!.AsArray();
         Guid IdOf(string folder)
