@@ -1,0 +1,18 @@
+add Transcoding tuner without http://: 200, url upstream.acceptance.test/files/hdhrs-tc, device id 9A8B7C6D
+add Plain tuner: 200, url <files>/hdhrs-plain, device id 1F2E3D4C
+add Tuner without an address: 400
+channels: 21.1 Stream One, 22.1 Stream Two, 31.1 Plain Stream
+-- each profile of Stream One, opened and closed
+heavy: 200, protocol Http, fetched tc/auto/v21.1?transcode=heavy
+native: 200, protocol Http, fetched tc/auto/v21.1
+mobile: 200, protocol Http, fetched tc/auto/v21.1?transcode=mobile
+internet540: 200, protocol Http, fetched tc/auto/v21.1?transcode=internet540
+internet480: 200, protocol Http, fetched tc/auto/v21.1?transcode=internet480
+internet360: 200, protocol Http, fetched tc/auto/v21.1?transcode=internet360
+internet240: 200, protocol Http, fetched tc/auto/v21.1?transcode=internet240
+-- two streams at once on a tuner limited to one
+Stream One, native: 200, protocol Http, fetched tc/auto/v21.1
+Stream Two, native, while Stream One is open: 500
+Stream Two, native, after Stream One was closed: 200, protocol Http, fetched tc/auto/v22.1
+-- the model that does not transcode
+native: 200, protocol Http, fetched plain/auto/v31.1
