@@ -156,7 +156,7 @@ public sealed class ProbedMediaAcceptanceTests : IClassFixture<ProbedMediaAccept
     /// <summary>
     /// Writes the stand-in for ffprobe and sets the media encoder to run it.
     /// </summary>
-    private static void UseStandInProbe(AcceptanceApplicationFactory factory, string root)
+    internal static void UseStandInProbe(AcceptanceApplicationFactory factory, string root)
     {
         Directory.CreateDirectory(root);
         string script;
