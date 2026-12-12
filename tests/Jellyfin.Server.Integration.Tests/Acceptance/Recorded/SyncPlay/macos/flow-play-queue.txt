@@ -1,0 +1,2069 @@
+-- as administrator
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Quinn",
+  "ServerId": "<id1>",
+  "Id": "<id2>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+-- a group made by a member that is playing the second of a queue of three, paused
+-- as admin
+POST /Sessions/Playing -> 204 NoContent [-]
+(empty)
+-- as admin
+POST /Sessions/Playing/Stopped -> 204 NoContent [-]
+(empty)
+-- as admin
+POST /Sessions/Playing -> 204 NoContent [-]
+(empty)
+-- as admin
+POST /SyncPlay/New -> 200 OK [application/json]
+{
+  "GroupId": "<id3>",
+  "GroupName": "Queue room",
+  "State": "Waiting",
+  "Participants": [
+    "<admin>"
+  ],
+  "LastUpdatedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "GroupJoined",
+  "GroupId": "<id3>",
+  "Data": {
+    "GroupId": "<id3>",
+    "GroupName": "Queue room",
+    "State": "Waiting",
+    "Participants": [
+      "<admin>"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id5>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as Quinn
+POST /SyncPlay/Join -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "UserJoined",
+  "GroupId": "<id3>",
+  "Data": "Quinn"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "GroupJoined",
+  "GroupId": "<id3>",
+  "Data": {
+    "GroupId": "<id3>",
+    "GroupName": "Queue room",
+    "State": "Waiting",
+    "Participants": [
+      "<admin>",
+      "Quinn"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id5>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+-- shuffled with the second playing; one queued last and one queued next while shuffled; sorted again
+-- as admin
+POST /SyncPlay/SetShuffleMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id5>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id5>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Queue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "Queue",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      },
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id5>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "Queue",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      },
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id5>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Queue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "QueueNext",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id12>",
+        "PlaylistItemId": "<id13>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      },
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id5>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "QueueNext",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id12>",
+        "PlaylistItemId": "<id13>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      },
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id5>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/SetShuffleMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id5>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id12>",
+        "PlaylistItemId": "<id13>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id5>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id12>",
+        "PlaylistItemId": "<id13>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- the item before the playing one removed, then the playing one, then the first and playing one
+-- as admin
+POST /SyncPlay/RemoveFromPlaylist -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id12>",
+        "PlaylistItemId": "<id13>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      },
+      {
+        "ItemId": "<id12>",
+        "PlaylistItemId": "<id13>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/RemoveFromPlaylist -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id12>",
+        "PlaylistItemId": "<id13>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id12>",
+        "PlaylistItemId": "<id13>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id13>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id13>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as admin
+POST /SyncPlay/RemoveFromPlaylist -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id9>"
+      },
+      {
+        "ItemId": "<id10>",
+        "PlaylistItemId": "<id11>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id9>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id9>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- a queue of three again: next and previous under each repeat mode at the ends
+-- as admin
+POST /SyncPlay/SetNewQueue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/SetRepeatMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatOne"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatOne"
+  }
+}
+-- as admin
+POST /SyncPlay/NextItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NextItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatOne"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NextItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatOne"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/PreviousItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "PreviousItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatOne"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "PreviousItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatOne"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/SetRepeatMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- as admin
+POST /SyncPlay/PreviousItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "PreviousItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 2,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "PreviousItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 2,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id16>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id16>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id16>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/NextItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NextItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NextItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/SetRepeatMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/PreviousItem -> 204 NoContent [-]
+(empty)
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id14>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+-- as admin
+POST /SyncPlay/SetPlaylistItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "SetCurrentItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 2,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "SetCurrentItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id15>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id16>"
+      }
+    ],
+    "PlayingItemIndex": 2,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id16>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id16>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id16>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/NextItem -> 204 NoContent [-]
+(empty)
+-- shuffled, then all but the playing item cleared
+-- as admin
+POST /SyncPlay/SetNewQueue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id17>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id18>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id19>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id17>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id18>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id19>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id18>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id18>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id18>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/SetShuffleMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id19>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id18>"
+      },
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id17>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id19>"
+      },
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id18>"
+      },
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id17>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/RemoveFromPlaylist -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id18>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id18>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- everything cleared, shuffled with nothing playing, a new queue of one while shuffled, one queued
+-- as admin
+POST /SyncPlay/RemoveFromPlaylist -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id20>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id20>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+-- as admin
+POST /SyncPlay/SetShuffleMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/SetShuffleMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/SetNewQueue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id21>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id21>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id21>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Quinn
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id21>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Quinn: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id21>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/Queue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "Queue",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id21>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id22>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "Queue",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id4>",
+        "PlaylistItemId": "<id21>"
+      },
+      {
+        "ItemId": "<id8>",
+        "PlaylistItemId": "<id22>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- everyone leaves
+-- as Quinn
+POST /SyncPlay/Leave -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "UserLeft",
+  "GroupId": "<id3>",
+  "Data": "Quinn"
+}
+  => Quinn: SyncPlayGroupUpdate
+{
+  "Type": "GroupLeft",
+  "GroupId": "<id3>",
+  "Data": "<id23>"
+}
+-- as admin
+POST /SyncPlay/Leave -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "GroupLeft",
+  "GroupId": "<id3>",
+  "Data": "<id23>"
+}
+-- as admin
+POST /Sessions/Playing/Stopped -> 204 NoContent [-]
+(empty)
