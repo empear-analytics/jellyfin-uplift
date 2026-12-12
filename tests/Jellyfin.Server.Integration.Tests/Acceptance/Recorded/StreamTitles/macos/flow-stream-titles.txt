@@ -1,0 +1,52 @@
+-- streamtitles-video
+0 Video: "144i H264 SDR" - VideoRange SDR, VideoRangeType SDR
+1 Video: "240p H264 SDR" - VideoRange SDR, VideoRangeType SDR
+2 Video: "360i H264 SDR" - VideoRange SDR, VideoRangeType SDR
+3 Video: "384p H264 SDR" - VideoRange SDR, VideoRangeType SDR
+4 Video: "404i H264 SDR" - VideoRange SDR, VideoRangeType SDR
+5 Video: "480p H264 SDR" - VideoRange SDR, VideoRangeType SDR
+6 Video: "540p H264 SDR" - VideoRange SDR, VideoRangeType SDR
+7 Video: "576i H264 SDR" - VideoRange SDR, VideoRangeType SDR
+8 Video: "720p H264 SDR" - VideoRange SDR, VideoRangeType SDR
+9 Video: "1080i H264 SDR" - VideoRange SDR, VideoRangeType SDR
+10 Video: "4K HEVC HDR" - VideoRange HDR, VideoRangeType HDR10
+11 Video: "8K HEVC HDR" - VideoRange HDR, VideoRangeType HLG
+12 Video: "AV1 SDR" - VideoRange SDR, VideoRangeType SDR
+13 Video: "Main Feature 1080p H264 - SDR" - VideoRange SDR, VideoRangeType SDR
+14 Video: "MPEG2VIDEO SDR" - VideoRange SDR, VideoRangeType SDR
+-- streamtitles-dolbyvision
+0 Video: "4K HEVC Dolby Vision Profile 5" - VideoRange HDR, VideoRangeType DOVI, VideoDoViTitle Dolby Vision Profile 5
+1 Video: "4K HEVC Dolby Vision Profile 7.6 (HDR10)" - VideoRange HDR, VideoRangeType DOVIWithEL, VideoDoViTitle Dolby Vision Profile 7.6 (HDR10)
+2 Video: "4K HEVC Dolby Vision Profile 8.1 (HDR10)" - VideoRange HDR, VideoRangeType DOVIWithHDR10, VideoDoViTitle Dolby Vision Profile 8.1 (HDR10)
+3 Video: "4K HEVC Dolby Vision Profile 8.2 (SDR)" - VideoRange SDR, VideoRangeType DOVIWithSDR, VideoDoViTitle Dolby Vision Profile 8.2 (SDR)
+4 Video: "4K HEVC Dolby Vision Profile 8.4 (HLG)" - VideoRange HDR, VideoRangeType DOVIWithHLG, VideoDoViTitle Dolby Vision Profile 8.4 (HLG)
+5 Video: "4K HEVC Dolby Vision Profile 8.6 (HDR10)" - VideoRange HDR, VideoRangeType DOVIInvalid, VideoDoViTitle Dolby Vision Profile 8.6 (HDR10)
+6 Video: "4K HEVC Dolby Vision Profile 10" - VideoRange HDR, VideoRangeType DOVI, VideoDoViTitle Dolby Vision Profile 10
+7 Video: "4K HEVC Dolby Vision Profile 10.1 (HDR10)" - VideoRange HDR, VideoRangeType DOVIWithHDR10, VideoDoViTitle Dolby Vision Profile 10.1 (HDR10)
+8 Video: "4K HEVC Dolby Vision Profile 10.2 (SDR)" - VideoRange SDR, VideoRangeType DOVIWithSDR, VideoDoViTitle Dolby Vision Profile 10.2 (SDR)
+9 Video: "4K HEVC Dolby Vision Profile 10.4 (HLG)" - VideoRange HDR, VideoRangeType DOVIWithHLG, VideoDoViTitle Dolby Vision Profile 10.4 (HLG)
+10 Video: "4K HEVC Dolby Vision Profile 4.2 (SDR)" - VideoRange SDR, VideoRangeType SDR, VideoDoViTitle Dolby Vision Profile 4.2 (SDR)
+11 Video: "4K HEVC HDR" - VideoRange HDR, VideoRangeType DOVIInvalid
+12 Video: "4K AV1 SDR" - VideoRange SDR, VideoRangeType DOVIInvalid
+-- streamtitles-audio
+0 Audio: "English - Dolby TrueHD + Dolby Atmos - 7.1 - Default" - AudioSpatialFormat DolbyAtmos
+1 Audio: "German - DTS:X - 8 ch" - AudioSpatialFormat DTSX
+2 Audio: "AAC - Stereo"
+3 Audio: "Dolby Digital+ - 5.1(side) - Original"
+4 Audio: "Commentary - Swedish - Dolby Digital - 6 ch"
+5 Audio: "MP3 - 2 ch - External" - SupportsExternalStream
+6 Audio: "Director - Japanese - FLAC"
+7 Audio: ""
+-- streamtitles-subtitles
+0 Subtitle: "English - Default - SUBRIP" - IsTextSubtitleStream, SupportsExternalStream
+1 Subtitle: "French - Forced - ASS" - IsTextSubtitleStream, SupportsExternalStream
+2 Subtitle: "German - Hearing Impaired - PGSSUB" - SupportsExternalStream
+3 Subtitle: "Spanish - DVD_SUBTITLE" - IsTextSubtitleStream, SupportsExternalStream
+4 Subtitle: "Undefined - DVDSUB" - SupportsExternalStream
+5 Subtitle: "Italian - SUP" - SupportsExternalStream
+6 Subtitle: "Polish - MICRODVD" - IsTextSubtitleStream, SupportsExternalStream
+7 Subtitle: "Dutch - SRT - External" - IsTextSubtitleStream, SupportsExternalStream
+8 Subtitle: "Norwegian - External" - IsTextSubtitleStream, SupportsExternalStream
+9 Subtitle: "Undefined"
+10 Subtitle: "English SDH - Hearing Impaired - Forced - WEBVTT" - IsTextSubtitleStream, SupportsExternalStream
+11 Subtitle: "Finnish - DVB_SUBTITLE" - IsTextSubtitleStream, SupportsExternalStream
