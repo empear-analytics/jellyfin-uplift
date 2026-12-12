@@ -55,10 +55,11 @@ internal sealed partial class HttpRecorder
     /// Gets or sets a value indicating whether item Etags are masked rather than numbered like ids.
     /// An Etag hashes the time an item was last saved, so two items saved in the same tick share
     /// one, and that shifts the numbering of every id after it. Media sources spell it ETag.
+    /// An image's ImageTag hashes its path and time the same way, so it is masked too.
     /// </summary>
     public bool MaskEtags { get; set; }
 
-    [GeneratedRegex(@"""(Etag|ETag)"":\s*""[0-9a-fA-F]{32}""")]
+    [GeneratedRegex(@"""(Etag|ETag|ImageTag)"":\s*""[0-9a-fA-F]{32}""")]
     private static partial Regex EtagPattern();
 
     // GUIDs in both forms, and the ids of M3U tuner channels, which hash the tuner's random id.

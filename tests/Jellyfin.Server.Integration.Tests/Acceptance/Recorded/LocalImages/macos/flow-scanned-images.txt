@@ -7,7 +7,7 @@ GET /Items/<id2>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id3>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Loose (2003).png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -16,11 +16,11 @@ GET /Items/<id2>/Images -> 200 OK [application/json]
   }
 ]
 movies/Named (2002)/Named (2002).mkv
-GET /Items/<id4>/Images -> 200 OK [application/json]
+GET /Items/<id3>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id5>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Named (2002)/Named (2002)-poster.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -30,7 +30,7 @@ GET /Items/<id4>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 0,
-    "ImageTag": "<id6>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Named (2002)/Named (2002)-fanart.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -40,7 +40,7 @@ GET /Items/<id4>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 1,
-    "ImageTag": "<id6>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Named (2002)/Named (2002)-fanart.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -49,11 +49,11 @@ GET /Items/<id4>/Images -> 200 OK [application/json]
   }
 ]
 movies/Posters (2001)/Posters (2001).mkv
-GET /Items/<id7>/Images -> 200 OK [application/json]
+GET /Items/<id4>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id8>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/poster.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -62,7 +62,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Art",
-    "ImageTag": "<id9>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/clearart.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -71,7 +71,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Banner",
-    "ImageTag": "<id10>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/banner.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -80,7 +80,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Disc",
-    "ImageTag": "<id11>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/disc.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -89,7 +89,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Logo",
-    "ImageTag": "<id12>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/logo.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -98,7 +98,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Thumb",
-    "ImageTag": "<id13>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/landscape.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -108,7 +108,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 0,
-    "ImageTag": "<id14>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/fanart.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -118,7 +118,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 1,
-    "ImageTag": "<id15>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/extrafanart/two.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -128,7 +128,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 2,
-    "ImageTag": "<id16>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/extrafanart/one.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -138,7 +138,7 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 3,
-    "ImageTag": "<id17>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/movies/Posters (2001)/backdrop2.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -148,11 +148,11 @@ GET /Items/<id7>/Images -> 200 OK [application/json]
 ]
 -- Series: 1
 shows/Show I
-GET /Items/<id18>/Images -> 200 OK [application/json]
+GET /Items/<id5>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id19>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/shows/Show I/poster.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -161,7 +161,7 @@ GET /Items/<id18>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Banner",
-    "ImageTag": "<id20>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/shows/Show I/banner.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -171,7 +171,7 @@ GET /Items/<id18>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 0,
-    "ImageTag": "<id21>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/shows/Show I/fanart.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -181,11 +181,11 @@ GET /Items/<id18>/Images -> 200 OK [application/json]
 ]
 -- Season: 2
 shows/Show I/Season 01
-GET /Items/<id22>/Images -> 200 OK [application/json]
+GET /Items/<id6>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id23>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/shows/Show I/season01-poster.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -194,7 +194,7 @@ GET /Items/<id22>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Banner",
-    "ImageTag": "<id24>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/shows/Show I/season01-banner.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -203,11 +203,11 @@ GET /Items/<id22>/Images -> 200 OK [application/json]
   }
 ]
 shows/Show I/Specials
-GET /Items/<id25>/Images -> 200 OK [application/json]
+GET /Items/<id7>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id26>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/shows/Show I/season-specials-poster.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -217,11 +217,11 @@ GET /Items/<id25>/Images -> 200 OK [application/json]
 ]
 -- Episode: 3
 shows/Show I/Season 01/Show I S01E01.mkv
-GET /Items/<id27>/Images -> 200 OK [application/json]
+GET /Items/<id8>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id28>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/shows/Show I/Season 01/Show I S01E01-thumb.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -230,11 +230,11 @@ GET /Items/<id27>/Images -> 200 OK [application/json]
   }
 ]
 shows/Show I/Season 01/Show I S01E02.mkv
-GET /Items/<id29>/Images -> 200 OK [application/json]
+GET /Items/<id9>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id30>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/shows/Show I/Season 01/metadata/Show I S01E02.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -243,15 +243,15 @@ GET /Items/<id29>/Images -> 200 OK [application/json]
   }
 ]
 shows/Show I/Specials/Show I S00E01.mkv
-GET /Items/<id31>/Images -> 200 OK [application/json]
+GET /Items/<id10>/Images -> 200 OK [application/json]
 []
 -- MusicArtist: 1
 music/Band I
-GET /Items/<id32>/Images -> 200 OK [application/json]
+GET /Items/<id11>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id33>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/music/Band I/folder.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -261,7 +261,7 @@ GET /Items/<id32>/Images -> 200 OK [application/json]
   {
     "ImageType": "Backdrop",
     "ImageIndex": 0,
-    "ImageTag": "<id34>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/music/Band I/backdrop.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -271,11 +271,11 @@ GET /Items/<id32>/Images -> 200 OK [application/json]
 ]
 -- MusicAlbum: 1
 music/Band I/Album I
-GET /Items/<id35>/Images -> 200 OK [application/json]
+GET /Items/<id12>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id36>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/music/Band I/Album I/cover.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,
@@ -284,7 +284,7 @@ GET /Items/<id35>/Images -> 200 OK [application/json]
   },
   {
     "ImageType": "Disc",
-    "ImageTag": "<id37>",
+    "ImageTag": "<etag>",
     "Path": "<media>/images-acceptance-host/music/Band I/Album I/disc.png",
     "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
     "Height": 1,

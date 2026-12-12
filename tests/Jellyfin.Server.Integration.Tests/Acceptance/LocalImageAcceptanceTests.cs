@@ -89,7 +89,7 @@ public sealed class LocalImageAcceptanceTests : IClassFixture<AcceptanceApplicat
     {
         var root = await EnsureLibrariesAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
-        var recorder = new HttpRecorder(_factory, client);
+        var recorder = new HttpRecorder(_factory, client) { MaskEtags = true };
         var user = await UserIdAsync(client);
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
 
@@ -117,7 +117,7 @@ public sealed class LocalImageAcceptanceTests : IClassFixture<AcceptanceApplicat
     {
         var root = await EnsureLibrariesAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
-        var recorder = new HttpRecorder(_factory, client);
+        var recorder = new HttpRecorder(_factory, client) { MaskEtags = true };
         var user = await UserIdAsync(client);
         async Task<string> Find(string type, string name)
         {
