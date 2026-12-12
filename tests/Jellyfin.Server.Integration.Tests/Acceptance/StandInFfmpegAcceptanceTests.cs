@@ -209,10 +209,12 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     /// "empty" (it writes empty files). It extracts images on an interval (-loglevel ... "%08d.jpg")
     /// by copying "&lt;input&gt;.frame.jpg" five times into the output folder, unless
     /// "&lt;input&gt;.trick" says "fail" (an error), "keyfail" (an error when only key frames are
-    /// asked for) or "none" (no images). Any other call with an input (-i) is taken as a transcode:
-    /// when its last argument is an absolute path, it prints one progress line to stderr and writes "transcoded &lt;input name&gt;" to the last
-    /// argument, unless "&lt;input&gt;.transcode" says "fail" (an error) or "hold" (it then waits
-    /// for a line on stdin, the "q" the server sends to stop it, before it exits).
+    /// asked for) or "none" (no images). Any other call with an input (-i) and an absolute path as
+    /// its last argument is taken as a transcode: it prints one progress line to stderr and writes
+    /// "transcoded &lt;input name&gt;" to the last argument (for HLS, -hls_segment_filename, it
+    /// writes four segments from -start_number, the fMP4 init file if one is named, and a playlist
+    /// of them as the last argument), unless "&lt;input&gt;.transcode" says "fail" (an error) or
+    /// "hold" (it then waits for a line on stdin, the "q" the server sends to stop it).
     /// </summary>
     private static string WriteStandInFfmpeg(string folder)
     {
@@ -272,9 +274,15 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 ":transcode",
                 "set \"input=\"",
                 "set \"last=\"",
+                "set \"segpat=\"",
+                "set \"start=0\"",
+                "set \"init=\"",
                 ":tcloop",
                 "if \"%~1\"==\"\" goto tcdone",
                 "if \"%~1\"==\"-i\" if not defined input goto tcinput",
+                "if \"%~1\"==\"-hls_segment_filename\" set \"segpat=%~2\"",
+                "if \"%~1\"==\"-start_number\" set \"start=%~2\"",
+                "if \"%~1\"==\"-hls_fmp4_init_filename\" set \"init=%~2\"",
                 "set \"last=%~1\"",
                 "shift",
                 "goto tcloop",
@@ -293,7 +301,16 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "if exist \"%input%.transcode\" set /p mode=<\"%input%.transcode\"",
                 "if \"%mode%\"==\"fail\" echo Conversion failed! 1>&2 & exit /b 1",
                 "echo frame=  240 fps= 48 q=28.0 size=    1024kB time=00:00:10.00 bitrate= 838.9kbits/s speed=2.00x 1>&2",
-                "for %%F in (\"%input%\") do (echo transcoded %%~nxF)> \"%last%\"",
+                "for %%F in (\"%input%\") do set \"inname=%%~nxF\"",
+                "if not defined segpat (echo transcoded %inname%)> \"%last%\" & goto tcafter",
+                "for %%F in (\"%segpat%\") do (set \"segdir=%%~dpF\"& set \"segname=%%~nF\"& set \"segext=%%~xF\")",
+                "set \"segbase=%segname:~0,-2%\"",
+                "set /a final=start+3",
+                "if defined init if not \"%init:~1,1%\"==\":\" set \"init=%segdir%%init%\"",
+                "if defined init (echo init of %inname%)> \"%init%\"",
+                "for /l %%N in (%start%,1,%final%) do (echo segment %%N of %inname%)> \"%segdir%%segbase%%%N%segext%\"",
+                "(echo #EXTM3U& echo #EXT-X-VERSION:7& echo #EXT-X-TARGETDURATION:6& echo #EXT-X-MEDIA-SEQUENCE:%start%& for /l %%N in (%start%,1,%final%) do @(echo #EXTINF:6.000000,& echo %segbase%%%N%segext%))> \"%last%\"",
+                ":tcafter",
                 "if \"%mode%\"==\"hold\" set /p line=",
                 "exit /b 0",
                 ":trick",
@@ -447,9 +464,12 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                     esac
                     exit 0 ;;
                 esac
-                input=""; prev=""; last=""
+                input=""; prev=""; last=""; segpat=""; start=0; init=""
                 for a in "$@"; do
                   if [ "$prev" = "-i" ] && [ -z "$input" ]; then input="${a#file:}"; fi
+                  [ "$prev" = "-hls_segment_filename" ] && segpat="$a"
+                  [ "$prev" = "-start_number" ] && start="$a"
+                  [ "$prev" = "-hls_fmp4_init_filename" ] && init="$a"
                   prev="$a"; last="$a"
                 done
                 [ -n "$input" ] || exit 1
@@ -458,7 +478,24 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 if [ -f "$input.transcode" ]; then mode=$(cat "$input.transcode"); fi
                 if [ "$mode" = "fail" ]; then echo "Conversion failed!" >&2; exit 1; fi
                 echo "frame=  240 fps= 48 q=28.0 size=    1024kB time=00:00:10.00 bitrate= 838.9kbits/s speed=2.00x" >&2
-                printf 'transcoded %s\n' "${input##*/}" > "$last"
+                if [ -n "$segpat" ]; then
+                  segdir=$(dirname "$segpat")
+                  if [ -n "$init" ]; then
+                    case "$init" in /*) ;; *) init="$segdir/$init" ;; esac
+                    echo "init of ${input##*/}" > "$init"
+                  fi
+                  list="#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:$start\n"
+                  n=$start
+                  while [ "$n" -lt $((start + 4)) ]; do
+                    segment="${segpat%%\%d*}$n${segpat#*%d}"
+                    echo "segment $n of ${input##*/}" > "$segment"
+                    list="$list#EXTINF:6.000000,\n${segment##*/}\n"
+                    n=$((n + 1))
+                  done
+                  printf "$list" > "$last"
+                else
+                  printf 'transcoded %s\n' "${input##*/}" > "$last"
+                fi
                 if [ "$mode" = "hold" ]; then read line; fi
                 exit 0
 
