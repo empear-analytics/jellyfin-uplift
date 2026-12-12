@@ -68,10 +68,7 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     public async Task StandInFfmpeg_MatchRecording()
     {
         var token = TestContext.Current.CancellationToken;
-        var tools = Path.Combine(AcceptanceApplicationFactory.MediaFolder, "ffmpeg-" + Path.GetFileName(_factory.Root));
-        var ffmpeg = WriteStandInFfmpeg(tools);
-        Directory.CreateDirectory(Path.Combine(_factory.Root, "config"));
-        await File.WriteAllTextAsync(Path.Combine(_factory.Root, "config", "encoding.xml"), $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<EncodingOptions>\n  <EncoderAppPath>{ffmpeg}</EncoderAppPath>\n</EncodingOptions>\n", token);
+        var tools = await PrepareAsync(_factory);
 
         using var client = await _factory.CreateAuthenticatedClientAsync();
         ProbedMediaAcceptanceTests.UseStandInProbe(_factory, tools);
@@ -177,7 +174,34 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     }
 
     /// <summary>
-    /// Writes the stand-in for ffmpeg and its canned answers, and returns its path.
+    /// Writes the stand-in for ffmpeg and puts its path in encoding.xml; to be called before the server starts.
+    /// </summary>
+    /// <returns>The folder of the stand-in, where the stand-in for ffprobe belongs too.</returns>
+    internal static async Task<string> PrepareAsync(AcceptanceApplicationFactory factory)
+    {
+        var tools = Path.Combine(AcceptanceApplicationFactory.MediaFolder, "ffmpeg-" + Path.GetFileName(factory.Root));
+        var ffmpeg = WriteStandInFfmpeg(tools);
+        Directory.CreateDirectory(Path.Combine(factory.Root, "config"));
+        await File.WriteAllTextAsync(Path.Combine(factory.Root, "config", "encoding.xml"), $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<EncodingOptions>\n  <EncoderAppPath>{ffmpeg}</EncoderAppPath>\n</EncodingOptions>\n", TestContext.Current.CancellationToken);
+        return tools;
+    }
+
+    /// <summary>
+    /// Makes the started server check and take the stand-in for ffmpeg, with the stand-in for ffprobe next to it.
+    /// </summary>
+    /// <returns>Whether the server took it.</returns>
+    internal static bool Activate(AcceptanceApplicationFactory factory, string tools)
+    {
+        ProbedMediaAcceptanceTests.UseStandInProbe(factory, tools);
+        factory.Services.GetRequiredService<IConfiguration>()["FFmpeg:novalidation"] = "false";
+        return factory.Services.GetRequiredService<IMediaEncoder>().SetFFmpegPath();
+    }
+
+    /// <summary>
+    /// Writes the stand-in for ffmpeg and its canned answers, and returns its path. Besides the
+    /// questions of the ffmpeg check, it answers a loudness measurement (ebur128) of a file with
+    /// the value in "&lt;file&gt;.lufs" next to it, if there is one, and of a list of files (concat)
+    /// with -9.5 LUFS.
     /// </summary>
     private static string WriteStandInFfmpeg(string folder)
     {
@@ -217,8 +241,15 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "if \"%~1\"==\"-h\" if \"%~2\"==\"filter\" echo Filter %~3& type \"%dir%options.txt\" & exit /b 0",
                 "if \"%~1\"==\"-h\" if \"%~2\"==\"bsf\" echo Bit stream filter %~3& type \"%dir%options.txt\" & exit /b 0",
                 "if \"%~1\"==\"-hide_banner\" if \"%~2\"==\"-re\" more > nul & echo p      pause transcoding 1>&2 & exit /b 0",
+                "if \"%~1\"==\"-hide_banner\" if \"%~2\"==\"-f\" echo     I:         -9.5 LUFS 1>&2 & exit /b 0",
+                "if \"%~1\"==\"-hide_banner\" if \"%~2\"==\"-i\" goto lufs",
                 "if \"%~1\"==\"-loglevel\" exit /b 0",
                 "exit /b 1",
+                ":lufs",
+                "if not exist \"%~3.lufs\" exit /b 0",
+                "set /p lufs=<\"%~3.lufs\"",
+                "echo     I:         %lufs% LUFS 1>&2",
+                "exit /b 0",
                 string.Empty
             }));
             return script;
@@ -241,7 +272,12 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                       bsf=*) echo "Bit stream filter ${2#bsf=}"; cat "$dir/options.txt"; exit 0 ;;
                     esac ;;
                   -hide_banner)
-                    if [ "$2" = "-re" ]; then cat > /dev/null; echo "p      pause transcoding" >&2; exit 0; fi ;;
+                    if [ "$2" = "-re" ]; then cat > /dev/null; echo "p      pause transcoding" >&2; exit 0; fi
+                    if [ "$2" = "-f" ]; then echo "    I:         -9.5 LUFS" >&2; exit 0; fi
+                    if [ "$2" = "-i" ]; then
+                      if [ -f "$3.lufs" ]; then echo "    I:         $(cat "$3.lufs") LUFS" >&2; fi
+                      exit 0
+                    fi ;;
                   -loglevel) exit 0 ;;
                 esac
                 exit 1

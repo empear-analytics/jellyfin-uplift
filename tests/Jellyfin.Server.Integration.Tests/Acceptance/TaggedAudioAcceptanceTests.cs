@@ -154,7 +154,7 @@ public sealed class TaggedAudioAcceptanceTests : IClassFixture<TaggedAudioAccept
     /// <summary>
     /// A FLAC file of only its STREAMINFO block (10 s of 44.1 kHz 16-bit stereo) and a Vorbis comment block.
     /// </summary>
-    private static byte[] Flac((string Key, string Value)[] tags)
+    internal static byte[] Flac((string Key, string Value)[] tags)
     {
         var bytes = new List<byte>();
         bytes.AddRange("fLaC"u8.ToArray());
