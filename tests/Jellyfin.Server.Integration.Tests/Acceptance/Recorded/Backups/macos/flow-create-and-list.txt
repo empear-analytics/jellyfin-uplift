@@ -1,0 +1,165 @@
+GET /Backup -> 200 OK [application/json]
+[]
+POST /Backup/Create -> 200 OK [application/json]
+{
+  "ServerVersion": "13.0.0.0",
+  "BackupEngineVersion": "0.2.0",
+  "DateCreated": "<time>",
+  "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+  "Options": {
+    "Metadata": false,
+    "Trickplay": false,
+    "Subtitles": false,
+    "Database": true
+  }
+}
+POST /Backup/Create -> 200 OK [application/json]
+{
+  "ServerVersion": "13.0.0.0",
+  "BackupEngineVersion": "0.2.0",
+  "DateCreated": "<time>",
+  "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+  "Options": {
+    "Metadata": true,
+    "Trickplay": true,
+    "Subtitles": true,
+    "Database": true
+  }
+}
+POST /Backup/Create -> 200 OK [application/json]
+{
+  "ServerVersion": "13.0.0.0",
+  "BackupEngineVersion": "0.2.0",
+  "DateCreated": "<time>",
+  "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+  "Options": {
+    "Metadata": false,
+    "Trickplay": false,
+    "Subtitles": false,
+    "Database": false
+  }
+}
+-- entries of the full backup: Config/..., Data/..., Database/AccessSchedules.json, Database/ActivityLogs.json, Database/AncestorIds.json, Database/ApiKeys.json, Database/AttachmentStreamInfos.json, Database/BaseItemImageInfos.json, Database/BaseItemMetadataFields.json, Database/BaseItemProviders.json, Database/BaseItemTrailerTypes.json, Database/BaseItems.json, Database/Chapters.json, Database/CustomItemDisplayPreferences.json, Database/DeviceOptions.json, Database/Devices.json, Database/DisplayPreferences.json, Database/HistoryRow.json, Database/ImageInfos.json, Database/ItemDisplayPreferences.json, Database/ItemValues.json, Database/ItemValuesMap.json, Database/KeyframeData.json, Database/LinkedChildren.json, Database/MediaSegments.json, Database/MediaStreamInfos.json, Database/PeopleBaseItemMap.json, Database/Peoples.json, Database/Permissions.json, Database/Preferences.json, Database/TrickplayInfos.json, Database/UserData.json, Database/Users.json, manifest.json
+GET /Backup -> 200 OK [application/json]
+[
+  {
+    "ServerVersion": "13.0.0.0",
+    "BackupEngineVersion": "0.2.0",
+    "DateCreated": "<time>",
+    "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+    "Options": {
+      "Metadata": false,
+      "Trickplay": false,
+      "Subtitles": false,
+      "Database": true
+    }
+  },
+  {
+    "ServerVersion": "13.0.0.0",
+    "BackupEngineVersion": "0.2.0",
+    "DateCreated": "<time>",
+    "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+    "Options": {
+      "Metadata": true,
+      "Trickplay": true,
+      "Subtitles": true,
+      "Database": true
+    }
+  },
+  {
+    "ServerVersion": "13.0.0.0",
+    "BackupEngineVersion": "0.2.0",
+    "DateCreated": "<time>",
+    "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+    "Options": {
+      "Metadata": false,
+      "Trickplay": false,
+      "Subtitles": false,
+      "Database": false
+    }
+  }
+]
+GET /Backup/Manifest?path=jellyfin-backup-<time>.zip -> 200 OK [application/json]
+{
+  "ServerVersion": "13.0.0.0",
+  "BackupEngineVersion": "0.2.0",
+  "DateCreated": "<time>",
+  "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+  "Options": {
+    "Metadata": false,
+    "Trickplay": false,
+    "Subtitles": false,
+    "Database": true
+  }
+}
+GET /Backup/Manifest?path=..%2F..%2Fjellyfin-backup-<time>.zip -> 200 OK [application/json]
+{
+  "ServerVersion": "13.0.0.0",
+  "BackupEngineVersion": "0.2.0",
+  "DateCreated": "<time>",
+  "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+  "Options": {
+    "Metadata": false,
+    "Trickplay": false,
+    "Subtitles": false,
+    "Database": true
+  }
+}
+-- what is not a backup
+GET /Backup/Manifest?path=not-a-zip.zip -> 204 NoContent [-]
+(empty)
+GET /Backup/Manifest?path=no-manifest.zip -> 204 NoContent [-]
+(empty)
+GET /Backup/Manifest?path=nosuch.zip -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Backup -> 200 OK [application/json]
+[
+  {
+    "ServerVersion": "13.0.0.0",
+    "BackupEngineVersion": "0.2.0",
+    "DateCreated": "<time>",
+    "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+    "Options": {
+      "Metadata": false,
+      "Trickplay": false,
+      "Subtitles": false,
+      "Database": true
+    }
+  },
+  {
+    "ServerVersion": "13.0.0.0",
+    "BackupEngineVersion": "0.2.0",
+    "DateCreated": "<time>",
+    "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+    "Options": {
+      "Metadata": true,
+      "Trickplay": true,
+      "Subtitles": true,
+      "Database": true
+    }
+  },
+  {
+    "ServerVersion": "13.0.0.0",
+    "BackupEngineVersion": "0.2.0",
+    "DateCreated": "<time>",
+    "Path": "<root>/data/backups/jellyfin-backup-<time>.zip",
+    "Options": {
+      "Metadata": false,
+      "Trickplay": false,
+      "Subtitles": false,
+      "Database": false
+    }
+  }
+]
+POST /Backup/Restore -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}

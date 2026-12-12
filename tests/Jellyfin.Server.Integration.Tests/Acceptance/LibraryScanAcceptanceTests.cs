@@ -129,7 +129,7 @@ public sealed class LibraryScanAcceptanceTests : IClassFixture<AcceptanceApplica
     {
         await EnsureScannedAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
-        var recorder = new HttpRecorder(_factory, client);
+        var recorder = new HttpRecorder(_factory, client) { MaskEtags = true };
         var user = await UserIdAsync(client);
         var library = await LibraryIdAsync(client, user, "Scan Movies");
 
@@ -153,7 +153,7 @@ public sealed class LibraryScanAcceptanceTests : IClassFixture<AcceptanceApplica
     {
         await EnsureScannedAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
-        var recorder = new HttpRecorder(_factory, client);
+        var recorder = new HttpRecorder(_factory, client) { MaskEtags = true };
         var user = await UserIdAsync(client);
         var library = await LibraryIdAsync(client, user, "Scan Shows");
 
@@ -182,7 +182,7 @@ public sealed class LibraryScanAcceptanceTests : IClassFixture<AcceptanceApplica
     {
         await EnsureScannedAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
-        var recorder = new HttpRecorder(_factory, client);
+        var recorder = new HttpRecorder(_factory, client) { MaskEtags = true };
         var user = await UserIdAsync(client);
 
         foreach (var name in new[] { "Scan Music", "Scan Books", "Scan Photos", "Scan Mixed" })

@@ -1723,7 +1723,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "Name": "Scan Books",
       "ServerId": "<id3>",
       "Id": "<id32>",
-      "Etag": "<id80>",
+      "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
       "CanDelete": false,
@@ -1739,7 +1739,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id81>",
+      "ParentId": "<id80>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1750,7 +1750,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id82>",
+        "Key": "<id81>",
         "ItemId": "<id32>"
       },
       "ChildCount": 3,
@@ -1771,7 +1771,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "Name": "Scan Mixed",
       "ServerId": "<id3>",
       "Id": "<id71>",
-      "Etag": "<id83>",
+      "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
       "CanDelete": false,
@@ -1787,7 +1787,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id81>",
+      "ParentId": "<id80>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1798,7 +1798,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id84>",
+        "Key": "<id82>",
         "ItemId": "<id71>"
       },
       "ChildCount": 2,
@@ -1817,8 +1817,8 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
     {
       "Name": "Scan Movies",
       "ServerId": "<id3>",
-      "Id": "<id85>",
-      "Etag": "<id86>",
+      "Id": "<id83>",
+      "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
       "CanDelete": false,
@@ -1834,7 +1834,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id81>",
+      "ParentId": "<id80>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1845,12 +1845,12 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id87>",
-        "ItemId": "<id85>"
+        "Key": "<id84>",
+        "ItemId": "<id83>"
       },
       "ChildCount": 11,
       "SpecialFeatureCount": 0,
-      "DisplayPreferencesId": "<id85>",
+      "DisplayPreferencesId": "<id83>",
       "Tags": [],
       "CollectionType": "movies",
       "ImageTags": {},
@@ -1866,7 +1866,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "Name": "Scan Music",
       "ServerId": "<id3>",
       "Id": "<id2>",
-      "Etag": "<id88>",
+      "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
       "CanDelete": false,
@@ -1882,7 +1882,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id81>",
+      "ParentId": "<id80>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1893,7 +1893,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id89>",
+        "Key": "<id85>",
         "ItemId": "<id2>"
       },
       "ChildCount": 3,
@@ -1914,7 +1914,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "Name": "Scan Photos",
       "ServerId": "<id3>",
       "Id": "<id49>",
-      "Etag": "<id90>",
+      "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
       "CanDelete": false,
@@ -1930,7 +1930,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id81>",
+      "ParentId": "<id80>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1941,7 +1941,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id91>",
+        "Key": "<id86>",
         "ItemId": "<id49>"
       },
       "ChildCount": 2,
@@ -1951,7 +1951,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "PrimaryImageAspectRatio": 1.7777777777777777,
       "CollectionType": "homevideos",
       "ImageTags": {
-        "Primary": "<id92>"
+        "Primary": "<id87>"
       },
       "BackdropImageTags": [],
       "ImageBlurHashes": {
@@ -1968,8 +1968,8 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
     {
       "Name": "Scan Shows",
       "ServerId": "<id3>",
-      "Id": "<id93>",
-      "Etag": "<id94>",
+      "Id": "<id88>",
+      "Etag": "<etag>",
       "DateCreated": "<time>",
       "DateLastMediaAdded": "<time>",
       "CanDelete": false,
@@ -1985,7 +1985,7 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
       "RemoteTrailers": [],
       "ProviderIds": {},
       "IsFolder": true,
-      "ParentId": "<id81>",
+      "ParentId": "<id80>",
       "Type": "CollectionFolder",
       "People": [],
       "Studios": [],
@@ -1996,12 +1996,12 @@ GET /Users/<id1>/Views?includeExternalContent=false -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id95>",
-        "ItemId": "<id93>"
+        "Key": "<id89>",
+        "ItemId": "<id88>"
       },
       "ChildCount": 5,
       "SpecialFeatureCount": 0,
-      "DisplayPreferencesId": "<id93>",
+      "DisplayPreferencesId": "<id88>",
       "Tags": [],
       "CollectionType": "tvshows",
       "ImageTags": {},
@@ -2025,10 +2025,10 @@ GET /UserViews/GroupingOptions?userId=<id1> -> 200 OK [application/json]
   },
   {
     "Name": "Scan Movies",
-    "Id": "<id85>"
+    "Id": "<id83>"
   },
   {
     "Name": "Scan Shows",
-    "Id": "<id93>"
+    "Id": "<id88>"
   }
 ]

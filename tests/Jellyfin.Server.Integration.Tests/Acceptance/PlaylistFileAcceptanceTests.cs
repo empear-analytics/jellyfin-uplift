@@ -183,7 +183,13 @@ public sealed class PlaylistFileAcceptanceTests : IClassFixture<AcceptanceApplic
 
         OfflineLibraries.DisableRemoteFetchers(_factory);
         await OfflineLibraries.AddAsync(_factory, client, "Playlist Music", "music", root);
+
+        // A playlist links only the tracks already in the library when it is refreshed, so the
+        // first scan can leave some out. A second scan, once every refresh has settled, links all.
         await _factory.ScanLibraryAsync();
+        await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
+        await _factory.ScanLibraryAsync();
+        await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
         return root;
     }
 }

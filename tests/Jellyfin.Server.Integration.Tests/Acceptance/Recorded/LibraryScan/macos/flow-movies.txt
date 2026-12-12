@@ -880,7 +880,7 @@ GET /Items/<id38>?userId=<id1>&fields=Path,MediaSources,SortName,ParentId,Provid
   "Name": "Versions (2002)",
   "ServerId": "<id3>",
   "Id": "<id38>",
-  "Etag": "<id47>",
+  "Etag": "<etag>",
   "DateCreated": "<time>",
   "CanDelete": true,
   "CanDownload": true,
@@ -1007,7 +1007,7 @@ GET /Items/<id38>?userId=<id1>&fields=Path,MediaSources,SortName,ParentId,Provid
     "ItemId": "<id38>"
   },
   "SpecialFeatureCount": 0,
-  "DisplayPreferencesId": "<id48>",
+  "DisplayPreferencesId": "<id47>",
   "Tags": [],
   "MediaStreams": [],
   "VideoType": "VideoFile",
@@ -1129,7 +1129,7 @@ GET /Items/<id38>/PlaybackInfo?userId=<id1> -> 200 OK [application/json]
       "HasSegments": false
     }
   ],
-  "PlaySessionId": "<id49>"
+  "PlaySessionId": "<id48>"
 }
 -- Extras
 GET /Items/<id12>?userId=<id1>&fields=Path,MediaSources,SortName,ParentId,ProviderIds,ChildCount,SpecialFeatureCount,LocalTrailerCount,ExtraType -> 200 OK [application/json]
@@ -1137,7 +1137,7 @@ GET /Items/<id12>?userId=<id1>&fields=Path,MediaSources,SortName,ParentId,Provid
   "Name": "Extras (2003)",
   "ServerId": "<id3>",
   "Id": "<id12>",
-  "Etag": "<id50>",
+  "Etag": "<etag>",
   "DateCreated": "<time>",
   "CanDelete": true,
   "CanDownload": true,
@@ -1202,7 +1202,7 @@ GET /Items/<id12>?userId=<id1>&fields=Path,MediaSources,SortName,ParentId,Provid
     "ItemId": "<id12>"
   },
   "SpecialFeatureCount": 7,
-  "DisplayPreferencesId": "<id48>",
+  "DisplayPreferencesId": "<id47>",
   "Tags": [],
   "MediaStreams": [],
   "VideoType": "VideoFile",
@@ -1221,8 +1221,8 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
   {
     "Name": "Bonus",
     "ServerId": "<id3>",
-    "Id": "<id51>",
-    "Etag": "<id52>",
+    "Id": "<id49>",
+    "Etag": "<etag>",
     "DateCreated": "<time>",
     "ExtraType": "Unknown",
     "CanDelete": true,
@@ -1232,14 +1232,14 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
     "MediaSources": [
       {
         "Protocol": "File",
-        "Id": "<id51>",
+        "Id": "<id49>",
         "Path": "<media>/scan-acceptance-host/movies/Extras (2003)/extras/Bonus.mkv",
         "Type": "Default",
         "Container": "mkv",
         "Size": 16,
         "Name": "Bonus",
         "IsRemote": false,
-        "ETag": "<id53>",
+        "ETag": "<id50>",
         "ReadAtNativeFramerate": false,
         "IgnoreDts": false,
         "IgnoreIndex": false,
@@ -1283,11 +1283,11 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id54>",
-      "ItemId": "<id51>"
+      "Key": "<id51>",
+      "ItemId": "<id49>"
     },
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id55>",
+    "DisplayPreferencesId": "<id52>",
     "Tags": [],
     "MediaStreams": [],
     "VideoType": "VideoFile",
@@ -1304,8 +1304,8 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
   {
     "Name": "Cut",
     "ServerId": "<id3>",
-    "Id": "<id56>",
-    "Etag": "<id57>",
+    "Id": "<id53>",
+    "Etag": "<etag>",
     "DateCreated": "<time>",
     "ExtraType": "DeletedScene",
     "CanDelete": true,
@@ -1315,14 +1315,14 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
     "MediaSources": [
       {
         "Protocol": "File",
-        "Id": "<id56>",
+        "Id": "<id53>",
         "Path": "<media>/scan-acceptance-host/movies/Extras (2003)/deleted scenes/Cut.mkv",
         "Type": "Default",
         "Container": "mkv",
         "Size": 16,
         "Name": "Cut",
         "IsRemote": false,
-        "ETag": "<id58>",
+        "ETag": "<id54>",
         "ReadAtNativeFramerate": false,
         "IgnoreDts": false,
         "IgnoreIndex": false,
@@ -1366,11 +1366,11 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id59>",
-      "ItemId": "<id56>"
+      "Key": "<id55>",
+      "ItemId": "<id53>"
     },
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id55>",
+    "DisplayPreferencesId": "<id52>",
     "Tags": [],
     "MediaStreams": [],
     "VideoType": "VideoFile",
@@ -1387,8 +1387,8 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
   {
     "Name": "Feature",
     "ServerId": "<id3>",
-    "Id": "<id60>",
-    "Etag": "<id61>",
+    "Id": "<id56>",
+    "Etag": "<etag>",
     "DateCreated": "<time>",
     "ExtraType": "Featurette",
     "CanDelete": true,
@@ -1398,14 +1398,14 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
     "MediaSources": [
       {
         "Protocol": "File",
-        "Id": "<id60>",
+        "Id": "<id56>",
         "Path": "<media>/scan-acceptance-host/movies/Extras (2003)/featurettes/Feature.mkv",
         "Type": "Default",
         "Container": "mkv",
         "Size": 16,
         "Name": "Feature",
         "IsRemote": false,
-        "ETag": "<id62>",
+        "ETag": "<id57>",
         "ReadAtNativeFramerate": false,
         "IgnoreDts": false,
         "IgnoreIndex": false,
@@ -1449,11 +1449,11 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id63>",
-      "ItemId": "<id60>"
+      "Key": "<id58>",
+      "ItemId": "<id56>"
     },
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id55>",
+    "DisplayPreferencesId": "<id52>",
     "Tags": [],
     "MediaStreams": [],
     "VideoType": "VideoFile",
@@ -1470,8 +1470,8 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
   {
     "Name": "Making Of",
     "ServerId": "<id3>",
-    "Id": "<id64>",
-    "Etag": "<id65>",
+    "Id": "<id59>",
+    "Etag": "<etag>",
     "DateCreated": "<time>",
     "ExtraType": "BehindTheScenes",
     "CanDelete": true,
@@ -1481,14 +1481,14 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
     "MediaSources": [
       {
         "Protocol": "File",
-        "Id": "<id64>",
+        "Id": "<id59>",
         "Path": "<media>/scan-acceptance-host/movies/Extras (2003)/behind the scenes/Making Of.mkv",
         "Type": "Default",
         "Container": "mkv",
         "Size": 16,
         "Name": "Making Of",
         "IsRemote": false,
-        "ETag": "<id66>",
+        "ETag": "<id60>",
         "ReadAtNativeFramerate": false,
         "IgnoreDts": false,
         "IgnoreIndex": false,
@@ -1532,11 +1532,11 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id67>",
-      "ItemId": "<id64>"
+      "Key": "<id61>",
+      "ItemId": "<id59>"
     },
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id55>",
+    "DisplayPreferencesId": "<id52>",
     "Tags": [],
     "MediaStreams": [],
     "VideoType": "VideoFile",
@@ -1553,8 +1553,8 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
   {
     "Name": "Sample",
     "ServerId": "<id3>",
-    "Id": "<id68>",
-    "Etag": "<id69>",
+    "Id": "<id62>",
+    "Etag": "<etag>",
     "DateCreated": "<time>",
     "ExtraType": "Sample",
     "CanDelete": true,
@@ -1564,14 +1564,14 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
     "MediaSources": [
       {
         "Protocol": "File",
-        "Id": "<id68>",
+        "Id": "<id62>",
         "Path": "<media>/scan-acceptance-host/movies/Extras (2003)/Extras (2003)-sample.mkv",
         "Type": "Default",
         "Container": "mkv",
         "Size": 16,
         "Name": "Extras (2003)-sample",
         "IsRemote": false,
-        "ETag": "<id70>",
+        "ETag": "<id63>",
         "ReadAtNativeFramerate": false,
         "IgnoreDts": false,
         "IgnoreIndex": false,
@@ -1615,11 +1615,11 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id71>",
-      "ItemId": "<id68>"
+      "Key": "<id64>",
+      "ItemId": "<id62>"
     },
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id55>",
+    "DisplayPreferencesId": "<id52>",
     "Tags": [],
     "MediaStreams": [],
     "VideoType": "VideoFile",
@@ -1636,8 +1636,8 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
   {
     "Name": "Short",
     "ServerId": "<id3>",
-    "Id": "<id72>",
-    "Etag": "<id73>",
+    "Id": "<id65>",
+    "Etag": "<etag>",
     "DateCreated": "<time>",
     "ExtraType": "Short",
     "CanDelete": true,
@@ -1647,14 +1647,14 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
     "MediaSources": [
       {
         "Protocol": "File",
-        "Id": "<id72>",
+        "Id": "<id65>",
         "Path": "<media>/scan-acceptance-host/movies/Extras (2003)/shorts/Short.mkv",
         "Type": "Default",
         "Container": "mkv",
         "Size": 16,
         "Name": "Short",
         "IsRemote": false,
-        "ETag": "<id74>",
+        "ETag": "<id66>",
         "ReadAtNativeFramerate": false,
         "IgnoreDts": false,
         "IgnoreIndex": false,
@@ -1698,11 +1698,11 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id75>",
-      "ItemId": "<id72>"
+      "Key": "<id67>",
+      "ItemId": "<id65>"
     },
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id55>",
+    "DisplayPreferencesId": "<id52>",
     "Tags": [],
     "MediaStreams": [],
     "VideoType": "VideoFile",
@@ -1719,8 +1719,8 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
   {
     "Name": "Talk",
     "ServerId": "<id3>",
-    "Id": "<id76>",
-    "Etag": "<id77>",
+    "Id": "<id68>",
+    "Etag": "<etag>",
     "DateCreated": "<time>",
     "ExtraType": "Interview",
     "CanDelete": true,
@@ -1730,14 +1730,14 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
     "MediaSources": [
       {
         "Protocol": "File",
-        "Id": "<id76>",
+        "Id": "<id68>",
         "Path": "<media>/scan-acceptance-host/movies/Extras (2003)/interviews/Talk.mkv",
         "Type": "Default",
         "Container": "mkv",
         "Size": 16,
         "Name": "Talk",
         "IsRemote": false,
-        "ETag": "<id78>",
+        "ETag": "<id69>",
         "ReadAtNativeFramerate": false,
         "IgnoreDts": false,
         "IgnoreIndex": false,
@@ -1781,11 +1781,11 @@ GET /Items/<id12>/SpecialFeatures?userId=<id1> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id79>",
-      "ItemId": "<id76>"
+      "Key": "<id70>",
+      "ItemId": "<id68>"
     },
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id55>",
+    "DisplayPreferencesId": "<id52>",
     "Tags": [],
     "MediaStreams": [],
     "VideoType": "VideoFile",
@@ -1805,8 +1805,8 @@ GET /Items/<id12>/LocalTrailers?userId=<id1> -> 200 OK [application/json]
   {
     "Name": "Teaser",
     "ServerId": "<id3>",
-    "Id": "<id80>",
-    "Etag": "<id81>",
+    "Id": "<id71>",
+    "Etag": "<etag>",
     "DateCreated": "<time>",
     "ExtraType": "Trailer",
     "CanDelete": true,
@@ -1816,14 +1816,14 @@ GET /Items/<id12>/LocalTrailers?userId=<id1> -> 200 OK [application/json]
     "MediaSources": [
       {
         "Protocol": "File",
-        "Id": "<id80>",
+        "Id": "<id71>",
         "Path": "<media>/scan-acceptance-host/movies/Extras (2003)/trailers/Teaser.mkv",
         "Type": "Default",
         "Container": "mkv",
         "Size": 16,
         "Name": "Teaser",
         "IsRemote": false,
-        "ETag": "<id82>",
+        "ETag": "<id72>",
         "ReadAtNativeFramerate": false,
         "IgnoreDts": false,
         "IgnoreIndex": false,
@@ -1867,11 +1867,11 @@ GET /Items/<id12>/LocalTrailers?userId=<id1> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id83>",
-      "ItemId": "<id80>"
+      "Key": "<id73>",
+      "ItemId": "<id71>"
     },
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id84>",
+    "DisplayPreferencesId": "<id74>",
     "Tags": [],
     "MediaStreams": [],
     "VideoType": "VideoFile",
@@ -1888,8 +1888,8 @@ GET /Items/<id12>/LocalTrailers?userId=<id1> -> 200 OK [application/json]
   {
     "Name": "Trailer",
     "ServerId": "<id3>",
-    "Id": "<id85>",
-    "Etag": "<id86>",
+    "Id": "<id75>",
+    "Etag": "<etag>",
     "DateCreated": "<time>",
     "ExtraType": "Trailer",
     "CanDelete": true,
@@ -1899,14 +1899,14 @@ GET /Items/<id12>/LocalTrailers?userId=<id1> -> 200 OK [application/json]
     "MediaSources": [
       {
         "Protocol": "File",
-        "Id": "<id85>",
+        "Id": "<id75>",
         "Path": "<media>/scan-acceptance-host/movies/Extras (2003)/Extras (2003)-trailer.mkv",
         "Type": "Default",
         "Container": "mkv",
         "Size": 16,
         "Name": "Extras (2003)-trailer",
         "IsRemote": false,
-        "ETag": "<id87>",
+        "ETag": "<id76>",
         "ReadAtNativeFramerate": false,
         "IgnoreDts": false,
         "IgnoreIndex": false,
@@ -1950,11 +1950,11 @@ GET /Items/<id12>/LocalTrailers?userId=<id1> -> 200 OK [application/json]
       "PlayCount": 0,
       "IsFavorite": false,
       "Played": false,
-      "Key": "<id88>",
-      "ItemId": "<id85>"
+      "Key": "<id77>",
+      "ItemId": "<id75>"
     },
     "SpecialFeatureCount": 0,
-    "DisplayPreferencesId": "<id84>",
+    "DisplayPreferencesId": "<id74>",
     "Tags": [],
     "MediaStreams": [],
     "VideoType": "VideoFile",
@@ -2010,7 +2010,7 @@ GET /Items/<id12>/PlaybackInfo?userId=<id1> -> 200 OK [application/json]
       "HasSegments": false
     }
   ],
-  "PlaySessionId": "<id89>"
+  "PlaySessionId": "<id78>"
 }
 -- Stacked
 GET /Items/<id30>?userId=<id1>&fields=Path,MediaSources,SortName,ParentId,ProviderIds,ChildCount,SpecialFeatureCount,LocalTrailerCount,ExtraType -> 200 OK [application/json]
@@ -2018,7 +2018,7 @@ GET /Items/<id30>?userId=<id1>&fields=Path,MediaSources,SortName,ParentId,Provid
   "Name": "Stacked (2004)",
   "ServerId": "<id3>",
   "Id": "<id30>",
-  "Etag": "<id90>",
+  "Etag": "<etag>",
   "DateCreated": "<time>",
   "CanDelete": true,
   "CanDownload": true,
@@ -2083,7 +2083,7 @@ GET /Items/<id30>?userId=<id1>&fields=Path,MediaSources,SortName,ParentId,Provid
     "ItemId": "<id30>"
   },
   "SpecialFeatureCount": 0,
-  "DisplayPreferencesId": "<id48>",
+  "DisplayPreferencesId": "<id47>",
   "Tags": [],
   "MediaStreams": [],
   "VideoType": "VideoFile",
@@ -2108,8 +2108,8 @@ GET /Videos/<id30>/AdditionalParts?userId=<id1> -> 200 OK [application/json]
     {
       "Name": "Stacked",
       "ServerId": "<id3>",
-      "Id": "<id91>",
-      "Etag": "<id92>",
+      "Id": "<id79>",
+      "Etag": "<etag>",
       "DateCreated": "<time>",
       "CanDelete": true,
       "CanDownload": true,
@@ -2118,14 +2118,14 @@ GET /Videos/<id30>/AdditionalParts?userId=<id1> -> 200 OK [application/json]
       "MediaSources": [
         {
           "Protocol": "File",
-          "Id": "<id91>",
+          "Id": "<id79>",
           "Path": "<media>/scan-acceptance-host/movies/Stacked (2004)/Stacked (2004) cd2.avi",
           "Type": "Default",
           "Container": "avi",
           "Size": 16,
           "Name": "Stacked (2004) cd2",
           "IsRemote": false,
-          "ETag": "<id93>",
+          "ETag": "<id80>",
           "ReadAtNativeFramerate": false,
           "IgnoreDts": false,
           "IgnoreIndex": false,
@@ -2169,11 +2169,11 @@ GET /Videos/<id30>/AdditionalParts?userId=<id1> -> 200 OK [application/json]
         "PlayCount": 0,
         "IsFavorite": false,
         "Played": false,
-        "Key": "<id94>",
-        "ItemId": "<id91>"
+        "Key": "<id81>",
+        "ItemId": "<id79>"
       },
       "SpecialFeatureCount": 0,
-      "DisplayPreferencesId": "<id55>",
+      "DisplayPreferencesId": "<id52>",
       "Tags": [],
       "MediaStreams": [],
       "VideoType": "VideoFile",
@@ -2226,5 +2226,5 @@ GET /Items/<id30>/PlaybackInfo?userId=<id1> -> 200 OK [application/json]
       "HasSegments": false
     }
   ],
-  "PlaySessionId": "<id95>"
+  "PlaySessionId": "<id82>"
 }

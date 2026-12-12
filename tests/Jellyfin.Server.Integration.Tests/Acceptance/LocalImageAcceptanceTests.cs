@@ -91,6 +91,7 @@ public sealed class LocalImageAcceptanceTests : IClassFixture<AcceptanceApplicat
         using var client = await _factory.CreateAuthenticatedClientAsync();
         var recorder = new HttpRecorder(_factory, client);
         var user = await UserIdAsync(client);
+        await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
 
         foreach (var type in new[] { "Movie", "Series", "Season", "Episode", "MusicArtist", "MusicAlbum" })
         {
@@ -209,6 +210,7 @@ public sealed class LocalImageAcceptanceTests : IClassFixture<AcceptanceApplicat
         }
 
         await _factory.ScanLibraryAsync();
+        await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
         return root;
     }
 }

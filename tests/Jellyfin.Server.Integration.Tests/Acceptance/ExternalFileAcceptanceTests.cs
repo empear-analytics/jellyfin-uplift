@@ -71,7 +71,7 @@ public sealed class ExternalFileAcceptanceTests : IClassFixture<AcceptanceApplic
     public async Task ExternalFiles_MatchRecording()
     {
         using var client = await _factory.CreateAuthenticatedClientAsync();
-        var recorder = new HttpRecorder(_factory, client);
+        var recorder = new HttpRecorder(_factory, client) { MaskEtags = true };
         var user = JsonNode.Parse(await client.GetStringAsync("/Users/Me", TestContext.Current.CancellationToken))!["Id"]!.GetValue<string>();
         var stamp = Path.GetFileName(_factory.Root);
         var movies = Path.Combine(AcceptanceApplicationFactory.MediaFolder, "external-movies-" + stamp);

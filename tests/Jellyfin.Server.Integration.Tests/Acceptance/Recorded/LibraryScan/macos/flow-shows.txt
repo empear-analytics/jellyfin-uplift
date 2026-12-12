@@ -1479,7 +1479,7 @@ GET /Items/<id30>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [appl
         "Name": "Theme Song",
         "ServerId": "<id3>",
         "Id": "<id52>",
-        "Etag": "<id53>",
+        "Etag": "<etag>",
         "DateCreated": "<time>",
         "ExtraType": "ThemeSong",
         "CanDelete": true,
@@ -1497,7 +1497,7 @@ GET /Items/<id30>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [appl
             "Size": 16,
             "Name": "theme",
             "IsRemote": false,
-            "ETag": "<id54>",
+            "ETag": "<id53>",
             "ReadAtNativeFramerate": false,
             "IgnoreDts": false,
             "IgnoreIndex": false,
@@ -1543,7 +1543,7 @@ GET /Items/<id30>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [appl
           "ItemId": "<id52>"
         },
         "SpecialFeatureCount": 0,
-        "DisplayPreferencesId": "<id55>",
+        "DisplayPreferencesId": "<id54>",
         "Tags": [],
         "Artists": [],
         "ArtistItems": [],
@@ -1563,7 +1563,7 @@ GET /Items/<id30>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [appl
     "StartIndex": 0
   },
   "SoundtrackSongsResult": {
-    "OwnerId": "<id56>",
+    "OwnerId": "<id55>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
@@ -1682,7 +1682,7 @@ GET /Items/<id14>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [appl
     "StartIndex": 0
   },
   "SoundtrackSongsResult": {
-    "OwnerId": "<id56>",
+    "OwnerId": "<id55>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
@@ -1799,7 +1799,7 @@ GET /Items/<id8>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [appli
     "StartIndex": 0
   },
   "SoundtrackSongsResult": {
-    "OwnerId": "<id56>",
+    "OwnerId": "<id55>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
@@ -1919,7 +1919,7 @@ GET /Items/<id23>/ThemeMedia?userId=<id1>&inheritFromParent=true -> 200 OK [appl
     "StartIndex": 0
   },
   "SoundtrackSongsResult": {
-    "OwnerId": "<id56>",
+    "OwnerId": "<id55>",
     "Items": [],
     "TotalRecordCount": 0,
     "StartIndex": 0
