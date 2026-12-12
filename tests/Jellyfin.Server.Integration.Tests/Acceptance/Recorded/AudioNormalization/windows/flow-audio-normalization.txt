@@ -1,0 +1,41 @@
+stand-in ffmpeg taken: True
+Loudness Scanned: loudness scan on: 204
+Loudness Unscanned: loudness scan off: 204
+-- before the task
+MusicAlbum scanned/Loud Artist/Loud Album: gain -, album gain -
+Audio scanned/Loud Artist/Loud Album/01 - first.flac: gain -, album gain -
+Audio scanned/Loud Artist/Loud Album/02 - second.flac: gain -, album gain -
+Audio scanned/Loud Artist/Loud Album/03 - unmeasured.flac: gain -, album gain -
+MusicAlbum scanned/Loud Artist/Single Album: gain -, album gain -
+Audio scanned/Loud Artist/Single Album/01 - only.flac: gain -, album gain -
+MusicAlbum scanned/Loud Artist/Tagged Album: gain -, album gain -
+Audio scanned/Loud Artist/Tagged Album/01 - tagged.flac: gain -4.5, album gain -
+Audio scanned/Loud Artist/Tagged Album/02 - tagged.flac: gain -5.5, album gain -
+MusicAlbum unscanned/Loud Artist/Quiet Album: gain -, album gain -
+Audio unscanned/Loud Artist/Quiet Album/01 - quiet.flac: gain -, album gain -
+audio normalization, first run: Completed
+-- after the first run
+MusicAlbum scanned/Loud Artist/Loud Album: gain -8.5, album gain -
+Audio scanned/Loud Artist/Loud Album/01 - first.flac: gain -5.75, album gain -
+Audio scanned/Loud Artist/Loud Album/02 - second.flac: gain 2, album gain -
+Audio scanned/Loud Artist/Loud Album/03 - unmeasured.flac: gain -, album gain -
+MusicAlbum scanned/Loud Artist/Single Album: gain -, album gain -
+Audio scanned/Loud Artist/Single Album/01 - only.flac: gain -10, album gain -
+MusicAlbum scanned/Loud Artist/Tagged Album: gain -8.5, album gain -
+Audio scanned/Loud Artist/Tagged Album/01 - tagged.flac: gain -4.5, album gain -
+Audio scanned/Loud Artist/Tagged Album/02 - tagged.flac: gain -5.5, album gain -
+MusicAlbum unscanned/Loud Artist/Quiet Album: gain -, album gain -
+Audio unscanned/Loud Artist/Quiet Album/01 - quiet.flac: gain -, album gain -
+audio normalization, second run: Completed
+-- after the second run
+MusicAlbum scanned/Loud Artist/Loud Album: gain -8.5, album gain -
+Audio scanned/Loud Artist/Loud Album/01 - first.flac: gain -5.75, album gain -
+Audio scanned/Loud Artist/Loud Album/02 - second.flac: gain 2, album gain -
+Audio scanned/Loud Artist/Loud Album/03 - unmeasured.flac: gain -, album gain -
+MusicAlbum scanned/Loud Artist/Single Album: gain -, album gain -
+Audio scanned/Loud Artist/Single Album/01 - only.flac: gain -10, album gain -
+MusicAlbum scanned/Loud Artist/Tagged Album: gain -8.5, album gain -
+Audio scanned/Loud Artist/Tagged Album/01 - tagged.flac: gain -4.5, album gain -
+Audio scanned/Loud Artist/Tagged Album/02 - tagged.flac: gain -5.5, album gain -
+MusicAlbum unscanned/Loud Artist/Quiet Album: gain -, album gain -
+Audio unscanned/Loud Artist/Quiet Album/01 - quiet.flac: gain -, album gain -
