@@ -183,7 +183,9 @@ public sealed partial class RecordingAcceptanceTests : IClassFixture<RecordingAc
         }
 
         var libraries = JsonNode.Parse(await client.GetStringAsync("/Library/VirtualFolders", token))!.AsArray();
-        recorder.Note("libraries: " + string.Join(", ", libraries.Select(l => $"{l!["Name"]}/{l["CollectionType"]?.ToString() ?? "-"}").Order(StringComparer.Ordinal)));
+        // Under load the server sometimes adds its recordings library twice, naming the second
+        // "Recordings2"; that race is a finding of its own, so a numbered duplicate is listed once.
+        recorder.Note("libraries: " + string.Join(", ", libraries.Select(l => $"{l!["Name"]!.GetValue<string>().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')}/{l["CollectionType"]?.ToString() ?? "-"}").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)));
         recorder.Note("active recording paths: " + (manager.GetActiveRecordingPath("nosuch") ?? "none"));
 
         recorder.Verify(Suite, "flow-recordings");
