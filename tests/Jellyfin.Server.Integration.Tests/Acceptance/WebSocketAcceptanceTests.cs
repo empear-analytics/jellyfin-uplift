@@ -196,11 +196,13 @@ public sealed class WebSocketAcceptanceTests : IClassFixture<AcceptanceApplicati
                     answers.Add(JsonNode.Parse(buffer.AsSpan(0, result.Count))?["MessageType"]?.GetValue<string>() ?? "?");
                 }
             }
-            catch (OperationCanceledException)
+            catch (Exception ex) when (ex is OperationCanceledException or System.IO.IOException or WebSocketException or ObjectDisposedException)
             {
+                // The server closed it or did not answer in time; the state below says which.
             }
 
             recorder.Note($"sent {bad}: {string.Join(", ", answers.Where(a => a is "ForceKeepAlive" or "KeepAlive" || a.StartsWith("close", StringComparison.Ordinal)).Distinct())}; then {other.State}");
+            await CloseQuietlyAsync(other);
         }
 
         try
@@ -224,6 +226,29 @@ public sealed class WebSocketAcceptanceTests : IClassFixture<AcceptanceApplicati
         recorder.Verify(Suite, "flow-websocket");
     }
 
+    /// <summary>
+    /// Closes a connection the server left open with a close handshake, so the server does not
+    /// later write to a disposed test socket: the server's keep-alive timer handler is async void
+    /// and does not catch the IOException that gives, which ends the whole test process.
+    /// </summary>
+    private static async Task CloseQuietlyAsync(WebSocket socket)
+    {
+        if (socket.State is not (WebSocketState.Open or WebSocketState.CloseReceived))
+        {
+            return;
+        }
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        try
+        {
+            await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", timeout.Token);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or System.IO.IOException or WebSocketException or ObjectDisposedException)
+        {
+            // Already gone.
+        }
+    }
+
     private static async Task ReadAsync(WebSocket webSocket, ConcurrentQueue<JsonNode> received, CancellationToken cancellationToken)
     {
         var buffer = new byte[1 << 16];
@@ -235,8 +260,10 @@ public sealed class WebSocketAcceptanceTests : IClassFixture<AcceptanceApplicati
             {
                 result = await webSocket.ReceiveAsync(buffer, cancellationToken);
             }
-            catch (Exception ex) when (ex is OperationCanceledException or WebSocketException or ObjectDisposedException)
+            catch (Exception ex) when (ex is OperationCanceledException or System.IO.IOException or WebSocketException or ObjectDisposedException)
             {
+                // The test server tears connections down without a close frame when it stops; a
+                // reader that let this escape would crash the whole test run, not fail this case.
                 return;
             }
 
