@@ -206,7 +206,10 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     /// anything else exits without writing. It extracts or converts subtitles (-nostdin ...) by
     /// writing a one-line subtitle of the output's format to each output, naming the stream it
     /// maps, unless "&lt;input&gt;.subs" next to the input says "fail" (it exits with an error) or
-    /// "empty" (it writes empty files).
+    /// "empty" (it writes empty files). It extracts images on an interval (-loglevel ... "%08d.jpg")
+    /// by copying "&lt;input&gt;.frame.jpg" five times into the output folder, unless
+    /// "&lt;input&gt;.trick" says "fail" (an error), "keyfail" (an error when only key frames are
+    /// asked for) or "none" (no images).
     /// </summary>
     private static string WriteStandInFfmpeg(string folder)
     {
@@ -248,7 +251,7 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "if \"%~1\"==\"-hide_banner\" if \"%~2\"==\"-re\" more > nul & echo p      pause transcoding 1>&2 & exit /b 0",
                 "if \"%~1\"==\"-hide_banner\" if \"%~2\"==\"-f\" echo     I:         -9.5 LUFS 1>&2 & exit /b 0",
                 "if \"%~1\"==\"-hide_banner\" if \"%~2\"==\"-i\" goto lufs",
-                "if \"%~1\"==\"-loglevel\" exit /b 0",
+                "if \"%~1\"==\"-loglevel\" goto trick",
                 "if \"%~1\"==\"-nostdin\" goto subs",
                 "set \"first=%~1\"",
                 "if \"%first:~0,17%\"==\"-dump_attachment:\" goto dump",
@@ -262,6 +265,34 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "set /p mode=<\"%input%.dump\"",
                 "if \"%mode%\"==\"ok\" (echo attachment %first:~17%)> \"%out%\"",
                 "if \"%mode%\"==\"fail\" exit /b 1",
+                "exit /b 0",
+                ":trick",
+                "set \"mode=ok\"",
+                "set \"skip=no\"",
+                "set \"input=\"",
+                "set \"last=\"",
+                ":trickloop",
+                "if \"%~1\"==\"\" goto trickdone",
+                "if \"%~1\"==\"-skip_frame\" set \"skip=yes\"",
+                "if \"%~1\"==\"-i\" goto trickinput",
+                "set \"last=%~1\"",
+                "shift",
+                "goto trickloop",
+                ":trickinput",
+                "set input=%2",
+                "set input=%input:file:=%",
+                "set input=%input:\"=%",
+                "shift",
+                "shift",
+                "goto trickloop",
+                ":trickdone",
+                "if /i not \"%last:~-4%\"==\".jpg\" exit /b 0",
+                "for %%F in (\"%last%\") do set \"out=%%~dpF\"",
+                "if exist \"%input%.trick\" set /p mode=<\"%input%.trick\"",
+                "if \"%mode%\"==\"fail\" exit /b 1",
+                "if \"%mode%\"==\"keyfail\" if \"%skip%\"==\"yes\" exit /b 1",
+                "if \"%mode%\"==\"none\" exit /b 0",
+                "for %%N in (1 2 3 4 5) do copy /y \"%input%.frame.jpg\" \"%out%0000000%%N.jpg\" > nul",
                 "exit /b 0",
                 ":subs",
                 "set \"mode=ok\"",
@@ -333,7 +364,24 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                       if [ -f "$3.lufs" ]; then echo "    I:         $(cat "$3.lufs") LUFS" >&2; fi
                       exit 0
                     fi ;;
-                  -loglevel) exit 0 ;;
+                  -loglevel)
+                    input=""; prev=""; last=""; skip=no
+                    for a in "$@"; do
+                      [ "$prev" = "-i" ] && input="${a#file:}"
+                      [ "$a" = "-skip_frame" ] && skip=yes
+                      prev="$a"; last="$a"
+                    done
+                    case "$last" in
+                      *.jpg)
+                        out=$(dirname "$last")
+                        mode=ok
+                        if [ -f "$input.trick" ]; then mode=$(cat "$input.trick"); fi
+                        [ "$mode" = "fail" ] && exit 1
+                        [ "$mode" = "keyfail" ] && [ "$skip" = "yes" ] && exit 1
+                        [ "$mode" = "none" ] && exit 0
+                        for n in 1 2 3 4 5; do cp "$input.frame.jpg" "$out/0000000$n.jpg"; done ;;
+                    esac
+                    exit 0 ;;
                   -nostdin)
                     mode=ok; idx=""; prev=""
                     for a in "$@"; do
