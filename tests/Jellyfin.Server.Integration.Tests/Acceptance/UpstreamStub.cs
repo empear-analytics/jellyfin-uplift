@@ -56,6 +56,13 @@ public sealed class UpstreamStub : DelegatingHandler
     /// </summary>
     public static System.Collections.Concurrent.ConcurrentDictionary<string, Func<string, (byte[] Body, string ContentType)>> Responders { get; } = new();
 
+    /// <summary>
+    /// Gets the Schedules Direct answers that also choose their status, by the same names as
+    /// <see cref="Files"/>; they come before <see cref="Responders"/>. A test that adds one removes
+    /// it when it ends.
+    /// </summary>
+    public static System.Collections.Concurrent.ConcurrentDictionary<string, Func<string, (HttpStatusCode Status, byte[] Body, string ContentType)>> Answers { get; } = new();
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var url = request.RequestUri!.ToString();
@@ -126,6 +133,16 @@ public sealed class UpstreamStub : DelegatingHandler
         _log.Requests.Enqueue($"{request.Method} {name}");
         (byte[] Body, string ContentType) file = default;
         var known = false;
+        if (Answers.TryGetValue(name, out var answer))
+        {
+            var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            var (status, answerBody, contentType) = answer(body);
+            var answered = new HttpResponseMessage(status) { RequestMessage = request };
+            answered.Content = new ByteArrayContent(answerBody);
+            answered.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+            return answered;
+        }
+
         if (Responders.TryGetValue(name, out var responder))
         {
             var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
