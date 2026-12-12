@@ -1,0 +1,12 @@
+movies: Kept Movie (2001), Other Movie (2002), Plain Movie (2003)
+after the scan: no NFO file
+marked played: isuserfavorite false, userrating -, playcount 1, watched true, lastplayed set, position 0, total 0
+marked unplayed: isuserfavorite false, userrating -, playcount 0, watched false, lastplayed -, position 0, total 0
+liked: isuserfavorite false, userrating 10, playcount 0, watched false, lastplayed -, position 0, total 0
+made a favourite (then the other movie marked played): isuserfavorite true, userrating 10, playcount 0, watched false, lastplayed -, position 0, total 0
+user data updated with a play count of 5 (then the other movie marked unplayed): isuserfavorite true, userrating 10, playcount 0, watched false, lastplayed -, position 0, total 0
+rating removed: isuserfavorite true, userrating -, playcount 5, watched false, lastplayed -, position 0, total 0
+played to the end: isuserfavorite true, userrating -, playcount 6, watched true, lastplayed set, position 0, total 0
+the movie of the library without NFO files marked played (then the other movie marked played): no NFO file
+marked played while no user is named: isuserfavorite true, userrating -, playcount 6, watched true, lastplayed set, position 0, total 0
+the other movie at the end: isuserfavorite false, userrating -, playcount 1, watched true, lastplayed set, position 0, total 0
