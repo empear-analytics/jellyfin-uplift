@@ -1,0 +1,14 @@
+stand-in ffmpeg taken: True
+POST /System/Configuration/livetv: 204 NoContent
+POST /LiveTv/ListingProviders: 200 OK
+channels: 31 Enc Movie, 32 Enc Hold, 33 Enc Fail
+airing: Encoded Movie on 
+POST /LiveTv/Timers: 204 NoContent
+POST /LiveTv/Timers: 204 NoContent
+POST /LiveTv/Timers: 204 NoContent
+retries: Encoded Movie again in about a minute, Failing Recording again in about a minute
+timers afterwards: Encoded Movie=New, Failing Recording=New
+Encoded Movie (2010)/Encoded Movie (2010).ts: "transcoded enc-movie.mkv"
+Held Recording/Held Recording <date>.ts: "transcoded hold.mp4"
+Held Recording/Held Recording <date>.ts.post: "post-processed"
+NFO files: 3
