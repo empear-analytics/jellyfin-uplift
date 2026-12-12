@@ -1,325 +1,325 @@
 # Acceptance suite map: for each round-7 backlog file, its line coverage by all acceptance tests together, and the suites that reach it (Class:lines that suite alone covers in the file, top 6).
-# Measured with one coverage run per test class (XPlat Code Coverage) at 8336f01fe1; NextUp added at 49fc0554f8. Coverage column: full run after37 (before NextUp). Filter: FullyQualifiedName~Acceptance.<Class>AcceptanceTests
+# Measured with one coverage run per test class (XPlat Code Coverage) at 8336f01fe1; NextUp, AutoCollection, Recording, Collection, ImageDownload, ImageSaving, RemoteMetadata and SearchProvider re-measured at c17d78b056. Coverage column: full run after40 (678/678). Filter: FullyQualifiedName~Acceptance.<Class>AcceptanceTests
 task	file	coverage	suites (lines covered by that suite alone, top 6)
 R7-001	Emby.Server.Implementations/Dto/DtoService.cs	89.7%	ControllerRead:960, Nfo:927, LibraryScan:924, ItemQuery:880, Channel:879, NfoSaver:868
-R7-002	MediaBrowser.Providers/Manager/MetadataService.cs	83.1%	LocalMetadata:744, Nfo:733, NfoDetails:715, LibraryScan:714, Collage:688, UserView:671
-R7-003	MediaBrowser.Controller/Entities/Folder.cs	68.8%	AutoCollection:664, UserView:659, ControllerRead:651, LocalMetadata:636, PlaylistFile:587, ItemFilter:583
+R7-002	MediaBrowser.Providers/Manager/MetadataService.cs	92.4%	RemoteMetadata:773, LocalMetadata:744, Nfo:733, NfoDetails:715, LibraryScan:714, Collage:688
+R7-003	MediaBrowser.Controller/Entities/Folder.cs	71.8%	Collection:764, AutoCollection:664, UserView:659, ControllerRead:651, LocalMetadata:636, PlaylistFile:587
 R7-004	Jellyfin.Server.Implementations/Item/BaseItemRepository.TranslateQuery.cs	82.5%	ItemQuery:586, ItemFilter:450, UserView:387, ControllerRead:353, ControllerFlow:292, LiveTv:290
-R7-005	Jellyfin.Api/Controllers/ItemsController.cs	85.8%	ItemQuery:360, ItemFilter:237, ControllerRead:229, ControllerFlow:228, Naming:212, Nfo:210
+R7-005	Jellyfin.Api/Controllers/ItemsController.cs	85.8%	ItemQuery:360, ItemFilter:237, ControllerRead:229, ControllerFlow:228, SearchProvider:215, Naming:212
 R7-006	MediaBrowser.XbmcMetadata/Parsers/BaseNfoParser.cs	88.0%	NfoDetails:570, Nfo:337, Recording:131, MusicVideo:123, RemoteSimilar:120, Collage:104
-R7-007	MediaBrowser.Controller/Entities/BaseItem.cs	80.6%	LibraryScan:980, ControllerFlow:973, NfoSaver:890, NextUp:861, UserView:850, Nfo:849
-R7-008	MediaBrowser.MediaEncoding/Encoder/MediaEncoder.cs	24.8%	LibraryScan:188, Subtitle:174, RemoteSubtitle:167, RemoteSimilar:167, Recording:167, PlaylistFile:167
-R7-009	Jellyfin.Server/Migrations/Routines/20250420200000_MigrateLibraryDb.cs	0.0%	-
-R7-010	MediaBrowser.Providers/MediaInfo/AudioFileProber.cs	8.2%	RemoteSubtitle:40, PlaylistFile:40, NfoSaver:40, Nfo:40, Naming:40, Lyric:40
-R7-011	src/Jellyfin.LiveTv/Listings/SchedulesDirect.cs	69.8%	SchedulesDirect:515, Recording:42, LiveTvConfiguration:42, LiveTv:42, WebSocket:36, UserView:36
+R7-007	MediaBrowser.Controller/Entities/BaseItem.cs	80.6%	LibraryScan:980, ControllerFlow:973, NfoSaver:890, NextUp:861, NextUp:861, UserView:850
+R7-008	MediaBrowser.MediaEncoding/Encoder/MediaEncoder.cs	24.8%	LibraryScan:188, Subtitle:174, AutoCollection:167, Channel:167, Chapter:167, Collage:167
+R7-009	Jellyfin.Server/Migrations/Routines/20250420200000_MigrateLibraryDb.cs	0.0%	
+R7-010	MediaBrowser.Providers/MediaInfo/AudioFileProber.cs	8.2%	Collage:40, ExternalFile:40, ImageSaving:40, LibraryScan:40, LocalImage:40, Lyric:40
+R7-011	src/Jellyfin.LiveTv/Listings/SchedulesDirect.cs	69.8%	SchedulesDirect:515, LiveTv:42, LiveTvConfiguration:42, Recording:42, Account:36, AccountRule:36
 R7-012	Emby.Server.Implementations/Session/SessionManager.cs	76.6%	Session:1020, ControllerFlow:840, TrackSelection:654, UserView:581, ItemQuery:568, Account:341
-R7-013	src/Jellyfin.Networking/Manager/NetworkManager.cs	55.1%	NetworkConfiguration:409, LiveStream:244, Backup:244, Account:244, ItemFilter:221, HlsSegment:221
-R7-014	MediaBrowser.LocalMetadata/Parsers/BaseItemXmlParser.cs	84.7%	LocalMetadata:450, UserView:83, AutoCollection:81, Session:80, ControllerFlow:80, Collage:80
-R7-015	MediaBrowser.Controller/Entities/UserViewBuilder.cs	86.3%	UserView:363, ItemFilter:205, ControllerRead:76, LibraryServices:73, Session:65, PlaylistFile:65
-R7-016	Emby.Server.Implementations/Library/SimilarItems/SimilarItemsManager.cs	89.8%	RemoteSimilar:290, Recommendation:267, ControllerRead:218, MusicVideo:67, RemoteSubtitle:28, Recording:28
-R7-017	Jellyfin.Server.Implementations/Trickplay/TrickplayManager.cs	11.0%	Subtitle:66, LibraryScan:66, UserView:59, TrackSelection:59, Session:59, Recommendation:59
-R7-018	Jellyfin.Server.Implementations/Item/ItemPersistenceService.cs	80.7%	AutoCollection:433, ControllerFlow:392, LibraryMonitor:380, PlaylistFile:360, Collage:351, Channel:342
-R7-019	MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs	47.0%	Subtitle:304, HlsPlaylist:169, WebSocket:27, UserView:27, TrackSelection:27, SyncPlayWaiting:27
-R7-020	Jellyfin.Api/Controllers/ImageController.cs	88.0%	Image:712, ControllerFlow:330, SvgImage:225, Photo:142, Collage:142, Chapter:142
-R7-021	MediaBrowser.Providers/Manager/ItemImageProvider.cs	51.3%	UserView:126, LocalMetadata:126, Collage:123, LibraryScan:121, LocalImage:119, NfoSaver:114
-R7-022	MediaBrowser.XbmcMetadata/Savers/BaseNfoSaver.cs	83.7%	NfoSaver:595, Nfo:465, MusicVideo:306, UserView:24, TrackSelection:24, SyncPlayWaiting:24
-R7-023	MediaBrowser.Providers/Manager/ImageSaver.cs	55.5%	LocalImage:216, Image:150, NfoDetails:144, Admin:129, ControllerFlow:128, M3uSource:119
-R7-024	MediaBrowser.LocalMetadata/Images/LocalImageProvider.cs	99.1%	LocalImage:304, LibraryScan:298, NfoSaver:286, Nfo:271, NfoDetails:266, Recording:263
-R7-025	src/Jellyfin.LiveTv/Recordings/RecordingsManager.cs	51.1%	Recording:302, LiveTv:84, SchedulesDirect:80, M3uSource:80, LiveTvConfiguration:80, HdHomerun:80
-R7-026	MediaBrowser.Providers/MediaInfo/FFProbeVideoInfo.cs	32.5%	ExternalFile:114, LibraryScan:83, Subtitle:58, RemoteSubtitle:58, RemoteSimilar:58, Recording:58
+R7-013	src/Jellyfin.Networking/Manager/NetworkManager.cs	55.1%	NetworkConfiguration:409, Account:244, Backup:244, LiveStream:244, HlsSegment:221, ItemFilter:221
+R7-014	MediaBrowser.LocalMetadata/Parsers/BaseItemXmlParser.cs	84.7%	LocalMetadata:450, UserView:83, AutoCollection:81, Collage:80, ControllerFlow:80, Session:80
+R7-015	MediaBrowser.Controller/Entities/UserViewBuilder.cs	86.3%	UserView:363, ItemFilter:205, ControllerRead:76, LibraryServices:73, Collage:65, ControllerFlow:65
+R7-016	Emby.Server.Implementations/Library/SimilarItems/SimilarItemsManager.cs	89.8%	RemoteSimilar:290, Recommendation:267, ControllerRead:218, MusicVideo:67, AutoCollection:28, BookMetadata:28
+R7-017	Jellyfin.Server.Implementations/Trickplay/TrickplayManager.cs	11.0%	LibraryScan:66, Subtitle:66, Channel:59, Chapter:59, ControllerFlow:59, ControllerRead:59
+R7-018	Jellyfin.Server.Implementations/Item/ItemPersistenceService.cs	80.7%	AutoCollection:433, ControllerFlow:392, Collection:383, LibraryMonitor:380, PlaylistFile:360, Collage:351
+R7-019	MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs	47.0%	Subtitle:304, HlsPlaylist:169, Account:27, AccountRule:27, Admin:27, AutoCollection:27
+R7-020	Jellyfin.Api/Controllers/ImageController.cs	88.0%	Image:712, ControllerFlow:330, SvgImage:225, Chapter:142, Collage:142, Photo:142
+R7-021	MediaBrowser.Providers/Manager/ItemImageProvider.cs	80.6%	ImageDownload:299, LocalMetadata:126, UserView:126, Collage:123, LibraryScan:121, LocalImage:119
+R7-022	MediaBrowser.XbmcMetadata/Savers/BaseNfoSaver.cs	83.7%	NfoSaver:595, Nfo:465, MusicVideo:306, ImageSaving:25, Admin:24, Collection:24
+R7-023	MediaBrowser.Providers/Manager/ImageSaver.cs	77.6%	ImageSaving:302, LocalImage:216, Image:150, NfoDetails:144, ImageDownload:139, Admin:129
+R7-024	MediaBrowser.LocalMetadata/Images/LocalImageProvider.cs	99.1%	LocalImage:304, LibraryScan:298, NfoSaver:286, ImageSaving:271, Nfo:271, NfoDetails:266
+R7-025	src/Jellyfin.LiveTv/Recordings/RecordingsManager.cs	51.1%	Recording:302, LiveTv:84, HdHomerun:80, LiveTvConfiguration:80, M3uSource:80, SchedulesDirect:80
+R7-026	MediaBrowser.Providers/MediaInfo/FFProbeVideoInfo.cs	32.5%	ExternalFile:114, LibraryScan:83, AutoCollection:58, Channel:58, Chapter:58, Collage:58
 R7-027	Jellyfin.Api/Controllers/ItemUpdateController.cs	89.1%	ItemEditing:316, Nfo:221, NfoSaver:205, Recommendation:113
-R7-028	Jellyfin.Server/Migrations/Routines/20260113120000_MigrateLinkedChildren.cs	0.0%	-
-R7-029	src/Jellyfin.Drawing.Skia/SkiaEncoder.cs	70.7%	Photo:303, SvgImage:218, Image:216, ControllerFlow:172, Collage:167, NfoSaver:156
+R7-028	Jellyfin.Server/Migrations/Routines/20260113120000_MigrateLinkedChildren.cs	0.0%	
+R7-029	src/Jellyfin.Drawing.Skia/SkiaEncoder.cs	71.2%	Photo:303, SvgImage:218, Image:216, ImageDownload:199, ControllerFlow:172, Collage:167
 R7-030	Emby.Server.Implementations/Localization/LocalizationManager.cs	76.1%	NfoSaver:305, NfoDetails:286, ItemEditing:281, ItemQuery:267, TrackSelection:260, ControllerFlow:259
-R7-031	src/Jellyfin.LiveTv/Channels/ChannelManager.cs	84.6%	Channel:697, ControllerRead:118, LiveTv:90, UserView:79, Session:79, RemoteSubtitle:79
-R7-032	src/Jellyfin.LiveTv/LiveTvDtoService.cs	58.5%	LiveTv:249, Recording:187, SchedulesDirect:21, LiveTvConfiguration:21, M3uSource:17, LiveStream:17
-R7-033	Jellyfin.Api/Controllers/LibraryController.cs	75.3%	ControllerRead:388, LibraryScan:118, LibraryMonitor:64, RemoteSimilar:53, Recommendation:53, MusicVideo:53
+R7-031	src/Jellyfin.LiveTv/Channels/ChannelManager.cs	84.6%	Channel:697, ControllerRead:118, LiveTv:90, AutoCollection:79, BookMetadata:79, Collage:79
+R7-032	src/Jellyfin.LiveTv/LiveTvDtoService.cs	58.5%	LiveTv:249, Recording:187, LiveTvConfiguration:21, SchedulesDirect:21, HdHomerun:17, LiveStream:17
+R7-033	Jellyfin.Api/Controllers/LibraryController.cs	77.0%	ControllerRead:388, LibraryScan:118, LibraryMonitor:64, Collection:56, MusicVideo:53, Recommendation:53
 R7-034	MediaBrowser.Controller/SyncPlay/GroupStates/WaitingGroupState.cs	63.6%	SyncPlayWaiting:220, SyncPlay:213
-R7-035	Jellyfin.Server.Implementations/FullSystemBackup/BackupService.cs	85.1%	Backup:354, WebSocket:18, UserView:18, TrackSelection:18, SyncPlayWaiting:18, SyncPlay:18
-R7-036	Emby.Server.Implementations/Playlists/PlaylistManager.cs	79.5%	PlaylistFile:282, ControllerFlow:205, LocalMetadata:109, Session:95, Collage:95, ItemFilter:31
-R7-037	src/Jellyfin.LiveTv/Guide/GuideManager.cs	85.6%	SchedulesDirect:443, LiveTvConfiguration:435, LiveTv:429, Recording:402, M3uSource:221, LiveStream:217
-R7-038	Jellyfin.Server/Migrations/JellyfinMigrationService.cs	37.4%	WebSocket:140, UserView:140, TrackSelection:140, SyncPlayWaiting:140, SyncPlay:140, SvgImage:140
+R7-035	Jellyfin.Server.Implementations/FullSystemBackup/BackupService.cs	85.1%	Backup:354, Account:18, AccountRule:18, Admin:18, AutoCollection:18, BookMetadata:18
+R7-036	Emby.Server.Implementations/Playlists/PlaylistManager.cs	79.5%	PlaylistFile:282, ControllerFlow:205, LocalMetadata:109, Collage:95, Session:95, Account:31
+R7-037	src/Jellyfin.LiveTv/Guide/GuideManager.cs	85.6%	SchedulesDirect:443, LiveTvConfiguration:435, LiveTv:429, Recording:402, M3uSource:221, HdHomerun:217
+R7-038	Jellyfin.Server/Migrations/JellyfinMigrationService.cs	37.4%	Account:140, AccountRule:140, Admin:140, AutoCollection:140, Backup:140, BookMetadata:140
 R7-039	Jellyfin.Api/Controllers/VideosController.cs	84.5%	ControllerFlow:233, LibraryScan:43, ControllerRead:42
-R7-040	src/Jellyfin.LiveTv/LiveTvManager.cs	72.6%	LiveTv:661, Recording:441, LiveTvConfiguration:260, SchedulesDirect:240, M3uSource:107, LiveStream:107
-R7-041	src/Jellyfin.LiveTv/DefaultLiveTvService.cs	76.8%	LiveTv:450, Recording:281, LiveStream:101, M3uSource:77, HdHomerun:75, SchedulesDirect:65
-R7-042	Emby.Naming/TV/EpisodePathParser.cs	89.5%	LibraryScan:133, Nfo:93, Naming:79, Recording:72, NfoSaver:72, NfoDetails:72
-R7-043	Emby.Server.Implementations/Library/Resolvers/Movies/MovieResolver.cs	74.9%	LibraryScan:261, AutoCollection:207, LibraryMonitor:205, LocalImage:202, NfoDetails:199, Nfo:199
-R7-044	Jellyfin.Server.Implementations/Item/BaseItemRepository.Querying.cs	82.4%	LibraryServices:261, ControllerRead:178, UserView:80, ItemQuery:80, ItemFilter:80, Channel:80
-R7-045	MediaBrowser.Providers/MediaInfo/MediaInfoResolver.cs	33.8%	Recording:64, ExternalFile:34, WebSocket:15, UserView:15, TrackSelection:15, SyncPlayWaiting:15
-R7-046	Jellyfin.Server.Implementations/Users/UserManager.cs	84.1%	AccountRule:648, Account:543, ItemFilter:420, Image:410, SyncPlay:397, Session:397
-R7-047	MediaBrowser.Providers/Manager/ProviderManager.cs	75.8%	Collage:480, AutoCollection:453, NfoDetails:452, MusicVideo:452, Nfo:448, Recording:445
+R7-040	src/Jellyfin.LiveTv/LiveTvManager.cs	72.6%	LiveTv:661, Recording:441, LiveTvConfiguration:260, SchedulesDirect:240, HdHomerun:107, LiveStream:107
+R7-041	src/Jellyfin.LiveTv/DefaultLiveTvService.cs	76.8%	LiveTv:450, Recording:281, LiveStream:101, M3uSource:77, HdHomerun:75, LiveTvConfiguration:65
+R7-042	Emby.Naming/TV/EpisodePathParser.cs	89.5%	LibraryScan:133, Nfo:93, Naming:79, Collection:72, ImageSaving:72, LocalImage:72
+R7-043	Emby.Server.Implementations/Library/Resolvers/Movies/MovieResolver.cs	74.9%	LibraryScan:261, SearchProvider:209, AutoCollection:207, LibraryMonitor:205, LocalImage:202, Nfo:199
+R7-044	Jellyfin.Server.Implementations/Item/BaseItemRepository.Querying.cs	82.4%	LibraryServices:261, ControllerRead:178, Channel:80, ItemFilter:80, ItemQuery:80, UserView:80
+R7-045	MediaBrowser.Providers/MediaInfo/MediaInfoResolver.cs	33.8%	Recording:64, ExternalFile:34, Account:15, AccountRule:15, Admin:15, AutoCollection:15
+R7-046	Jellyfin.Server.Implementations/Users/UserManager.cs	84.1%	AccountRule:648, Account:543, ItemFilter:420, Image:410, RemoteSimilar:397, SearchProvider:397
+R7-047	MediaBrowser.Providers/Manager/ProviderManager.cs	82.8%	Collage:480, ImageDownload:470, RemoteMetadata:463, AutoCollection:453, MusicVideo:452, NfoDetails:452
 R7-048	MediaBrowser.LocalMetadata/Savers/BaseXmlSaver.cs	63.3%	LocalMetadata:210, ControllerFlow:188, Session:181, UserView:179, Collage:178, AutoCollection:161
-R7-049	MediaBrowser.Providers/TV/SeriesMetadataService.cs	81.4%	LibraryScan:196, NfoDetails:161, Nfo:161, Recording:151, Naming:147, NfoSaver:138
-R7-050	MediaBrowser.MediaEncoding/Attachments/AttachmentExtractor.cs	6.3%	UserView:21, TrackSelection:21, StreamDelivery:21, Session:21, SchedulesDirect:21, Recording:21
-R7-051	Emby.Server.Implementations/TV/TVSeriesManager.cs	61.2%	NextUp:198, LibraryScan:108, ControllerRead:89, UserView:21, WebSocket:6, TrackSelection:6
-R7-052	Emby.Naming/Common/NamingOptions.cs	99.9%	RemoteSubtitle:776, RemoteSimilar:776, Recording:776, NfoSaver:776, NfoDetails:776, Nfo:776
+R7-049	MediaBrowser.Providers/TV/SeriesMetadataService.cs	81.4%	LibraryScan:196, Nfo:161, NfoDetails:161, Recording:151, Naming:147, Collection:138
+R7-050	MediaBrowser.MediaEncoding/Attachments/AttachmentExtractor.cs	6.3%	ControllerFlow:21, ControllerRead:21, HdHomerun:21, HlsPlaylist:21, HlsSegment:21, ItemQuery:21
+R7-051	Emby.Server.Implementations/TV/TVSeriesManager.cs	93.5%	NextUp:198, NextUp:198, LibraryScan:108, ControllerRead:89, UserView:21, Account:6
+R7-052	Emby.Naming/Common/NamingOptions.cs	99.9%	AutoCollection:776, Chapter:776, Collage:776, Collection:776, ExternalFile:776, ImageDownload:776
 R7-053	Jellyfin.Api/Controllers/FilterController.cs	72.7%	ControllerRead:128
-R7-054	MediaBrowser.MediaEncoding/Transcoding/TranscodeManager.cs	20.1%	Session:82, ControllerFlow:82, HlsPlaylist:75, HlsSegment:71, StreamDelivery:66, Playback:57
-R7-055	src/Jellyfin.LiveTv/TunerHosts/M3uParser.cs	94.2%	M3uSource:213, LiveTvConfiguration:136, LiveTv:136, SchedulesDirect:127
-R7-056	Jellyfin.Api/Controllers/UserLibraryController.cs	76.2%	ControllerRead:143, ControllerFlow:92, Recommendation:72, LibraryScan:60, UserView:55, ItemQuery:55
-R7-057	MediaBrowser.Providers/MediaInfo/ProbeProvider.cs	81.6%	ExternalFile:126, Channel:107, Recording:99, LibraryScan:90, NfoSaver:70, Nfo:70
-R7-058	Emby.Server.Implementations/Chapters/ChapterManager.cs	64.2%	Chapter:117, ExternalFile:26, Subtitle:21, Recording:21, LibraryScan:21, UserView:18
-R7-059	Emby.Server.Implementations/Updates/InstallationManager.cs	74.7%	Package:259, WebSocket:109, UserView:109, TrackSelection:109, SyncPlayWaiting:109, SyncPlay:109
-R7-060	Jellyfin.Server.Implementations/Item/BaseItemRepository.QueryBuilding.cs	84.2%	ControllerRead:256, ItemFilter:231, RemoteSimilar:229, ItemQuery:228, UserView:219, Recommendation:209
+R7-054	MediaBrowser.MediaEncoding/Transcoding/TranscodeManager.cs	20.1%	ControllerFlow:82, Session:82, HlsPlaylist:75, HlsSegment:71, StreamDelivery:66, Playback:57
+R7-055	src/Jellyfin.LiveTv/TunerHosts/M3uParser.cs	94.2%	M3uSource:213, LiveTv:136, LiveTvConfiguration:136, SchedulesDirect:127
+R7-056	Jellyfin.Api/Controllers/UserLibraryController.cs	76.2%	ControllerRead:143, ControllerFlow:92, Recommendation:72, LibraryScan:60, ItemFilter:55, ItemQuery:55
+R7-057	MediaBrowser.Providers/MediaInfo/ProbeProvider.cs	81.6%	ExternalFile:126, Channel:107, Recording:99, LibraryScan:90, ImageSaving:70, LocalImage:70
+R7-058	Emby.Server.Implementations/Chapters/ChapterManager.cs	64.2%	Chapter:117, ExternalFile:26, LibraryScan:21, Recording:21, Subtitle:21, AutoCollection:18
+R7-059	Emby.Server.Implementations/Updates/InstallationManager.cs	74.7%	Package:259, Admin:109, AutoCollection:109, Backup:109, Collage:109, Collection:109
+R7-060	Jellyfin.Server.Implementations/Item/BaseItemRepository.QueryBuilding.cs	84.2%	ControllerRead:256, ItemFilter:231, RemoteSimilar:229, ItemQuery:228, SearchProvider:221, UserView:219
 R7-061	Jellyfin.Api/Controllers/SubtitleController.cs	95.9%	Subtitle:254, RemoteSubtitle:79
-R7-062	Emby.Server.Implementations/IO/ManagedFileSystem.cs	60.7%	ControllerFlow:216, LibraryScan:209, NfoSaver:203, Collage:202, Recording:201, NextUp:201
-R7-063	Jellyfin.Server/Migrations/Routines/20250420210000_MoveExtractedFiles.cs	0.0%	-
-R7-064	Jellyfin.Server.Implementations/Item/BaseItemMapper.cs	99.0%	NfoSaver:301, LibraryScan:297, Channel:295, ControllerFlow:294, LocalImage:277, UserView:276
-R7-065	Jellyfin.Server.Implementations/Item/ItemCountService.cs	76.8%	ControllerRead:397, NfoSaver:263, Nfo:263, UserView:197, ItemFilter:197, Naming:168
-R7-066	Emby.Server.Implementations/Plugins/PluginManager.cs	67.3%	Plugin:271, Package:229, WebSocket:79, UserView:79, TrackSelection:79, SyncPlayWaiting:79
-R7-067	src/Jellyfin.Drawing.Skia/SvgSecurityValidator.cs	60.6%	SvgImage:129
+R7-062	Emby.Server.Implementations/IO/ManagedFileSystem.cs	60.7%	ControllerFlow:216, LibraryScan:209, NfoSaver:203, Collage:202, Chapter:201, NextUp:201
+R7-063	Jellyfin.Server/Migrations/Routines/20250420210000_MoveExtractedFiles.cs	0.0%	
+R7-064	Jellyfin.Server.Implementations/Item/BaseItemMapper.cs	99.0%	NfoSaver:301, LibraryScan:297, Channel:295, ControllerFlow:294, LocalImage:277, ItemFilter:276
+R7-065	Jellyfin.Server.Implementations/Item/ItemCountService.cs	76.8%	ControllerRead:397, Nfo:263, NfoSaver:263, ItemFilter:197, UserView:197, LibraryScan:168
+R7-066	Emby.Server.Implementations/Plugins/PluginManager.cs	67.3%	Plugin:271, Package:229, Admin:79, AutoCollection:79, Backup:79, Collage:79
+R7-067	src/Jellyfin.Drawing.Skia/SvgSecurityValidator.cs	89.2%	SvgImage:129
 R7-068	Jellyfin.Api/Controllers/UniversalAudioController.cs	93.3%	Playback:194
-R7-069	Jellyfin.Server.Implementations/Item/OrderMapper.cs	73.6%	UserView:41, ItemQuery:33, ItemEditing:29, ControllerRead:27, Recommendation:23, ControllerFlow:23
+R7-069	Jellyfin.Server.Implementations/Item/OrderMapper.cs	73.6%	UserView:41, ItemQuery:33, ItemEditing:29, SearchProvider:28, ControllerRead:27, ControllerFlow:23
 R7-070	Jellyfin.Api/Controllers/LiveTvController.cs	86.8%	LiveTv:300, Recording:127, LiveTvConfiguration:118, SchedulesDirect:114, LiveStream:75, HdHomerun:73
-R7-071	Jellyfin.Api/Controllers/LibraryStructureController.cs	86.1%	LibraryStructure:211, RemoteSubtitle:37, RemoteSimilar:37, MediaSegment:37, Chapter:37, LibraryMonitor:33
-R7-072	src/Jellyfin.LiveTv/TunerHosts/HdHomerun/HdHomerunHost.cs	75.4%	HdHomerun:291, M3uSource:36, LiveTv:36, SchedulesDirect:35, Recording:35, LiveTvConfiguration:35
-R7-073	Jellyfin.Server.Implementations/Item/NextUpService.cs	56.7%	NextUp:261, LibraryScan:129, ControllerRead:127, UserView:30, WebSocket:9, TrackSelection:9
-R7-074	Emby.Server.Implementations/Library/SimilarItems/MovieSimilarItemsProvider.cs	94.2%	Recommendation:203, RemoteSimilar:188, ControllerRead:181, RemoteSubtitle:14, Recording:14, PlaylistFile:14
-R7-075	Jellyfin.Api/Controllers/MediaInfoController.cs	90.6%	LiveStream:110, Playback:78, Recording:59, M3uSource:59, HdHomerun:59, Channel:59
-R7-076	Emby.Server.Implementations/Library/Resolvers/BaseVideoResolver.cs	57.5%	LibraryScan:93, NfoSaver:80, NextUp:77, Naming:77, Recording:65, NfoDetails:64
-R7-077	MediaBrowser.Common/Net/NetworkUtils.cs	31.8%	NetworkConfiguration:70, M3uSource:20, LiveStream:17, Backup:17, Account:17, WebSocket:6
-R7-078	MediaBrowser.Providers/Music/AlbumMetadataService.cs	88.5%	Channel:113, Nfo:98, RemoteSubtitle:73, PlaylistFile:73, NfoSaver:73, LocalImage:73
-R7-079	Emby.Naming/Book/BookFileNameParser.cs	65.4%	LibraryScan:34, Comic:34, BookMetadata:34
+R7-071	Jellyfin.Api/Controllers/LibraryStructureController.cs	86.1%	LibraryStructure:211, Chapter:37, MediaSegment:37, RemoteSimilar:37, RemoteSubtitle:37, LibraryMonitor:33
+R7-072	src/Jellyfin.LiveTv/TunerHosts/HdHomerun/HdHomerunHost.cs	75.4%	HdHomerun:291, LiveTv:36, M3uSource:36, LiveStream:35, LiveTvConfiguration:35, Recording:35
+R7-073	Jellyfin.Server.Implementations/Item/NextUpService.cs	96.7%	NextUp:261, NextUp:261, LibraryScan:129, ControllerRead:127, UserView:30, Account:9
+R7-074	Emby.Server.Implementations/Library/SimilarItems/MovieSimilarItemsProvider.cs	94.2%	Recommendation:203, RemoteSimilar:188, ControllerRead:181, AutoCollection:14, BookMetadata:14, Channel:14
+R7-075	Jellyfin.Api/Controllers/MediaInfoController.cs	90.6%	LiveStream:110, Playback:78, Channel:59, HdHomerun:59, M3uSource:59, Recording:59
+R7-076	Emby.Server.Implementations/Library/Resolvers/BaseVideoResolver.cs	57.5%	LibraryScan:93, NfoSaver:80, Naming:77, NextUp:77, NextUp:77, SearchProvider:77
+R7-077	MediaBrowser.Common/Net/NetworkUtils.cs	31.8%	NetworkConfiguration:70, M3uSource:20, Account:17, Backup:17, LiveStream:17, AccountRule:6
+R7-078	MediaBrowser.Providers/Music/AlbumMetadataService.cs	88.5%	Channel:113, Nfo:98, Collage:73, ExternalFile:73, ImageSaving:73, LibraryScan:73
+R7-079	Emby.Naming/Book/BookFileNameParser.cs	65.4%	BookMetadata:34, Comic:34, LibraryScan:34
 R7-080	MediaBrowser.Model/Entities/MediaStream.cs	79.1%	Playback:297, Subtitle:260, TrackSelection:249, ItemQuery:237, ControllerFlow:234, LiveStream:195
-R7-081	src/Jellyfin.LiveTv/Recordings/RecordingsMetadataManager.cs	58.0%	Recording:206, WebSocket:9, UserView:9, TrackSelection:9, SyncPlayWaiting:9, SyncPlay:9
-R7-082	Emby.Server.Implementations/ScheduledTasks/Tasks/AudioNormalizationTask.cs	14.2%	WebSocket:26, RemoteSubtitle:26, MediaSegment:26, Chapter:26, Admin:26, UserView:23
-R7-083	Emby.Server.Implementations/ApplicationHost.cs	80.2%	NetworkConfiguration:428, Backup:404, Account:404, LiveStream:403, Plugin:387, Package:387
+R7-081	src/Jellyfin.LiveTv/Recordings/RecordingsMetadataManager.cs	58.0%	Recording:206, Account:9, AccountRule:9, Admin:9, AutoCollection:9, Backup:9
+R7-082	Emby.Server.Implementations/ScheduledTasks/Tasks/AudioNormalizationTask.cs	14.2%	Admin:26, Chapter:26, MediaSegment:26, RemoteSubtitle:26, WebSocket:26, Account:23
+R7-083	Emby.Server.Implementations/ApplicationHost.cs	80.2%	NetworkConfiguration:428, Account:404, Backup:404, LiveStream:403, Package:387, Plugin:387
 R7-084	Jellyfin.Api/Controllers/DynamicHlsController.Video.cs	99.4%	HlsPlaylist:175
-R7-085	src/Jellyfin.LiveTv/Listings/XmlTvListingsProvider.cs	68.9%	LiveTvConfiguration:175, LiveTv:173, Recording:166, WebSocket:10, UserView:10, TrackSelection:10
-R7-086	Jellyfin.Api/Controllers/PlaystateController.cs	83.2%	ControllerFlow:112, UserView:74, ItemQuery:74, Session:50, NextUp:47, TrackSelection:42
-R7-087	Emby.Server.Implementations/EntryPoints/LibraryChangedNotifier.cs	87.2%	StreamDelivery:178, UserView:110, RemoteSimilar:110, Recording:110, NfoSaver:110, NfoDetails:110
+R7-085	src/Jellyfin.LiveTv/Listings/XmlTvListingsProvider.cs	68.9%	LiveTvConfiguration:175, LiveTv:173, Recording:166, Account:10, AccountRule:10, Admin:10
+R7-086	Jellyfin.Api/Controllers/PlaystateController.cs	83.2%	ControllerFlow:112, ItemQuery:74, UserView:74, Session:50, NextUp:47, NextUp:47
+R7-087	Emby.Server.Implementations/EntryPoints/LibraryChangedNotifier.cs	87.2%	StreamDelivery:178, BookMetadata:110, Collage:110, Comic:110, LocalMetadata:110, MusicVideo:110
 R7-088	Jellyfin.Api/Controllers/SyncPlayController.cs	100.0%	SyncPlay:149, SyncPlayWaiting:144
 R7-089	Jellyfin.Api/Controllers/InstantMixController.cs	89.8%	ControllerRead:103, ControllerFlow:32
-R7-090	Emby.Server.Implementations/Library/Resolvers/Audio/AudioResolver.cs	94.5%	Naming:117, LibraryScan:99, Comic:65, BookMetadata:65, RemoteSubtitle:44, PlaylistFile:44
+R7-090	Emby.Server.Implementations/Library/Resolvers/Audio/AudioResolver.cs	94.5%	Naming:117, LibraryScan:99, BookMetadata:65, Comic:65, Collage:44, ExternalFile:44
 R7-091	Jellyfin.Api/Controllers/DynamicHlsController.Audio.cs	99.4%	HlsPlaylist:168
 R7-092	Jellyfin.Server.Implementations/Item/PeopleRepository.cs	74.8%	Nfo:231, BookMetadata:215, MusicVideo:213, ItemEditing:202, LocalMetadata:194, Recommendation:182
-R7-093	Jellyfin.Server.Implementations/Security/AuthorizationContext.cs	66.0%	Account:134, ItemFilter:128, WebSocket:125, Session:125, AccountRule:125, UserView:121
-R7-094	Jellyfin.Server/Migrations/Routines/20260908120000_RepairAlternateVersionLinks.cs	0.0%	-
-R7-095	src/Jellyfin.Drawing/ImageProcessor.cs	78.5%	Photo:228, Image:202, SvgImage:161, ControllerFlow:161, Collage:113, LibraryScan:84
-R7-096	MediaBrowser.Controller/Entities/Video.cs	73.5%	LibraryScan:279, NextUp:221, LibraryMonitor:198, AutoCollection:190, NfoSaver:168, ControllerFlow:167
-R7-097	src/Jellyfin.LiveTv/TunerHosts/M3UTunerHost.cs	71.4%	M3uSource:99, LiveTv:27, SchedulesDirect:26, LiveTvConfiguration:26, HdHomerun:13, Recording:12
+R7-093	Jellyfin.Server.Implementations/Security/AuthorizationContext.cs	66.0%	Account:134, ItemFilter:128, AccountRule:125, Session:125, WebSocket:125, Admin:121
+R7-094	Jellyfin.Server/Migrations/Routines/20260908120000_RepairAlternateVersionLinks.cs	0.0%	
+R7-095	src/Jellyfin.Drawing/ImageProcessor.cs	78.5%	Photo:228, Image:202, ControllerFlow:161, SvgImage:161, Collage:113, LibraryScan:84
+R7-096	MediaBrowser.Controller/Entities/Video.cs	78.1%	LibraryScan:279, NextUp:221, NextUp:221, LibraryMonitor:198, AutoCollection:196, SearchProvider:190
+R7-097	src/Jellyfin.LiveTv/TunerHosts/M3UTunerHost.cs	71.4%	M3uSource:99, LiveTv:27, LiveTvConfiguration:26, SchedulesDirect:26, HdHomerun:13, LiveStream:12
 R7-098	MediaBrowser.Providers/Books/OpenPackagingFormat/OpfReader.cs	71.3%	BookMetadata:149
-R7-099	src/Jellyfin.Drawing.Skia/StripCollageBuilder.cs	61.7%	Collage:95, NfoSaver:69, Photo:66, LocalImage:66, Comic:66, BookMetadata:66
-R7-100	src/Jellyfin.LiveTv/LiveTvMediaSourceProvider.cs	54.4%	LiveStream:117, M3uSource:93, HdHomerun:93, Recording:75, UserView:19, TrackSelection:19
-R7-101	Emby.Server.Implementations/Collections/CollectionManager.cs	60.7%	UserView:123, LocalMetadata:123, AutoCollection:120, ControllerRead:26, WebSocket:19, TrackSelection:19
+R7-099	src/Jellyfin.Drawing.Skia/StripCollageBuilder.cs	61.7%	Collage:95, ImageDownload:69, NfoSaver:69, BookMetadata:66, Comic:66, LocalImage:66
+R7-100	src/Jellyfin.LiveTv/LiveTvMediaSourceProvider.cs	54.4%	LiveStream:117, HdHomerun:93, M3uSource:93, Recording:75, Channel:19, ControllerFlow:19
+R7-101	Emby.Server.Implementations/Collections/CollectionManager.cs	93.9%	Collection:203, LocalMetadata:123, UserView:123, AutoCollection:120, ControllerRead:26, Account:19
 R7-102	Jellyfin.Api/Controllers/SessionController.cs	94.5%	ControllerFlow:147, Session:135, ControllerRead:17
 R7-103	MediaBrowser.Controller/SyncPlay/GroupStates/PlayingGroupState.cs	77.3%	SyncPlay:51, SyncPlayWaiting:49
-R7-104	Emby.Naming/Video/VideoListResolver.cs	96.9%	LibraryScan:188, LocalImage:129, Nfo:127, AutoCollection:122, LibraryMonitor:119, NextUp:108
+R7-104	Emby.Naming/Video/VideoListResolver.cs	98.0%	LibraryScan:188, LocalImage:129, Nfo:127, SearchProvider:127, AutoCollection:122, LibraryMonitor:119
 R7-105	Jellyfin.Api/Controllers/DynamicHlsController.cs	66.5%	HlsPlaylist:351, StreamDelivery:275
 R7-106	Jellyfin.Server.Implementations/Item/BaseItemRepository.ByName.cs	85.0%	ControllerRead:283, BookMetadata:215, Nfo:149, ItemEditing:140, LibraryScan:137, MusicVideo:136
-R7-107	MediaBrowser.MediaEncoding/Encoder/EncoderValidator.cs	0.0%	-
-R7-108	Emby.Naming/TV/SeasonPathParser.cs	53.6%	Naming:52, NextUp:47, LocalImage:47, LibraryScan:47, Recording:45, NfoSaver:45
-R7-109	Jellyfin.Server/Migrations/Routines/20260825200000_ConsolidateLocalizedUserViews.cs	0.0%	-
-R7-110	Emby.Server.Implementations/Library/Validators/CollectionPostScanTask.cs	93.5%	AutoCollection:87, WebSocket:23, UserView:23, TrackSelection:23, SyncPlayWaiting:23, SyncPlay:23
-R7-111	Jellyfin.Api/Controllers/UserController.cs	79.4%	Account:181, AccountRule:165, ItemFilter:68, RemoteSimilar:67, Backup:63, SyncPlay:60
-R7-112	Jellyfin.Server/Helpers/StartupHelpers.cs	10.0%	WebSocket:17, UserView:17, TrackSelection:17, SyncPlayWaiting:17, SyncPlay:17, SvgImage:17
+R7-107	MediaBrowser.MediaEncoding/Encoder/EncoderValidator.cs	0.0%	
+R7-108	Emby.Naming/TV/SeasonPathParser.cs	53.6%	Naming:52, ImageSaving:47, LibraryScan:47, LocalImage:47, NextUp:47, NextUp:47
+R7-109	Jellyfin.Server/Migrations/Routines/20260825200000_ConsolidateLocalizedUserViews.cs	0.0%	
+R7-110	Emby.Server.Implementations/Library/Validators/CollectionPostScanTask.cs	93.5%	AutoCollection:87, Account:23, AccountRule:23, Admin:23, Backup:23, BookMetadata:23
+R7-111	Jellyfin.Api/Controllers/UserController.cs	79.4%	Account:181, AccountRule:165, ItemFilter:68, RemoteSimilar:67, SearchProvider:67, Backup:63
+R7-112	Jellyfin.Server/Helpers/StartupHelpers.cs	10.0%	Account:17, AccountRule:17, Admin:17, AutoCollection:17, Backup:17, BookMetadata:17
 R7-113	MediaBrowser.Model/Dlna/ConditionProcessor.cs	57.7%	Playback:45
 R7-114	MediaBrowser.Model/Drawing/DrawingUtils.cs	60.9%	Photo:34, Image:32, SvgImage:30, ControllerFlow:25, HlsPlaylist:15
-R7-115	src/Jellyfin.Extensions/DictionaryExtensions.cs	0.0%	-
-R7-116	MediaBrowser.Controller/Entities/TV/Series.cs	75.9%	LibraryScan:238, Naming:237, NfoSaver:210, Nfo:207, NfoDetails:197, NextUp:194
-R7-117	Jellyfin.Server/Migrations/Routines/20260115120000_FixIncorrectOwnerIdRelationships.cs	0.0%	-
-R7-118	Emby.Server.Implementations/Library/Search/SqlSearchProvider.cs	89.9%	ControllerRead:123, Nfo:113, Naming:113, LocalImage:113, LibraryScan:113, ExternalFile:113
+R7-115	src/Jellyfin.Extensions/DictionaryExtensions.cs	0.0%	
+R7-116	MediaBrowser.Controller/Entities/TV/Series.cs	75.9%	LibraryScan:238, Naming:237, NfoSaver:210, Nfo:207, NfoDetails:197, Collection:194
+R7-117	Jellyfin.Server/Migrations/Routines/20260115120000_FixIncorrectOwnerIdRelationships.cs	0.0%	
+R7-118	Emby.Server.Implementations/Library/Search/SqlSearchProvider.cs	89.9%	ControllerRead:123, SearchProvider:116, ExternalFile:113, LibraryScan:113, LocalImage:113, Naming:113
 R7-119	Jellyfin.Api/Controllers/AudioController.cs	100.0%	StreamDelivery:113, Playback:112, HlsSegment:58
 R7-120	MediaBrowser.Providers/MediaInfo/SubtitleDownloader.cs	81.0%	RemoteSubtitle:94
-R7-121	Jellyfin.Server.Implementations/Activity/ActivityManager.cs	94.2%	Admin:131, RemoteSubtitle:69, WebSocket:34, UserView:24, TrackSelection:24, SyncPlayWaiting:24
-R7-122	Jellyfin.Api/Controllers/ArtistsController.cs	67.1%	ControllerRead:104, LibraryScan:95, Nfo:52, MusicVideo:52
-R7-123	src/Jellyfin.LiveTv/Listings/ListingsManager.cs	80.5%	LiveTvConfiguration:246, SchedulesDirect:215, LiveTv:199, Recording:142, M3uSource:25, LiveStream:25
-R7-124	Jellyfin.Api/Controllers/PlaylistsController.cs	77.7%	ControllerFlow:167, PlaylistFile:86, LocalMetadata:73, Session:29, Collage:29
-R7-125	Jellyfin.Server/Extensions/ApiServiceCollectionExtensions.cs	82.3%	OpenApi:200, WebSocket:195, UserView:195, TrackSelection:195, SyncPlayWaiting:195, SyncPlay:195
-R7-126	Emby.Server.Implementations/Images/BaseDynamicImageProvider.cs	81.9%	Collage:157, LibraryScan:120, LocalImage:117, Comic:114, BookMetadata:114, NfoSaver:111
-R7-127	Jellyfin.Server/Extensions/WebHostBuilderExtensions.cs	7.7%	WebSocket:5, UserView:5, TrackSelection:5, SyncPlayWaiting:5, SyncPlay:5, SvgImage:5
-R7-128	Emby.Naming/Video/StackResolver.cs	77.4%	LibraryScan:65, Naming:32, RemoteSubtitle:21, RemoteSimilar:21, Recording:21, NfoSaver:21
-R7-129	Emby.Naming/ExternalFiles/ExternalPathParser.cs	22.4%	Recording:17, WebSocket:6, UserView:6, TrackSelection:6, SyncPlayWaiting:6, SyncPlay:6
-R7-130	Emby.Server.Implementations/Library/Resolvers/TV/SeriesResolver.cs	83.5%	Naming:77, LibraryScan:68, Recording:65, NfoSaver:51, NfoDetails:51, Nfo:51
-R7-131	MediaBrowser.Providers/Subtitles/SubtitleManager.cs	86.8%	RemoteSubtitle:237, Subtitle:128, RemoteSimilar:40, Recording:40, PlaylistFile:40, Photo:40
-R7-132	src/Jellyfin.LiveTv/TunerHosts/HdHomerun/HdHomerunManager.cs	0.0%	-
-R7-133	Emby.Photos/PhotoProvider.cs	67.9%	Photo:66, Collage:53, LibraryScan:27, WebSocket:6, UserView:6, TrackSelection:6
+R7-121	Jellyfin.Server.Implementations/Activity/ActivityManager.cs	94.2%	Admin:131, RemoteSubtitle:69, WebSocket:34, Account:24, AccountRule:24, AutoCollection:24
+R7-122	Jellyfin.Api/Controllers/ArtistsController.cs	67.1%	ControllerRead:104, LibraryScan:95, MusicVideo:52, Nfo:52
+R7-123	src/Jellyfin.LiveTv/Listings/ListingsManager.cs	80.5%	LiveTvConfiguration:246, SchedulesDirect:215, LiveTv:199, Recording:142, HdHomerun:25, LiveStream:25
+R7-124	Jellyfin.Api/Controllers/PlaylistsController.cs	77.7%	ControllerFlow:167, PlaylistFile:86, LocalMetadata:73, Collage:29, Session:29
+R7-125	Jellyfin.Server/Extensions/ApiServiceCollectionExtensions.cs	82.3%	OpenApi:200, Account:195, AccountRule:195, Admin:195, AutoCollection:195, Backup:195
+R7-126	Emby.Server.Implementations/Images/BaseDynamicImageProvider.cs	81.9%	Collage:157, LibraryScan:120, LocalImage:117, BookMetadata:114, Comic:114, NfoSaver:111
+R7-127	Jellyfin.Server/Extensions/WebHostBuilderExtensions.cs	7.7%	Account:5, AccountRule:5, Admin:5, AutoCollection:5, Backup:5, BookMetadata:5
+R7-128	Emby.Naming/Video/StackResolver.cs	77.4%	LibraryScan:65, Naming:32, AutoCollection:21, Chapter:21, Collage:21, Collection:21
+R7-129	Emby.Naming/ExternalFiles/ExternalPathParser.cs	22.4%	Recording:17, Account:6, AccountRule:6, Admin:6, AutoCollection:6, Backup:6
+R7-130	Emby.Server.Implementations/Library/Resolvers/TV/SeriesResolver.cs	83.5%	Naming:77, LibraryScan:68, Recording:65, Collection:51, ImageSaving:51, LocalImage:51
+R7-131	MediaBrowser.Providers/Subtitles/SubtitleManager.cs	86.8%	RemoteSubtitle:237, Subtitle:128, AutoCollection:40, BookMetadata:40, Channel:40, Chapter:40
+R7-132	src/Jellyfin.LiveTv/TunerHosts/HdHomerun/HdHomerunManager.cs	0.0%	
+R7-133	Emby.Photos/PhotoProvider.cs	67.9%	Photo:66, Collage:53, LibraryScan:27, Account:6, AccountRule:6, Admin:6
 R7-134	Jellyfin.Api/Controllers/TrailersController.cs	99.0%	ControllerRead:96
-R7-135	MediaBrowser.Controller/Entities/TV/Episode.cs	67.8%	LibraryScan:135, NfoSaver:122, Nfo:122, Channel:120, NextUp:119, NfoDetails:118
-R7-136	Jellyfin.Server.Implementations/MediaSegments/MediaSegmentManager.cs	80.8%	MediaSegment:156, LibraryScan:32, LibraryMonitor:32, Subtitle:25, Recording:25, NfoSaver:24
-R7-137	Jellyfin.Server/ServerSetupApp/SetupServer.cs	2.3%	WebSocket:5, UserView:5, TrackSelection:5, SyncPlayWaiting:5, SyncPlay:5, SvgImage:5
-R7-138	Emby.Server.Implementations/Library/Search/SearchManager.cs	65.1%	ControllerRead:188, Nfo:83, Naming:83, LocalImage:83, LibraryScan:83, ItemFilter:83
-R7-139	MediaBrowser.Controller/Extensions/XmlReaderExtensions.cs	94.6%	NfoDetails:85, LocalMetadata:85, Nfo:83, Recording:26, MusicVideo:25, AutoCollection:16
-R7-140	Jellyfin.Server/Migrations/Routines/20260508130000_MergeDuplicatePeople.cs	0.0%	-
-R7-141	Emby.Server.Implementations/IO/LibraryMonitor.cs	71.4%	LibraryMonitor:201, AutoCollection:90, UserView:83, LocalMetadata:83, SvgImage:81, Subtitle:81
-R7-142	Emby.Server.Implementations/Data/SqliteExtensions.cs	0.0%	-
-R7-143	MediaBrowser.Controller/Providers/DirectoryService.cs	84.2%	LibraryScan:116, Recording:109, LocalImage:96, NfoSaver:93, NfoDetails:93, Nfo:93
-R7-144	Emby.Naming/AudioBook/AudioBookListResolver.cs	90.7%	Naming:88, LibraryScan:40, Comic:12, BookMetadata:12
-R7-145	MediaBrowser.Providers/TV/EpisodeMetadataService.cs	71.1%	NextUp:59, Naming:59, NfoDetails:55, Nfo:55, Recording:43, LibraryScan:35
-R7-146	Emby.Server.Implementations/Library/Resolvers/PhotoResolver.cs	91.7%	LibraryScan:55, Photo:52, Collage:52, UserView:15, TrackSelection:15, SyncPlayWaiting:15
-R7-147	Jellyfin.Server/Migrations/Routines/20260206200000_FixLibrarySubtitleDownloadLanguages.cs	0.0%	-
-R7-148	MediaBrowser.XbmcMetadata/Parsers/EpisodeNfoParser.cs	87.1%	Nfo:98, NfoDetails:97, Naming:69, NextUp:64, Recording:54
-R7-149	MediaBrowser.XbmcMetadata/Parsers/MovieNfoParser.cs	77.5%	Nfo:50, AutoCollection:45, MusicVideo:22, RemoteSimilar:10, Recording:10, NfoDetails:10
-R7-150	Jellyfin.Server/Migrations/Routines/20250420120000_MigrateDisplayPreferencesDb.cs	0.0%	-
-R7-151	src/Jellyfin.MediaEncoding.Keyframes/FfProbe/FfProbeKeyframeExtractor.cs	0.0%	-
+R7-135	MediaBrowser.Controller/Entities/TV/Episode.cs	67.8%	LibraryScan:135, Nfo:122, NfoSaver:122, Channel:120, NextUp:119, NextUp:119
+R7-136	Jellyfin.Server.Implementations/MediaSegments/MediaSegmentManager.cs	80.8%	MediaSegment:156, LibraryMonitor:32, LibraryScan:32, Recording:25, Subtitle:25, AutoCollection:24
+R7-137	Jellyfin.Server/ServerSetupApp/SetupServer.cs	2.3%	Account:5, AccountRule:5, Admin:5, AutoCollection:5, Backup:5, BookMetadata:5
+R7-138	Emby.Server.Implementations/Library/Search/SearchManager.cs	65.1%	ControllerRead:188, SearchProvider:137, ExternalFile:83, ItemFilter:83, LibraryScan:83, LocalImage:83
+R7-139	MediaBrowser.Controller/Extensions/XmlReaderExtensions.cs	94.6%	LocalMetadata:85, NfoDetails:85, Nfo:83, Recording:26, MusicVideo:25, AutoCollection:16
+R7-140	Jellyfin.Server/Migrations/Routines/20260508130000_MergeDuplicatePeople.cs	0.0%	
+R7-141	Emby.Server.Implementations/IO/LibraryMonitor.cs	73.0%	LibraryMonitor:201, AutoCollection:90, LocalMetadata:83, UserView:83, Admin:81, Collage:81
+R7-142	Emby.Server.Implementations/Data/SqliteExtensions.cs	0.0%	
+R7-143	MediaBrowser.Controller/Providers/DirectoryService.cs	84.2%	LibraryScan:116, Recording:109, LocalImage:96, ImageSaving:93, Naming:93, NextUp:93
+R7-144	Emby.Naming/AudioBook/AudioBookListResolver.cs	90.7%	Naming:88, LibraryScan:40, BookMetadata:12, Comic:12
+R7-145	MediaBrowser.Providers/TV/EpisodeMetadataService.cs	75.9%	Naming:59, NextUp:59, NextUp:59, Nfo:55, NfoDetails:55, RemoteMetadata:55
+R7-146	Emby.Server.Implementations/Library/Resolvers/PhotoResolver.cs	91.7%	LibraryScan:55, Collage:52, Photo:52, Admin:15, AutoCollection:15, BookMetadata:15
+R7-147	Jellyfin.Server/Migrations/Routines/20260206200000_FixLibrarySubtitleDownloadLanguages.cs	0.0%	
+R7-148	MediaBrowser.XbmcMetadata/Parsers/EpisodeNfoParser.cs	87.1%	Nfo:98, NfoDetails:97, Naming:69, NextUp:64, NextUp:64, Recording:54
+R7-149	MediaBrowser.XbmcMetadata/Parsers/MovieNfoParser.cs	91.2%	AutoCollection:61, Nfo:50, MusicVideo:22, Collage:10, NfoDetails:10, Recording:10
+R7-150	Jellyfin.Server/Migrations/Routines/20250420120000_MigrateDisplayPreferencesDb.cs	0.0%	
+R7-151	src/Jellyfin.MediaEncoding.Keyframes/FfProbe/FfProbeKeyframeExtractor.cs	0.0%	
 R7-152	Jellyfin.Api/Controllers/PluginsController.cs	77.8%	Plugin:77, Package:13
-R7-153	Emby.Server.Implementations/Data/CleanDatabaseScheduledTask.cs	59.0%	PlaylistFile:59, WebSocket:53, UserView:53, TrackSelection:53, SyncPlayWaiting:53, SyncPlay:53
-R7-154	MediaBrowser.XbmcMetadata/Savers/MovieNfoSaver.cs	85.3%	Nfo:47, NfoSaver:45, LibraryScan:30, Collage:24, LibraryMonitor:23, RemoteSubtitle:22
-R7-155	Emby.Naming/Video/VideoResolver.cs	84.8%	AutoCollection:56, NextUp:52, Naming:52, LibraryScan:52, RemoteSimilar:49, Recording:49
-R7-156	Emby.Server.Implementations/Library/Resolvers/TV/EpisodeResolver.cs	93.6%	Recording:42, NextUp:42, Naming:42, LibraryScan:19, NfoSaver:17, NfoDetails:17
-R7-157	Emby.Naming/TV/SeriesPathParser.cs	73.2%	LibraryScan:30, Collage:30, RemoteSubtitle:19, Recording:19, PlaylistFile:19, NfoSaver:19
+R7-153	Emby.Server.Implementations/Data/CleanDatabaseScheduledTask.cs	59.0%	PlaylistFile:59, Account:53, AccountRule:53, Admin:53, AutoCollection:53, Backup:53
+R7-154	MediaBrowser.XbmcMetadata/Savers/MovieNfoSaver.cs	85.3%	Nfo:47, NfoSaver:45, LibraryScan:30, Collage:24, LibraryMonitor:23, Chapter:22
+R7-155	Emby.Naming/Video/VideoResolver.cs	84.8%	AutoCollection:56, LibraryScan:52, Naming:52, NextUp:52, NextUp:52, Collage:49
+R7-156	Emby.Server.Implementations/Library/Resolvers/TV/EpisodeResolver.cs	93.6%	Naming:42, NextUp:42, NextUp:42, Recording:42, LibraryScan:19, Collection:17
+R7-157	Emby.Naming/TV/SeriesPathParser.cs	73.2%	Collage:30, LibraryScan:30, BookMetadata:19, Collection:19, Comic:19, ExternalFile:19
 R7-158	Emby.Naming/AudioBook/AudioBookFilePathParser.cs	100.0%	Naming:38, LibraryScan:32
 R7-159	Emby.Naming/AudioBook/AudioBookNameParser.cs	92.1%	Naming:35, LibraryScan:29
 R7-160	Jellyfin.Server/Filters/SecuritySchemeReferenceFixupFilter.cs	86.2%	OpenApi:25
-R7-161	Jellyfin.Server/Migrations/Routines/20260729120000_RestorePlaylistChildrenFromMetadata.cs	0.0%	-
-R7-162	MediaBrowser.Providers/Lyric/LyricScheduledTask.cs	96.2%	RemoteSubtitle:101, WebSocket:25, MediaSegment:25, Chapter:25, Admin:25, UserView:22
-R7-163	MediaBrowser.Providers/Lyric/LrcLyricParser.cs	94.0%	Lyric:63, RemoteSubtitle:24, WebSocket:5, UserView:5, TrackSelection:5, SyncPlayWaiting:5
-R7-164	Jellyfin.Server/Filters/AdditionalModelFilter.cs	98.7%	OpenApi:154, WebSocket:4, UserView:4, TrackSelection:4, SyncPlayWaiting:4, SyncPlay:4
-R7-165	Jellyfin.Api/Controllers/GenresController.cs	61.7%	ControllerRead:58, BookMetadata:45, Nfo:42, Image:22, Collage:22
-R7-166	Jellyfin.Server/Migrations/Routines/20250420070000_MigrateActivityLogDb.cs	0.0%	-
-R7-167	Jellyfin.Api/Controllers/TvShowsController.cs	88.6%	LibraryScan:136, ControllerRead:136, ItemFilter:80, Naming:77, NextUp:36
-R7-168	src/Jellyfin.Extensions/StreamExtensions.cs	64.6%	Nfo:62, NfoSaver:43, Subtitle:17, WebSocket:6, UserView:6, TrackSelection:6
-R7-169	Jellyfin.Server/Migrations/Routines/20260525010000_CleanupOrphanedExternalData.cs	0.0%	-
-R7-170	MediaBrowser.Model/Cryptography/PasswordHash.cs	71.4%	SyncPlayWaiting:85, SyncPlay:85, Session:85, Image:85, Admin:85, AccountRule:85
+R7-161	Jellyfin.Server/Migrations/Routines/20260729120000_RestorePlaylistChildrenFromMetadata.cs	0.0%	
+R7-162	MediaBrowser.Providers/Lyric/LyricScheduledTask.cs	96.2%	RemoteSubtitle:101, Admin:25, Chapter:25, MediaSegment:25, WebSocket:25, Account:22
+R7-163	MediaBrowser.Providers/Lyric/LrcLyricParser.cs	94.0%	Lyric:63, RemoteSubtitle:24, Account:5, AccountRule:5, Admin:5, AutoCollection:5
+R7-164	Jellyfin.Server/Filters/AdditionalModelFilter.cs	98.7%	OpenApi:154, Account:4, AccountRule:4, Admin:4, AutoCollection:4, Backup:4
+R7-165	Jellyfin.Api/Controllers/GenresController.cs	61.7%	ControllerRead:58, BookMetadata:45, Nfo:42, Collage:22, Image:22
+R7-166	Jellyfin.Server/Migrations/Routines/20250420070000_MigrateActivityLogDb.cs	0.0%	
+R7-167	Jellyfin.Api/Controllers/TvShowsController.cs	88.6%	ControllerRead:136, LibraryScan:136, ItemFilter:80, Naming:77, NextUp:36, NextUp:36
+R7-168	src/Jellyfin.Extensions/StreamExtensions.cs	64.6%	Nfo:62, NfoSaver:43, Subtitle:17, Account:6, AccountRule:6, Admin:6
+R7-169	Jellyfin.Server/Migrations/Routines/20260525010000_CleanupOrphanedExternalData.cs	0.0%	
+R7-170	MediaBrowser.Model/Cryptography/PasswordHash.cs	71.4%	Account:85, AccountRule:85, Admin:85, Image:85, Session:85, SyncPlay:85
 R7-171	MediaBrowser.Controller/MediaEncoding/EncodingHelper.ScaleFilters.cs	32.9%	HlsPlaylist:94
 R7-172	MediaBrowser.Controller/MediaEncoding/EncodingJobInfo.cs	52.5%	HlsPlaylist:188, StreamDelivery:135, ControllerFlow:104, Playback:103, HlsSegment:17
-R7-173	Emby.Server.Implementations/Library/LibraryManager.Views.cs	91.8%	UserView:155, Session:54, PlaylistFile:54, ControllerFlow:54, Collage:50, LibraryServices:48
-R7-174	src/Jellyfin.Database/Jellyfin.Database.Implementations/DescendantQueryHelper.cs	76.6%	ItemQuery:140, ItemFilter:140, ControllerRead:74, RemoteSubtitle:72, UserView:70, NfoSaver:70
-R7-175	Jellyfin.Server/Migrations/Routines/20250420100000_MigrateUserDb.cs	0.0%	-
+R7-173	Emby.Server.Implementations/Library/LibraryManager.Views.cs	91.8%	UserView:155, ControllerFlow:54, PlaylistFile:54, Session:54, Collage:50, LibraryServices:48
+R7-174	src/Jellyfin.Database/Jellyfin.Database.Implementations/DescendantQueryHelper.cs	76.6%	ItemFilter:140, ItemQuery:140, ControllerRead:74, RemoteSubtitle:72, Nfo:70, NfoSaver:70
+R7-175	Jellyfin.Server/Migrations/Routines/20250420100000_MigrateUserDb.cs	0.0%	
 R7-176	Emby.Server.Implementations/HttpServer/WebSocketConnection.cs	80.2%	WebSocket:134
 R7-177	MediaBrowser.Providers/Books/ComicInfo/ComicInfoReader.cs	92.3%	Comic:132
-R7-178	MediaBrowser.Model/Entities/ProviderIdsExtensions.cs	85.5%	Nfo:87, NfoSaver:81, NfoDetails:80, MusicVideo:77, Recording:74, ItemEditing:73
+R7-178	MediaBrowser.Model/Entities/ProviderIdsExtensions.cs	85.5%	Nfo:87, RemoteMetadata:87, NfoSaver:81, NfoDetails:80, MusicVideo:77, Recording:74
 R7-179	Jellyfin.Api/Controllers/HlsSegmentController.cs	84.7%	HlsSegment:61
-R7-180	Jellyfin.Server/Migrations/Routines/20250420230000_RefreshInternalDateModified.cs	0.0%	-
-R7-181	src/Jellyfin.MediaEncoding.Keyframes/Matroska/Extensions/EbmlReaderExtensions.cs	0.0%	-
-R7-182	MediaBrowser.LocalMetadata/Parsers/PlaylistXmlParser.cs	86.0%	PlaylistFile:49, LocalMetadata:49, Session:14, ControllerFlow:14, Collage:14
-R7-183	MediaBrowser.Providers/Playlists/PlaylistMetadataService.cs	78.4%	PlaylistFile:29, Session:23, LocalMetadata:23, ControllerFlow:23, Collage:23, WebSocket:3
-R7-184	MediaBrowser.Providers/Music/AudioMetadataService.cs	8.6%	WebSocket:3, UserView:3, TrackSelection:3, SyncPlayWaiting:3, SyncPlay:3, SvgImage:3
-R7-185	Emby.Server.Implementations/Library/Resolvers/PhotoAlbumResolver.cs	86.7%	Photo:39, LibraryScan:39, Collage:38, UserView:15, TrackSelection:15, SyncPlayWaiting:15
-R7-186	Jellyfin.Server/Program.cs	19.0%	WebSocket:44, UserView:44, TrackSelection:44, SyncPlayWaiting:44, SyncPlay:44, SvgImage:44
-R7-187	MediaBrowser.Providers/MediaInfo/SubtitleScheduledTask.cs	84.3%	RemoteSubtitle:107, WebSocket:27, MediaSegment:27, Chapter:27, Admin:27, UserView:24
-R7-188	Jellyfin.Server/Migrations/Routines/20260508120000_MergeDuplicateMusicArtists.cs	0.0%	-
+R7-180	Jellyfin.Server/Migrations/Routines/20250420230000_RefreshInternalDateModified.cs	0.0%	
+R7-181	src/Jellyfin.MediaEncoding.Keyframes/Matroska/Extensions/EbmlReaderExtensions.cs	0.0%	
+R7-182	MediaBrowser.LocalMetadata/Parsers/PlaylistXmlParser.cs	86.0%	LocalMetadata:49, PlaylistFile:49, Collage:14, ControllerFlow:14, Session:14
+R7-183	MediaBrowser.Providers/Playlists/PlaylistMetadataService.cs	78.4%	PlaylistFile:29, Collage:23, ControllerFlow:23, LocalMetadata:23, Session:23, Account:3
+R7-184	MediaBrowser.Providers/Music/AudioMetadataService.cs	8.6%	Account:3, AccountRule:3, Admin:3, AutoCollection:3, Backup:3, BookMetadata:3
+R7-185	Emby.Server.Implementations/Library/Resolvers/PhotoAlbumResolver.cs	86.7%	LibraryScan:39, Photo:39, Collage:38, Admin:15, AutoCollection:15, BookMetadata:15
+R7-186	Jellyfin.Server/Program.cs	19.0%	Account:44, AccountRule:44, Admin:44, AutoCollection:44, Backup:44, BookMetadata:44
+R7-187	MediaBrowser.Providers/MediaInfo/SubtitleScheduledTask.cs	84.3%	RemoteSubtitle:107, Admin:27, Chapter:27, MediaSegment:27, WebSocket:27, Account:24
+R7-188	Jellyfin.Server/Migrations/Routines/20260508120000_MergeDuplicateMusicArtists.cs	0.0%	
 R7-189	Jellyfin.Api/Controllers/YearsController.cs	76.0%	ControllerRead:73
-R7-190	Jellyfin.Server/Startup.cs	78.6%	WebSocket:136, UserView:136, TrackSelection:136, SyncPlayWaiting:136, SyncPlay:136, SvgImage:136
-R7-191	Emby.Server.Implementations/Images/DynamicImageProvider.cs	83.7%	UserView:70, Session:60, PlaylistFile:60, ControllerFlow:60, Collage:60, LibraryServices:30
-R7-192	Emby.Server.Implementations/ScheduledTasks/ScheduledTaskWorker.cs	78.3%	HdHomerun:239, Chapter:238, Admin:237, UserView:235, LocalMetadata:235, AutoCollection:235
-R7-193	MediaBrowser.Controller/IO/FileData.cs	86.0%	UserView:43, TrackSelection:43, SyncPlayWaiting:43, SyncPlay:43, SvgImage:43, Session:43
-R7-194	MediaBrowser.XbmcMetadata/Savers/EpisodeNfoSaver.cs	61.2%	Nfo:41, NfoSaver:38, Recording:5, ItemQuery:5, ItemEditing:5, WebSocket:4
-R7-195	MediaBrowser.Controller/Entities/CollectionFolder.cs	87.6%	UserView:159, LibraryStructure:156, LibraryScan:156, Naming:152, RemoteSubtitle:151, RemoteSimilar:151
-R7-196	Emby.Server.Implementations/ScheduledTasks/TaskManager.cs	72.5%	SchedulesDirect:93, Recording:93, M3uSource:93, LiveTvConfiguration:93, LiveTv:93, HdHomerun:93
-R7-197	MediaBrowser.Controller/Entities/Movies/Movie.cs	57.6%	LibraryScan:34, Nfo:25, RemoteSimilar:24, Recording:24, NfoSaver:24, NfoDetails:24
+R7-190	Jellyfin.Server/Startup.cs	78.6%	Admin:136, AutoCollection:136, Backup:136, BookMetadata:136, Channel:136, Chapter:136
+R7-191	Emby.Server.Implementations/Images/DynamicImageProvider.cs	83.7%	UserView:70, Collage:60, ControllerFlow:60, PlaylistFile:60, Session:60, LibraryServices:30
+R7-192	Emby.Server.Implementations/ScheduledTasks/ScheduledTaskWorker.cs	78.3%	HdHomerun:239, Chapter:238, Admin:237, LocalMetadata:235, UserView:235, BookMetadata:233
+R7-193	MediaBrowser.Controller/IO/FileData.cs	86.0%	Admin:43, AutoCollection:43, BookMetadata:43, Chapter:43, Collage:43, Collection:43
+R7-194	MediaBrowser.XbmcMetadata/Savers/EpisodeNfoSaver.cs	61.2%	Nfo:41, NfoSaver:38, ItemEditing:5, ItemQuery:5, Recording:5, Account:4
+R7-195	MediaBrowser.Controller/Entities/CollectionFolder.cs	87.6%	UserView:159, LibraryScan:156, LibraryStructure:156, Collection:152, Naming:152, AutoCollection:151
+R7-196	Emby.Server.Implementations/ScheduledTasks/TaskManager.cs	72.5%	HdHomerun:93, LiveTv:93, LiveTvConfiguration:93, M3uSource:93, Recording:93, SchedulesDirect:93
+R7-197	MediaBrowser.Controller/Entities/Movies/Movie.cs	57.6%	LibraryScan:34, Nfo:25, RemoteMetadata:25, AutoCollection:24, Collage:24, ExternalFile:24
 R7-198	MediaBrowser.XbmcMetadata/Parsers/SeriesNfoParser.cs	65.0%	Nfo:24, NfoDetails:22, Recording:10
 R7-199	MediaBrowser.Controller/Entities/Trailer.cs	79.1%	LibraryScan:34, Channel:31
-R7-200	Emby.Naming/Video/ExtraRuleResolver.cs	94.1%	Naming:32, LibraryScan:32, Subtitle:29, RemoteSubtitle:29, RemoteSimilar:29, Recording:29
-R7-201	MediaBrowser.Controller/Entities/MusicVideo.cs	100.0%	MusicVideo:39, RemoteSubtitle:5, RemoteSimilar:5, Recording:5, PlaylistFile:5, Photo:5
+R7-200	Emby.Naming/Video/ExtraRuleResolver.cs	94.1%	LibraryScan:32, Naming:32, AutoCollection:29, Chapter:29, Collage:29, Collection:29
+R7-201	MediaBrowser.Controller/Entities/MusicVideo.cs	100.0%	MusicVideo:39, AutoCollection:5, BookMetadata:5, Channel:5, Chapter:5, Collage:5
 R7-202	MediaBrowser.XbmcMetadata/Parsers/SeriesNfoSeasonParser.cs	57.9%	Recording:11, NfoDetails:4
 R7-203	Jellyfin.Server/Filters/ParameterObsoleteFilter.cs	90.9%	OpenApi:20
 R7-204	Jellyfin.Api/Controllers/DisplayPreferencesController.cs	81.2%	ControllerFlow:104
 R7-205	Jellyfin.Api/Controllers/SearchController.cs	65.6%	ControllerRead:86
-R7-206	Emby.Server.Implementations/ScheduledTasks/Tasks/ChapterImagesTask.cs	72.5%	Chapter:66, WebSocket:27, RemoteSubtitle:27, MediaSegment:27, Admin:27, UserView:24
-R7-207	Jellyfin.Server/Migrations/Routines/20250420140000_MigrateAuthenticationDb.cs	0.0%	-
+R7-206	Emby.Server.Implementations/ScheduledTasks/Tasks/ChapterImagesTask.cs	72.5%	Chapter:66, Admin:27, MediaSegment:27, RemoteSubtitle:27, WebSocket:27, Account:24
+R7-207	Jellyfin.Server/Migrations/Routines/20250420140000_MigrateAuthenticationDb.cs	0.0%	
 R7-208	Emby.Server.Implementations/SyncPlay/Group.cs	79.9%	SyncPlay:311, SyncPlayWaiting:301
-R7-209	Emby.Server.Implementations/Library/LibraryManager.cs	88.4%	ControllerRead:634, UserView:560, Nfo:545, ControllerFlow:528, LibraryScan:527, ItemEditing:523
+R7-209	Emby.Server.Implementations/Library/LibraryManager.cs	89.9%	ControllerRead:634, UserView:560, Nfo:545, ControllerFlow:528, LibraryScan:527, ItemEditing:523
 R7-210	Emby.Server.Implementations/Library/MediaSourceManager.cs	65.8%	LiveStream:356, TrackSelection:277, M3uSource:260, Channel:259, LibraryScan:253, Recording:251
 R7-211	MediaBrowser.Model/Dlna/StreamInfo.cs	53.9%	Playback:391
-R7-212	Jellyfin.Api/Helpers/MediaInfoHelper.cs	67.0%	Playback:230, LiveStream:104, TrackSelection:55, Recording:55, M3uSource:55, LibraryScan:55
+R7-212	Jellyfin.Api/Helpers/MediaInfoHelper.cs	67.0%	Playback:230, LiveStream:104, Channel:55, ExternalFile:55, HdHomerun:55, LibraryScan:55
 R7-213	MediaBrowser.Controller/SyncPlay/Queue/PlayQueueManager.cs	63.2%	SyncPlay:184, SyncPlayWaiting:153
-R7-214	src/Jellyfin.LiveTv/IO/EncodedRecorder.cs	0.0%	-
-R7-215	Jellyfin.Server.Implementations/Devices/DeviceManager.cs	83.8%	Account:159, Session:98, Admin:76, AccountRule:76, ItemFilter:74, ControllerFlow:68
+R7-214	src/Jellyfin.LiveTv/IO/EncodedRecorder.cs	0.0%	
+R7-215	Jellyfin.Server.Implementations/Devices/DeviceManager.cs	83.8%	Account:159, Session:98, AccountRule:76, Admin:76, ItemFilter:74, ControllerFlow:68
 R7-216	Jellyfin.Api/Controllers/LyricsController.cs	97.7%	Lyric:77, RemoteSubtitle:40, ControllerRead:26
-R7-217	src/Jellyfin.LiveTv/TunerHosts/HdHomerun/HdHomerunUdpStream.cs	0.0%	-
-R7-218	src/Jellyfin.LiveTv/Listings/XmlTvProgramEtag.cs	74.6%	Recording:88, LiveTvConfiguration:88, LiveTv:88
+R7-217	src/Jellyfin.LiveTv/TunerHosts/HdHomerun/HdHomerunUdpStream.cs	0.0%	
+R7-218	src/Jellyfin.LiveTv/Listings/XmlTvProgramEtag.cs	74.6%	LiveTv:88, LiveTvConfiguration:88, Recording:88
 R7-219	Emby.Server.Implementations/IO/FileRefresher.cs	82.6%	LibraryMonitor:114
-R7-220	Jellyfin.Data/UserEntityExtensions.cs	89.9%	RemoteSimilar:99, ItemFilter:99, UserView:91, LibraryServices:91, LibraryStructure:87, Session:84
-R7-221	MediaBrowser.Controller/Library/ItemResolveArgs.cs	81.8%	LibraryScan:81, LocalImage:79, NfoSaver:77, NfoDetails:77, Nfo:77, Naming:77
-R7-222	src/Jellyfin.LiveTv/Timers/ItemDataProvider.cs	77.8%	Recording:59, LiveTv:56, SchedulesDirect:23, M3uSource:23, LiveTvConfiguration:23, LiveStream:23
-R7-223	Emby.Server.Implementations/Sorting/AiredEpisodeOrderComparer.cs	84.2%	Naming:61, NextUp:43, LibraryScan:28, Nfo:25, LocalImage:25, UserView:1
-R7-224	Jellyfin.Server/ServerSetupApp/StartupUiRenderer.cs	0.0%	-
+R7-220	Jellyfin.Data/UserEntityExtensions.cs	89.9%	ItemFilter:99, RemoteSimilar:99, SearchProvider:99, LibraryServices:91, UserView:91, LibraryStructure:87
+R7-221	MediaBrowser.Controller/Library/ItemResolveArgs.cs	81.8%	LibraryScan:81, LocalImage:79, Collection:77, ImageSaving:77, Naming:77, Nfo:77
+R7-222	src/Jellyfin.LiveTv/Timers/ItemDataProvider.cs	77.8%	Recording:59, LiveTv:56, HdHomerun:23, LiveStream:23, LiveTvConfiguration:23, M3uSource:23
+R7-223	Emby.Server.Implementations/Sorting/AiredEpisodeOrderComparer.cs	88.2%	Naming:61, NextUp:43, NextUp:43, LibraryScan:28, LocalImage:25, Nfo:25
+R7-224	Jellyfin.Server/ServerSetupApp/StartupUiRenderer.cs	0.0%	
 R7-225	MediaBrowser.Controller/Streaming/StreamState.cs	82.4%	StreamDelivery:54, HlsPlaylist:47, Playback:30, ControllerFlow:14, HlsSegment:13
-R7-226	MediaBrowser.Providers/TV/SeasonMetadataService.cs	69.2%	LibraryScan:36, NextUp:33, Naming:33, LocalImage:33, Recording:29, NfoSaver:29
-R7-227	MediaBrowser.XbmcMetadata/Savers/AlbumNfoSaver.cs	65.5%	NfoSaver:36, Nfo:36, ItemEditing:5, WebSocket:4, UserView:4, TrackSelection:4
-R7-228	src/Jellyfin.MediaEncoding.Hls/ScheduledTasks/KeyframeExtractionScheduledTask.cs	20.8%	WebSocket:11, RemoteSubtitle:11, MediaSegment:11, Chapter:11, Admin:11, UserView:7
-R7-229	Emby.Server.Implementations/Library/Resolvers/ExtraResolver.cs	100.0%	LibraryScan:49, Naming:41, UserView:14, Subtitle:14, Session:14, RemoteSubtitle:14
-R7-230	MediaBrowser.LocalMetadata/Parsers/BoxSetXmlParser.cs	83.3%	UserView:45, LocalMetadata:45, AutoCollection:45
-R7-231	Jellyfin.Server/Migrations/Routines/20250420150000_FixPlaylistOwner.cs	0.0%	-
+R7-226	MediaBrowser.Providers/TV/SeasonMetadataService.cs	69.2%	LibraryScan:36, ImageSaving:33, LocalImage:33, Naming:33, NextUp:33, NextUp:33
+R7-227	MediaBrowser.XbmcMetadata/Savers/AlbumNfoSaver.cs	65.5%	Nfo:36, NfoSaver:36, ItemEditing:5, Account:4, AccountRule:4, Admin:4
+R7-228	src/Jellyfin.MediaEncoding.Hls/ScheduledTasks/KeyframeExtractionScheduledTask.cs	20.8%	Admin:11, Chapter:11, MediaSegment:11, RemoteSubtitle:11, WebSocket:11, Account:7
+R7-229	Emby.Server.Implementations/Library/Resolvers/ExtraResolver.cs	100.0%	LibraryScan:49, Naming:41, AutoCollection:14, Chapter:14, Collage:14, Collection:14
+R7-230	MediaBrowser.LocalMetadata/Parsers/BoxSetXmlParser.cs	83.3%	AutoCollection:45, LocalMetadata:45, UserView:45
+R7-231	Jellyfin.Server/Migrations/Routines/20250420150000_FixPlaylistOwner.cs	0.0%	
 R7-232	MediaBrowser.Model/Extensions/ContainerHelper.cs	90.5%	Playback:57
-R7-233	Jellyfin.Api/Extensions/DtoExtensions.cs	96.4%	ItemQuery:24, ControllerRead:21, UserView:18, LocalMetadata:18, ItemFilter:18, ItemEditing:18
-R7-234	src/Jellyfin.Drawing/NullImageEncoder.cs	0.0%	-
-R7-235	Emby.Naming/Video/CleanDateTimeParser.cs	92.3%	RemoteSubtitle:24, Recording:24, NfoSaver:24, NfoDetails:24, Nfo:24, Naming:24
-R7-236	MediaBrowser.Providers/MediaInfo/EmbeddedImageProvider.cs	57.1%	LibraryScan:82, Subtitle:75, Recording:31, ExternalFile:31, Channel:31, RemoteSubtitle:29
-R7-237	Jellyfin.Server/Migrations/PreStartupRoutines/MigrateEncodingOptions.cs	0.0%	-
-R7-238	Emby.Server.Implementations/Library/Validators/ArtistsValidator.cs	76.3%	MusicVideo:55, UserView:50, LocalMetadata:50, RemoteSubtitle:32, PlaylistFile:32, NfoSaver:32
-R7-239	Jellyfin.Api/Middleware/ExceptionMiddleware.cs	73.0%	ControllerRead:62, Admin:62, AccountRule:62, Subtitle:61, LibraryStructure:61, ControllerFlow:61
-R7-240	MediaBrowser.Controller/Entities/PeopleHelper.cs	53.1%	NfoDetails:31, Nfo:31, LocalMetadata:31, Channel:28, Comic:27, BookMetadata:27
-R7-241	MediaBrowser.MediaEncoding/BdInfo/BdInfoExaminer.cs	7.2%	LibraryScan:7, WebSocket:4, UserView:4, TrackSelection:4, SyncPlayWaiting:4, SyncPlay:4
-R7-242	Jellyfin.Server/Filters/SecurityRequirementsOperationFilter.cs	100.0%	OpenApi:50, WebSocket:4, UserView:4, TrackSelection:4, SyncPlayWaiting:4, SyncPlay:4
-R7-243	Jellyfin.Api/Auth/SyncPlayAccessPolicy/SyncPlayAccessHandler.cs	95.8%	SyncPlay:46, SyncPlayWaiting:44, WebSocket:7, UserView:7, TrackSelection:7, SvgImage:7
-R7-244	MediaBrowser.Model/Drawing/ImageFormatExtensions.cs	80.0%	Image:16, Photo:13, SvgImage:11, ControllerFlow:11, Collage:10, Chapter:9
-R7-245	Jellyfin.Server/Migrations/Routines/20260912120000_HarmonizeConflictingUserData.cs	0.0%	-
-R7-246	MediaBrowser.Controller/Entities/InternalItemsQuery.cs	70.1%	ItemFilter:253, ItemQuery:251, UserView:243, ControllerFlow:232, Channel:230, RemoteSubtitle:224
-R7-247	MediaBrowser.Model/Dto/MediaSourceInfo.cs	88.7%	Playback:132, LiveStream:85, HdHomerun:85, ControllerFlow:83, Subtitle:82, Recording:80
-R7-248	Emby.Server.Implementations/QuickConnect/QuickConnectManager.cs	65.6%	Account:80, WebSocket:11, UserView:11, TrackSelection:11, SyncPlayWaiting:11, SyncPlay:11
-R7-249	Jellyfin.Server.Implementations/Extensions/ServiceCollectionExtensions.cs	57.8%	WebSocket:48, UserView:48, TrackSelection:48, SyncPlayWaiting:48, SyncPlay:48, SvgImage:48
+R7-233	Jellyfin.Api/Extensions/DtoExtensions.cs	96.4%	ItemQuery:24, ControllerRead:21, ControllerFlow:18, ItemEditing:18, ItemFilter:18, LocalMetadata:18
+R7-234	src/Jellyfin.Drawing/NullImageEncoder.cs	0.0%	
+R7-235	Emby.Naming/Video/CleanDateTimeParser.cs	92.3%	AutoCollection:24, Collage:24, Collection:24, ExternalFile:24, ImageSaving:24, LibraryScan:24
+R7-236	MediaBrowser.Providers/MediaInfo/EmbeddedImageProvider.cs	57.1%	LibraryScan:82, Subtitle:75, Channel:31, ExternalFile:31, Recording:31, AutoCollection:29
+R7-237	Jellyfin.Server/Migrations/PreStartupRoutines/MigrateEncodingOptions.cs	0.0%	
+R7-238	Emby.Server.Implementations/Library/Validators/ArtistsValidator.cs	80.3%	MusicVideo:55, LocalMetadata:50, UserView:50, Collage:32, ExternalFile:32, ImageSaving:32
+R7-239	Jellyfin.Api/Middleware/ExceptionMiddleware.cs	73.0%	AccountRule:62, Admin:62, ControllerRead:62, Account:61, ControllerFlow:61, LibraryStructure:61
+R7-240	MediaBrowser.Controller/Entities/PeopleHelper.cs	67.2%	RemoteMetadata:42, LocalMetadata:31, Nfo:31, NfoDetails:31, Channel:28, BookMetadata:27
+R7-241	MediaBrowser.MediaEncoding/BdInfo/BdInfoExaminer.cs	7.2%	LibraryScan:7, Account:4, AccountRule:4, Admin:4, AutoCollection:4, Backup:4
+R7-242	Jellyfin.Server/Filters/SecurityRequirementsOperationFilter.cs	100.0%	OpenApi:50, Account:4, AccountRule:4, Admin:4, AutoCollection:4, Backup:4
+R7-243	Jellyfin.Api/Auth/SyncPlayAccessPolicy/SyncPlayAccessHandler.cs	95.8%	SyncPlay:46, SyncPlayWaiting:44, Account:7, AccountRule:7, Admin:7, AutoCollection:7
+R7-244	MediaBrowser.Model/Drawing/ImageFormatExtensions.cs	80.0%	Image:16, Photo:13, ControllerFlow:11, SvgImage:11, Collage:10, Chapter:9
+R7-245	Jellyfin.Server/Migrations/Routines/20260912120000_HarmonizeConflictingUserData.cs	0.0%	
+R7-246	MediaBrowser.Controller/Entities/InternalItemsQuery.cs	70.1%	ItemFilter:253, ItemQuery:251, UserView:243, ControllerFlow:232, Channel:230, AutoCollection:224
+R7-247	MediaBrowser.Model/Dto/MediaSourceInfo.cs	88.7%	Playback:132, HdHomerun:85, LiveStream:85, ControllerFlow:83, Subtitle:82, M3uSource:80
+R7-248	Emby.Server.Implementations/QuickConnect/QuickConnectManager.cs	65.6%	Account:80, AccountRule:11, Admin:11, AutoCollection:11, Backup:11, BookMetadata:11
+R7-249	Jellyfin.Server.Implementations/Extensions/ServiceCollectionExtensions.cs	57.8%	Account:48, AccountRule:48, Admin:48, AutoCollection:48, Backup:48, BookMetadata:48
 R7-250	Jellyfin.Api/Controllers/EnvironmentController.cs	93.4%	Admin:71, ControllerFlow:26, ControllerRead:8
-R7-251	Emby.Server.Implementations/Library/Resolvers/PlaylistResolver.cs	79.7%	PlaylistFile:47, UserView:24, TrackSelection:24, SyncPlayWaiting:24, SyncPlay:24, SvgImage:24
+R7-251	Emby.Server.Implementations/Library/Resolvers/PlaylistResolver.cs	79.7%	PlaylistFile:47, Admin:24, AutoCollection:24, BookMetadata:24, Chapter:24, Collage:24
 R7-252	src/Jellyfin.LiveTv/IO/StreamHelper.cs	31.1%	Recording:23
-R7-253	Jellyfin.Server.Implementations/Events/Consumers/Library/LyricDownloadFailureLogger.cs	0.0%	-
-R7-254	Jellyfin.Server.Implementations/Events/Consumers/Library/SubtitleDownloadFailureLogger.cs	0.0%	-
-R7-255	MediaBrowser.XbmcMetadata/Providers/SeriesNfoSeasonProvider.cs	93.8%	Recording:28, NfoDetails:28, NfoSaver:25, NextUp:25, Naming:25, LocalImage:25
-R7-256	Jellyfin.Api/Middleware/BaseUrlRedirectionMiddleware.cs	55.9%	WebSocket:19, UserView:19, TrackSelection:19, SyncPlayWaiting:19, SyncPlay:19, SvgImage:19
+R7-253	Jellyfin.Server.Implementations/Events/Consumers/Library/LyricDownloadFailureLogger.cs	0.0%	
+R7-254	Jellyfin.Server.Implementations/Events/Consumers/Library/SubtitleDownloadFailureLogger.cs	0.0%	
+R7-255	MediaBrowser.XbmcMetadata/Providers/SeriesNfoSeasonProvider.cs	93.8%	NfoDetails:28, Recording:28, Collection:25, ImageSaving:25, LibraryScan:25, LocalImage:25
+R7-256	Jellyfin.Api/Middleware/BaseUrlRedirectionMiddleware.cs	55.9%	Account:19, AccountRule:19, Admin:19, AutoCollection:19, Backup:19, BookMetadata:19
 R7-257	src/Jellyfin.LiveTv/Recordings/RecordingHelper.cs	69.8%	Recording:37
-R7-258	Emby.Server.Implementations/Images/PlaylistImageProvider.cs	72.5%	Collage:29, Session:26, PlaylistFile:26, LocalMetadata:26, ControllerFlow:26, WebSocket:3
+R7-258	Emby.Server.Implementations/Images/PlaylistImageProvider.cs	72.5%	Collage:29, ControllerFlow:26, LocalMetadata:26, PlaylistFile:26, Session:26, Account:3
 R7-259	Jellyfin.Server/Filters/IgnoreEnumSchemaFilter.cs	90.9%	OpenApi:20
-R7-260	Jellyfin.Server.Implementations/Item/MediaStreamRepository.cs	95.7%	Subtitle:173, TrackSelection:167, NfoSaver:167, StreamDelivery:164, Playback:164, ItemQuery:164
-R7-261	MediaBrowser.Controller/Drawing/ImageProcessingOptions.cs	91.2%	Photo:60, Image:60, SvgImage:51, ControllerFlow:49, Chapter:48, Collage:47
+R7-260	Jellyfin.Server.Implementations/Item/MediaStreamRepository.cs	95.7%	Subtitle:173, NfoSaver:167, TrackSelection:167, ControllerFlow:164, HlsPlaylist:164, ItemQuery:164
+R7-261	MediaBrowser.Controller/Drawing/ImageProcessingOptions.cs	91.2%	Image:60, Photo:60, SvgImage:51, ControllerFlow:49, Chapter:48, Collage:47
 R7-262	Jellyfin.Server.Implementations/Item/ItemCountBuilder.cs	70.0%	ControllerRead:36, BookMetadata:30, Image:29, Collage:18
-R7-263	Jellyfin.Server.Implementations/Item/BaseItemRepository.cs	84.8%	ControllerRead:112, ControllerFlow:112, UserView:110, ItemQuery:110, Session:107, Recommendation:106
-R7-264	src/Jellyfin.Drawing.Skia/SplashscreenBuilder.cs	87.0%	NfoSaver:80, LocalImage:80, Collage:80
-R7-265	Emby.Server.Implementations/Library/Resolvers/TV/SeasonResolver.cs	87.5%	Naming:63, Recording:53, NfoSaver:53, NfoDetails:53, Nfo:53, NextUp:53
-R7-266	Jellyfin.Api/Auth/CustomAuthenticationHandler.cs	90.2%	WebSocket:37, Session:37, AccountRule:37, Account:37, UserView:34, TrackSelection:34
-R7-267	Emby.Server.Implementations/Library/Resolvers/Audio/MusicArtistResolver.cs	87.9%	RemoteSubtitle:49, PlaylistFile:49, NfoSaver:49, LocalImage:49, LibraryScan:49, ExternalFile:49
-R7-268	Jellyfin.Api/Auth/DefaultAuthorizationPolicy/DefaultAuthorizationHandler.cs	74.4%	Session:32, Image:32, Account:32, SyncPlayWaiting:29, SyncPlay:29, WebSocket:26
+R7-263	Jellyfin.Server.Implementations/Item/BaseItemRepository.cs	84.8%	ControllerFlow:112, ControllerRead:112, ItemQuery:110, UserView:110, Session:107, Recommendation:106
+R7-264	src/Jellyfin.Drawing.Skia/SplashscreenBuilder.cs	87.0%	Collage:80, ImageDownload:80, LocalImage:80, NfoSaver:80
+R7-265	Emby.Server.Implementations/Library/Resolvers/TV/SeasonResolver.cs	87.5%	Naming:63, Collection:53, ImageSaving:53, LibraryScan:53, LocalImage:53, NextUp:53
+R7-266	Jellyfin.Api/Auth/CustomAuthenticationHandler.cs	90.2%	Account:37, AccountRule:37, Session:37, WebSocket:37, Admin:34, AutoCollection:34
+R7-267	Emby.Server.Implementations/Library/Resolvers/Audio/MusicArtistResolver.cs	87.9%	Collage:49, ExternalFile:49, ImageSaving:49, LibraryScan:49, LocalImage:49, NfoSaver:49
+R7-268	Jellyfin.Api/Auth/DefaultAuthorizationPolicy/DefaultAuthorizationHandler.cs	74.4%	Account:32, Image:32, Session:32, SyncPlay:29, SyncPlayWaiting:29, AccountRule:26
 R7-269	MediaBrowser.Controller/Entities/MediaSourceWidthComparator.cs	26.9%	LibraryScan:7
-R7-270	Emby.Server.Implementations/Library/UserDataManager.cs	89.2%	ControllerFlow:327, LibraryServices:305, NextUp:293, UserView:283, ItemQuery:283, NfoSaver:250
-R7-271	Emby.Server.Implementations/Library/LibraryManager.Resolution.cs	70.8%	NextUp:152, LibraryScan:152, LibraryMonitor:147, AutoCollection:147, NfoSaver:122, NfoDetails:122
-R7-272	MediaBrowser.Controller/LibraryTaskScheduler/LimitedConcurrencyLibraryScheduler.cs	81.7%	LibraryMonitor:174, UserView:169, RemoteSubtitle:169, RemoteSimilar:169, Recording:169, PlaylistFile:169
+R7-270	Emby.Server.Implementations/Library/UserDataManager.cs	89.9%	ControllerFlow:327, LibraryServices:305, NextUp:293, NextUp:293, ItemQuery:283, UserView:283
+R7-271	Emby.Server.Implementations/Library/LibraryManager.Resolution.cs	70.8%	LibraryScan:152, NextUp:152, NextUp:152, SearchProvider:152, AutoCollection:147, LibraryMonitor:147
+R7-272	MediaBrowser.Controller/LibraryTaskScheduler/LimitedConcurrencyLibraryScheduler.cs	81.7%	LibraryMonitor:174, AutoCollection:169, BookMetadata:169, Chapter:169, Collage:169, Collection:169
 R7-273	MediaBrowser.Model/Dlna/StreamBuilder.Subtitles.cs	83.0%	Playback:191
-R7-274	MediaBrowser.Controller/Session/SessionInfo.cs	72.1%	Session:120, ControllerFlow:98, WebSocket:92, UserView:89, ItemQuery:89, TrackSelection:87
-R7-275	Emby.Server.Implementations/AppBase/BaseConfigurationManager.cs	75.8%	NfoSaver:131, UserView:127, Naming:127, LibraryMonitor:127, Subtitle:121, NfoDetails:117
-R7-276	MediaBrowser.MediaEncoding/Probing/ProbeResultNormalizer.cs	0.0%	-
-R7-277	MediaBrowser.Providers/Playlists/PlaylistItemsProvider.cs	86.8%	PlaylistFile:138, Session:18, LocalMetadata:18, ControllerFlow:18, Collage:18, WebSocket:7
-R7-278	MediaBrowser.Controller/Entities/Movies/BoxSet.cs	57.5%	AutoCollection:88, LocalMetadata:87, UserView:84, RemoteSubtitle:8, RemoteSimilar:8, Recording:8
-R7-279	MediaBrowser.Controller/Net/BasePeriodicWebSocketListener.cs	77.6%	WebSocket:128, UserView:43, TrackSelection:43, SyncPlayWaiting:43, SyncPlay:43, SvgImage:43
+R7-274	MediaBrowser.Controller/Session/SessionInfo.cs	72.1%	Session:120, ControllerFlow:98, WebSocket:92, ItemQuery:89, UserView:89, TrackSelection:87
+R7-275	Emby.Server.Implementations/AppBase/BaseConfigurationManager.cs	75.8%	ImageSaving:131, NfoSaver:131, LibraryMonitor:127, Naming:127, UserView:127, Subtitle:121
+R7-276	MediaBrowser.MediaEncoding/Probing/ProbeResultNormalizer.cs	0.0%	
+R7-277	MediaBrowser.Providers/Playlists/PlaylistItemsProvider.cs	86.8%	PlaylistFile:138, Collage:18, ControllerFlow:18, LocalMetadata:18, Session:18, Account:7
+R7-278	MediaBrowser.Controller/Entities/Movies/BoxSet.cs	58.8%	Collection:90, AutoCollection:88, LocalMetadata:87, UserView:84, BookMetadata:8, Channel:8
+R7-279	MediaBrowser.Controller/Net/BasePeriodicWebSocketListener.cs	77.6%	WebSocket:128, Account:43, AccountRule:43, Admin:43, AutoCollection:43, Backup:43
 R7-280	src/Jellyfin.MediaEncoding.Hls/Playlist/DynamicHlsPlaylistGenerator.cs	71.4%	HlsPlaylist:100, StreamDelivery:5
 R7-281	Jellyfin.Api/Controllers/MusicGenresController.cs	56.2%	ControllerRead:50
-R7-282	src/Jellyfin.LiveTv/TunerHosts/BaseTunerHost.cs	63.6%	HdHomerun:84, M3uSource:74, SchedulesDirect:53, LiveTvConfiguration:53, LiveTv:53, LiveStream:34
-R7-283	Jellyfin.Server/Migrations/Routines/20250620180000_FixDates.cs	0.0%	-
-R7-284	Jellyfin.Api/Controllers/PersonsController.cs	86.9%	ControllerRead:52, Nfo:45, ItemEditing:45, BookMetadata:45
+R7-282	src/Jellyfin.LiveTv/TunerHosts/BaseTunerHost.cs	63.6%	HdHomerun:84, M3uSource:74, LiveTv:53, LiveTvConfiguration:53, SchedulesDirect:53, LiveStream:34
+R7-283	Jellyfin.Server/Migrations/Routines/20250620180000_FixDates.cs	0.0%	
+R7-284	Jellyfin.Api/Controllers/PersonsController.cs	86.9%	ControllerRead:52, BookMetadata:45, ItemEditing:45, Nfo:45
 R7-285	Jellyfin.Api/Controllers/ChannelsController.cs	100.0%	Channel:55, ControllerRead:35
-R7-286	Jellyfin.Api/Controllers/RemoteImageController.cs	95.6%	Admin:65
-R7-287	Jellyfin.Api/Controllers/StudiosController.cs	77.6%	ControllerRead:45, Nfo:36, ItemEditing:36
-R7-288	Jellyfin.Server/Migrations/Routines/20250618010000_MigrateLibraryUserData.cs	0.0%	-
-R7-289	Jellyfin.Server/Migrations/Routines/20250420230000_MoveTrickplayFiles.cs	45.2%	WebSocket:33, UserView:33, TrackSelection:33, SyncPlayWaiting:33, SyncPlay:33, SvgImage:33
+R7-286	Jellyfin.Api/Controllers/RemoteImageController.cs	95.6%	Admin:65, ImageDownload:51
+R7-287	Jellyfin.Api/Controllers/StudiosController.cs	77.6%	ControllerRead:45, ItemEditing:36, Nfo:36
+R7-288	Jellyfin.Server/Migrations/Routines/20250618010000_MigrateLibraryUserData.cs	0.0%	
+R7-289	Jellyfin.Server/Migrations/Routines/20250420230000_MoveTrickplayFiles.cs	45.2%	Account:33, AccountRule:33, Admin:33, AutoCollection:33, Backup:33, BookMetadata:33
 R7-290	Jellyfin.Server.Implementations/Users/DisplayPreferencesManager.cs	80.5%	ControllerFlow:70
-R7-291	MediaBrowser.Providers/MediaInfo/AudioImageProvider.cs	39.0%	Lyric:26, Recording:18, LibraryScan:18, ExternalFile:18, Channel:18, RemoteSubtitle:16
+R7-291	MediaBrowser.Providers/MediaInfo/AudioImageProvider.cs	39.0%	Lyric:26, Channel:18, ExternalFile:18, LibraryScan:18, Recording:18, AutoCollection:16
 R7-292	MediaBrowser.Controller/Streaming/ProgressiveFileStream.cs	61.4%	StreamDelivery:44, LiveStream:43
-R7-293	Jellyfin.Server.Implementations/Events/Consumers/System/TaskCompletedLogger.cs	0.0%	-
+R7-293	Jellyfin.Server.Implementations/Events/Consumers/System/TaskCompletedLogger.cs	0.0%	
 R7-294	Jellyfin.Api/Controllers/SuggestionsController.cs	92.1%	ControllerRead:35
-R7-295	src/Jellyfin.Extensions/StringExtensions.cs	42.2%	NfoSaver:34, NfoDetails:31, Lyric:31, LibraryScan:31, StreamDelivery:26, Playback:26
-R7-296	MediaBrowser.Providers/Books/ComicImageProvider.cs	90.4%	Comic:66, RemoteSubtitle:13, RemoteSimilar:13, Recording:13, PlaylistFile:13, Photo:13
+R7-295	src/Jellyfin.Extensions/StringExtensions.cs	42.2%	NfoSaver:34, LibraryScan:31, Lyric:31, NfoDetails:31, Playback:26, StreamDelivery:26
+R7-296	MediaBrowser.Providers/Books/ComicImageProvider.cs	90.4%	Comic:66, AutoCollection:13, BookMetadata:13, Channel:13, Chapter:13, Collage:13
 R7-297	Jellyfin.Server.Implementations/StorageHelpers/StorageHelper.cs	79.0%	Backup:64
-R7-298	Jellyfin.Api/Controllers/ScheduledTasksController.cs	98.2%	Admin:54, WebSocket:29, RemoteSubtitle:29, MediaSegment:29, Chapter:29, ControllerRead:11
+R7-298	Jellyfin.Api/Controllers/ScheduledTasksController.cs	98.2%	Admin:54, Chapter:29, MediaSegment:29, RemoteSubtitle:29, WebSocket:29, ControllerRead:11
 R7-299	src/Jellyfin.LiveTv/IO/DirectRecorder.cs	49.3%	Recording:33
-R7-300	Jellyfin.Api/WebSocketListeners/SessionInfoWebSocketListener.cs	87.0%	WebSocket:48, Session:46, ControllerFlow:43, TrackSelection:40, UserView:37, ItemQuery:37
-R7-301	MediaBrowser.Controller/IO/FileSystemHelper.cs	34.8%	LibraryScan:27, ControllerFlow:25, Playback:17, UserView:16, TrackSelection:16, Session:16
-R7-302	Jellyfin.Server/ServerSetupApp/StartupLogger.cs	84.4%	WebSocket:65, UserView:65, TrackSelection:65, SyncPlayWaiting:65, SyncPlay:65, SvgImage:65
-R7-303	Jellyfin.Api/Controllers/ItemRefreshController.cs	93.5%	Nfo:29, LocalMetadata:29, LocalImage:29, Collage:29
-R7-304	Jellyfin.Api/Controllers/ActivityLogController.cs	100.0%	RemoteSubtitle:23, Admin:23
-R7-305	Jellyfin.Api/Controllers/MoviesController.cs	100.0%	Recommendation:26, ControllerRead:26
-R7-306	Jellyfin.Api/Middleware/ResponseTimeMiddleware.cs	73.3%	WebSocket:22, UserView:22, TrackSelection:22, SyncPlayWaiting:22, SyncPlay:22, SvgImage:22
-R7-307	Jellyfin.Api/WebSocketListeners/ActivityLogWebSocketListener.cs	93.3%	WebSocket:28, UserView:16, TrackSelection:16, SyncPlayWaiting:16, SyncPlay:16, SvgImage:16
-R7-308	Jellyfin.Server/Configuration/CorsPolicyProvider.cs	19.0%	WebSocket:4, UserView:4, TrackSelection:4, SyncPlayWaiting:4, SyncPlay:4, SvgImage:4
-R7-309	src/Jellyfin.Extensions/PathHelper.cs	73.9%	RemoteSubtitle:11, Lyric:11, Image:11, LibraryServices:6
-R7-310	MediaBrowser.MediaEncoding/Subtitles/SubtitleFormatExtensions.cs	0.0%	-
-R7-311	MediaBrowser.Controller/Library/VersionResumeData.cs	0.0%	NextUp:13
-R7-312	src/Jellyfin.Drawing.Skia/SkiaExtensions.cs	100.0%	Photo:8, NfoSaver:8, LocalImage:8, Collage:8, SvgImage:4, Image:4
-R7-313	MediaBrowser.Model/Configuration/TypeOptions.cs	98.5%	UserView:331, LocalMetadata:331, Subtitle:320, Lyric:320, LibraryScan:320, Comic:320
-R7-314	MediaBrowser.MediaEncoding/Subtitles/SubtitleEditParser.cs	68.9%	Subtitle:51, WebSocket:30, UserView:30, TrackSelection:30, SyncPlayWaiting:30, SyncPlay:30
-R7-315	src/Jellyfin.Networking/HappyEyeballs/HttpClientExtension.cs	2.4%	WebSocket:1, UserView:1, TrackSelection:1, SyncPlayWaiting:1, SyncPlay:1, SvgImage:1
-R7-316	MediaBrowser.Common/Providers/ProviderIdParsers.cs	96.4%	NfoDetails:53, Nfo:40, Recording:21, RemoteSimilar:19, Collage:19, AutoCollection:19
+R7-300	Jellyfin.Api/WebSocketListeners/SessionInfoWebSocketListener.cs	87.0%	WebSocket:48, Session:46, ControllerFlow:43, TrackSelection:40, ItemQuery:37, UserView:37
+R7-301	MediaBrowser.Controller/IO/FileSystemHelper.cs	34.8%	LibraryScan:27, ControllerFlow:25, Playback:17, ControllerRead:16, ItemQuery:16, Recording:16
+R7-302	Jellyfin.Server/ServerSetupApp/StartupLogger.cs	84.4%	Account:65, AccountRule:65, Admin:65, AutoCollection:65, Backup:65, BookMetadata:65
+R7-303	Jellyfin.Api/Controllers/ItemRefreshController.cs	93.5%	Collage:29, ImageDownload:29, LocalImage:29, LocalMetadata:29, Nfo:29
+R7-304	Jellyfin.Api/Controllers/ActivityLogController.cs	100.0%	Admin:23, RemoteSubtitle:23
+R7-305	Jellyfin.Api/Controllers/MoviesController.cs	100.0%	ControllerRead:26, Recommendation:26
+R7-306	Jellyfin.Api/Middleware/ResponseTimeMiddleware.cs	73.3%	Account:22, AccountRule:22, Admin:22, AutoCollection:22, Backup:22, BookMetadata:22
+R7-307	Jellyfin.Api/WebSocketListeners/ActivityLogWebSocketListener.cs	93.3%	WebSocket:28, Account:16, AccountRule:16, Admin:16, AutoCollection:16, Backup:16
+R7-308	Jellyfin.Server/Configuration/CorsPolicyProvider.cs	19.0%	Account:4, AccountRule:4, Admin:4, AutoCollection:4, Backup:4, BookMetadata:4
+R7-309	src/Jellyfin.Extensions/PathHelper.cs	73.9%	Image:11, Lyric:11, RemoteSubtitle:11, LibraryServices:6
+R7-310	MediaBrowser.MediaEncoding/Subtitles/SubtitleFormatExtensions.cs	0.0%	
+R7-311	MediaBrowser.Controller/Library/VersionResumeData.cs	100.0%	NextUp:13, NextUp:13
+R7-312	src/Jellyfin.Drawing.Skia/SkiaExtensions.cs	100.0%	Collage:8, ImageDownload:8, LocalImage:8, NfoSaver:8, Photo:8, BookMetadata:4
+R7-313	MediaBrowser.Model/Configuration/TypeOptions.cs	100.0%	ImageDownload:336, LocalMetadata:331, UserView:331, Channel:320, Comic:320, LibraryScan:320
+R7-314	MediaBrowser.MediaEncoding/Subtitles/SubtitleEditParser.cs	68.9%	Subtitle:51, Account:30, AccountRule:30, Admin:30, AutoCollection:30, Backup:30
+R7-315	src/Jellyfin.Networking/HappyEyeballs/HttpClientExtension.cs	2.4%	Account:1, AccountRule:1, Admin:1, AutoCollection:1, Backup:1, BookMetadata:1
+R7-316	MediaBrowser.Common/Providers/ProviderIdParsers.cs	96.4%	NfoDetails:53, Nfo:40, AutoCollection:34, Recording:21, Collage:19, RemoteSimilar:19
 R7-317	MediaBrowser.Controller/Channels/Channel.cs	60.0%	Channel:24
-R7-318	MediaBrowser.LocalMetadata/Images/EpisodeLocalImageProvider.cs	90.9%	LocalImage:40, Recording:25, NfoSaver:25, NfoDetails:25, Nfo:25, NextUp:25
-R7-319	src/Jellyfin.Extensions/Json/Converters/JsonDelimitedCollectionConverter.cs	77.1%	LiveTv:27, Session:11, LocalMetadata:11, ControllerFlow:11, Collage:11, WebSocket:7
-R7-320	Emby.Naming/TV/SeriesResolver.cs	80.6%	RemoteSubtitle:25, Recording:25, NfoSaver:25, NfoDetails:25, Nfo:25, Naming:25
-R7-321	src/Jellyfin.Extensions/EnumerableExtensions.cs	90.6%	Playback:22, LibraryScan:20, SvgImage:19, Subtitle:19, RemoteSubtitle:19, Photo:19
-R7-322	MediaBrowser.Providers/Movies/ImdbExternalUrlProvider.cs	72.7%	Nfo:16, ItemQuery:12, ItemEditing:12, Channel:12, ControllerRead:10, UserView:6
+R7-318	MediaBrowser.LocalMetadata/Images/EpisodeLocalImageProvider.cs	90.9%	LocalImage:40, Collection:25, ImageSaving:25, LibraryScan:25, Naming:25, NextUp:25
+R7-319	src/Jellyfin.Extensions/Json/Converters/JsonDelimitedCollectionConverter.cs	77.1%	LiveTv:27, Collage:11, ControllerFlow:11, LocalMetadata:11, Session:11, Account:7
+R7-320	Emby.Naming/TV/SeriesResolver.cs	80.6%	Collage:25, Collection:25, ExternalFile:25, ImageSaving:25, LibraryScan:25, LocalImage:25
+R7-321	src/Jellyfin.Extensions/EnumerableExtensions.cs	90.6%	Playback:22, LibraryScan:20, Admin:19, BookMetadata:19, Collage:19, Comic:19
+R7-322	MediaBrowser.Providers/Movies/ImdbExternalUrlProvider.cs	72.7%	Nfo:16, RemoteMetadata:16, Channel:12, ItemEditing:12, ItemQuery:12, ControllerRead:10
