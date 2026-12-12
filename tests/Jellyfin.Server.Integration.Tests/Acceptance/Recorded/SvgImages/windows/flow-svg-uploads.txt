@@ -5,7 +5,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id2>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Height": 20,
@@ -26,7 +26,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id3>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Height": 20,
@@ -47,7 +47,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id4>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Height": 20,
@@ -68,7 +68,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id5>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Size": 239
@@ -87,7 +87,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id6>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Size": 172
@@ -106,7 +106,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id7>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Size": 189
@@ -125,7 +125,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id8>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Size": 125
@@ -144,7 +144,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id9>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Size": 183
@@ -163,7 +163,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id10>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Size": 153
@@ -182,7 +182,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id11>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Height": 20,
@@ -203,7 +203,7 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 [
   {
     "ImageType": "Primary",
-    "ImageTag": "<id12>",
+    "ImageTag": "<etag>",
     "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
     "BlurHash": "",
     "Size": 19
@@ -212,6 +212,236 @@ GET /Items/<id1>/Images -> 200 OK [application/json]
 GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
 (binary)
 GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a URL-encoded embedded SVG
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 265
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/png]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a URL-encoded embedded SVG with an outside link
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 248
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a gzipped embedded SVG
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 235
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/png]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a gzipped embedded SVG with an outside link
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 243
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a gzipped embedded SVG over 16 MiB
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 23255
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- an embedded SVG that is not gzip after all
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 123
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a data URI without a comma
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 110
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a data URI that is not base64
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 125
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- embedded SVGs nested five deep
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 1461
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- embedded SVGs nested three deep
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 677
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/png]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a bare outside @import
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Size": 178
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/svg+xml]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/svg+xml]
+(binary)
+DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+-- a bare @import of an embedded style sheet
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.svg",
+    "BlurHash": "",
+    "Height": 20,
+    "Width": 20,
+    "Size": 169
+  }
+]
+GET /Items/<id1>/Images/Primary?format=Png&maxWidth=10 -> 200 OK [image/png]
+(binary)
+GET /Items/<id1>/Images/Primary -> 200 OK [image/png]
 (binary)
 DELETE /Items/<id1>/Images/Primary -> 204 NoContent [-]
 (empty)
