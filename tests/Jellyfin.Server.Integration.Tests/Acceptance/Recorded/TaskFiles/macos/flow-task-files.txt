@@ -1,0 +1,9 @@
+log files: last result Failed from <time> to <time>, "An error from the file"
+cache files: last result none
+activity log: last result none
+transcode files: triggers [{"Type":"IntervalTrigger","IntervalTicks":864000000000,"MaxRuntimeTicks":36000000000},{"Type":"DailyTrigger","TimeOfDayTicks":36000000000}]
+daily without a time: 400, triggers now [{"Type":"IntervalTrigger","IntervalTicks":864000000000,"MaxRuntimeTicks":36000000000},{"Type":"DailyTrigger","TimeOfDayTicks":36000000000}]
+weekly without a time: 400, triggers now [{"Type":"IntervalTrigger","IntervalTicks":864000000000,"MaxRuntimeTicks":36000000000},{"Type":"DailyTrigger","TimeOfDayTicks":36000000000}]
+weekly without a day: 400, triggers now [{"Type":"IntervalTrigger","IntervalTicks":864000000000,"MaxRuntimeTicks":36000000000},{"Type":"DailyTrigger","TimeOfDayTicks":36000000000}]
+interval without an interval: 400, triggers now [{"Type":"IntervalTrigger","IntervalTicks":864000000000,"MaxRuntimeTicks":36000000000},{"Type":"DailyTrigger","TimeOfDayTicks":36000000000}]
+startup: 204, triggers now [{"Type":"StartupTrigger"}]
