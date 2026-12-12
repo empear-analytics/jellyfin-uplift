@@ -1,0 +1,49 @@
+Tagged Custom: nonstandard artist tags, delimiters / and ;, whitelist AC/DC: 204
+-- books/Book Author/Tagged Book/Tagged Book.flac
+name "Tagged Book", type AudioBook, album Tagged Book, year -, premiere <time>, track -, disc -, gain -, lyrics false
+artists [Book Author, Voice Actor], album artists [Book Author], genres [Fiction], studios []
+overview "-"
+people [Voice Actor (Actor), Book Author (Author), The Narrator (Narrator)]
+provider ids 
+  chapter Prologue at 0
+  chapter Chapter One at 40000000
+-- custom/Tag Artist/Tag Album/01 - full.flac
+name "Full Song", type Audio, album Tag Album, year 2018, premiere <time>, track 1, disc 2, gain -6.5, lyrics true
+artists [Main Artist, Featured Artist, Third Artist], album artists [Main Artist, Album Guest], genres [Rock, Indie, Pop], studios []
+overview "-"
+people [Comp One (Composer), Comp Two (Composer), Main Artist (AlbumArtist), Album Guest (AlbumArtist), Main Artist (Artist), Featured Artist (Artist), Third Artist (Artist)]
+provider ids MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzArtist=<id3>, MusicBrainzRecording=<id4>, MusicBrainzReleaseGroup=<id5>, MusicBrainzTrack=<id6>
+  lyrics 200: 10000000 First line | 25000000 Second line
+-- custom/Tag Artist/Tag Album/02 - odd.flac
+name "Odd", type Audio, album Tag Album, year -, premiere <time>, track -, disc -, gain -, lyrics true
+artists [AC/DC, Other Band], album artists [AC/DC, Other Band], genres [Hard Rock, Blues], studios []
+overview "-"
+people [AC/DC (Artist), Other Band (Artist)]
+provider ids MusicBrainzArtist=<id7>
+  lyrics 200: - Just plain words | - without times
+-- custom/Tag Artist/Tag Album/03 - bare.flac
+name "03 - bare", type Audio, album -, year -, premiere <time>, track -, disc -, gain -, lyrics false
+artists [], album artists [], genres [], studios []
+overview "-"
+people []
+provider ids 
+-- standard/Tag Artist/Tag Album/01 - full.flac
+name "Full Song", type Audio, album Tag Album, year 2018, premiere <time>, track 1, disc 2, gain -6.5, lyrics true
+artists [Main Artist, Featured Artist], album artists [Main Artist], genres [Rock, Indie/Pop], studios []
+overview "-"
+people [Comp One (Composer), Comp Two (Composer), Main Artist (AlbumArtist), Main Artist (Artist), Featured Artist (Artist)]
+provider ids MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzArtist=<id3>, MusicBrainzRecording=<id4>, MusicBrainzReleaseGroup=<id5>, MusicBrainzTrack=<id6>
+  lyrics 200: 10000000 First line | 25000000 Second line
+-- standard/Tag Artist/Tag Album/02 - odd.flac
+name "Odd", type Audio, album Tag Album, year -, premiere <time>, track -, disc -, gain -, lyrics true
+artists [AC/DC; Other Band], album artists [AC/DC; Other Band], genres [Hard Rock;Blues], studios []
+overview "-"
+people [AC/DC; Other Band (Artist)]
+provider ids 
+  lyrics 200: - Just plain words | - without times
+-- standard/Tag Artist/Tag Album/03 - bare.flac
+name "03 - bare", type Audio, album -, year -, premiere <time>, track -, disc -, gain -, lyrics false
+artists [], album artists [], genres [], studios []
+overview "-"
+people []
+provider ids
