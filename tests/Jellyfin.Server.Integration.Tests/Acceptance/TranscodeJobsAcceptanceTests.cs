@@ -94,6 +94,7 @@ public sealed class TranscodeJobsAcceptanceTests : IClassFixture<TranscodeJobsAc
 
         await SetTranscodingAsync(client, recorder, user, false);
         await StreamAsync(client, recorder, "Plain, after the policy change", Video("Plain (2020)", "denied"));
+        await StreamAsync(client, recorder, "Plain, after the policy change, at a width not asked for before", Video("Plain (2020)", "denied-new") + "&maxWidth=640");
         await StreamAsync(client, recorder, "Plain, remuxed, after the policy change", $"/Videos/{items["Plain (2020)"]}/stream.mp4?mediaSourceId={items["Plain (2020)"]}&videoCodec=h264&audioCodec=aac&playSessionId=denied-remux&deviceId=69420");
         await SetTranscodingAsync(client, recorder, user, true);
 

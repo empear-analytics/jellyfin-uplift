@@ -9,6 +9,7 @@ Song, copied: 200, audio/flac, "transcoded 01 - Song.flac"
 Failing: 500, text/plain, 25 bytes
 video transcoding and remuxing set to False: 204, policy now reads transcoding false, remuxing false
 Plain, after the policy change: 200, video/x-matroska, "transcoded Plain (2020).mkv"
+Plain, after the policy change, at a width not asked for before: 200, video/x-matroska, "transcoded Plain (2020).mkv"
 Plain, remuxed, after the policy change: 200, video/mp4, "transcoded Plain (2020).mkv"
 video transcoding and remuxing set to True: 204, policy now reads transcoding true, remuxing true
 Held: 200, video/x-matroska
