@@ -203,7 +203,10 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     /// the value in "&lt;file&gt;.lufs" next to it, if there is one, and of a list of files (concat)
     /// with -9.5 LUFS. It dumps an attachment (-dump_attachment) of a file as the word in
     /// "&lt;file&gt;.dump" next to it says: "ok" writes a short text, "fail" exits with an error,
-    /// anything else exits without writing.
+    /// anything else exits without writing. It extracts or converts subtitles (-nostdin ...) by
+    /// writing a one-line subtitle of the output's format to each output, naming the stream it
+    /// maps, unless "&lt;input&gt;.subs" next to the input says "fail" (it exits with an error) or
+    /// "empty" (it writes empty files).
     /// </summary>
     private static string WriteStandInFfmpeg(string folder)
     {
@@ -246,6 +249,7 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "if \"%~1\"==\"-hide_banner\" if \"%~2\"==\"-f\" echo     I:         -9.5 LUFS 1>&2 & exit /b 0",
                 "if \"%~1\"==\"-hide_banner\" if \"%~2\"==\"-i\" goto lufs",
                 "if \"%~1\"==\"-loglevel\" exit /b 0",
+                "if \"%~1\"==\"-nostdin\" goto subs",
                 "set \"first=%~1\"",
                 "if \"%first:~0,17%\"==\"-dump_attachment:\" goto dump",
                 "exit /b 1",
@@ -259,6 +263,43 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "if \"%mode%\"==\"ok\" (echo attachment %first:~17%)> \"%out%\"",
                 "if \"%mode%\"==\"fail\" exit /b 1",
                 "exit /b 0",
+                ":subs",
+                "set \"mode=ok\"",
+                "set \"idx=\"",
+                ":subsloop",
+                "if \"%~1\"==\"\" exit /b 0",
+                "if \"%~1\"==\"-i\" goto subsinput",
+                "if \"%~1\"==\"-map\" goto subsmap",
+                "set \"arg=%~1\"",
+                "if /i \"%arg:~-4%\"==\".srt\" goto subsout",
+                "if /i \"%arg:~-4%\"==\".vtt\" goto subsout",
+                "if /i \"%arg:~-4%\"==\".ass\" goto subsout",
+                "if /i \"%arg:~-4%\"==\".ssa\" goto subsout",
+                "shift",
+                "goto subsloop",
+                ":subsinput",
+                "set input=%2",
+                "set input=%input:file:=%",
+                "set input=%input:\"=%",
+                "if exist \"%input%.subs\" set /p mode=<\"%input%.subs\"",
+                "shift",
+                "shift",
+                "goto subsloop",
+                ":subsmap",
+                "set \"idx=%~2\"",
+                "set \"idx=%idx:0:=%\"",
+                "shift",
+                "shift",
+                "goto subsloop",
+                ":subsout",
+                "if \"%mode%\"==\"fail\" exit /b 1",
+                "if \"%mode%\"==\"empty\" (type nul > \"%arg%\") & shift & goto subsloop",
+                "if /i \"%arg:~-4%\"==\".srt\" (echo 1& echo 00:00:01,000 --^> 00:00:02,500& echo Line from stream %idx%)> \"%arg%\"",
+                "if /i \"%arg:~-4%\"==\".vtt\" (echo WEBVTT& echo.& echo 00:00:01.000 --^> 00:00:02.500& echo Line from stream %idx%)> \"%arg%\"",
+                "if /i \"%arg:~-4%\"==\".ass\" (echo [Script Info]& echo ScriptType: v4.00+& echo.& echo [Events]& echo Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text& echo Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Line from stream %idx%)> \"%arg%\"",
+                "if /i \"%arg:~-4%\"==\".ssa\" (echo [Script Info]& echo ScriptType: v4.00& echo.& echo [Events]& echo Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text& echo Dialogue: Marked=0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Line from stream %idx%)> \"%arg%\"",
+                "shift",
+                "goto subsloop",
                 ":lufs",
                 "if not exist \"%~3.lufs\" exit /b 0",
                 "set /p lufs=<\"%~3.lufs\"",
@@ -293,6 +334,32 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                       exit 0
                     fi ;;
                   -loglevel) exit 0 ;;
+                  -nostdin)
+                    mode=ok; idx=""; prev=""
+                    for a in "$@"; do
+                      if [ "$prev" = "-i" ]; then
+                        input="${a#file:}"
+                        if [ -f "$input.subs" ]; then mode=$(cat "$input.subs"); fi
+                      elif [ "$prev" = "-map" ]; then
+                        idx="${a#0:}"
+                      else
+                        case "$a" in
+                          *.srt|*.vtt|*.ass|*.ssa)
+                            [ "$mode" = "fail" ] && exit 1
+                            if [ "$mode" = "empty" ]; then : > "$a"
+                            else
+                              case "$a" in
+                                *.srt) printf '1\n00:00:01,000 --> 00:00:02,500\nLine from stream %s\n' "$idx" > "$a" ;;
+                                *.vtt) printf 'WEBVTT\n\n00:00:01.000 --> 00:00:02.500\nLine from stream %s\n' "$idx" > "$a" ;;
+                                *.ass) printf '[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Line from stream %s\n' "$idx" > "$a" ;;
+                                *.ssa) printf '[Script Info]\nScriptType: v4.00\n\n[Events]\nFormat: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: Marked=0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Line from stream %s\n' "$idx" > "$a" ;;
+                              esac
+                            fi ;;
+                        esac
+                      fi
+                      prev="$a"
+                    done
+                    exit 0 ;;
                   -dump_attachment:*)
                     input="${4#file:}"
                     [ -f "$input.dump" ] || exit 1
