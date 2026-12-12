@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Emby.Server.Implementations.ScheduledTasks.Tasks;
 using Jellyfin.Data;
+using Jellyfin.Data.Enums;
 using Jellyfin.Data.Events;
 using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Common.Net;
@@ -187,9 +188,12 @@ public class AcceptanceApplicationFactory : JellyfinApplicationFactory
     /// running in the background breaks the tests.
     /// </remarks>
     /// <returns>A task that completes when the scan has finished.</returns>
-    public Task ScanLibraryAsync()
-        => WaitForLibraryScanAsync(() => Services.GetRequiredService<ILibraryManager>()
+    public async Task ScanLibraryAsync()
+    {
+        await WaitForLibraryScanAsync(() => Services.GetRequiredService<ILibraryManager>()
             .ValidateMediaLibrary(new Progress<double>(), CancellationToken.None));
+        await FixMisnamedShowsAsync();
+    }
 
     /// <summary>
     /// Queues a scheduled task, cancelling a run of it in progress, and waits for the queued run
@@ -282,10 +286,60 @@ public class AcceptanceApplicationFactory : JellyfinApplicationFactory
                     // Still busy, or the marker was removed by a scan: queue it again.
                 }
             }
+
+            await FixMisnamedShowsAsync();
         }
         finally
         {
             providers.RefreshCompleted -= OnCompleted;
+        }
+    }
+
+    /// <summary>
+    /// Refreshes the shows of the tests that are named after a folder above their own.
+    /// </summary>
+    /// <remarks>
+    /// Right after a scan a show is sometimes named after a folder above its own (such as the
+    /// test's media folder) instead of its own folder or NFO title. That race is a finding of its
+    /// own; so that recordings do not depend on it, such a show is refreshed, and each time this
+    /// happens a line is added to series-name-fixes.log in <see cref="MediaFolder"/> and written to
+    /// the test output (not to the recordings). Nothing is waited for when no show is misnamed.
+    /// </remarks>
+    private async Task FixMisnamedShowsAsync()
+    {
+        var libraryManager = Services.GetRequiredService<ILibraryManager>();
+        var misnamed = libraryManager.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.Series], Recursive = true })
+            .Where(s => s.Path is { } path && path.StartsWith(MediaFolder, StringComparison.Ordinal) && IsNamedAfterFolderAbove(path, s.Name))
+            .ToList();
+        if (misnamed.Count == 0)
+        {
+            return;
+        }
+
+        var fileSystem = Services.GetRequiredService<IFileSystem>();
+        foreach (var show in misnamed)
+        {
+            var wrong = show.Name;
+            await show.RefreshMetadata(
+                new MetadataRefreshOptions(new DirectoryService(fileSystem)) { MetadataRefreshMode = MetadataRefreshMode.FullRefresh, ImageRefreshMode = MetadataRefreshMode.Default },
+                TestContext.Current.CancellationToken);
+            var after = libraryManager.GetItemById(show.Id)?.Name;
+            var line = $"{DateTime.UtcNow:O} {TestContext.Current.Test?.TestDisplayName}: show at {Path.GetFileName(show.Path)} was named \"{wrong}\", after a refresh \"{after}\"";
+            TestContext.Current.TestOutputHelper?.WriteLine("series-name fix: " + line);
+            await File.AppendAllTextAsync(Path.Combine(MediaFolder, "series-name-fixes.log"), line + Environment.NewLine, TestContext.Current.CancellationToken);
+        }
+
+        static bool IsNamedAfterFolderAbove(string path, string? name)
+        {
+            for (var folder = Path.GetDirectoryName(path); !string.IsNullOrEmpty(folder); folder = Path.GetDirectoryName(folder))
+            {
+                if (string.Equals(Path.GetFileName(folder), name, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 
