@@ -1,0 +1,5 @@
+stand-in ffmpeg taken: True
+Movie Disc (2022) (Dvd): no images
+Movie Labelled (2020) (VideoFile): Backdrop .png, Logo .webp, Primary .jpg
+Movie Unlabelled (2021) (VideoFile): Primary .bmp
+Episode Pictured Show S01E01 (VideoFile): Primary .gif
