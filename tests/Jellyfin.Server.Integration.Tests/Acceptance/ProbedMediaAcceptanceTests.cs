@@ -154,7 +154,9 @@ public sealed class ProbedMediaAcceptanceTests : IClassFixture<ProbedMediaAccept
     }
 
     /// <summary>
-    /// Writes the stand-in for ffprobe and sets the media encoder to run it.
+    /// Writes the stand-in for ffprobe and sets the media encoder to run it. Asked about an input
+    /// (-i), it prints "&lt;input&gt;.probe.json"; asked without one, as the keyframe extractor
+    /// asks, it prints "&lt;last argument&gt;.keyframes" if there is one, and fails otherwise.
     /// </summary>
     internal static void UseStandInProbe(AcceptanceApplicationFactory factory, string root)
     {
@@ -163,12 +165,12 @@ public sealed class ProbedMediaAcceptanceTests : IClassFixture<ProbedMediaAccept
         if (OperatingSystem.IsWindows())
         {
             script = Path.Combine(root, "ffprobe.cmd");
-            File.WriteAllText(script, "@echo off\r\n:next\r\nif \"%~1\"==\"\" exit /b 1\r\nif \"%~1\"==\"-i\" goto found\r\nshift\r\ngoto next\r\n:found\r\nset input=%2\r\nset input=%input:file:=%\r\nset input=%input:\"=%\r\ntype \"%input%.probe.json\"\r\n");
+            File.WriteAllText(script, "@echo off\r\nset \"last=\"\r\n:next\r\nif \"%~1\"==\"\" goto nomore\r\nif \"%~1\"==\"-i\" goto found\r\nset \"last=%~1\"\r\nshift\r\ngoto next\r\n:nomore\r\nif not defined last exit /b 1\r\nif not exist \"%last%.keyframes\" exit /b 1\r\ntype \"%last%.keyframes\"\r\nexit /b 0\r\n:found\r\nset input=%2\r\nset input=%input:file:=%\r\nset input=%input:\"=%\r\ntype \"%input%.probe.json\"\r\n");
         }
         else
         {
             script = Path.Combine(root, "ffprobe");
-            File.WriteAllText(script, "#!/bin/sh\nwhile [ $# -gt 0 ]; do\n  if [ \"$1\" = \"-i\" ]; then\n    input=\"${2#file:}\"\n    cat \"$input.probe.json\"\n    exit $?\n  fi\n  shift\ndone\nexit 1\n");
+            File.WriteAllText(script, "#!/bin/sh\nlast=\nwhile [ $# -gt 0 ]; do\n  if [ \"$1\" = \"-i\" ]; then\n    input=\"${2#file:}\"\n    cat \"$input.probe.json\"\n    exit $?\n  fi\n  last=\"$1\"\n  shift\ndone\n[ -n \"$last\" ] && [ -f \"$last.keyframes\" ] && cat \"$last.keyframes\" && exit 0\nexit 1\n");
             File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
 
