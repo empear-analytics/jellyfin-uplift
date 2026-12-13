@@ -1,0 +1,9 @@
+stand-in ffmpeg taken: True
+tracks: 7
+books/Writer/Part One.flac (AudioBook, album Long Story, album artists [Writer]): primary image 200, 260x260
+books/Writer/Part Two.flac (AudioBook, album Long Story, album artists [Writer]): primary image 200, 240x240
+music/Band/Shared/01 - One.flac (Audio, album Shared, album artists [Band]): primary image 200, 300x300
+music/Band/Shared/02 - Two.flac (Audio, album Shared, album artists [Band]): primary image 200, 200x200
+music/Loose/Blank Artist.flac (Audio, album Shared, album artists []): primary image 200, 150x150
+music/Loose/Lone.flac (Audio, album -, album artists [Solo]): primary image 200, 100x100
+music/Loose/No Album Artist.flac (Audio, album Shared, album artists []): primary image 200, 120x120
