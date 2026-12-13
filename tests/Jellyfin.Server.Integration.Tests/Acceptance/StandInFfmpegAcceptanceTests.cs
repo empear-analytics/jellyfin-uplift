@@ -201,9 +201,10 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     /// Writes the stand-in for ffmpeg and its canned answers, and returns its path. Besides the
     /// questions of the ffmpeg check, it answers a loudness measurement (ebur128) of a file with
     /// the value in "&lt;file&gt;.lufs" next to it, if there is one, and of a list of files (concat)
-    /// with -9.5 LUFS. It dumps an attachment (-dump_attachment) of a file as the word in
-    /// "&lt;file&gt;.dump" next to it says: "ok" writes a short text, "fail" exits with an error,
-    /// anything else exits without writing. It extracts or converts subtitles (-nostdin ...) by
+    /// with -9.5 LUFS. It dumps attachments (-dump_attachment, one or more) of a file as the word in
+    /// "&lt;file&gt;.dump" next to it says: "ok" writes a short text to each output, and for
+    /// -dump_attachment:t writes one file for each name in "&lt;file&gt;.attachments" into the
+    /// working folder; "fail" exits with an error; anything else exits without writing. It extracts or converts subtitles (-nostdin ...) by
     /// writing a one-line subtitle of the output's format to each output, naming the stream it
     /// maps, unless "&lt;input&gt;.subs" next to the input says "fail" (it exits with an error) or
     /// "empty" (it writes empty files). It extracts images on an interval (-loglevel ... "%08d.jpg")
@@ -263,15 +264,50 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "if \"%first:~0,17%\"==\"-dump_attachment:\" goto dump",
                 "goto transcode",
                 ":dump",
-                "set \"out=%~2\"",
-                "set input=%4",
-                "set input=%input:file:=%",
-                "set input=%input:\"=%",
+                "set \"input=\"",
+                "set \"mode=\"",
+                "call :dumpfind %*",
                 "if not exist \"%input%.dump\" exit /b 1",
                 "set /p mode=<\"%input%.dump\"",
-                "if \"%mode%\"==\"ok\" (echo attachment %first:~17%)> \"%out%\"",
                 "if \"%mode%\"==\"fail\" exit /b 1",
+                "if not \"%mode%\"==\"ok\" exit /b 0",
+                "call :dumpwrite %*",
                 "exit /b 0",
+                ":dumpfind",
+                "if \"%~1\"==\"\" exit /b 0",
+                "set \"a=%~1\"",
+                "if \"%a:~0,17%\"==\"-dump_attachment:\" goto dumpfindskip",
+                "if \"%~1\"==\"-i\" goto dumpfound",
+                "shift",
+                "goto dumpfind",
+                ":dumpfindskip",
+                "shift",
+                "shift",
+                "goto dumpfind",
+                ":dumpfound",
+                "set input=%2",
+                "set input=%input:file:=%",
+                "set input=%input:\"=%",
+                "exit /b 0",
+                ":dumpwrite",
+                "if \"%~1\"==\"\" exit /b 0",
+                "set \"a=%~1\"",
+                "if \"%a:~0,17%\"==\"-dump_attachment:\" goto dumpwriteone",
+                "if \"%~1\"==\"-i\" exit /b 0",
+                "shift",
+                "goto dumpwrite",
+                ":dumpwriteone",
+                "set \"idx=%a:~17%\"",
+                "set \"out=%~2\"",
+                "shift",
+                "shift",
+                "if \"%idx%\"==\"t\" goto dumpwriteall",
+                ">\"%out%\" echo attachment %idx%",
+                "goto dumpwrite",
+                ":dumpwriteall",
+                "if not exist \"%input%.attachments\" goto dumpwrite",
+                "for /f \"usebackq delims=\" %%N in (\"%input%.attachments\") do >\"%%N\" echo attachment %%N",
+                "goto dumpwrite",
                 ":transcode",
                 "set \"input=\"",
                 "set \"last=\"",
@@ -484,12 +520,27 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                     done
                     exit 0 ;;
                   -dump_attachment:*)
-                    input="${4#file:}"
+                    input=""; prev=""
+                    for a in "$@"; do
+                      [ "$prev" = "-i" ] && [ -z "$input" ] && input="${a#file:}"
+                      prev="$a"
+                    done
                     [ -f "$input.dump" ] || exit 1
-                    case "$(cat "$input.dump")" in
-                      ok) echo "attachment ${1#-dump_attachment:}" > "$2"; exit 0 ;;
-                      fail) exit 1 ;;
-                    esac
+                    mode=$(cat "$input.dump")
+                    [ "$mode" = fail ] && exit 1
+                    [ "$mode" = ok ] || exit 0
+                    while [ $# -gt 1 ]; do
+                      case "$1" in
+                        -dump_attachment:t)
+                          if [ -f "$input.attachments" ]; then
+                            while IFS= read -r name; do [ -n "$name" ] && echo "attachment $name" > "$name"; done < "$input.attachments"
+                          fi
+                          shift 2 ;;
+                        -dump_attachment:*) echo "attachment ${1#-dump_attachment:}" > "$2"; shift 2 ;;
+                        -i) break ;;
+                        *) shift ;;
+                      esac
+                    done
                     exit 0 ;;
                 esac
                 input=""; prev=""; last=""; segpat=""; start=0; init=""
