@@ -128,7 +128,7 @@ GET /Items?userId=<id1>&recursive=true&includeItemTypes=Playlist&sortBy=SortName
         "Key": "<id14>",
         "ItemId": "<id13>"
       },
-      "ChildCount": 0,
+      "ChildCount": 2,
       "ImageBlurHashes": {},
       "LocationType": "FileSystem",
       "MediaType": "Audio"
@@ -694,15 +694,71 @@ GET /Playlists/<id11> -> 200 OK [application/json]
 -- Xml List
 GET /Playlists/<id13>/Items?userId=<id1>&fields=Path&enableImages=false -> 200 OK [application/json]
 {
-  "Items": [],
-  "TotalRecordCount": 0,
+  "Items": [
+    {
+      "Name": "01 - Third",
+      "ServerId": "<id2>",
+      "Id": "<id20>",
+      "PlaylistItemId": "<id20>",
+      "HasLyrics": false,
+      "Path": "<media>\\playlists-acceptance-host\\Artist B\\Album Two\\01 - Third.flac",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - Third",
+        "ItemId": "<id20>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id21>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>\\playlists-acceptance-host\\Artist A\\Album One\\01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 2,
   "StartIndex": 0
 }
 GET /Playlists/<id13> -> 200 OK [application/json]
 {
   "OpenAccess": true,
   "Shares": [],
-  "ItemIds": []
+  "ItemIds": [
+    "<id20>",
+    "<id17>"
+  ]
 }
 -- Zune
 GET /Playlists/<id15>/Items?userId=<id1>&fields=Path&enableImages=false -> 200 OK [application/json]

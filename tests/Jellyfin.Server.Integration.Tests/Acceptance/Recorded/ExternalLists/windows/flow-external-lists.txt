@@ -1,0 +1,4 @@
+movies: Alpha, Beta, Gamma
+collection Hollow Set: child count 0, movies []
+collection Trilogy: child count 2, movies [Alpha (2001), Gamma (2003)]
+playlist Movie Night: media type Video, entries [Beta (2002), Alpha (2001)]
