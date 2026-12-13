@@ -1,0 +1,78 @@
+-- as older servers left them
+old ASS subtitle: old ASS subtitle
+new ASS subtitle: none
+old PGS subtitle: old PGS subtitle
+new PGS subtitle: already there
+old SubRip subtitle: old SubRip subtitle
+new SubRip subtitle: none
+old subtitle without a codec: old subtitle without a codec
+new subtitle without a codec: none
+new subtitle whose old file is missing: none
+old font in the data folder: old font in the data folder
+new font: none
+old cover image: old cover image
+new cover image: none
+old font in the cache by name: old font in the cache by name
+new font from the cache by name: none
+old nameless attachment in the data folder: old nameless attachment in the data folder
+new nameless attachment: none
+old font in the cache by index: old font in the cache by index
+new font from the cache by index: none
+old second font in the cache by index: old second font in the cache by index
+new second font: already there
+left-over one-letter subtitle folder: left-over one-letter subtitle folder
+two-letter subtitle folder: two-letter subtitle folder
+left-over one-letter attachment folder: left-over one-letter attachment folder
+old attachment cache: there
+-- after the migration
+old ASS subtitle: none
+new ASS subtitle: old ASS subtitle
+old PGS subtitle: none
+new PGS subtitle: already there
+old SubRip subtitle: none
+new SubRip subtitle: old SubRip subtitle
+old subtitle without a codec: none
+new subtitle without a codec: none
+new subtitle whose old file is missing: none
+old font in the data folder: none
+new font: old font in the data folder
+old cover image: none
+new cover image: none
+old font in the cache by name: none
+new font from the cache by name: old font in the cache by name
+old nameless attachment in the data folder: none
+new nameless attachment: old nameless attachment in the data folder
+old font in the cache by index: none
+new font from the cache by index: old font in the cache by index
+old second font in the cache by index: none
+new second font: already there
+left-over one-letter subtitle folder: none
+two-letter subtitle folder: two-letter subtitle folder
+left-over one-letter attachment folder: none
+old attachment cache: gone
+-- after the migration is run again
+old ASS subtitle: none
+new ASS subtitle: old ASS subtitle
+old PGS subtitle: none
+new PGS subtitle: already there
+old SubRip subtitle: none
+new SubRip subtitle: old SubRip subtitle
+old subtitle without a codec: none
+new subtitle without a codec: none
+new subtitle whose old file is missing: none
+old font in the data folder: none
+new font: old font in the data folder
+old cover image: none
+new cover image: none
+old font in the cache by name: none
+new font from the cache by name: old font in the cache by name
+old nameless attachment in the data folder: none
+new nameless attachment: old nameless attachment in the data folder
+old font in the cache by index: none
+new font from the cache by index: old font in the cache by index
+old second font in the cache by index: none
+new second font: already there
+left-over one-letter subtitle folder: none
+two-letter subtitle folder: two-letter subtitle folder
+left-over one-letter attachment folder: none
+old attachment cache: gone
