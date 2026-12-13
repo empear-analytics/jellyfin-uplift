@@ -116,12 +116,21 @@ public sealed class SubtitleFormatsAcceptanceTests : IClassFixture<AcceptanceApp
         for (var i = 0; i < _files.Length; i++)
         {
             recorder.Note($"-- {_files[i].Suffix.TrimStart('.')}");
-            await recorder.SendAsync(HttpMethod.Get, $"/Videos/{video:D}/{video:N}/Subtitles/{i + 2}/Stream.vtt");
+            await GetAsync(client, recorder, $"/Videos/{video:D}/{video:N}/Subtitles/{i + 2}/Stream.vtt");
         }
 
         recorder.Note("-- microdvd.sub as srt, cut to start at two seconds");
-        await recorder.SendAsync(HttpMethod.Get, $"/Videos/{video:D}/{video:N}/Subtitles/2/Stream.srt?startPositionTicks=20000000");
+        await GetAsync(client, recorder, $"/Videos/{video:D}/{video:N}/Subtitles/2/Stream.srt?startPositionTicks=20000000");
         recorder.Verify(Suite, "flow-subtitle-formats");
+    }
+
+    // As the recorder writes a request, but with the subtitle's line endings made "\n": the
+    // subtitle writers end lines as the operating system does, and git keeps recordings with "\n".
+    private static async Task GetAsync(HttpClient client, HttpRecorder recorder, string url)
+    {
+        using var response = await client.GetAsync(new Uri(url, UriKind.Relative), TestContext.Current.CancellationToken);
+        var text = (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ReplaceLineEndings("\n");
+        recorder.Note($"GET {url} -> {(int)response.StatusCode} {response.StatusCode} [{response.Content.Headers.ContentType?.MediaType ?? "-"}]\n{(string.IsNullOrWhiteSpace(text) ? "(empty)" : text)}");
     }
 
     private async Task<Guid> CreateVideoAsync()
