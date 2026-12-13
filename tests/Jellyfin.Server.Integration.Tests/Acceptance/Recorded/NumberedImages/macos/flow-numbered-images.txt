@@ -1,0 +1,7 @@
+Movie First: Backdrop[0] movies/Shared/First (2020)-backdrop.png, Backdrop[1] movies/Shared/First (2020)-backdrop2.png, Backdrop[2] movies/Shared/First (2020)-backdrop4.png, Primary[0] movies/Shared/First (2020)-poster.png
+Movie Own Folder (2020): Backdrop[0] movies/Own Folder (2020)/extrafanart/one.png, Backdrop[1] movies/Own Folder (2020)/backdrop.png, Backdrop[2] movies/Own Folder (2020)/backdrop1.png, Backdrop[3] movies/Own Folder (2020)/backdrop3.png, Backdrop[4] movies/Own Folder (2020)/backdrop5.png
+Movie Second: Backdrop[0] movies/Shared/Second (2021)-backdrop1.png, Primary[0] movies/Shared/Second (2021)-poster.png
+Season Season 1: Backdrop[0] shows/Painted Series/season01-fanart.png, Primary[0] shows/Painted Series/season1-poster.png
+Season Season 2: Banner[0] shows/Painted Series/season02-banner.png, Thumb[0] shows/Painted Series/season2-landscape.png
+Season Specials: Banner[0] shows/Painted Series/specials-banner.png, Primary[0] shows/Painted Series/season-specials-poster.png
+Series Painted Series: no images
