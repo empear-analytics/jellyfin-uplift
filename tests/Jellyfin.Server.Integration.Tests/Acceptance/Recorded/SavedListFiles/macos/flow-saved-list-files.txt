@@ -7,6 +7,7 @@ Saved Fields saved: 204
 -- collection.xml:
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <Item>
+  <Added>(date)</Added>
   <LockData>false</LockData>
   <LocalTitle>Saved Fields</LocalTitle>
   <Countries>
@@ -19,6 +20,7 @@ playlist made: 200
 -- playlist.xml:
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <Item>
+  <Added>(date)</Added>
   <LockData>false</LockData>
   <LocalTitle>Empty List</LocalTitle>
   <RunningTime>0</RunningTime>

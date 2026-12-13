@@ -131,10 +131,11 @@ public sealed class SavedListFilesAcceptanceTests : IClassFixture<AcceptanceAppl
             return;
         }
 
+        // The date an item was added changes from run to run: only that the element is there is kept.
         foreach (var line in (await File.ReadAllTextAsync(path, token)).Split('\n').Select(l => l.TrimEnd('\r'))
-            .Where(l => !l.TrimStart().StartsWith("<Added>", StringComparison.Ordinal) && !l.TrimStart().StartsWith("<OwnerUserId>", StringComparison.Ordinal) && !l.TrimStart().StartsWith("<UserId>", StringComparison.Ordinal)))
+            .Where(l => !l.TrimStart().StartsWith("<OwnerUserId>", StringComparison.Ordinal) && !l.TrimStart().StartsWith("<UserId>", StringComparison.Ordinal)))
         {
-            recorder.Note(line);
+            recorder.Note(line.TrimStart().StartsWith("<Added>", StringComparison.Ordinal) ? line[..line.IndexOf('<', StringComparison.Ordinal)] + "<Added>(date)</Added>" : line);
         }
     }
 }
