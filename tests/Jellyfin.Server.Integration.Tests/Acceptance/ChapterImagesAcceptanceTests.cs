@@ -47,7 +47,7 @@ public sealed class ChapterImagesAcceptanceTests : IClassFixture<ChapterImagesAc
         var root = Path.Combine(AcceptanceApplicationFactory.MediaFolder, "chapter-images-" + Path.GetFileName(_factory.Root));
 
         static string Chapter(double start, double end, string? title)
-            => $$"""{ "id": 0, "time_base": "1/1000", "start_time": "{{start:0.000}}", "end_time": "{{end:0.000}}"{{(title is null ? string.Empty : $", \"tags\": {{ \"title\": \"{title}\" }}")}} }""";
+            => $$"""{ "id": 0, "time_base": "1/1000", "start_time": "{{start.ToString("0.000", CultureInfo.InvariantCulture)}}", "end_time": "{{end.ToString("0.000", CultureInfo.InvariantCulture)}}"{{(title is null ? string.Empty : $", \"tags\": {{ \"title\": \"{title}\" }}")}} }""";
 
         void Movie(string name, string mode, double duration, params string[] chapters)
         {
