@@ -204,7 +204,7 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     /// with -9.5 LUFS. It dumps attachments (-dump_attachment, one or more) of a file as the word in
     /// "&lt;file&gt;.dump" next to it says: "ok" writes a short text to each output, and for
     /// -dump_attachment:t writes one file for each name in "&lt;file&gt;.attachments" into the
-    /// working folder; "fail" exits with an error; anything else exits without writing. It extracts or converts subtitles (-nostdin ...) by
+    /// working folder; "fail" exits with an error; anything else exits without writing. It extracts or converts subtitles (-nostdin ... or -y ...) by
     /// writing a one-line subtitle of the output's format to each output, naming the stream it
     /// maps, unless "&lt;input&gt;.subs" next to the input says "fail" (it exits with an error) or
     /// "empty" (it writes empty files). It extracts images on an interval (-loglevel ... "%08d.jpg")
@@ -260,6 +260,7 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 ":rest",
                 "if \"%~1\"==\"-loglevel\" goto trick",
                 "if \"%~1\"==\"-nostdin\" goto subs",
+                "if \"%~1\"==\"-y\" goto subs",
                 "set \"first=%~1\"",
                 "if \"%first:~0,17%\"==\"-dump_attachment:\" goto dump",
                 "goto transcode",
@@ -493,7 +494,7 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                         for n in 1 2 3 4 5; do cp "$input.frame.jpg" "$out/0000000$n.jpg"; done ;;
                     esac
                     exit 0 ;;
-                  -nostdin)
+                  -nostdin|-y)
                     mode=ok; idx=""; prev=""
                     for a in "$@"; do
                       if [ "$prev" = "-i" ]; then
