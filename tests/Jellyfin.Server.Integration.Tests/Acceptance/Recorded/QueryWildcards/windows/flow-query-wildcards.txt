@@ -1,0 +1,24 @@
+people given: 204
+-- items
+"Movie 1": [Movie 1]
+"Movie_1": [Movie 1]
+"Mov%2": []
+"Movie [12]": []
+"Movie [^1]": [Movie 1]
+"M_v": [Movie 1, Movie 2, Movie 3, Movie 4, Movie 5]
+-- people
+"Ann": [Ann Actor, Anne Actress]
+"An_ Act": []
+"Act%ss": []
+"Bob": [Bob Builder]
+"[AB]": []
+"_": []
+collection made: 200
+playlist made: 200
+-- collections and playlists by library
+BoxSet in movies: [Pair]
+Playlist in movies: [Mixed]
+BoxSet in tvshows: []
+Playlist in tvshows: []
+BoxSet in music: []
+Playlist in music: [Mixed]
