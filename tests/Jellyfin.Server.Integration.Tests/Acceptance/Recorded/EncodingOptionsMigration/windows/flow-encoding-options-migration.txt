@@ -1,0 +1,104 @@
+-- with no encoding.xml
+no encoding.xml
+-- with an encoding.xml that is not XML
+encoding.xml left as it was
+-- with an old encoding.xml naming known choices
+<?xml version="1.0" encoding="utf-8"?>
+<EncodingOptions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <EncodingThreadCount>3</EncodingThreadCount>
+  <TranscodingTempPath>/old/transcodes</TranscodingTempPath>
+  <EnableFallbackFont>true</EnableFallbackFont>
+  <EnableAudioVbr>false</EnableAudioVbr>
+  <DownMixAudioBoost>1.5</DownMixAudioBoost>
+  <DownMixStereoAlgorithm>Dave750</DownMixStereoAlgorithm>
+  <MaxMuxingQueueSize>4096</MaxMuxingQueueSize>
+  <EnableThrottling>true</EnableThrottling>
+  <ThrottleDelaySeconds>120</ThrottleDelaySeconds>
+  <EnableSegmentDeletion>false</EnableSegmentDeletion>
+  <SegmentKeepSeconds>0</SegmentKeepSeconds>
+  <HardwareAccelerationType>vaapi</HardwareAccelerationType>
+  <EncoderAppPath>/old/ffmpeg</EncoderAppPath>
+  <VaapiDevice>/dev/dri/renderD129</VaapiDevice>
+  <QsvDevice />
+  <EnableTonemapping>true</EnableTonemapping>
+  <EnableVppTonemapping>false</EnableVppTonemapping>
+  <EnableVideoToolboxTonemapping>false</EnableVideoToolboxTonemapping>
+  <TonemappingAlgorithm>hable</TonemappingAlgorithm>
+  <TonemappingMode>max</TonemappingMode>
+  <TonemappingRange>tv</TonemappingRange>
+  <TonemappingDesat>0.5</TonemappingDesat>
+  <TonemappingPeak>120</TonemappingPeak>
+  <TonemappingParam>0</TonemappingParam>
+  <VppTonemappingBrightness>0</VppTonemappingBrightness>
+  <VppTonemappingContrast>0</VppTonemappingContrast>
+  <H264Crf>20</H264Crf>
+  <H265Crf>25</H265Crf>
+  <EncoderPreset>veryfast</EncoderPreset>
+  <DeinterlaceDoubleRate>true</DeinterlaceDoubleRate>
+  <DeinterlaceMethod>yadif</DeinterlaceMethod>
+  <EnableDecodingColorDepth10Hevc>false</EnableDecodingColorDepth10Hevc>
+  <EnableDecodingColorDepth10Vp9>false</EnableDecodingColorDepth10Vp9>
+  <EnableDecodingColorDepth10HevcRext>false</EnableDecodingColorDepth10HevcRext>
+  <EnableDecodingColorDepth12HevcRext>false</EnableDecodingColorDepth12HevcRext>
+  <EnableEnhancedNvdecDecoder>false</EnableEnhancedNvdecDecoder>
+  <PreferSystemNativeHwDecoder>false</PreferSystemNativeHwDecoder>
+  <EnableIntelLowPowerH264HwEncoder>false</EnableIntelLowPowerH264HwEncoder>
+  <EnableIntelLowPowerHevcHwEncoder>false</EnableIntelLowPowerHevcHwEncoder>
+  <EnableHardwareEncoding>false</EnableHardwareEncoding>
+  <AllowHevcEncoding>true</AllowHevcEncoding>
+  <AllowAv1Encoding>false</AllowAv1Encoding>
+  <EnableSubtitleExtraction>false</EnableSubtitleExtraction>
+  <SubtitleExtractionTimeoutMinutes>30</SubtitleExtractionTimeoutMinutes>
+  <HardwareDecodingCodecs>
+    <string>h264</string>
+    <string>hevc</string>
+  </HardwareDecodingCodecs>
+  <AllowOnDemandMetadataBasedKeyframeExtractionForExtensions>
+    <string>mkv</string>
+  </AllowOnDemandMetadataBasedKeyframeExtractionForExtensions>
+</EncodingOptions>
+-- with an old encoding.xml naming unknown choices
+<?xml version="1.0" encoding="utf-8"?>
+<EncodingOptions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <EncodingThreadCount>0</EncodingThreadCount>
+  <EnableFallbackFont>false</EnableFallbackFont>
+  <EnableAudioVbr>false</EnableAudioVbr>
+  <DownMixAudioBoost>0</DownMixAudioBoost>
+  <DownMixStereoAlgorithm>None</DownMixStereoAlgorithm>
+  <MaxMuxingQueueSize>0</MaxMuxingQueueSize>
+  <EnableThrottling>false</EnableThrottling>
+  <ThrottleDelaySeconds>0</ThrottleDelaySeconds>
+  <EnableSegmentDeletion>false</EnableSegmentDeletion>
+  <SegmentKeepSeconds>0</SegmentKeepSeconds>
+  <HardwareAccelerationType>none</HardwareAccelerationType>
+  <QsvDevice />
+  <EnableTonemapping>false</EnableTonemapping>
+  <EnableVppTonemapping>false</EnableVppTonemapping>
+  <EnableVideoToolboxTonemapping>false</EnableVideoToolboxTonemapping>
+  <TonemappingAlgorithm>none</TonemappingAlgorithm>
+  <TonemappingMode>auto</TonemappingMode>
+  <TonemappingRange>auto</TonemappingRange>
+  <TonemappingDesat>0</TonemappingDesat>
+  <TonemappingPeak>0</TonemappingPeak>
+  <TonemappingParam>0</TonemappingParam>
+  <VppTonemappingBrightness>0</VppTonemappingBrightness>
+  <VppTonemappingContrast>0</VppTonemappingContrast>
+  <H264Crf>0</H264Crf>
+  <H265Crf>0</H265Crf>
+  <EncoderPreset>auto</EncoderPreset>
+  <DeinterlaceDoubleRate>false</DeinterlaceDoubleRate>
+  <DeinterlaceMethod>bwdif</DeinterlaceMethod>
+  <EnableDecodingColorDepth10Hevc>false</EnableDecodingColorDepth10Hevc>
+  <EnableDecodingColorDepth10Vp9>false</EnableDecodingColorDepth10Vp9>
+  <EnableDecodingColorDepth10HevcRext>false</EnableDecodingColorDepth10HevcRext>
+  <EnableDecodingColorDepth12HevcRext>false</EnableDecodingColorDepth12HevcRext>
+  <EnableEnhancedNvdecDecoder>false</EnableEnhancedNvdecDecoder>
+  <PreferSystemNativeHwDecoder>false</PreferSystemNativeHwDecoder>
+  <EnableIntelLowPowerH264HwEncoder>false</EnableIntelLowPowerH264HwEncoder>
+  <EnableIntelLowPowerHevcHwEncoder>false</EnableIntelLowPowerHevcHwEncoder>
+  <EnableHardwareEncoding>false</EnableHardwareEncoding>
+  <AllowHevcEncoding>false</AllowHevcEncoding>
+  <AllowAv1Encoding>false</AllowAv1Encoding>
+  <EnableSubtitleExtraction>false</EnableSubtitleExtraction>
+  <SubtitleExtractionTimeoutMinutes>30</SubtitleExtractionTimeoutMinutes>
+</EncodingOptions>
