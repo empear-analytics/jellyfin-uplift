@@ -4,6 +4,16 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 
+  <!-- Mutation testing, narrow lane: JELLYFIN_MUTATION_SUITES="EpubCovers;BookMetadata" compiles only those acceptance suites
+       (the helper classes in Acceptance\ stay), so a surviving mutant runs only the suites that reach the mutated functions. -->
+  <PropertyGroup Condition="'$(JELLYFIN_MUTATION_SUITES)' != ''">
+    <MutationSuiteFiles>$([MSBuild]::Unescape(Acceptance\$(JELLYFIN_MUTATION_SUITES.Replace(';', 'AcceptanceTests.cs;Acceptance\'))AcceptanceTests.cs))</MutationSuiteFiles>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(JELLYFIN_MUTATION_SUITES)' != ''">
+    <Compile Remove="Acceptance\*AcceptanceTests.cs;Controllers\*Tests.cs;*Test.cs;*Tests.cs" />
+    <Compile Include="$(MutationSuiteFiles)" />
+  </ItemGroup>
+
   <!-- Mutation-testing lane: for a Stryker run (set JELLYFIN_MUTATION_LANE=xbmc), compile only the suites that reach the lane's files
        (tests/.../Acceptance/suite-map.tsv, 16 suites), so a surviving mutant does not run the whole acceptance set. -->
   <ItemGroup Condition="'$(JELLYFIN_MUTATION_LANE)' == 'localmeta'">
@@ -45,6 +55,11 @@
     <ProjectReference Include="../../Jellyfin.Server/Jellyfin.Server.csproj" />
     <!-- Mutation testing: lets Stryker find the project it mutates (it only looks at direct references). -->
     <ProjectReference Include="../../MediaBrowser.XbmcMetadata/MediaBrowser.XbmcMetadata.csproj" />
+    <ProjectReference Include="../../MediaBrowser.Providers/MediaBrowser.Providers.csproj" />
+    <ProjectReference Include="../../Emby.Server.Implementations/Emby.Server.Implementations.csproj" />
+    <ProjectReference Include="../../MediaBrowser.Controller/MediaBrowser.Controller.csproj" />
+    <ProjectReference Include="../../MediaBrowser.MediaEncoding/MediaBrowser.MediaEncoding.csproj" />
+    <ProjectReference Include="../../src/Jellyfin.Drawing.Skia/Jellyfin.Drawing.Skia.csproj" />
     <ProjectReference Include="../../MediaBrowser.LocalMetadata/MediaBrowser.LocalMetadata.csproj" />
   </ItemGroup>
 
