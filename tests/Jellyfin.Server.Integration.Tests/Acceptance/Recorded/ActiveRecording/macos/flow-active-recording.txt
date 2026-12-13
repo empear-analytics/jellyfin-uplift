@@ -1,0 +1,28 @@
+stand-in ffmpeg taken: True
+POST /LiveTv/ListingProviders: 200 OK
+POST /LiveTv/Timers: 204 NoContent
+POST /LiveTv/SeriesTimers: 204 NoContent
+POST /LiveTv/SeriesTimers: 204 NoContent
+timers: Active Film=InProgress, Daily Show=New, Daily Show=New, Weekly Show=New, Weekly Show=New
+series timers as created: Daily Show (priority 0), Weekly Show (priority 0)
+POST /LiveTv/SeriesTimers/<id1>: 204 NoContent
+POST /LiveTv/SeriesTimers/<id2>: 204 NoContent
+in progress: Active Film: type Recording, status InProgress, timer is the film's True, series timer -, channel Active Movies, movie true, series false, can download false, run time -, completion 0, dates True
+the recording on its own: Active Film: type Recording, status InProgress, timer is the film's True, series timer -, channel Active Movies, movie true, series false, can download false, run time -, completion 0, dates True
+not in progress: Active Film
+timers, active: Active Film=InProgress
+timers, not active: Daily Show=New x2, Weekly Show=New x2
+timers, scheduled: Daily Show=New x2, Weekly Show=New x2
+timers, not scheduled: Active Film=InProgress
+timers, of the movie channel: Active Film=InProgress
+timers, of the series channel: Daily Show=New x2, Weekly Show=New x2
+timers, of the weekly series timer: Weekly Show=New x2
+timers, active, of the series channel: 
+series timers, default: Daily Show (priority 5), Weekly Show (priority 1)
+series timers, by priority: Daily Show (priority 5), Weekly Show (priority 1)
+series timers, by priority, descending: Weekly Show (priority 1), Daily Show (priority 5)
+series timers, by name, descending: Weekly Show (priority 1), Daily Show (priority 5)
+programmes: Active Film on Active Movies: timed True, status InProgress, series timer -; Daily Show on Active Series: timed True, status New, series timer daily; Daily Show on Active Series: timed True, status New, series timer daily; Weekly Show on Active Movies: timed False, status -, series timer weekly; Weekly Show on Active Series: timed True, status New, series timer weekly; Weekly Show on Active Series: timed True, status New, series timer weekly
+cancel the film's timer: 204 NoContent
+timers, active, after the cancel: 
+in progress, after the cancel:
