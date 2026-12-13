@@ -94,7 +94,8 @@ public sealed partial class HlsJobsAcceptanceTests : IClassFixture<HlsJobsAccept
             await GetAsync(client, recorder, $"Segmented, segment {segment}", $"/Videos/{segmented}/hls1/main/{segment}.ts?{Query("Segmented (2020)", "seg")}");
         }
 
-        foreach (var segment in new[] { -1, 0, 1 })
+        // Invariant: a culture such as sv-SE writes -1 with a Unicode minus sign.
+        foreach (var segment in new[] { "-1", "0", "1" })
         {
             await GetAsync(client, recorder, $"Segmented, fMP4 segment {segment}", $"/Videos/{segmented}/hls1/main/{segment}.mp4?{Query("Segmented (2020)", "fmp4", "mp4")}");
         }
