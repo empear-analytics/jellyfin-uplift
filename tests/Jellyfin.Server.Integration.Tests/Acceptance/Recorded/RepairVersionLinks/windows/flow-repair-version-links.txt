@@ -1,0 +1,52 @@
+-- after the scan
+Alpha: primary none, key its own, listed
+Bravo: primary none, key its own, listed
+Charlie: primary none, key its own, listed
+Delta: primary none, key its own, listed
+Echo: primary none, key its own, listed
+Foxtrot: primary none, key its own, listed
+Golf: primary none, key its own, listed
+Hotel: primary none, key its own, listed
+India: primary none, key its own, listed
+Lima: primary none, key its own, listed
+Loop member with the higher id: primary none, key its own, listed
+Loop member with the lower id: primary none, key its own, listed
+-- with the links older servers left
+Alpha: primary none, key its own, listed
+Bravo: primary none, key its own, listed
+Charlie: primary none, key its own, listed
+Delta: primary Charlie, key its own, hidden
+Echo: primary none, key its own, listed
+Foxtrot: primary none, key its own, listed
+Golf: primary none, key its own, listed
+Hotel: primary Lima, key its primary's, hidden
+India: primary none, key its own, listed
+Lima: primary none, key its own, listed
+Loop member with the higher id: primary none, key its own, listed
+Loop member with the lower id: primary none, key its own, listed
+-- after the migration
+Alpha: primary none, key its own, listed
+Bravo: primary Alpha, key its primary's, hidden
+Charlie: primary none, key its own, listed
+Delta: primary Charlie, key its primary's, hidden
+Echo: primary Charlie, key its primary's, hidden
+Foxtrot: primary none, key its own, listed
+Golf: primary Hotel, key its primary's, hidden
+Hotel: primary none, key its own, listed
+India: primary none, key its own, listed
+Lima: primary none, key its own, listed
+Loop member with the higher id: primary Loop member with the lower id, key its primary's, hidden
+Loop member with the lower id: primary none, key its own, listed
+-- after the migration is run again
+Alpha: primary none, key its own, listed
+Bravo: primary Alpha, key its primary's, hidden
+Charlie: primary none, key its own, listed
+Delta: primary Charlie, key its primary's, hidden
+Echo: primary Charlie, key its primary's, hidden
+Foxtrot: primary none, key its own, listed
+Golf: primary Hotel, key its primary's, hidden
+Hotel: primary none, key its own, listed
+India: primary none, key its own, listed
+Lima: primary none, key its own, listed
+Loop member with the higher id: primary Loop member with the lower id, key its primary's, hidden
+Loop member with the lower id: primary none, key its own, listed

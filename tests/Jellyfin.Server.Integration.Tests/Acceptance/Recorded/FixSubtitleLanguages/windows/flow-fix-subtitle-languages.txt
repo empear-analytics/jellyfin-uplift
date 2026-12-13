@@ -1,0 +1,19 @@
+Languages Bibliographic: languages [ger, fre, eng] saved: 204
+Languages Twice: languages [ger, deu, GER] saved: 204
+Languages Other Forms: languages [sv, English, xx-unknown] saved: 204
+Languages None: languages [] saved: 204
+-- as saved
+Languages Bibliographic: [ger, fre, eng]
+Languages None: []
+Languages Other Forms: [sv, English, xx-unknown]
+Languages Twice: [ger, deu, GER]
+-- after the migration
+Languages Bibliographic: [deu, fra, eng]
+Languages None: []
+Languages Other Forms: [swe, eng]
+Languages Twice: [deu]
+-- after the migration is run again
+Languages Bibliographic: [deu, fra, eng]
+Languages None: []
+Languages Other Forms: [swe, eng]
+Languages Twice: [deu]

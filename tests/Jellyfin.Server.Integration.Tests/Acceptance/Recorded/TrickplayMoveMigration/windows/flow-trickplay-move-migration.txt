@@ -1,0 +1,15 @@
+-- as older servers left them
+Oldest Place: oldest place [0.jpg (oldest), 1.jpg (oldest)]; later place no folder; place looked in now no folder
+Later Place: oldest place no folder; later place [0.jpg (later)]; place looked in now no folder
+Both Places: oldest place [0.jpg (oldest), 1.jpg (oldest)]; later place [1.jpg (later), 2.jpg (later)]; place looked in now no folder
+No Tiles: oldest place no folder; later place no folder; place looked in now no folder
+-- after the migration
+Oldest Place: oldest place no folder; later place no folder; place looked in now [0.jpg (oldest), 1.jpg (oldest)]
+Later Place: oldest place no folder; later place no folder; place looked in now [0.jpg (later)]
+Both Places: oldest place no folder; later place no folder; place looked in now [0.jpg (oldest), 1.jpg (later), 2.jpg (later)]
+No Tiles: oldest place no folder; later place no folder; place looked in now no folder
+-- after the migration is run again
+Oldest Place: oldest place no folder; later place no folder; place looked in now [0.jpg (oldest), 1.jpg (oldest)]
+Later Place: oldest place no folder; later place no folder; place looked in now [0.jpg (later)]
+Both Places: oldest place no folder; later place no folder; place looked in now [0.jpg (oldest), 1.jpg (later), 2.jpg (later)]
+No Tiles: oldest place no folder; later place no folder; place looked in now no folder
