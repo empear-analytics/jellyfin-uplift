@@ -56,6 +56,7 @@ public sealed class PlaylistSharingAcceptanceTests : IClassFixture<AcceptanceApp
         OfflineLibraries.Write(music, "List Artist/List Album/02 - Second Song.flac", "fLaC not really audio");
         await OfflineLibraries.AddAsync(_factory, admin, "List Music", "music", music);
         await _factory.ScanLibraryAsync();
+        await SeriesNames.SettleAsync(_factory, admin, adminId, shows);
 
         async Task<string> IdAsync(string path)
             => JsonNode.Parse(await admin.GetStringAsync(path, token))!["Items"]![0]!["Id"]!.GetValue<string>();
