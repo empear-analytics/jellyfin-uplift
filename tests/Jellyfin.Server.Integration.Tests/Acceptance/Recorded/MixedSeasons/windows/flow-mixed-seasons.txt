@@ -1,0 +1,22 @@
+items in the mixed library: 21
+   | Folder | mixed-seasons-acceptance-host | season -
+  Show Bare | Folder | Show Bare | season -
+  Show Bare/7/clip.mkv | Movie | 7 | season -
+  Show Dotted | Folder | Show Dotted | season -
+  Show Dotted/Sea.son 3/clip.mkv | Movie | Sea.son 3 | season -
+  Show Foreign | Series | Show Foreign | season -
+  Show Foreign/Staffel 6 | Season | Season 6 | season 6
+  Show Foreign/Staffel 6/clip.mkv | Episode | clip | season -
+  Show Huge | Folder | Show Huge | season -
+  Show Huge/99999999999 Season/clip.mkv | Movie | 99999999999 Season | season -
+  Show Hyphen | Folder | Show Hyphen | season -
+  Show Hyphen/1st Sea-son/clip.mkv | Movie | 1st Sea-son | season -
+  Show Ordinal | Series | Show Ordinal | season -
+  Show Ordinal/2nd Season | Season | Season 2 | season 2
+  Show Ordinal/2nd Season/clip.mkv | Episode | clip | season -
+  Show Plain | Series | Show Plain | season -
+  Show Plain/Season 4 | Season | Season 4 | season 4
+  Show Plain/Season 4/clip.mkv | Episode | clip | season -
+  Show Prefixed | Series | Show Prefixed | season -
+  Show Prefixed/S08 | Season | Season 8 | season 8
+  Show Prefixed/S08/clip.mkv | Episode | clip | season -

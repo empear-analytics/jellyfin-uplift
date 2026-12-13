@@ -1,0 +1,26 @@
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+the stored image is the uploaded one: True
+(no options): image/png, the stored file
+width=40: image/png, the stored file
+width=20: image/png, drawn anew, 20x15 Png
+height=30: image/png, the stored file
+height=10: image/png, drawn anew, 13x10 Png
+maxWidth=100: image/png, the stored file
+maxWidth=20: image/png, drawn anew, 20x15 Png
+maxHeight=100: image/png, the stored file
+maxHeight=10: image/png, drawn anew, 13x10 Png
+width=40&height=30&maxWidth=40&maxHeight=30: image/png, the stored file
+fillWidth=100&fillHeight=100: image/png, the stored file
+fillWidth=20&fillHeight=20: image/png, drawn anew, 27x20 Png
+fillWidth=100&fillHeight=10: image/png, the stored file
+quality=50: image/png, the stored file
+quality=95: image/png, the stored file
+blur=5: image/png, drawn anew, 40x30 Png
+unplayedCount=3: image/png, drawn anew, 40x30 Png
+percentPlayed=50: image/png, drawn anew, 40x30 Png
+backgroundColor=ff0000: image/png, the stored file
+foregroundLayer=x: image/png, drawn anew, 40x30 Png
+format=Jpg: image/jpeg, drawn anew, 40x30 Jpeg
+format=Png: image/png, the stored file
+format=Webp&width=40: image/webp, drawn anew, 40x30 Webp
