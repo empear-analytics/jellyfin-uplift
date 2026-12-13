@@ -1,0 +1,289 @@
+stand-in ffmpeg taken: True
+== scale-1080p fixed 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-1080p max-both 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-1080p width 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-1080p height 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-1080p max-width 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=960:h=540:format=nv12:passthrough=0"
+== scale-1080p max-height 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=852:h=480:format=nv12:passthrough=0"
+== scale-1080p far-smaller 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=96:h=54:format=nv12:passthrough=0"
+== scale-1080p far-larger 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0"
+== scale-1080p burn-in 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -filter_complex "[0:2]scale,scale=1280:720:fast_bilinear,format=bgra,hwupload=derive_device=qsv:extra_hw_frames=64[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0[main];[main][sub]overlay_qsv=eof_action=pass:repeatlast=0:w=1280:h=720"
+== scale-3d-sbs fixed 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-3d-sbs max-both 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-3d-sbs width 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-3d-sbs height 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-3d-sbs max-width 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=960:h=540:format=nv12:passthrough=0"
+== scale-3d-sbs max-height 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=852:h=480:format=nv12:passthrough=0"
+== scale-3d-sbs far-smaller 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=96:h=54:format=nv12:passthrough=0"
+== scale-3d-sbs far-larger 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0"
+== scale-3d-sbs burn-in 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -filter_complex "[0:2]scale,scale=1280:720:fast_bilinear,format=bgra,hwupload=derive_device=qsv:extra_hw_frames=64[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0[main];[main][sub]overlay_qsv=eof_action=pass:repeatlast=0:w=1280:h=720"
+== scale-3d-tab fixed 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-3d-tab max-both 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-3d-tab width 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-3d-tab height 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0"
+== scale-3d-tab max-width 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=960:h=540:format=nv12:passthrough=0"
+== scale-3d-tab max-height 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=852:h=480:format=nv12:passthrough=0"
+== scale-3d-tab far-smaller 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=96:h=54:format=nv12:passthrough=0"
+== scale-3d-tab far-larger 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0"
+== scale-3d-tab burn-in 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -filter_complex "[0:2]scale,scale=1280:720:fast_bilinear,format=bgra,hwupload=derive_device=qsv:extra_hw_frames=64[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=1280:h=720:format=nv12:passthrough=0[main];[main][sub]overlay_qsv=eof_action=pass:repeatlast=0:w=1280:h=720"
+== scale-small fixed 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0"
+== scale-small max-both 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0"
+== scale-small width 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0"
+== scale-small height 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0"
+== scale-small max-width 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0"
+== scale-small max-height 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0"
+== scale-small far-smaller 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=w=96:h=54:format=nv12:passthrough=0"
+== scale-small far-larger 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0"
+== scale-small burn-in 500
+  -init_hw_device d3d11va=dx11:,vendor=0x8086
+  -init_hw_device qsv=qs@dx11
+  -filter_hw_device qs
+  -hwaccel d3d11va
+  -hwaccel_output_format d3d11
+  -codec:v:0 h264_qsv
+  -filter_complex "[0:2]scale,scale=320:180:fast_bilinear,format=bgra,hwupload=derive_device=qsv:extra_hw_frames=64[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,hwmap=derive_device=qsv,vpp_qsv=format=nv12:passthrough=0[main];[main][sub]overlay_qsv=eof_action=pass:repeatlast=0:w=320:h=180"

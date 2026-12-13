@@ -1,0 +1,109 @@
+stand-in ffmpeg taken: True
+== scale-1080p fixed 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p"
+== scale-1080p max-both 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p"
+== scale-1080p width 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,1280)/2)*2:trunc(ow/a/2)*2,format=yuv420p"
+== scale-1080p height 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(oh*a/2)*2:min(max(iw/a\,ih)\,720),format=yuv420p"
+== scale-1080p max-width 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,960)/2)*2:trunc(ow/a/2)*2,format=yuv420p"
+== scale-1080p max-height 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(oh*a/2)*2:min(max(iw/a\,ih)\,480),format=yuv420p"
+== scale-1080p far-smaller 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(96\,54*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(96/a\,54))/2)*2,format=yuv420p"
+== scale-1080p far-larger 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(3840\,2160*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(3840/a\,2160))/2)*2,format=yuv420p"
+== scale-1080p burn-in 500
+  -codec:v:0 h264_rkmpp
+  -filter_complex "[0:2]scale,scale=1280:720:fast_bilinear[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p[main];[main][sub]overlay=eof_action=pass:repeatlast=0"
+== scale-3d-sbs fixed 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p"
+== scale-3d-sbs max-both 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p"
+== scale-3d-sbs width 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,1280)/2)*2:trunc(ow/a/2)*2,format=yuv420p"
+== scale-3d-sbs height 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(oh*a/2)*2:min(max(iw/a\,ih)\,720),format=yuv420p"
+== scale-3d-sbs max-width 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,960)/2)*2:trunc(ow/a/2)*2,format=yuv420p"
+== scale-3d-sbs max-height 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(oh*a/2)*2:min(max(iw/a\,ih)\,480),format=yuv420p"
+== scale-3d-sbs far-smaller 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(96\,54*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(96/a\,54))/2)*2,format=yuv420p"
+== scale-3d-sbs far-larger 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(3840\,2160*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(3840/a\,2160))/2)*2,format=yuv420p"
+== scale-3d-sbs burn-in 500
+  -codec:v:0 h264_rkmpp
+  -filter_complex "[0:2]scale,scale=1280:720:fast_bilinear[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p[main];[main][sub]overlay=eof_action=pass:repeatlast=0"
+== scale-3d-tab fixed 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p"
+== scale-3d-tab max-both 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p"
+== scale-3d-tab width 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,1280)/2)*2:trunc(ow/a/2)*2,format=yuv420p"
+== scale-3d-tab height 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(oh*a/2)*2:min(max(iw/a\,ih)\,720),format=yuv420p"
+== scale-3d-tab max-width 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,960)/2)*2:trunc(ow/a/2)*2,format=yuv420p"
+== scale-3d-tab max-height 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(oh*a/2)*2:min(max(iw/a\,ih)\,480),format=yuv420p"
+== scale-3d-tab far-smaller 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(96\,54*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(96/a\,54))/2)*2,format=yuv420p"
+== scale-3d-tab far-larger 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(3840\,2160*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(3840/a\,2160))/2)*2,format=yuv420p"
+== scale-3d-tab burn-in 500
+  -codec:v:0 h264_rkmpp
+  -filter_complex "[0:2]scale,scale=1280:720:fast_bilinear[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p[main];[main][sub]overlay=eof_action=pass:repeatlast=0"
+== scale-small fixed 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p"
+== scale-small max-both 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p"
+== scale-small width 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,1280)/2)*2:trunc(ow/a/2)*2,format=yuv420p"
+== scale-small height 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(oh*a/2)*2:min(max(iw/a\,ih)\,720),format=yuv420p"
+== scale-small max-width 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,960)/2)*2:trunc(ow/a/2)*2,format=yuv420p"
+== scale-small max-height 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(oh*a/2)*2:min(max(iw/a\,ih)\,480),format=yuv420p"
+== scale-small far-smaller 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(96\,54*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(96/a\,54))/2)*2,format=yuv420p"
+== scale-small far-larger 500
+  -codec:v:0 h264_rkmpp
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(3840\,2160*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(3840/a\,2160))/2)*2,format=yuv420p"
+== scale-small burn-in 500
+  -codec:v:0 h264_rkmpp
+  -filter_complex "[0:2]scale,scale=320:180:fast_bilinear[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*a)\,min(1280\,720*a))/2)*2:trunc(min(max(iw/a\,ih)\,min(1280/a\,720))/2)*2,format=yuv420p[main];[main][sub]overlay=eof_action=pass:repeatlast=0"
