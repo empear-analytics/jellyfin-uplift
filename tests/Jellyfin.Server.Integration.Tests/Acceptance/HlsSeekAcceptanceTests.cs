@@ -65,7 +65,8 @@ public sealed class HlsSeekAcceptanceTests : IClassFixture<HlsJobsAcceptanceTest
         var query = $"MediaSourceId={id}&PlaySessionId=seek&DeviceId=seek-device&VideoCodec=hevc&AudioCodec=aac&SegmentContainer=ts&runtimeTicks=0&actualSegmentLengthTicks=60000000";
 
         // The playlist: the segment lengths, adjusted for the fractional frame rate.
-        var playlist = await client.GetStringAsync($"/Videos/{id}/main.m3u8?{query}", token);
+        // The server ends the playlist's lines with the platform's line ending.
+        var playlist = (await client.GetStringAsync($"/Videos/{id}/main.m3u8?{query}", token)).ReplaceLineEndings("\n");
         var lengths = playlist.Split('\n').Where(l => l.StartsWith("#EXTINF", StringComparison.Ordinal)).ToList();
         recorder.Note($"playlist: {lengths.Count} segments, first {lengths.FirstOrDefault()}, last {lengths.LastOrDefault()}, target {playlist.Split('\n').FirstOrDefault(l => l.StartsWith("#EXT-X-TARGETDURATION", StringComparison.Ordinal))}");
 
