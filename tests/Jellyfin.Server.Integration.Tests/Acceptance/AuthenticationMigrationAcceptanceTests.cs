@@ -26,6 +26,9 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// As in <see cref="MergeDuplicatePeopleAcceptanceTests"/>, the routine is run in a scope of the
 /// server's container; the old database is written with the tables and columns it reads. Pins
 /// current behaviour.
+/// On Windows the last "old files" line reads authentication.db, not authentication.db.old: the migration's own
+/// pooled connection still holds the old file when it renames it, so the rename fails and is
+/// only logged.
 /// </remarks>
 public sealed class AuthenticationMigrationAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {

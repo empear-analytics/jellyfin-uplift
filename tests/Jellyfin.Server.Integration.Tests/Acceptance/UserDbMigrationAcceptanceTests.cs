@@ -34,6 +34,9 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// server's container. The migration replaces every user, so the administrator is in the old
 /// database with its own id and password; the state is read from the database, as the server's
 /// user cache is not refreshed by the migration. Pins current behaviour.
+/// On Windows the last "old files" line reads users.db, not users.db.old: the migration's own
+/// pooled connection still holds the old file when it renames it, so the rename fails and is
+/// only logged.
 /// </remarks>
 public sealed class UserDbMigrationAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {

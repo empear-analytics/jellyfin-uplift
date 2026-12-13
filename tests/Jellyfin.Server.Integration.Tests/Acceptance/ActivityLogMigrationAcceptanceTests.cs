@@ -24,6 +24,9 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// <remarks>
 /// As in <see cref="MergeDuplicatePeopleAcceptanceTests"/>, the routine is run in a scope of the
 /// server's container; the old databases are written with the tables and columns it reads.
+/// On Windows the last "old files" line reads activitylog.db, not activitylog.db.old: the migration's own
+/// pooled connection still holds the old file when it renames it, so the rename fails and is
+/// only logged.
 /// </remarks>
 public sealed class ActivityLogMigrationAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {

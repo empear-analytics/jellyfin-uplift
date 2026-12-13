@@ -26,6 +26,9 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// <remarks>
 /// As in <see cref="MergeDuplicatePeopleAcceptanceTests"/>, the routine is run in a scope of the
 /// server's container; the old database is written with the table and columns it reads.
+/// On Windows the last "old files" line reads displaypreferences.db, not displaypreferences.db.old: the migration's own
+/// pooled connection still holds the old file when it renames it, so the rename fails and is
+/// only logged.
 /// </remarks>
 public sealed class DisplayPreferencesMigrationAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {
