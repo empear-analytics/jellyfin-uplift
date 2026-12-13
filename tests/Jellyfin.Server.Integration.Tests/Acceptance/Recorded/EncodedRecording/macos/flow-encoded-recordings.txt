@@ -6,9 +6,11 @@ airing: Encoded Movie on
 POST /LiveTv/Timers: 204 NoContent
 POST /LiveTv/Timers: 204 NoContent
 POST /LiveTv/Timers: 204 NoContent
-retries: Encoded Movie again in about a minute, Failing Recording again in about a minute
-timers afterwards: Encoded Movie=New, Failing Recording=New
-Encoded Movie (2010)/Encoded Movie (2010).ts: "transcoded enc-movie.mkv"
+retries: Failing Recording again in about a minute
+cancel Encoded Movie (InProgress): 204 NoContent
+timers afterwards: Failing Recording=New
+Encoded Movie (2010)/Encoded Movie (2010).ts: "transcoded movie.mkv"
+Encoded Movie (2010)/Encoded Movie (2010).ts.post: "post-processed"
 Held Recording/Held Recording <date>.ts: "transcoded hold.mp4"
 Held Recording/Held Recording <date>.ts.post: "post-processed"
 NFO files: 3

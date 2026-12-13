@@ -26,10 +26,11 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 
 /// <summary>
 /// Live TV recordings that the server has to record through ffmpeg, because the tuner's streams
-/// are not MPEG-TS: a film airing now on a channel streamed over HTTP; a manual timer on a
-/// channel whose ffmpeg keeps running until the timer's end stops it; and a manual timer on a
-/// channel whose ffmpeg fails, which the server retries. A post-processor is configured, and
-/// writes a file next to each finished recording. Recorded: the timers' states, and the files.
+/// are not MPEG-TS: a film airing now, whose ffmpeg keeps running until its timer is cancelled;
+/// a manual timer on a channel whose ffmpeg keeps running until the timer's end stops it; and a
+/// manual timer on a channel whose ffmpeg fails, which the server retries. A post-processor is
+/// configured, and writes a file next to each finished recording. Recorded: the timers' states,
+/// and the files.
 /// </summary>
 /// <remarks>
 /// The ffmpeg and ffprobe are the stand-ins of <see cref="StandInFfmpegAcceptanceTests"/>; the
@@ -44,7 +45,7 @@ public sealed partial class EncodedRecordingAcceptanceTests : IClassFixture<Enco
 
     private static readonly (string Id, string Name, string Number, string Path, MediaProtocol Protocol, string Container)[] TunerChannels =
     [
-        ("enc.movie", "Enc Movie", "31", UpstreamStub.FilesUrl + "enc-movie.mkv", MediaProtocol.Http, "mkv"),
+        ("enc.movie", "Enc Movie", "31", Path.Combine(Sources, "movie.mkv"), MediaProtocol.File, "mkv"),
         ("enc.hold", "Enc Hold", "32", Path.Combine(Sources, "hold.mp4"), MediaProtocol.File, "mp4"),
         ("enc.fail", "Enc Fail", "33", Path.Combine(Sources, "fail.mkv"), MediaProtocol.File, "mkv"),
     ];
@@ -67,7 +68,8 @@ public sealed partial class EncodedRecordingAcceptanceTests : IClassFixture<Enco
         var user = JsonNode.Parse(await client.GetStringAsync("/Users/Me", token))!["Id"]!.GetValue<string>();
         OfflineLibraries.DisableRemoteFetchers(_factory);
 
-        UpstreamStub.Files["enc-movie.mkv"] = (Encoding.ASCII.GetBytes("a matroska stream"), "video/x-matroska");
+        OfflineLibraries.Write(Sources, "movie.mkv", "a matroska stream");
+        OfflineLibraries.Write(Sources, "movie.mkv.transcode", "hold");
         OfflineLibraries.Write(Sources, "hold.mp4", "an mp4 stream");
         OfflineLibraries.Write(Sources, "hold.mp4.transcode", "hold");
         OfflineLibraries.Write(Sources, "fail.mkv", "a broken stream");
@@ -121,16 +123,16 @@ public sealed partial class EncodedRecordingAcceptanceTests : IClassFixture<Enco
         async Task<JsonArray> TimersAsync()
             => JsonNode.Parse(await client.GetStringAsync("/LiveTv/Timers", token))!["Items"]!.AsArray();
 
-        // Wait for the held recording to be completed by its timer's end, and for the other two to
-        // have failed once: the server then schedules a retry a minute later, which this run does
-        // not wait for.
+        // Wait for the held recording to be completed by its timer's end, and for the failing one
+        // to have failed once: the server then schedules a retry a minute later, which this run
+        // does not wait for.
         bool Settled(JsonArray timers)
         {
             bool Retrying(string name) => timers.Any(t => t!["Name"]!.GetValue<string>() == name
                 && t["Status"]!.GetValue<string>() == "New"
                 && DateTime.Parse(t["StartDate"]!.GetValue<string>(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal) > now.AddSeconds(30));
             var held = timers.FirstOrDefault(t => t!["Name"]!.GetValue<string>() == "Held Recording");
-            return (held is null || held["Status"]!.GetValue<string>() is not ("New" or "InProgress")) && Retrying("Failing Recording") && Retrying("Encoded Movie");
+            return (held is null || held["Status"]!.GetValue<string>() is not ("New" or "InProgress")) && Retrying("Failing Recording");
         }
 
         for (var attempt = 0; attempt < 300 && !Settled(await TimersAsync()); attempt++)
@@ -139,10 +141,29 @@ public sealed partial class EncodedRecordingAcceptanceTests : IClassFixture<Enco
         }
 
         recorder.Note("retries: " + string.Join(", ", (await TimersAsync()).Where(t => t!["Status"]!.GetValue<string>() == "New").Select(t => $"{t!["Name"]} again in about a minute").Order(StringComparer.Ordinal)));
+
+        // The film is still being recorded: cancel its timer, which stops its ffmpeg.
+        foreach (var timer in (await TimersAsync()).Where(t => t!["Name"]!.GetValue<string>() == "Encoded Movie"))
+        {
+            using var response = await client.DeleteAsync(new Uri($"/LiveTv/Timers/{timer!["Id"]}", UriKind.Relative), token);
+            recorder.Note($"cancel {timer["Name"]} ({timer["Status"]}): {(int)response.StatusCode} {response.StatusCode}");
+        }
+
+        for (var attempt = 0; attempt < 200 && (await TimersAsync()).Any(t => t!["Status"]!.GetValue<string>() == "InProgress"); attempt++)
+        {
+            await Task.Delay(100, token);
+        }
+
         recorder.Note("timers afterwards: " + string.Join(", ", (await TimersAsync()).Select(t => $"{t!["Name"]}={t["Status"]}").Order(StringComparer.Ordinal)));
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
 
         var recordings = Path.Combine(_factory.Services.GetRequiredService<IApplicationPaths>().DataPath, "livetv", "recordings");
+        // A timer is marked completed before the post-processor runs, so wait for both files.
+        for (var attempt = 0; attempt < 200 && !(Directory.Exists(recordings) && Directory.EnumerateFiles(recordings, "*.post", SearchOption.AllDirectories).Count() >= 2); attempt++)
+        {
+            await Task.Delay(100, token);
+        }
+
         var files = Directory.Exists(recordings)
             ? Directory.GetFiles(recordings, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(recordings, f).Replace('\\', '/')).Order(StringComparer.Ordinal).ToList()
             : [];
@@ -161,7 +182,7 @@ public sealed partial class EncodedRecordingAcceptanceTests : IClassFixture<Enco
         if (OperatingSystem.IsWindows())
         {
             var script = Path.Combine(folder, "post-process.cmd");
-            File.WriteAllText(script, "@echo off\r\n(echo post-processed)> \"%~1.post\"\r\n");
+            File.WriteAllText(script, "@echo off\r\n>\"%~1.post\" echo post-processed\r\n");
             return script;
         }
         else
