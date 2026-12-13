@@ -87,7 +87,7 @@ public sealed class PhotoExifAcceptanceTests : IClassFixture<AcceptanceApplicati
         recorder.Verify(Suite, "flow-photo-exif");
     }
 
-    private static byte[] Plain(SKEncodedImageFormat format, int width, int height)
+    internal static byte[] Plain(SKEncodedImageFormat format, int width, int height)
     {
         using var bitmap = new SKBitmap(width, height);
         bitmap.Erase(SKColors.Teal);
@@ -95,33 +95,33 @@ public sealed class PhotoExifAcceptanceTests : IClassFixture<AcceptanceApplicati
         return data.ToArray();
     }
 
-    private static Entry Ascii(ushort tag, string value)
+    internal static Entry Ascii(ushort tag, string value)
     {
         var bytes = Encoding.ASCII.GetBytes(value + "\0");
         return new(tag, 2, (uint)bytes.Length, bytes);
     }
 
-    private static Entry Comment(string value)
+    internal static Entry Comment(string value)
     {
         var bytes = "ASCII\0\0\0"u8.ToArray().Concat(Encoding.ASCII.GetBytes(value)).ToArray();
         return new(0x9286, 7, (uint)bytes.Length, bytes);
     }
 
-    private static Entry Byte(ushort tag, byte value) => new(tag, 1, 1, [value]);
+    internal static Entry Byte(ushort tag, byte value) => new(tag, 1, 1, [value]);
 
-    private static Entry Short(ushort tag, ushort value) => new(tag, 3, 1, BitConverter.GetBytes(value));
+    internal static Entry Short(ushort tag, ushort value) => new(tag, 3, 1, BitConverter.GetBytes(value));
 
-    private static Entry Rational(ushort tag, params (uint Numerator, uint Denominator)[] values)
+    internal static Entry Rational(ushort tag, params (uint Numerator, uint Denominator)[] values)
         => new(tag, 5, (uint)values.Length, values.SelectMany(v => BitConverter.GetBytes(v.Numerator).Concat(BitConverter.GetBytes(v.Denominator))).ToArray());
 
-    private static Entry SRational(ushort tag, int numerator, int denominator)
+    internal static Entry SRational(ushort tag, int numerator, int denominator)
         => new(tag, 10, 1, BitConverter.GetBytes(numerator).Concat(BitConverter.GetBytes(denominator)).ToArray());
 
     /// <summary>
     /// Puts an EXIF segment right after the start of a JPEG: the main directory, the EXIF
     /// directory and, when given, the GPS directory, little-endian.
     /// </summary>
-    private static byte[] WithExif(byte[] jpeg, Entry[] main, Entry[] exif, Entry[]? gps)
+    internal static byte[] WithExif(byte[] jpeg, Entry[] main, Entry[] exif, Entry[]? gps)
     {
         static int Size(int count) => 2 + (12 * count) + 4;
 
@@ -177,7 +177,7 @@ public sealed class PhotoExifAcceptanceTests : IClassFixture<AcceptanceApplicati
     /// <summary>
     /// Puts an XMP segment right after the start of a JPEG, with a title, keywords and a rating.
     /// </summary>
-    private static byte[] WithXmp(byte[] jpeg, string title, string[] keywords, int? rating)
+    internal static byte[] WithXmp(byte[] jpeg, string title, string[] keywords, int? rating)
     {
         var subject = keywords.Length == 0 ? string.Empty : "<dc:subject><rdf:Bag>" + string.Concat(keywords.Select(k => $"<rdf:li>{k}</rdf:li>")) + "</rdf:Bag></dc:subject>";
         var rated = rating is null ? string.Empty : $" xmp:Rating=\"{rating}\"";
@@ -191,5 +191,5 @@ public sealed class PhotoExifAcceptanceTests : IClassFixture<AcceptanceApplicati
         return jpeg.Take(2).Concat(segment).Concat(jpeg.Skip(2)).ToArray();
     }
 
-    private sealed record Entry(ushort Tag, ushort Type, uint Count, byte[] Value);
+    internal sealed record Entry(ushort Tag, ushort Type, uint Count, byte[] Value);
 }
