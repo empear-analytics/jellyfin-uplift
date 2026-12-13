@@ -1,0 +1,15 @@
+-- as an older server left them
+movie: created moved by the local offset, modified the empty date, last media added not set, last refreshed moved by the local offset, last saved the empty date
+chapter Opening: image modified moved by the local offset
+chapter Middle: image modified the empty date
+image: modified moved by the local offset
+-- after the migration
+movie: created moved by the local offset, modified not set, last media added not set, last refreshed moved by the local offset, last saved not set
+chapter Opening: image modified moved by the local offset
+chapter Middle: image modified not set
+image: modified moved by the local offset
+-- after the migration is run again
+movie: created moved by the local offset, modified not set, last media added not set, last refreshed moved by the local offset, last saved not set
+chapter Opening: image modified moved by the local offset
+chapter Middle: image modified not set
+image: modified moved by the local offset
