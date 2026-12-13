@@ -175,8 +175,8 @@ public sealed class PlaylistFileAcceptanceTests : IClassFixture<AcceptanceApplic
               <Overview>A playlist read from playlist.xml.</Overview>
               <PlaylistMediaType>Audio</PlaylistMediaType>
               <PlaylistItems>
-                <PlaylistItem><Path>{Path.Combine(root, Third)}</Path></PlaylistItem>
-                <PlaylistItem><Path>{Path.Combine(root, First)}</Path></PlaylistItem>
+                <PlaylistItem><Path>{Path.Combine(root, Third.Replace('/', Path.DirectorySeparatorChar))}</Path></PlaylistItem>
+                <PlaylistItem><Path>{Path.Combine(root, First.Replace('/', Path.DirectorySeparatorChar))}</Path></PlaylistItem>
               </PlaylistItems>
             </Item>
             """);
