@@ -1,0 +1,8 @@
+stand-in ffmpeg taken: True
+Long Disc (2001): video type Dvd, run time 00:10:00, streams [Video mpeg2video, Audio ac3]
+Menu Only (2002): video type Dvd, run time -, streams []
+Long Disc (2001), transcoded: 200, "transcoded <id1>.concat"
+Long Disc (2001), list of VOB files: file 'VTS_01_1.VOB' | duration 600
+Long Disc (2001), transcoded again: 200, "transcoded <id1>.concat"
+Menu Only (2002), transcoded: 400, 25 bytes
+Menu Only (2002), list of VOB files: none
