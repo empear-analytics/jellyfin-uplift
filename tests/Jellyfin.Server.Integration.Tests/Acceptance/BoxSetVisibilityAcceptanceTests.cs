@@ -53,6 +53,26 @@ public sealed class BoxSetVisibilityAcceptanceTests : IClassFixture<AcceptanceAp
 
         await _factory.RunTaskAsync<RefreshMediaLibraryTask>();
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
+
+        // Under load the scan may not have linked the movies to their collections yet: wait until
+        // the administrator sees every member, for at most thirty seconds.
+        var expected = members.Select(m => m.Length == 0 ? 0 : m.Split(',').Length).ToArray();
+        for (var attempt = 0; attempt < 300; attempt++)
+        {
+            var seen = new int[names.Length];
+            for (var i = 0; i < names.Length; i++)
+            {
+                seen[i] = JsonNode.Parse(await admin.GetStringAsync($"/Items?userId={adminId}&parentId={ids[i]}&enableImages=false", token))!["Items"]!.AsArray().Count;
+            }
+
+            if (seen.SequenceEqual(expected))
+            {
+                break;
+            }
+
+            await Task.Delay(100, token);
+        }
+
         var rated = JsonNode.Parse(await admin.GetStringAsync($"/Items/{ids[3]}?userId={adminId}", token))!.AsObject();
         rated["OfficialRating"] = "R";
         await recorder.SendAsync(HttpMethod.Post, $"/Items/{ids[3]}", rated.ToJsonString());
