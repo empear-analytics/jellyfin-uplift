@@ -4,6 +4,17 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 
+  <!-- Mutation-testing lane: for a Stryker run (set JELLYFIN_MUTATION_LANE=xbmc), compile only the suites that reach the lane's files
+       (tests/.../Acceptance/suite-map.tsv, 16 suites), so a surviving mutant does not run the whole acceptance set. -->
+  <ItemGroup Condition="'$(JELLYFIN_MUTATION_LANE)' == 'localmeta'">
+    <Compile Remove="Acceptance\*AcceptanceTests.cs;Controllers\*Tests.cs;*Test.cs;*Tests.cs" />
+    <Compile Include="Acceptance\LocalMetadataAcceptanceTests.cs;Acceptance\CollectionXmlEdgesAcceptanceTests.cs;Acceptance\LocalImageAcceptanceTests.cs;Acceptance\CollectionAcceptanceTests.cs;Acceptance\PlaylistFileAcceptanceTests.cs;Acceptance\ImageSavingAcceptanceTests.cs;Acceptance\ImageSavePathsAcceptanceTests.cs;Acceptance\AutoCollectionAcceptanceTests.cs;Acceptance\BoxSetGroupingAcceptanceTests.cs;Acceptance\LibraryStructureAcceptanceTests.cs;Acceptance\ExternalListsAcceptanceTests.cs;Acceptance\InternalImagesAcceptanceTests.cs;Acceptance\TaggedAudioAcceptanceTests.cs;Acceptance\ProbedMediaAcceptanceTests.cs;Acceptance\ImageNamesAcceptanceTests.cs;Acceptance\NumberedImagesAcceptanceTests.cs;Acceptance\SavedListFilesAcceptanceTests.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(JELLYFIN_MUTATION_LANE)' == 'xbmc'">
+    <Compile Remove="Acceptance\*AcceptanceTests.cs;Controllers\*Tests.cs;*Test.cs;*Tests.cs" />
+    <Compile Include="Acceptance\NfoAcceptanceTests.cs;Acceptance\NfoSaverAcceptanceTests.cs;Acceptance\NfoDetailsAcceptanceTests.cs;Acceptance\MusicVideoAcceptanceTests.cs;Acceptance\RecordingAcceptanceTests.cs;Acceptance\RemoteSimilarAcceptanceTests.cs;Acceptance\CollageAcceptanceTests.cs;Acceptance\NamingAcceptanceTests.cs;Acceptance\NextUpAcceptanceTests.cs;Acceptance\AutoCollectionAcceptanceTests.cs;Acceptance\LibraryScanAcceptanceTests.cs;Acceptance\LocalImageAcceptanceTests.cs;Acceptance\NfoUserDataAcceptanceTests.cs;Acceptance\NfoImportAcceptanceTests.cs;Acceptance\NfoLayoutAcceptanceTests.cs;Acceptance\SeriesNfoAcceptanceTests.cs;Acceptance\NfoRatingsArtworkAcceptanceTests.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="AutoFixture" />
     <PackageReference Include="AutoFixture.AutoMoq" />
@@ -32,6 +43,9 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Jellyfin.Server/Jellyfin.Server.csproj" />
+    <!-- Mutation testing: lets Stryker find the project it mutates (it only looks at direct references). -->
+    <ProjectReference Include="../../MediaBrowser.XbmcMetadata/MediaBrowser.XbmcMetadata.csproj" />
+    <ProjectReference Include="../../MediaBrowser.LocalMetadata/MediaBrowser.LocalMetadata.csproj" />
   </ItemGroup>
 
   <ItemGroup>
