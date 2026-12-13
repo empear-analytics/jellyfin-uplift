@@ -218,7 +218,9 @@ public class AcceptanceApplicationFactory : JellyfinApplicationFactory
         {
             if (DateTime.UtcNow > deadline)
             {
-                throw new TimeoutException($"{typeof(T).Name} did not finish within five minutes.");
+                var last = worker.LastExecutionResult;
+                var lastRun = last is null ? "none" : $"{last.Status}, started {(last.StartTimeUtc < queued ? "before" : "after")} it was queued, {last.ErrorMessage ?? "no error"}";
+                throw new TimeoutException($"{typeof(T).Name} did not finish within five minutes: state {worker.State}, progress {worker.CurrentProgress?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"}, last run {lastRun}.");
             }
 
             await Task.Delay(50, TestContext.Current.CancellationToken);
