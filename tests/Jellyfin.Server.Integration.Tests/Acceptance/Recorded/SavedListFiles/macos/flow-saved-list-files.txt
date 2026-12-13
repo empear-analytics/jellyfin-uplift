@@ -1,0 +1,27 @@
+metadata saved hidden: 204
+-- files after the scan: Artist/Album/01 - Song.flac, Mix.m3u
+Mix, Renamed saved: 204
+-- files after the edit: Artist/Album/01 - Song.flac, Mix.m3u
+collection made: 200
+Saved Fields saved: 204
+-- collection.xml:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Item>
+  <LockData>false</LockData>
+  <LocalTitle>Saved Fields</LocalTitle>
+  <Countries>
+    <Country>Sweden</Country>
+    <Country>Norway</Country>
+  </Countries>
+  <DisplayOrder>PremiereDate</DisplayOrder>
+</Item>
+playlist made: 200
+-- playlist.xml:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Item>
+  <LockData>false</LockData>
+  <LocalTitle>Empty List</LocalTitle>
+  <RunningTime>0</RunningTime>
+  <Shares />
+  <PlaylistMediaType>Audio</PlaylistMediaType>
+</Item>
