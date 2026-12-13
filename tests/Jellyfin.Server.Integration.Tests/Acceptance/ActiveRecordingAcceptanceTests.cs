@@ -9,6 +9,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.LiveTv.Guide;
+using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.LiveTv;
 using MediaBrowser.Model.Dto;
@@ -119,6 +120,7 @@ public sealed class ActiveRecordingAcceptanceTests : IClassFixture<ActiveRecordi
         var timers = await ListAsync("/LiveTv/Timers");
         recorder.Note("timers: " + string.Join(", ", timers.Select(t => $"{t!["Name"]}={t["Status"]}").Order(StringComparer.Ordinal)));
         var filmTimer = timers.First(t => t!["Name"]!.GetValue<string>() == "Active Film")!["Id"]!.GetValue<string>();
+        var filmTimerExternal = timers.First(t => t!["Name"]!.GetValue<string>() == "Active Film")!["ExternalId"]!.GetValue<string>();
         var seriesTimers = await ListAsync("/LiveTv/SeriesTimers");
         string SeriesTimer(string name) => seriesTimers.First(s => s!["Name"]!.GetValue<string>() == name)!["Id"]!.GetValue<string>();
         recorder.Note("series timers as created: " + string.Join(", ", seriesTimers.Select(s => $"{s!["Name"]} (priority {s["Priority"]})")));
@@ -151,14 +153,59 @@ public sealed class ActiveRecordingAcceptanceTests : IClassFixture<ActiveRecordi
                 + $"can download {item["CanDownload"]?.ToString() ?? "-"}, run time {item["RunTimeTicks"]?.ToString() ?? "-"}, completion {range}, dates {item["StartDate"] is not null && item["EndDate"] is not null}";
         }
 
-        // Its metadata refresh renames it (from the file's name to the NFO's title): wait for it.
+        // Its metadata refresh renames it (from the file's name to the NFO's title), and that
+        // refresh may be queued after the ones waited for here: wait for the name, for a while.
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
-        inProgress = await ListAsync($"/LiveTv/Recordings?userId={user}&isInProgress=true");
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            inProgress = await ListAsync($"/LiveTv/Recordings?userId={user}&isInProgress=true");
+            if (inProgress.All(i => i!["Name"]!.GetValue<string>() == "Active Film"))
+            {
+                break;
+            }
+
+            await Task.Delay(100, token);
+        }
+
         recorder.Note("in progress: " + string.Join("; ", inProgress.Select(i => Describe(i!))));
         if (inProgress.Count > 0)
         {
             var item = JsonNode.Parse(await client.GetStringAsync($"/Items/{inProgress[0]!["Id"]}?userId={user}", token))!;
             recorder.Note("the recording on its own: " + Describe(item));
+        }
+
+        // The recording read while it is being written, by its timer's id in the service (not the
+        // server's): the first part of what is there.
+        using (var live = await client.GetAsync(new Uri($"/LiveTv/LiveRecordings/{filmTimerExternal}/stream", UriKind.Relative), HttpCompletionOption.ResponseHeadersRead, token))
+        {
+            var shown = "-";
+            if (live.IsSuccessStatusCode)
+            {
+                await using var body = await live.Content.ReadAsStreamAsync(token);
+                var buffer = new byte[256];
+                var read = await body.ReadAsync(buffer, token);
+                shown = "\"" + Encoding.UTF8.GetString(buffer, 0, read).Trim() + "\"";
+            }
+
+            recorder.Note($"the recording, streamed while it records: {(int)live.StatusCode} {live.Content.Headers.ContentType?.ToString() ?? "-"}, starts with {shown}");
+        }
+
+        using (var live = await client.GetAsync(new Uri("/LiveTv/LiveRecordings/no-such-recording/stream", UriKind.Relative), token))
+        {
+            recorder.Note($"a recording that is not recording, streamed: {(int)live.StatusCode} {live.StatusCode}");
+        }
+
+        var service = typeof(Jellyfin.LiveTv.DefaultLiveTvService).FullName!.GetMD5().ToString("N", CultureInfo.InvariantCulture);
+        foreach (var (title, tuner) in new[] { ("of the server's own service", service + "_acceptance-active-tuner"), ("of a service that is not there", "0123456789abcdef0123456789abcdef_tuner") })
+        {
+            using var response = await client.PostAsync(new Uri($"/LiveTv/Tuners/{tuner}/Reset", UriKind.Relative), null, token);
+            recorder.Note($"reset a tuner {title}: {(int)response.StatusCode} {response.StatusCode}");
+        }
+
+        foreach (var url in new[] { "/LiveTv/Channels/00000000000000000000000000000001", "/LiveTv/Recordings/00000000000000000000000000000001", "/LiveTv/Programs/00000000000000000000000000000001" })
+        {
+            using var response = await client.GetAsync(new Uri(url, UriKind.Relative), token);
+            recorder.Note($"GET {url.Split('/')[2]} that is not there: {(int)response.StatusCode} {response.StatusCode}");
         }
 
         recorder.Note("not in progress: " + string.Join(", ", (await ListAsync($"/LiveTv/Recordings?userId={user}&isInProgress=false")).Select(i => i!["Name"]!.ToString()).Order(StringComparer.Ordinal)));
@@ -205,6 +252,32 @@ public sealed class ActiveRecordingAcceptanceTests : IClassFixture<ActiveRecordi
         await NoteTimersAsync("active, after the cancel", "isActive=true");
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
         recorder.Note("in progress, after the cancel: " + string.Join(", ", (await ListAsync($"/LiveTv/Recordings?userId={user}&isInProgress=true")).Select(i => i!["Name"]!.ToString())));
+
+        // The recording deleted as an item: the file stays. (Its name is not recorded: a refresh
+        // after the cancel may still be renaming it.)
+        var recordingsList = await ListAsync($"/LiveTv/Recordings?userId={user}");
+        recorder.Note($"recordings after the cancel: {recordingsList.Count}");
+        foreach (var item in recordingsList)
+        {
+            var id = item!["Id"]!.GetValue<string>();
+            using (var response = await client.DeleteAsync(new Uri($"/LiveTv/Recordings/{id}", UriKind.Relative), token))
+            {
+                recorder.Note($"delete the recording: {(int)response.StatusCode} {response.StatusCode}");
+            }
+
+            using (var response = await client.GetAsync(new Uri($"/LiveTv/Recordings/{id}?userId={user}", UriKind.Relative), token))
+            {
+                recorder.Note($"the recording afterwards: {(int)response.StatusCode} {response.StatusCode}");
+            }
+        }
+
+        using (var response = await client.DeleteAsync(new Uri("/LiveTv/Recordings/00000000000000000000000000000001", UriKind.Relative), token))
+        {
+            recorder.Note($"delete a recording that is not there: {(int)response.StatusCode} {response.StatusCode}");
+        }
+
+        var recordings = Path.Combine(_factory.Services.GetRequiredService<MediaBrowser.Common.Configuration.IApplicationPaths>().DataPath, "livetv", "recordings");
+        recorder.Note("recording files afterwards: " + (Directory.Exists(recordings) ? Directory.GetFiles(recordings, "*.ts", SearchOption.AllDirectories).Length : 0));
         recorder.Verify(Suite, "flow-active-recording");
     }
 

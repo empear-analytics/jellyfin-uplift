@@ -9,6 +9,13 @@ POST /LiveTv/SeriesTimers/<id1>: 204 NoContent
 POST /LiveTv/SeriesTimers/<id2>: 204 NoContent
 in progress: Active Film: type Recording, status InProgress, timer is the film's True, series timer -, channel Active Movies, movie true, series false, can download false, run time -, completion 0, dates True
 the recording on its own: Active Film: type Recording, status InProgress, timer is the film's True, series timer -, channel Active Movies, movie true, series false, can download false, run time -, completion 0, dates True
+the recording, streamed while it records: 200 video/mp2t, starts with "transcoded ar.movie.mkv"
+a recording that is not recording, streamed: 404 NotFound
+reset a tuner of the server's own service: 204 NoContent
+reset a tuner of a service that is not there: 400 BadRequest
+GET Channels that is not there: 404 NotFound
+GET Recordings that is not there: 404 NotFound
+GET Programs that is not there: 404 NotFound
 not in progress: Active Film
 timers, active: Active Film=InProgress
 timers, not active: Daily Show=New x2, Weekly Show=New x2
@@ -25,4 +32,9 @@ series timers, by name, descending: Weekly Show (priority 1), Daily Show (priori
 programmes: Active Film on Active Movies: timed True, status InProgress, series timer -; Daily Show on Active Series: timed True, status New, series timer daily; Daily Show on Active Series: timed True, status New, series timer daily; Weekly Show on Active Movies: timed False, status -, series timer weekly; Weekly Show on Active Series: timed True, status New, series timer weekly; Weekly Show on Active Series: timed True, status New, series timer weekly
 cancel the film's timer: 204 NoContent
 timers, active, after the cancel: 
-in progress, after the cancel:
+in progress, after the cancel: 
+recordings after the cancel: 1
+delete the recording: 204 NoContent
+the recording afterwards: 404 NotFound
+delete a recording that is not there: 404 NotFound
+recording files afterwards: 1
