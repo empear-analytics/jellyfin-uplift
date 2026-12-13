@@ -1,0 +1,17 @@
+stand-in ffmpeg taken: True
+Embedded Reading: reads embedded episode information True: 204
+Embedded Plain: reads embedded episode information False: 204
+refresh of a series: 204
+refresh of a series: 204
+-- reading
+series Tagged Show: children 2, recursive items 4
+Broken.mp4: "Broken", season -, episode -, series Tagged Show, container -, season item Season 1
+Mystery.mp4: "Mystery", season 3, episode 7, series show, container mp4, season item Season 3
+Puzzle.mp4: "Puzzle", season -, episode 8, series show, container mp4, season item Season 1
+Riddle.mkv: "Riddle", season 3, episode 9, series Tagged Show, container mkv, season item Season 3
+-- plain
+series Tagged Show: children 2, recursive items 4
+Broken.mp4: "Broken", season -, episode -, series Tagged Show, container -, season item Season 1
+Mystery.mp4: "Mystery", season 3, episode 7, series Tagged Show, container mp4, season item Season 3
+Puzzle.mp4: "Puzzle", season -, episode 8, series Tagged Show, container mp4, season item Season 1
+Riddle.mkv: "Riddle", season 3, episode 9, series Tagged Show, container mkv, season item Season 3
