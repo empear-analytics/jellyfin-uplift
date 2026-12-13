@@ -1,0 +1,21 @@
+add tuner: 200, device id 1A2B3C4D
+channels: 5.1 Legacy One, 7.1 Legacy Odd
+device files fetched: /discover.json, /lineup.json
+before opening: none
+Legacy One with tuner 0 busy, source: protocol Udp, requires opening true, id native_...
+Legacy One with tuner 0 busy, open: 200, protocol Http, path /LiveTv/LiveStreamFiles/<id>/stream.ts
+messages to open it: get tuner0 lockkey; get tuner1 lockkey; set tuner1 lockkey <key>; set tuner1 channel 183 (keyed); set tuner1 program 3 (keyed); set tuner1 target rtp://127.0.0.1:<port> (keyed)
+Legacy One, stream: 200, video/mp2t
+Legacy One, stream starts: packet 0 | packet 1 | packet 2
+Legacy One, close: 204
+messages to close it: set tuner1 target none (keyed); set tuner1 lockkey none (keyed)
+Legacy One with every tuner busy, source: protocol Udp, requires opening true, id native_...
+Legacy One with every tuner busy, open: 500
+messages: get tuner0 lockkey; get tuner1 lockkey; set tuner-1 target none (keyed); set tuner-1 lockkey none (keyed)
+Legacy Odd, answered with a corrupt message, source: protocol Udp, requires opening true, id native_...
+Legacy Odd, answered with a corrupt message, open: 200, protocol Http, path /LiveTv/LiveStreamFiles/<id>/stream.ts
+messages to open it: get tuner0 lockkey; set tuner0 lockkey <key>; set tuner0 channel 999 (keyed); set tuner0 target none (keyed); set tuner0 lockkey none (keyed); set tuner0 target rtp://127.0.0.1:<port> (keyed)
+Legacy Odd, stream: 200, video/mp2t
+Legacy Odd, stream starts: packet 0 | packet 1 | packet 2
+Legacy Odd, close: 204
+messages to close it: none
