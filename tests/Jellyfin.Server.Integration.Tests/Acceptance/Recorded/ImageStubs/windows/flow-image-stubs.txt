@@ -1,0 +1,44 @@
+-- after the scan
+genre: Backdrop[0] 64x36 <data>/.png, Primary[0] 600x600 <data>/.png
+studio: Backdrop[0] 64x36 <data>/.png, Primary[0] 64x36 <data>/.png
+broken studio: no images
+artist: Primary[0] 64x36 <data>/.png
+  asked for Broken Studio: images
+  asked for Stub Artist: images
+  asked for Stub Genre: images, dynamic Banner
+  asked for Stub Studio: images
+  asked for download: stub-primary.png
+POST /Items/<id1>/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=FullRefresh&replaceAllImages=true -> 204 NoContent [-]
+(empty)
+POST /Items/<id2>/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=FullRefresh&replaceAllImages=true -> 204 NoContent [-]
+(empty)
+POST /Items/<id3>/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=FullRefresh&replaceAllImages=true -> 204 NoContent [-]
+(empty)
+POST /Items/<id4>/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=FullRefresh&replaceAllImages=true -> 204 NoContent [-]
+(empty)
+-- after refreshing them, replacing images
+genre: Backdrop[0] 64x36 <data>/.png, Primary[0] 64x36 <data>/.png
+studio: Backdrop[0] 64x36 <data>/.png, Primary[0] 64x36 <data>/.png
+broken studio: no images
+artist: Primary[0] 64x36 <data>/.png
+  asked for Broken Studio: images
+  asked for Stub Artist: images
+  asked for Stub Genre: images, dynamic Banner
+  asked for Stub Studio: images
+  asked for download: stub-primary.png
+/Genres/Stub%20Genre/Images/Primary: 200, 64x36 image/png
+/Genres/Stub%20Genre/Images/Backdrop/1: 404, 52 bytes
+/Studios/Stub%20Studio/Images/Primary: 200, 64x36 image/png
+/Artists/Stub%20Artist/Images/Primary: 404, 0 bytes
+-- after serving them
+genre: Backdrop[0] 64x36 <data>/.png, Primary[0] 64x36 <data>/.png
+studio: Backdrop[0] 64x36 <data>/.png, Primary[0] 64x36 <data>/.png
+broken studio: no images
+artist: Primary[0] 64x36 <data>/.png
+movie poster served: 200
+-- the movie, after its poster was served
+movie: Primary[0] 60x90 <media>/.png
+POST /Items/<id5>/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=FullRefresh -> 204 NoContent [-]
+(empty)
+-- the movie, after its poster changed on disk and a refresh
+movie: Primary[0] 60x90 <media>/.png

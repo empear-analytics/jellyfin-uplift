@@ -1,0 +1,27 @@
+inactive after 1 minute: 204
+-- as Idler
+POST /Sessions/Capabilities?playableMediaTypes=Video&supportsMediaControl=true -> 204 NoContent [-]
+(empty)
+-- a session that stops checking in while playing
+POST /Sessions/Playing -> 204 NoContent [-]
+(empty)
+POST /Sessions/Playing/Progress -> 204 NoContent [-]
+(empty)
+now playing: nothing, paused: False
+saved position: 6000000000, play count: 1
+-- a session left paused
+POST /Sessions/Playing -> 204 NoContent [-]
+(empty)
+POST /Sessions/Playing/Progress -> 204 NoContent [-]
+(empty)
+  => Idler: Playstate
+{
+  "Command": "Stop",
+  "SeekPositionTicks": 450000000,
+  "ControllingUserId": "<id1>"
+}
+now playing: Movie 2, paused: True
+-- the client stops; with nothing playing the checks end
+POST /Sessions/Playing/Stopped -> 204 NoContent [-]
+(empty)
+idle check running: False, inactive check running: False
