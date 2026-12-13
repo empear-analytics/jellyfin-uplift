@@ -1,0 +1,7 @@
+stand-in ffmpeg taken: True
+POST /LiveTv/ListingProviders: 200 OK
+POST /LiveTv/SeriesTimers: 204 NoContent
+-- the first part recorded: second part New
+recordings: Kept Show/Season 1/Kept Show S01E01 First Part.ts
+-- the second part recording: InProgress
+first part's recording kept: False
