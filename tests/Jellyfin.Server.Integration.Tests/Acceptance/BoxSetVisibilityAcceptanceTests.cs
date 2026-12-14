@@ -18,7 +18,7 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// </summary>
 /// <remarks>
 /// The first collection adds a library, which starts a scan in the background; the suite waits for
-/// it before the users look.
+/// it before it creates the other collections, and scans again before the users look.
 /// </remarks>
 public sealed class BoxSetVisibilityAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {
@@ -49,29 +49,36 @@ public sealed class BoxSetVisibilityAcceptanceTests : IClassFixture<AcceptanceAp
         {
             var query = members[i].Length == 0 ? string.Empty : "&ids=" + members[i];
             ids[i] = JsonNode.Parse(await recorder.SendAsync(HttpMethod.Post, $"/Collections?name={Uri.EscapeDataString(names[i])}{query}"))!["Id"]!.GetValue<string>();
+
+            // The first collection adds the collections library and starts a scan in the background.
+            // A scan that overlaps a later collection can save it without its members, so let it end.
+            if (i == 0)
+            {
+                await _factory.RunTaskAsync<RefreshMediaLibraryTask>();
+            }
         }
 
         await _factory.RunTaskAsync<RefreshMediaLibraryTask>();
         await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
 
         // Under load the scan may not have linked the movies to their collections yet: wait until
-        // the administrator sees every member, for at most thirty seconds.
+        // the administrator sees every member, for at most thirty seconds, and say what was seen if not.
         var expected = members.Select(m => m.Length == 0 ? 0 : m.Split(',').Length).ToArray();
-        for (var attempt = 0; attempt < 300; attempt++)
+        var seen = new int[names.Length];
+        for (var attempt = 0; attempt < 300 && !seen.SequenceEqual(expected); attempt++)
         {
-            var seen = new int[names.Length];
+            if (attempt > 0)
+            {
+                await Task.Delay(100, token);
+            }
+
             for (var i = 0; i < names.Length; i++)
             {
                 seen[i] = JsonNode.Parse(await admin.GetStringAsync($"/Items?userId={adminId}&parentId={ids[i]}&enableImages=false", token))!["Items"]!.AsArray().Count;
             }
-
-            if (seen.SequenceEqual(expected))
-            {
-                break;
-            }
-
-            await Task.Delay(100, token);
         }
+
+        Assert.True(seen.SequenceEqual(expected), $"Collection members after 30 s: seen [{string.Join(", ", seen)}], expected [{string.Join(", ", expected)}].");
 
         var rated = JsonNode.Parse(await admin.GetStringAsync($"/Items/{ids[3]}?userId={adminId}", token))!.AsObject();
         rated["OfficialRating"] = "R";
