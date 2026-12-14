@@ -1,0 +1,9 @@
+short: 960x540, backdrop ends at row 360, shade #444444, 9744 white pixels in x 359-604, y 215-298
+long: 960x540, backdrop ends at row 360, shade #444444, 6414 white pixels in x 48-905, y 257-282
+hebrew: 960x540, backdrop ends at row 360, shade #444444, 11115 white pixels in x 318-643, y 230-298
+arabic: 960x540, backdrop ends at row 360, shade #444444, 7262 white pixels in x 421-628, y 187-325
+mixedrtl: 960x540, backdrop ends at row 360, shade #444444, 21054 white pixels in x 160-796, y 215-298
+start: 960x540, backdrop ends at row 360, shade #444444, 9681 white pixels in x 378-584, y 206-303
+middle: 960x540, backdrop ends at row 360, shade #444444, 28329 white pixels in x 89-876, y 206-303
+end: 960x540, backdrop ends at row 360, shade #444444, 9195 white pixels in x 275-643, y 215-298
+nofont: 960x540, backdrop ends at row 360, shade #444444, 24256 white pixels in x 51-908, y 223-294
