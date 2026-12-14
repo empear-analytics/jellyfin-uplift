@@ -16,6 +16,8 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// </summary>
 /// <remarks>
 /// A class of its own, on the shared acceptance library; people are given to a movie over HTTP.
+/// The collections library, which the collection would add with a scan in the background, is added
+/// and scanned first.
 /// </remarks>
 public sealed class QueryWildcardsAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {
@@ -68,7 +70,10 @@ public sealed class QueryWildcardsAcceptanceTests : IClassFixture<AcceptanceAppl
             recorder.Note($"\"{term}\": [{await NamesAsync($"/Persons?userId={user}&searchTerm={Uri.EscapeDataString(term)}")}]");
         }
 
-        // A collection of two movies, and a playlist with a movie and a track.
+        // A collection of two movies, and a playlist with a movie and a track. The collection would
+        // add the collections library, and the scan that starts could save the playlist without its
+        // items, so that no library lists it: add the library, and let its scan end, first.
+        await _factory.AddCollectionsLibraryAsync();
         using (var created = await client.PostAsync(new Uri($"/Collections?name=Pair&ids={library.Movies[0].Id:N},{library.Movies[1].Id:N}", UriKind.Relative), null, token))
         {
             recorder.Note($"collection made: {(int)created.StatusCode}");

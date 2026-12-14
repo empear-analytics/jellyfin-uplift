@@ -13,6 +13,7 @@ using Jellyfin.Data.Enums;
 using Jellyfin.Data.Events;
 using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Common.Net;
+using MediaBrowser.Controller.Collections;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
@@ -227,6 +228,23 @@ public class AcceptanceApplicationFactory : JellyfinApplicationFactory
         }
 
         Assert.Equal(TaskCompletionStatus.Completed, worker.LastExecutionResult.Status);
+    }
+
+    /// <summary>
+    /// Adds the library that holds the collections, as the first new collection would, and waits
+    /// for the scan that starts.
+    /// </summary>
+    /// <remarks>
+    /// The first collection adds this library, which starts a scan in the background while the
+    /// collection is being made. A scan that overlaps a collection being made or changed can save
+    /// it without its members, and a playlist without its items; adding the library first keeps
+    /// that scan apart from them.
+    /// </remarks>
+    /// <returns>A task that completes when the scan has finished.</returns>
+    public async Task AddCollectionsLibraryAsync()
+    {
+        await Services.GetRequiredService<ICollectionManager>().GetCollectionsFolder(true);
+        await RunTaskAsync<RefreshMediaLibraryTask>();
     }
 
     /// <summary>

@@ -17,8 +17,8 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// each user, the collections listed and the answer for each collection asked for by id.
 /// </summary>
 /// <remarks>
-/// The first collection adds a library, which starts a scan in the background; the suite waits for
-/// it before it creates the other collections, and scans again before the users look.
+/// The collections library, which the first collection would add with a scan in the background,
+/// is added and scanned before the collections are made; the suite scans again before the users look.
 /// </remarks>
 public sealed class BoxSetVisibilityAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {
@@ -45,17 +45,14 @@ public sealed class BoxSetVisibilityAcceptanceTests : IClassFixture<AcceptanceAp
         var names = new[] { "All Restricted", "One Allowed", "Empty Set", "Rated Itself" };
         var members = new[] { $"{Movie(2)},{Movie(3)}", $"{Movie(0)},{Movie(2)}", string.Empty, Movie(1) };
         var ids = new string[names.Length];
+
+        // The first collection would add the collections library, and the scan that starts could
+        // save the collections without their members: add it, and let its scan end, first.
+        await _factory.AddCollectionsLibraryAsync();
         for (var i = 0; i < names.Length; i++)
         {
             var query = members[i].Length == 0 ? string.Empty : "&ids=" + members[i];
             ids[i] = JsonNode.Parse(await recorder.SendAsync(HttpMethod.Post, $"/Collections?name={Uri.EscapeDataString(names[i])}{query}"))!["Id"]!.GetValue<string>();
-
-            // The first collection adds the collections library and starts a scan in the background.
-            // A scan that overlaps a later collection can save it without its members, so let it end.
-            if (i == 0)
-            {
-                await _factory.RunTaskAsync<RefreshMediaLibraryTask>();
-            }
         }
 
         await _factory.RunTaskAsync<RefreshMediaLibraryTask>();
