@@ -29,7 +29,10 @@ public static class WrappedFfmpeg
             File.WriteAllText(script, string.Join("\r\n", new[]
             {
                 "@echo off",
-                $"call \"{standIn}\" %*",
+                // Not "call": it expands percent signs in the arguments a second time, and a
+                // pattern such as %08d.jpg would take %0, the name of this script. A cmd of its
+                // own, run from a command line, leaves an unknown %-name as it is.
+                $"cmd /d /c \"\"{standIn}\" %*\"",
                 "set code=%errorlevel%",
                 "if exist \"%~dp0stderr.txt\" type \"%~dp0stderr.txt\" 1>&2",
                 "set /p override=<\"%~dp0exit.txt\"",
