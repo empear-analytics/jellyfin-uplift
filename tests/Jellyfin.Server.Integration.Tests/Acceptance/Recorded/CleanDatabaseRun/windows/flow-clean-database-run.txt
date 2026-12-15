@@ -1,0 +1,47 @@
+== a run cancelled before it starts
+the run threw OperationCanceledException
+progress reported: 
+log Debug: Cleaning 5 items with dead parents
+Alive: there
+Dead With Data: there, parent gone
+Dead Bare: there, parent gone
+Dead Pathless Folder: there, parent gone
+Dead Stuck: there, parent gone
+Alive's extracted folders: attachments there, subtitles there, trickplay there, trickplay beside the media there, chapter images there
+Dead With Data's extracted folders: attachments there, subtitles there, trickplay there, trickplay beside the media there, chapter images there
+Dead Bare's extracted folders: attachments gone, subtitles gone, trickplay gone, trickplay beside the media gone, chapter images gone
+Dead Stuck's extracted folders: attachments there, subtitles there, trickplay there, trickplay beside the media there, chapter images there
+Dead Stuck's file: there, its locked font: there
+== a run
+the run ended
+progress reported: 8 16 24 32 60 80 80 100
+log Debug: Cleaning 5 items with dead parents
+log Information: Cleaning item Dead Bare type: Movie path: <media>\clean-run-acceptance-host\elsewhere\Dead Bare (2022).mkv
+log Information: Cleaning item Dead Pathless Folder type: Folder path: 
+log Information: Cleaning item Dead Stuck type: Movie path: <media>\clean-run-acceptance-host\elsewhere\Dead Stuck (2023).mkv
+log Warning: Failed to remove <root>\data\attachments\e2\<id1>: Access to the path 'font.ttf' is denied.
+log Information: Cleaning item Dead With Data type: Movie path: <media>\clean-run-acceptance-host\elsewhere\Dead With Data (2021).mkv
+Alive: there
+Dead With Data: gone
+Dead Bare: gone
+Dead Pathless Folder: gone
+Dead Stuck: gone
+Alive's extracted folders: attachments there, subtitles there, trickplay there, trickplay beside the media there, chapter images there
+Dead With Data's extracted folders: attachments gone, subtitles gone, trickplay gone, trickplay beside the media gone, chapter images gone
+Dead Bare's extracted folders: attachments gone, subtitles gone, trickplay gone, trickplay beside the media gone, chapter images gone
+Dead Stuck's extracted folders: attachments there, subtitles gone, trickplay gone, trickplay beside the media gone, chapter images gone
+Dead Stuck's file: there, its locked font: there
+== a second run, with nothing left to clean
+the run ended
+progress reported: 60 80 80 100
+log Debug: Cleaning 1 items with dead parents
+Alive: there
+Dead With Data: gone
+Dead Bare: gone
+Dead Pathless Folder: gone
+Dead Stuck: gone
+Alive's extracted folders: attachments there, subtitles there, trickplay there, trickplay beside the media there, chapter images there
+Dead With Data's extracted folders: attachments gone, subtitles gone, trickplay gone, trickplay beside the media gone, chapter images gone
+Dead Bare's extracted folders: attachments gone, subtitles gone, trickplay gone, trickplay beside the media gone, chapter images gone
+Dead Stuck's extracted folders: attachments there, subtitles gone, trickplay gone, trickplay beside the media gone, chapter images gone
+Dead Stuck's file: there, its locked font: there
