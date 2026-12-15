@@ -201,7 +201,8 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
     /// Writes the stand-in for ffmpeg and its canned answers, and returns its path. Besides the
     /// questions of the ffmpeg check, it answers a loudness measurement (ebur128) of a file with
     /// the value in "&lt;file&gt;.lufs" next to it, if there is one, and of a list of files (concat)
-    /// with -9.5 LUFS. It dumps attachments (-dump_attachment, one or more) of a file as the word in
+    /// with -9.5 LUFS, keeping a copy of the list as "&lt;list&gt;.seen"; both answers carry a summary
+    /// line before the loudness and a range line after it, as ffmpeg's do. It dumps attachments (-dump_attachment, one or more) of a file as the word in
     /// "&lt;file&gt;.dump" next to it says: "ok" writes a short text to each output, and for
     /// -dump_attachment:t writes one file for each name in "&lt;file&gt;.attachments" into the
     /// working folder; "fail" exits with an error; anything else exits without writing. It extracts or converts subtitles (-nostdin ... or -y ...) by
@@ -437,7 +438,7 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 ":lufs",
                 "if not exist \"%~3.lufs\" exit /b 0",
                 "set /p lufs=<\"%~3.lufs\"",
-                "echo     I:         %lufs% LUFS 1>&2",
+                "(echo [Parsed_ebur128_0 @ 0000] Summary:& echo     I:         %lufs% LUFS& echo     LRA:         1.0 LU) 1>&2",
                 "exit /b 0",
                 ":helpcheck",
                 "if \"%~2\"==\"filter\" echo Filter %~3& type \"%dir%options.txt\" & exit /b 0",
@@ -445,9 +446,13 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                 "goto rest",
                 ":hidebanner",
                 "if \"%~2\"==\"-re\" more > nul & echo p      pause transcoding 1>&2 & exit /b 0",
-                "if \"%~2\"==\"-f\" echo     I:         -9.5 LUFS 1>&2 & exit /b 0",
+                "if \"%~2\"==\"-f\" goto concat",
                 "if \"%~2\"==\"-i\" goto lufs",
                 "goto rest",
+                ":concat",
+                "copy /y \"%~7\" \"%~7.seen\" > nul",
+                "(echo [Parsed_ebur128_0 @ 0000] Summary:& echo     I:         -9.5 LUFS& echo     LRA:         1.0 LU) 1>&2",
+                "exit /b 0",
                 string.Empty
             }));
             return script;
@@ -471,9 +476,9 @@ public sealed class StandInFfmpegAcceptanceTests : IClassFixture<StandInFfmpegAc
                     esac ;;
                   -hide_banner)
                     if [ "$2" = "-re" ]; then cat > /dev/null; echo "p      pause transcoding" >&2; exit 0; fi
-                    if [ "$2" = "-f" ]; then echo "    I:         -9.5 LUFS" >&2; exit 0; fi
+                    if [ "$2" = "-f" ]; then cp "$7" "$7.seen"; printf '%s\n' "[Parsed_ebur128_0 @ 0x0] Summary:" "    I:         -9.5 LUFS" "    LRA:         1.0 LU" >&2; exit 0; fi
                     if [ "$2" = "-i" ]; then
-                      if [ -f "$3.lufs" ]; then echo "    I:         $(cat "$3.lufs") LUFS" >&2; fi
+                      if [ -f "$3.lufs" ]; then printf '%s\n' "[Parsed_ebur128_0 @ 0x0] Summary:" "    I:         $(cat "$3.lufs") LUFS" "    LRA:         1.0 LU" >&2; fi
                       exit 0
                     fi ;;
                   -loglevel)
