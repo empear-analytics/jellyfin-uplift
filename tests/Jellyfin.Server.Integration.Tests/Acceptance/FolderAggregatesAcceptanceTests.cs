@@ -92,6 +92,9 @@ public sealed class FolderAggregatesAcceptanceTests : IClassFixture<FolderAggreg
             return Guid.Parse(id);
         }
 
+        // The first collection would add the collections library, whose scan in the background can
+        // remove a collection being refreshed: the library is added, and its scan waited for, first.
+        await _factory.AddCollectionsLibraryAsync();
         var mixed = await CollectionAsync("Mixed", alpha, beta, gamma);
         var undated = await CollectionAsync("Undated", gamma, delta);
         var empty = await CollectionAsync("Empty");
@@ -101,11 +104,13 @@ public sealed class FolderAggregatesAcceptanceTests : IClassFixture<FolderAggreg
 
         BaseItem Fresh(Guid id) => libraryManager.GetItemById(id) ?? throw new InvalidOperationException("Gone: " + id);
 
+        // Genres and studios are recorded sorted: the order in which a folder joins its children's
+        // lists follows the order the children come back in, which varies from run to run.
         void Show(string title, Guid id)
         {
             var item = Fresh(id);
             var date = item.PremiereDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-";
-            recorder.Note($"  {title}: premiere {date}, year {item.ProductionYear?.ToString(CultureInfo.InvariantCulture) ?? "-"}, genres [{string.Join(", ", item.Genres)}], studios [{string.Join(", ", item.Studios)}], rating {item.OfficialRating ?? "-"}, run time {item.RunTimeTicks?.ToString(CultureInfo.InvariantCulture) ?? "-"}");
+            recorder.Note($"  {title}: premiere {date}, year {item.ProductionYear?.ToString(CultureInfo.InvariantCulture) ?? "-"}, genres [{string.Join(", ", item.Genres.Order(StringComparer.Ordinal))}], studios [{string.Join(", ", item.Studios.Order(StringComparer.Ordinal))}], rating {item.OfficialRating ?? "-"}, run time {item.RunTimeTicks?.ToString(CultureInfo.InvariantCulture) ?? "-"}");
         }
 
         async Task RefreshAsync(Guid id, MetadataRefreshMode mode)
