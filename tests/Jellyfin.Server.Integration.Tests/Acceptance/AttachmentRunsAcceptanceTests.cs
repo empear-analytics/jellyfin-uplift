@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using MediaBrowser.Controller.Entities;
@@ -31,10 +30,9 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// extractor's log lines (with the ffmpeg arguments) and the files in the attachment folder.
 /// </summary>
 /// <remarks>
-/// The extractor is made in process with a logger of its own and an ffmpeg that is a wrapper
-/// around the stand-in of <see cref="StandInFfmpegAcceptanceTests"/>: the wrapper runs the
-/// stand-in (which dumps attachments as "&lt;input&gt;.dump" says) and then exits with the code in
-/// its exit.txt, or with the stand-in's when that says "pass".
+/// The extractor is made in process with a logger of its own and the ffmpeg of
+/// <see cref="WrappedFfmpeg"/>: the stand-in (which dumps attachments as "&lt;input&gt;.dump"
+/// says), with the exit code the step asks for.
 /// </remarks>
 public sealed class AttachmentRunsAcceptanceTests : IClassFixture<AttachmentRunsAcceptanceTests.AttachmentRunsFactory>
 {
@@ -61,17 +59,14 @@ public sealed class AttachmentRunsAcceptanceTests : IClassFixture<AttachmentRuns
         var pathManager = _factory.Services.GetRequiredService<IPathManager>();
         var libraryManager = _factory.Services.GetRequiredService<ILibraryManager>();
 
-        var wrapper = WriteWrapper(Path.Combine(root, "wrapper"), encoder.EncoderPath);
+        var wrapper = WrappedFfmpeg.Write(Path.Combine(root, "wrapper"), encoder.EncoderPath);
         var exitFile = Path.Combine(root, "wrapper", "exit.txt");
-        var proxy = DispatchProxy.Create<IMediaEncoder, EncoderProxy>();
-        ((EncoderProxy)(object)proxy).Inner = encoder;
-        ((EncoderProxy)(object)proxy).Path = wrapper;
         var logger = new CollectingLogger();
         string? movieFolder = null;
         using var extractor = new AttachmentExtractor(
             logger,
             _factory.Services.GetRequiredService<IFileSystem>(),
-            proxy,
+            WrappedFfmpeg.Encoder(encoder, wrapper),
             _factory.Services.GetRequiredService<IMediaSourceManager>(),
             pathManager);
 
@@ -200,40 +195,6 @@ public sealed class AttachmentRunsAcceptanceTests : IClassFixture<AttachmentRuns
         }
     }
 
-    private static string WriteWrapper(string folder, string standIn)
-    {
-        Directory.CreateDirectory(folder);
-        if (OperatingSystem.IsWindows())
-        {
-            var script = Path.Combine(folder, "ffmpeg.cmd");
-            File.WriteAllText(script, string.Join("\r\n", new[]
-            {
-                "@echo off",
-                $"call \"{standIn}\" %*",
-                "set code=%errorlevel%",
-                "set /p override=<\"%~dp0exit.txt\"",
-                "if not \"%override%\"==\"pass\" exit /b %override%",
-                "exit /b %code%",
-            }) + "\r\n");
-            return script;
-        }
-        else
-        {
-            var script = Path.Combine(folder, "ffmpeg");
-            File.WriteAllText(script, string.Join("\n", new[]
-            {
-                "#!/bin/sh",
-                $"\"{standIn}\" \"$@\"",
-                "code=$?",
-                "read override < \"$(dirname \"$0\")/exit.txt\"",
-                "if [ \"$override\" != \"pass\" ]; then exit \"$override\"; fi",
-                "exit $code",
-            }) + "\n");
-            File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            return script;
-        }
-    }
-
     private sealed class CollectingLogger : ILogger<AttachmentExtractor>
     {
         private ConcurrentQueue<string> _lines = new();
@@ -253,36 +214,6 @@ public sealed class AttachmentRunsAcceptanceTests : IClassFixture<AttachmentRuns
     }
 
 #pragma warning disable CA1034 // Nested types should not be visible: the fixture belongs to this suite alone.
-    /// <summary>
-    /// Passes every call on to the server's media encoder, but names the wrapper as its ffmpeg.
-    /// </summary>
-    public class EncoderProxy : DispatchProxy
-    {
-        internal IMediaEncoder? Inner { get; set; }
-
-        internal string? Path { get; set; }
-
-        /// <inheritdoc />
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-        {
-            ArgumentNullException.ThrowIfNull(targetMethod);
-            if (targetMethod.Name == "get_" + nameof(IMediaEncoder.EncoderPath))
-            {
-                return Path;
-            }
-
-            try
-            {
-                return targetMethod.Invoke(Inner, args);
-            }
-            catch (TargetInvocationException e) when (e.InnerException is not null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();
-                throw;
-            }
-        }
-    }
-
     /// <summary>
     /// The acceptance server of this suite alone, as it takes the stand-in for ffmpeg as its ffmpeg.
     /// </summary>
