@@ -1,0 +1,124 @@
+stand-in ffmpeg taken: True
+own encoder took the stand-in: True
+== probes
+-- a file
+  probed: 1 streams
+  log Debug: Starting <ffprobe> with args -analyzeduration 200M -probesize 1G -i file:"<media>/encoder-arguments-acceptance-host/probed.mkv" -threads <n> -v warning -print_format json -show_streams -show_format
+-- a file with an analyze duration of 3000 ms
+  probed: 1 streams
+  log Debug: Starting <ffprobe> with args -analyzeduration 3000000 -probesize 1G -i file:"<media>/encoder-arguments-acceptance-host/probed.mkv" -threads <n> -v warning -print_format json -show_streams -show_format
+-- a file, with analyze duration and probe size configured
+  probed: 1 streams
+  log Debug: Starting <ffprobe> with args -analyzeduration 7000000 -probesize 5000000 -i file:"<media>/encoder-arguments-acceptance-host/probed.mkv" -threads <n> -v warning -print_format json -show_streams -show_format
+-- a file with its own analyze duration, with both configured
+  probed: 1 streams
+  log Debug: Starting <ffprobe> with args -analyzeduration 3000000 -probesize 5000000 -i file:"<media>/encoder-arguments-acceptance-host/probed.mkv" -threads <n> -v warning -print_format json -show_streams -show_format
+-- an HTTP source that requires a User-Agent
+  threw JsonException: The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. Path: $ | LineNumber: 0 | BytePositionInLine: 0.
+  log Debug: Starting <ffprobe> with args -user_agent "Acceptance Agent/1.0" -i "http://127.0.0.1:9/stream.ts" -threads <n> -v warning -print_format json -show_streams -show_format
+-- an RTSP source
+  threw JsonException: The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. Path: $ | LineNumber: 0 | BytePositionInLine: 0.
+  log Debug: Starting <ffprobe> with args -rtsp_transport tcp+udp -rtsp_flags prefer_tcp -i "rtsp://127.0.0.1:9/live" -threads <n> -v warning -print_format json -show_streams -show_format
+== image grabs
+-- a plain video
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- an interlaced video
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf bwdif=0:-1:0,scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- 3D, HalfSideBySide
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf crop=iw/2:ih:0:0,scale=(iw*2):ih,setdar=dar=a,crop=min(iw\,ih*dar):min(ih\,iw/dar):(iw-min(iw\,iw*sar))/2:(ih - min (ih\,ih/sar))/2,setsar=sar=1,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- 3D, FullSideBySide
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf crop=iw/2:ih:0:0,setdar=dar=a,crop=min(iw\,ih*dar):min(ih\,iw/dar):(iw-min(iw\,iw*sar))/2:(ih - min (ih\,ih/sar))/2,setsar=sar=1,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- 3D, HalfTopAndBottom
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf crop=iw:ih/2:0:0,scale=(iw*2):ih),setdar=dar=a,crop=min(iw\,ih*dar):min(ih\,iw/dar):(iw-min(iw\,iw*sar))/2:(ih - min (ih\,ih/sar))/2,setsar=sar=1,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- 3D, FullTopAndBottom
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf crop=iw:ih/2:0:0,setdar=dar=a,crop=min(iw\,ih*dar):min(ih\,iw/dar):(iw-min(iw\,iw*sar))/2:(ih - min (ih\,ih/sar))/2,setsar=sar=1,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+video ranges: HDR10 stream HDR HDR10, Dolby Vision stream HDR DOVI
+-- HDR10, with tonemapx
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24,tonemapx=tonemap=bt2390:desat=0:peak=100:t=bt709:m=bt709:p=bt709:format=yuv420p:range=full -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- Dolby Vision, with tonemapx
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24,tonemapx=tonemap=bt2390:desat=0:peak=400:t=bt709:m=bt709:p=bt709:format=yuv420p:range=full -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- HDR10, with zscale only
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24,zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0:peak=100,zscale=t=bt709:m=bt709:out_range=full,format=yuv420p -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- Dolby Vision, with zscale only
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- HDR10, with neither
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- Dolby Vision, with neither
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- at 10 seconds into a Matroska file
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -ss 00:00:10.000 -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- at 10 seconds into an MPEG-TS file
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f mpegts -skip_frame nokey -ss 00:00:10.000 -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- a WTV recording
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f wtv -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- chapter image resolution MatchSource
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- chapter image resolution P144
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -s 256x144 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- chapter image resolution P240
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -s 426x240 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- chapter image resolution P360
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -s 640x360 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- chapter image resolution P480
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -s 854x480 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- chapter image resolution P720
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -s 1280x720 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- chapter image resolution P1080
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -s 1920x1080 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- chapter image resolution P1440
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -s 2560x1440 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- chapter image resolution P2160
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -s 3840x2160 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- image stream 2 into a PNG
+  returned a .png file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -map 0:2 -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.png"
+-- an audio file's cover
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -i file:"<media>/encoder-arguments-acceptance-host/song.flac" -map 0:1 -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- with the performance trade-off
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -skip_frame nokey -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- with the trade-off, a grab that fails on key frames only
+  returned a .jpg file, 7 bytes
+  log Debug: <ffmpeg> -f matroska -skip_frame nokey -i file:"<media>/encoder-arguments-acceptance-host/key-fail.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+  log Warning: I-frame image extraction failed, will attempt standard way. Input: file:"<media>/encoder-arguments-acceptance-host/key-fail.mkv" (FfmpegException)
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/key-fail.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- a grab that fails
+  threw FfmpegException: ffmpeg image extraction failed for file:"<media>/encoder-arguments-acceptance-host/failing.mkv"
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/failing.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+  log Warning: I-frame image extraction failed, will attempt standard way. Input: file:"<media>/encoder-arguments-acceptance-host/failing.mkv" (FfmpegException)
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/failing.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- a grab that writes an empty file
+  threw FfmpegException: ffmpeg image extraction failed for file:"<media>/encoder-arguments-acceptance-host/empty.mkv"
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/empty.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+  log Warning: I-frame image extraction failed, will attempt standard way. Input: file:"<media>/encoder-arguments-acceptance-host/empty.mkv" (FfmpegException)
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/empty.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+-- a grab that writes the image and exits 2
+  threw FfmpegException: ffmpeg image extraction failed for file:"<media>/encoder-arguments-acceptance-host/plain.mkv"
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2,thumbnail=n=24 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
+  log Warning: I-frame image extraction failed, will attempt standard way. Input: file:"<media>/encoder-arguments-acceptance-host/plain.mkv" (FfmpegException)
+  log Debug: <ffmpeg> -f matroska -i file:"<media>/encoder-arguments-acceptance-host/plain.mkv" -threads <n> -v quiet -vframes 1 -vf scale=round(iw*sar/2)*2:round(ih/2)*2 -fps_mode auto -f image2 "<temp>/<new file>.jpg"
