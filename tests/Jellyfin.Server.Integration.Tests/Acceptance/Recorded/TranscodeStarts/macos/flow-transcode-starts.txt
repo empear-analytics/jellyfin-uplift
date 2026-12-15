@@ -1,0 +1,65 @@
+stand-in ffmpeg taken: True
+transcode manager: TranscodeManager
+items: Long (2021), Plain (2020), Short (2022), Song
+== the log file of each kind of output
+video to hevc, audio aac: 200, "transcoded Plain (2020).mkv"
+  ffmpeg logs: FFmpeg.Transcode-, opens with the media source: True, then the command line: True
+  job left for the play session: one, exited
+video h264, audio aac (both as they are): 200, "transcoded Plain (2020).mkv"
+  ffmpeg logs: FFmpeg.Remux-, opens with the media source: True, then the command line: True
+  job left for the play session: one, exited
+video h264, audio to mp3: 200, "transcoded Plain (2020).mkv"
+  ffmpeg logs: FFmpeg.DirectStream-, opens with the media source: True, then the command line: True
+  job left for the play session: one, exited
+song to mp3: 200, "transcoded 01 - Song.flac"
+  ffmpeg logs: FFmpeg.Transcode-, opens with the media source: True, then the command line: True
+  job left for the play session: one, exited
+song as flac, audio codec copy: 200, "transcoded 01 - Song.flac"
+  ffmpeg logs: FFmpeg.Remux-, opens with the media source: True, then the command line: True
+  job left for the play session: one, exited
+== a user who may not transcode video
+viewer made: 200, video transcoding off: 204, signed in: 200
+viewer, video to hevc: 200, "transcoded Plain (2020).mkv"
+  ffmpeg logs: FFmpeg.Remux-, opens with the media source: True, then the command line: True
+  job left for the play session: one, exited
+viewer, video h264, audio to mp3: 200, "transcoded Plain (2020).mkv"
+  ffmpeg logs: FFmpeg.DirectStream-, opens with the media source: True, then the command line: True
+  job left for the play session: one, exited
+in process, the session's transcoding info set beforehand: video hevc, audio aac
+in process, viewer, video to hevc: ArgumentException: User does not have access to video transcoding.
+  output folder made: True; job left: none; session's transcoding info: none
+== an ffmpeg that cannot be started
+video to hevc: 500, 25 bytes
+  ffmpeg logs: FFmpeg.Transcode-, opens with the media source: True, then the command line: True
+  job left for the play session: none
+== transcodes that keep running
+throttling off: 204
+Long (2021) as long-unthrottled: 200
+  ffmpeg logs: FFmpeg.Transcode-, opens with the media source: True, then the command line: True
+  throttler: started
+  progress taken from ffmpeg: position 00:00:10, framerate 48, bytes -, bitrate -, complete 1.6666666666666667
+  session transcoding bitrate: 256000
+  ping timeout before the playback start: 0
+  playback start: 204; the job was pinged: True, ping timeout 10000
+  stop the encoding: 204
+  body: "transcoded Long (2021).mkv"
+throttling on: 204
+Long (2021) as long-throttled: 200
+  ffmpeg logs: FFmpeg.Transcode-, opens with the media source: True, then the command line: True
+  throttler: started
+  progress taken from ffmpeg: position 00:00:10, framerate 48, bytes -, bitrate -, complete 1.6666666666666667
+  session transcoding bitrate: 256000
+  ping timeout before the playback start: 0
+  playback start: 204; the job was pinged: True, ping timeout 10000
+  stop the encoding: 204
+  body: "transcoded Long (2021).mkv"
+throttling on: 204
+Short (2022) as short-throttled: 200
+  ffmpeg logs: FFmpeg.Transcode-, opens with the media source: True, then the command line: True
+  throttler: none
+  progress taken from ffmpeg: position 00:00:10, framerate 48, bytes -, bitrate -, complete 16.666666666666668
+  session transcoding bitrate: 256000
+  ping timeout before the playback start: 0
+  playback start: 204; the job was pinged: True, ping timeout 10000
+  stop the encoding: 204
+  body: "transcoded Short (2022).mkv"
