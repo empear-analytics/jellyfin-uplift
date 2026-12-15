@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -23,7 +24,7 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// image, and PNGs with an accented and with a Japanese name; blur hashes of a PNG, an SVG and a
 /// text file; encoding a text file, a PNG into SVG, a PNG with default options with and without
 /// auto-orientation, a downscale and a width larger than the image, a background colour behind a half-transparent
-/// PNG, a foreground layer with an opacity and with no number, a blur, an unplayed count, a played
+/// PNG, a foreground layer with an opacity under the invariant and the Swedish culture and with no number, a blur, an unplayed count, a played
 /// percentage, a grey JPEG, a GIF of one frame and one of two, an image that is not one, and a safe
 /// and an unsafe SVG; and trickplay tiles from no images, too many images, images of the wrong
 /// width or height, an image that is not one, and three images on a two by two grid with and
@@ -92,7 +93,9 @@ public sealed class SkiaRunsAcceptanceTests : IClassFixture<AcceptanceApplicatio
         Encode("a width of 80, more than the image has", "pattern.png", new() { Width = 80 }, ImageFormat.Png);
         Encode("quality 50 into JPEG", "pattern.png", new() { Quality = 50 }, ImageFormat.Jpg);
         Encode("a green background behind a half-transparent PNG", "half-transparent.png", new() { BackgroundColor = "00ff00" }, ImageFormat.Png);
-        Encode("a foreground layer of 0.25", "pattern.png", new() { ForegroundLayer = "0.25" }, ImageFormat.Png);
+        Encode("a foreground layer of 0.25, invariant culture", "pattern.png", new() { ForegroundLayer = "0.25" }, ImageFormat.Png, culture: CultureInfo.InvariantCulture);
+        Encode("a foreground layer of 0.25, Swedish culture", "pattern.png", new() { ForegroundLayer = "0.25" }, ImageFormat.Png, culture: CultureInfo.GetCultureInfo("sv-SE"));
+        Encode("a foreground layer of 0,25, Swedish culture", "pattern.png", new() { ForegroundLayer = "0,25" }, ImageFormat.Png, culture: CultureInfo.GetCultureInfo("sv-SE"));
         Encode("a foreground layer that is no number", "pattern.png", new() { ForegroundLayer = "dark" }, ImageFormat.Png);
         Encode("a blur of 4", "pattern.png", new() { Blur = 4 }, ImageFormat.Png);
         Encode("a blur of 0", "pattern.png", new() { Blur = 0, MaxWidth = 20 }, ImageFormat.Png);
@@ -124,7 +127,7 @@ public sealed class SkiaRunsAcceptanceTests : IClassFixture<AcceptanceApplicatio
 
         recorder.Verify(Suite, "flow-skia-runs");
 
-        void Encode(string step, string name, ImageProcessingOptions options, ImageFormat format, bool autoOrient = false)
+        void Encode(string step, string name, ImageProcessingOptions options, ImageFormat format, bool autoOrient = false, CultureInfo? culture = null)
         {
             options.SupportedOutputFormats = [ImageFormat.Png, ImageFormat.Jpg];
             if (options.Quality == 0)
@@ -135,7 +138,18 @@ public sealed class SkiaRunsAcceptanceTests : IClassFixture<AcceptanceApplicatio
             var target = Out(step.Replace(' ', '-') + "." + format.ToString().ToLowerInvariant());
             Step(step, () =>
             {
-                var result = encoder.EncodeImage(In(name), DateTime.UnixEpoch, target, autoOrient, null, options.Quality, options, format);
+                var previous = CultureInfo.CurrentCulture;
+                CultureInfo.CurrentCulture = culture ?? CultureInfo.InvariantCulture;
+                string result;
+                try
+                {
+                    result = encoder.EncodeImage(In(name), DateTime.UnixEpoch, target, autoOrient, null, options.Quality, options, format);
+                }
+                finally
+                {
+                    CultureInfo.CurrentCulture = previous;
+                }
+
                 return result == In(name) ? "returned the input" : result == target ? "wrote " + Describe(target) : "returned " + result;
             });
         }
@@ -225,7 +239,10 @@ public sealed class SkiaRunsAcceptanceTests : IClassFixture<AcceptanceApplicatio
         var points = new[] { (0, 0), (bitmap.Width / 4, bitmap.Height / 4), (bitmap.Width / 2, bitmap.Height / 2), ((bitmap.Width * 3) / 4, (bitmap.Height * 3) / 4), (bitmap.Width - 1, bitmap.Height - 1) };
         var pixels = string.Join(' ', points.Select(p => Hex(bitmap.GetPixel(p.Item1, p.Item2))));
         var hash = Convert.ToHexString(SHA256.HashData(bitmap.Bytes))[..12];
-        return $"{Path.GetExtension(path)} {bitmap.Width}x{bitmap.Height} {bitmap.ColorType}, pixels {pixels}, hash {hash}";
+
+        // Skia decodes into the platform's pixel format (RGBA on macOS, BGRA on Windows); the
+        // pixels above are read through it, the hash of the raw bytes is per platform.
+        return $"{Path.GetExtension(path)} {bitmap.Width}x{bitmap.Height}, pixels {pixels}, hash {hash}";
     }
 
     private static string Hex(SKColor c) => $"{c.Red:x2}{c.Green:x2}{c.Blue:x2}{c.Alpha:x2}";

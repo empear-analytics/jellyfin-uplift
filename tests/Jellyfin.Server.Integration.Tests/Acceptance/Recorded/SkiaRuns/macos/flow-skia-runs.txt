@@ -47,30 +47,34 @@
 -- a PNG with default options
   returned the input
 -- a PNG with default options, auto-oriented
-  wrote .png 40x30 Rgba8888, pixels ff0000ff ff0000ff 000000ff ffffffff ffffffff, hash 3DEDBFA3BE98
+  wrote .png 40x30, pixels ff0000ff ff0000ff 000000ff ffffffff ffffffff, hash 3DEDBFA3BE98
 -- a downscale to 20 wide
-  wrote .png 20x15 Rgba8888, pixels ff0000ff ff0000ff 7f8c7fff 7f7f7fff 7f7f7fff, hash 382AF08F8352
+  wrote .png 20x15, pixels ff0000ff ff0000ff 7f8c7fff 7f7f7fff 7f7f7fff, hash 382AF08F8352
 -- a width of 80, more than the image has
-  wrote .png 40x30 Rgba8888, pixels ff0000ff ff0000ff 000000ff ffffffff ffffffff, hash 3DEDBFA3BE98
+  wrote .png 40x30, pixels ff0000ff ff0000ff 000000ff ffffffff ffffffff, hash 3DEDBFA3BE98
 -- quality 50 into JPEG
-  wrote .jpg 40x30 Rgba8888, pixels fe0100ff f80300ff 0c0024ff f5f8ffff f3f3f3ff, hash 0F800CFFFDBF
+  wrote .jpg 40x30, pixels fe0100ff f80300ff 0c0024ff f5f8ffff f3f3f3ff, hash 0F800CFFFDBF
 -- a green background behind a half-transparent PNG
-  wrote .png 40x30 Rgba8888, pixels 00ff00ff 00ff00ff ff0000ff ff0000ff ff0000ff, hash D05595F500CE
--- a foreground layer of 0.25
-  wrote .png 40x30 Rgba8888, pixels 400000ff 400000ff 000000ff 404040ff 404040ff, hash 76956F9F6A56
+  wrote .png 40x30, pixels 00ff00ff 00ff00ff ff0000ff ff0000ff ff0000ff, hash D05595F500CE
+-- a foreground layer of 0.25, invariant culture
+  wrote .png 40x30, pixels 400000ff 400000ff 000000ff 404040ff 404040ff, hash 76956F9F6A56
+-- a foreground layer of 0.25, Swedish culture
+  wrote .png 40x30, pixels 660000ff 660000ff 000000ff 666666ff 666666ff, hash 6EADA3C4E508
+-- a foreground layer of 0,25, Swedish culture
+  wrote .png 40x30, pixels 400000ff 400000ff 000000ff 404040ff 404040ff, hash 76956F9F6A56
 -- a foreground layer that is no number
-  wrote .png 40x30 Rgba8888, pixels 660000ff 660000ff 000000ff 666666ff 666666ff, hash 6EADA3C4E508
+  wrote .png 40x30, pixels 660000ff 660000ff 000000ff 666666ff 666666ff, hash 6EADA3C4E508
 -- a blur of 4
-  wrote .png 40x30 Rgba8888, pixels ff00004c f50009f6 7a4585ff 808081f4 8080804c, hash C42DA77C83A2
+  wrote .png 40x30, pixels ff00004c f50009f6 7a4585ff 808081f4 8080804c, hash C42DA77C83A2
 -- a blur of 0
-  wrote .png 20x15 Rgba8888, pixels ff0000ff ff0000ff 7f8c7fff 7f7f7fff 7f7f7fff, hash 382AF08F8352
+  wrote .png 20x15, pixels ff0000ff ff0000ff 7f8c7fff 7f7f7fff 7f7f7fff, hash 382AF08F8352
 -- an unplayed count of 3
-  wrote .png 40x30 Rgba8888, pixels ff0000ff ff0000ff 000000ff ffffffff ffffffff, hash DF5F4F566858
+  wrote .png 40x30, pixels ff0000ff ff0000ff 000000ff ffffffff ffffffff, hash DF5F4F566858
 -- 50 percent played
-  wrote .png 40x30 Rgba8888, pixels ff0000ff ff0000ff 000000ff 666666ff ffffffff, hash 3B9787667CC1
+  wrote .png 40x30, pixels ff0000ff ff0000ff 000000ff 666666ff ffffffff, hash 3B9787667CC1
 grey.jpg decodes as Gray8
 -- a grey JPEG, resized
-  wrote .png 20x15 Rgba8888, pixels 808080ff 808080ff 808080ff 808080ff 808080ff, hash 7B9AB40C6650
+  wrote .png 20x15, pixels 808080ff 808080ff 808080ff 808080ff 808080ff, hash 7B9AB40C6650
 -- a GIF of one frame
   threw ArgumentException: Cannot decode images with multiple frames
 -- a GIF of two frames
@@ -78,10 +82,10 @@ grey.jpg decodes as Gray8
 -- a JPEG that is no image
   threw InvalidDataException: Skia unable to read image <input>/not-an-image.jpg
 -- a PNG with a Japanese name
-  wrote .png 8x12 Rgba8888, pixels 0000ffff 0000ffff 0000ffff 0000ffff 0000ffff, hash 17D9E564BC1F
+  wrote .png 8x12, pixels 0000ffff 0000ffff 0000ffff 0000ffff 0000ffff, hash 17D9E564BC1F
   left in the temp folder: 1 files starting skia_
 -- a safe SVG
-  wrote .png 30x20 Rgba8888, pixels ff0000ff ff0000ff ff0000ff ff0000ff ff0000ff, hash E00A08507029
+  wrote .png 30x20, pixels ff0000ff ff0000ff ff0000ff ff0000ff ff0000ff, hash E00A08507029
 -- an unsafe SVG
   threw InvalidDataException: Skia unable to read image <input>/unsafe.svg
   log Error: Refusing to render SVG <input>/unsafe.svg: An external resource is referenced via href
