@@ -1,0 +1,38 @@
+stand-in ffmpeg taken: True
+-- the movies
+  Alpha: premiere 2003-05-01, year 2003, genres [Drama, Comedy], studios [Studio X, ], rating PG-13, run time -
+  Beta: premiere 1999-02-02, year 1999, genres [drama, Action], studios [studio x, Studio Y, ], rating R, run time -
+  Gamma: premiere -, year 1995, genres [], studios [], rating -, run time -
+  Delta: premiere -, year 1997, genres [], studios [], rating -, run time -
+-- the collections after they were made
+  Mixed: premiere 1999-02-02, year 1999, genres [Drama, Comedy, Action], studios [Studio X, , Studio Y], rating PG-13, run time -
+  Undated: premiere -, year 1995, genres [], studios [], rating -, run time -
+  Empty: premiere -, year -, genres [], studios [], rating -, run time -
+-- after a full refresh of each
+  Mixed: premiere 1999-02-02, year 1999, genres [Drama, Comedy, Action], studios [Studio X, , Studio Y], rating PG-13, run time -
+  Undated: premiere -, year 1995, genres [], studios [], rating -, run time -
+  Empty: premiere -, year -, genres [], studios [], rating -, run time -
+-- Beta gets Studio Z and rating NC-17; Mixed refreshed plainly, then fully
+  Mixed, plain refresh: premiere 1999-02-02, year 1999, genres [Drama, Comedy, Action], studios [Studio X, , Studio Y], rating PG-13, run time -
+  Mixed, full refresh: premiere 1999-02-02, year 1999, genres [Drama, Comedy, Action], studios [Studio X, , Studio Y, Studio Z], rating PG-13, run time -
+-- Mixed has its genres locked; Alpha's genres become Horror and its studio Studio Q
+  Mixed, full refresh: premiere 1999-02-02, year 1999, genres [Drama, Comedy, Action], studios [Studio Q, studio x, Studio Y, , Studio Z], rating PG-13, run time -
+-- Mixed is locked as a whole; Delta joins with a premiere date of 1990-01-01 and rating G
+  Mixed, full refresh: premiere 1999-02-02, year 1999, genres [Drama, Comedy, Action], studios [Studio Q, studio x, Studio Y, , Studio Z], rating G, run time -
+  Undated, full refresh: premiere 1990-01-01, year 1990, genres [], studios [], rating G, run time -
+-- the album and its artist
+  01 - One.flac: premiere 0001-01-01, year 2001, genres [], studios [], rating -, run time 600000000
+  02 - Two.flac: premiere 0001-01-01, year 1999, genres [], studios [], rating -, run time 905000000
+  Record: premiere -, year 1999, genres [], studios [], rating -, run time 1505000000
+  Band: premiere -, year -, genres [], studios [], rating -, run time 0
+  Record, after a full refresh: premiere -, year 1999, genres [], studios [], rating -, run time 1505000000
+  Band, after a full refresh: premiere -, year -, genres [], studios [], rating -, run time 1505000000
+-- the songs get genres, studios and premiere dates; the album is refreshed fully
+  Record: premiere 2001-03-04, year 1999, genres [Rock, Pop, Jazz], studios [Label A, Label B], rating -, run time 1505000000
+-- the series
+  last media added is the newest episode's date created: True
+  after episode 2 was added on 2030-06-07 08:09:10 and a plain refresh: 2030-06-07 08:09:10
+-- Alpha's file changed
+  modified 2025-01-02 03:04:05; created is the file's creation time: True, changed: True
+  extracted data folders: 5, left: 0
+  refreshed again with the file unchanged: extracted data folders left: 5
