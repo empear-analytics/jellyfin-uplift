@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -79,7 +80,21 @@ public sealed class NfoUserDataAcceptanceTests : IClassFixture<AcceptanceApplica
                 return "no NFO file";
             }
 
-            var text = File.ReadAllText(nfo);
+            // The server may be writing the file at this moment, holding it open: read again shortly.
+            string text;
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    text = File.ReadAllText(nfo);
+                    break;
+                }
+                catch (IOException) when (attempt < 50)
+                {
+                    Thread.Sleep(100);
+                }
+            }
+
             return string.Join(", ", _elements.Select(e =>
             {
                 var match = Regex.Match(text, $"<{e}>([^<]*)</{e}>");
