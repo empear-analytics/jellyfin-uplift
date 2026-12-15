@@ -1,0 +1,64 @@
+-- one live stream, its play session changing
+progress on s1 in play session p1: 204
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session p1, automated False
+  closed: []
+close s1 for an unknown play session
+  closed: []
+progress on s1 in play session p2: 204
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session p2, automated False
+  closed: []
+close s1 for play session p1
+  closed: []
+close s1 for play session p2
+  closed: [s1]
+close s1 for Kim's session
+  closed: [s1]
+-- a live stream reported without a play session first
+progress on s2 without a play session: 204
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session -, automated False
+  closed: []
+progress on s2 in play session p5: 204
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session p5, automated False
+  closed: []
+close s2 for play session p5
+  closed: [s2]
+progress on s3 without a play session: 204
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session -, automated False
+  closed: []
+progress on s3 without a play session again: 204
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session -, automated False
+  closed: []
+close s3 for Kim's session
+  closed: [s3]
+-- stops
+progress on s4 in play session p6: 204
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session p6, automated False
+  closed: []
+stop on s4 at a negative position: 400
+  closed: [s4]
+progress on s5 in play session p7: 204
+  event progress: item Movie 1, users Kim, position 3000000000, media source the item's own, device reports-kim, client Reports Client, paused True, play session p7, automated False
+  closed: []
+stop on s5 near the end: 204
+  event stopped: item Movie 1, users Kim, position 52800000000, played to completion True, media source the item's own, media info Movie 1, device reports-kim, client Reports Client, play session p7
+  closed: [s5]
+close s5 for play session p7
+  closed: [s5]
+stop without a position or media source, nothing playing: 204
+  event stopped: item Movie 2, users Kim, position -, played to completion True, media source the item's own, media info Movie 2, device reports-kim, client Reports Client, play session -
+  closed: []
+-- a transcode's details
+progress, playing directly, to start playing: 204
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session -, automated False
+  closed: []
+reported: transcode codec h264
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session -, automated False
+after a report that transcodes, made in process: transcode codec h264
+progress over HTTP saying it transcodes, with no transcoding job: 204
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session -, automated False
+  closed: []
+after it: transcode codec none
+progress, playing directly: 204
+  event progress: item Movie 1, users Kim, position 0, media source the item's own, device reports-kim, client Reports Client, paused True, play session -, automated False
+  closed: []
+after a report that plays directly: transcode codec none
