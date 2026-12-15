@@ -1,0 +1,98 @@
+stand-in ffmpeg taken: True
+== all at once (plain file names)
+-- video, ffmpeg writes them and exits 0
+  ended
+  log Information: <ffmpeg> -dump_attachment:t "" -y  -i file:"<media>/attachment-runs-acceptance-host/at-once.mkv" -t 0 -f null null
+  log Information: ffmpeg attachment extraction completed for file:"<media>/attachment-runs-acceptance-host/at-once.mkv" to <root>/data/attachments/0a/<id1>
+  attachment folder: a.ttf, b.ttf
+-- the same again, every file there
+  ended
+  attachment folder: a.ttf, b.ttf
+-- the same with b.ttf removed
+  ended
+  log Information: <ffmpeg> -dump_attachment:t "" -y  -i file:"<media>/attachment-runs-acceptance-host/at-once.mkv" -t 0 -f null null
+  log Information: ffmpeg attachment extraction completed for file:"<media>/attachment-runs-acceptance-host/at-once.mkv" to <root>/data/attachments/0a/<id1>
+  attachment folder: a.ttf, b.ttf
+-- subtitles only (.mks), ffmpeg writes and exits 1
+  ended
+  log Information: <ffmpeg> -dump_attachment:t "" -y  -i file:"<media>/attachment-runs-acceptance-host/subs-only.mks" 
+  log Information: ffmpeg attachment extraction completed for file:"<media>/attachment-runs-acceptance-host/subs-only.mks" to <root>/data/attachments/0a/<id2>
+  attachment folder: c.ttf
+-- subtitles only (.mks), ffmpeg writes and exits 2
+  threw InvalidOperationException: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/subs-only-2.mks" to <root>/data/attachments/0a/<id3>
+  log Information: <ffmpeg> -dump_attachment:t "" -y  -i file:"<media>/attachment-runs-acceptance-host/subs-only-2.mks" 
+  log Warning: Deleting extracted attachments <root>/data/attachments/0a/<id3> due to failure: 2
+  log Error: Error deleting extracted attachments <root>/data/attachments/0a/<id3> (IOException)
+  log Error: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/subs-only-2.mks" to <root>/data/attachments/0a/<id3>
+  attachment folder: d.ttf
+-- video, ffmpeg writes and exits 1
+  threw InvalidOperationException: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/video-exit-1.mkv" to <root>/data/attachments/0a/<id4>
+  log Information: <ffmpeg> -dump_attachment:t "" -y  -i file:"<media>/attachment-runs-acceptance-host/video-exit-1.mkv" -t 0 -f null null
+  log Warning: Deleting extracted attachments <root>/data/attachments/0a/<id4> due to failure: 1
+  log Error: Error deleting extracted attachments <root>/data/attachments/0a/<id4> (IOException)
+  log Error: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/video-exit-1.mkv" to <root>/data/attachments/0a/<id4>
+  attachment folder: e.ttf
+-- video, ffmpeg writes nothing and exits 0
+  ended
+  log Information: <ffmpeg> -dump_attachment:t "" -y  -i file:"<media>/attachment-runs-acceptance-host/silent.mkv" -t 0 -f null null
+  log Information: ffmpeg attachment extraction completed for file:"<media>/attachment-runs-acceptance-host/silent.mkv" to <root>/data/attachments/0a/<id5>
+  attachment folder: empty
+-- a concat list as input
+  ended
+  log Information: <ffmpeg> -dump_attachment:t "" -y -f concat -safe 0 -i file:"<media>/attachment-runs-acceptance-host/list.concat" -t 0 -f null null
+  log Information: ffmpeg attachment extraction completed for file:"<media>/attachment-runs-acceptance-host/list.concat" to <root>/data/attachments/0a/<id6>
+  attachment folder: g.ttf
+-- a source whose id is not a GUID
+  ended
+  log Debug: Skipping attachment extraction for input <media>/attachment-runs-acceptance-host/live.mkv: MediaSource Id is not a GUID.
+  attachment folder: no folder for this id
+== one by one (a name that is a path)
+-- video, ffmpeg writes them and exits 0
+  ended
+  log Information: <ffmpeg> -dump_attachment:1 "<root>/data/attachments/0b/<id7>/a.ttf" -dump_attachment:2 "<root>/data/attachments/0b/<id7>/b.ttf"  -i file:"<media>/attachment-runs-acceptance-host/one-by-one.mkv" -t 0 -f null null
+  log Information: ffmpeg attachment extraction completed for file:"<media>/attachment-runs-acceptance-host/one-by-one.mkv" to <root>/data/attachments/0b/<id7>
+  attachment folder: a.ttf, b.ttf
+-- the same again, every file there
+  ended
+  attachment folder: a.ttf, b.ttf
+-- subtitles only, ffmpeg writes and exits 1
+  ended
+  log Information: <ffmpeg> -dump_attachment:1 "<root>/data/attachments/0b/<id8>/c.ttf"  -i file:"<media>/attachment-runs-acceptance-host/one-subs.mkv" 
+  log Information: ffmpeg attachment extraction completed for file:"<media>/attachment-runs-acceptance-host/one-subs.mkv" to <root>/data/attachments/0b/<id8>
+  attachment folder: c.ttf
+-- video, ffmpeg writes and exits 2
+  threw InvalidOperationException: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/one-exit-2.mkv" to <root>/data/attachments/0b/<id9>
+  log Information: <ffmpeg> -dump_attachment:1 "<root>/data/attachments/0b/<id9>/d.ttf" -dump_attachment:2 "<root>/data/attachments/0b/<id9>/e.ttf"  -i file:"<media>/attachment-runs-acceptance-host/one-exit-2.mkv" -t 0 -f null null
+  log Error: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/one-exit-2.mkv" to <root>/data/attachments/0b/<id9>
+  attachment folder: empty
+-- video, ffmpeg writes nothing and exits 0
+  threw InvalidOperationException: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/one-silent.mkv" to <root>/data/attachments/0b/<id10>
+  log Information: <ffmpeg> -dump_attachment:1 "<root>/data/attachments/0b/<id10>/f.ttf"  -i file:"<media>/attachment-runs-acceptance-host/one-silent.mkv" -t 0 -f null null
+  log Error: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/one-silent.mkv" to <root>/data/attachments/0b/<id10>
+  attachment folder: empty
+-- a source whose id is not a GUID
+  ended
+  log Debug: Skipping attachment extraction for input <media>/attachment-runs-acceptance-host/one-live.mkv: MediaSource Id is not a GUID.
+  attachment folder: no folder for this id
+== single attachments of a scanned movie
+-- first.ttf, ffmpeg writes it and exits 0
+  served first.ttf: "attachment 1"
+  ended
+  log Information: <ffmpeg> -dump_attachment:1 "<the movie's attachment folder>/first.ttf" -i file:"<media>/attachment-runs-acceptance-host/library/Fonts (2020)/Fonts (2020).mkv" -t 0 -f null null
+  log Information: ffmpeg attachment extraction completed for file:"<media>/attachment-runs-acceptance-host/library/Fonts (2020)/Fonts (2020).mkv" to <the movie's attachment folder>/first.ttf
+  attachment folder: first.ttf
+-- first.ttf again, from the cache
+  served first.ttf: "attachment 1"
+  ended
+  attachment folder: first.ttf
+-- second.ttf, ffmpeg writes it and exits 2
+  threw InvalidOperationException: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/library/Fonts (2020)/Fonts (2020).mkv" to <the movie's attachment folder>/second.ttf
+  log Information: <ffmpeg> -dump_attachment:2 "<the movie's attachment folder>/second.ttf" -i file:"<media>/attachment-runs-acceptance-host/library/Fonts (2020)/Fonts (2020).mkv" -t 0 -f null null
+  log Warning: Deleting extracted attachment <the movie's attachment folder>/second.ttf due to failure: 2
+  log Error: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/library/Fonts (2020)/Fonts (2020).mkv" to <the movie's attachment folder>/second.ttf
+  attachment folder: first.ttf
+-- third.ttf, ffmpeg writes nothing and exits 0
+  threw InvalidOperationException: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/library/Fonts (2020)/Fonts (2020).mkv" to <the movie's attachment folder>/third.ttf
+  log Information: <ffmpeg> -dump_attachment:3 "<the movie's attachment folder>/third.ttf" -i file:"<media>/attachment-runs-acceptance-host/library/Fonts (2020)/Fonts (2020).mkv" -t 0 -f null null
+  log Error: ffmpeg attachment extraction failed for file:"<media>/attachment-runs-acceptance-host/library/Fonts (2020)/Fonts (2020).mkv" to <the movie's attachment folder>/third.ttf
+  attachment folder: first.ttf
