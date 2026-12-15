@@ -102,7 +102,7 @@ public sealed class ChapterTaskRunsAcceptanceTests : IClassFixture<ChapterTaskRu
         var all = libraryManager.GetItemList(new InternalItemsQuery { MediaTypes = [MediaType.Video], Recursive = true, IncludeOwnedItems = true })
             .Where(i => i.Path?.StartsWith(root, StringComparison.Ordinal) == true)
             .ToList();
-        var videos = files.Select(f => (Name: Path.GetFileName(f), Item: all.FirstOrDefault(i => i.Path == Path.Combine(root, f)))).ToList();
+        var videos = files.Select(f => (Name: Path.GetFileName(f), Item: all.FirstOrDefault(i => i.Path == Path.Combine(root, f.Replace('/', Path.DirectorySeparatorChar))))).ToList();
         foreach (var (name, item) in videos)
         {
             recorder.Note($"{name}: {(item is null ? "not in the library" : item is Video { OwnerId: var owner, PrimaryVersionId: var primary } ? $"a video{(owner.Equals(Guid.Empty) ? string.Empty : ", owned")}{(primary.HasValue ? ", an alternate version" : string.Empty)}" : item.GetType().Name)}");
