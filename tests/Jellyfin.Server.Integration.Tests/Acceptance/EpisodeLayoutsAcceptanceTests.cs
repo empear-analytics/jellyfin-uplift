@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -16,6 +17,8 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// </summary>
 /// <remarks>
 /// The files are not real media. Remote metadata is off, so every value comes from the layout.
+/// The server stores a date from a file name as local midnight in UTC; it is recorded back in the
+/// local time zone, so the recording is the same in every zone.
 /// </remarks>
 public sealed class EpisodeLayoutsAcceptanceTests : IClassFixture<EpisodeLayoutsAcceptanceTests.EpisodeLayoutsFactory>
 {
@@ -77,7 +80,7 @@ public sealed class EpisodeLayoutsAcceptanceTests : IClassFixture<EpisodeLayouts
 
                 var ids = (item["ProviderIds"] as JsonObject ?? []).Select(p => $"{p.Key}={p.Value}").Order(StringComparer.Ordinal);
                 var date = item["PremiereDate"]?.GetValue<string>();
-                recorder.Note($"{file}: {item["Type"]}, series {item["SeriesName"]?.ToString() ?? "-"}, season {item["SeasonName"]?.ToString() ?? "-"}, numbers {item["ParentIndexNumber"]?.ToString() ?? "-"}/{item["IndexNumber"]?.ToString() ?? "-"}, date {(date is null ? "-" : date[..10])}, ids [{string.Join(", ", ids)}]");
+                recorder.Note($"{file}: {item["Type"]}, series {item["SeriesName"]?.ToString() ?? "-"}, season {item["SeasonName"]?.ToString() ?? "-"}, numbers {item["ParentIndexNumber"]?.ToString() ?? "-"}/{item["IndexNumber"]?.ToString() ?? "-"}, date {(date is null ? "-" : DateTimeOffset.Parse(date, CultureInfo.InvariantCulture).ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))}, ids [{string.Join(", ", ids)}]");
             }
         }
 
