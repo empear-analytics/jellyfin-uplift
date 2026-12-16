@@ -1,0 +1,11 @@
+Sam created: 200
+POST /Playlists/<id1>/Users/<id2> -> 204 NoContent [-]
+(empty)
+the playlist file, shared with Sam: entries [01 - Track 1, 02 - Track 2], shares [Sam], name Mix, media type Unknown
+POST /Playlists/<id3>/Users/<id2> -> 204 NoContent [-]
+(empty)
+the playlist the server keeps, shared with Sam: entries [01 - Track 1, 02 - Track 2], shares [Sam], name Kept, media type Audio
+-- the file now lists track 3 and track 1
+the playlist file, refreshed keeping what it has: entries [03 - Track 3, 01 - Track 1, 02 - Track 2], shares [Sam], name Mix, media type Unknown
+the playlist file, refreshed replacing everything: entries [03 - Track 3, 01 - Track 1], shares [], name Mix, media type Unknown
+the playlist the server keeps, refreshed replacing everything: entries [01 - Track 1, 02 - Track 2], shares [Sam], name Kept, media type Audio
