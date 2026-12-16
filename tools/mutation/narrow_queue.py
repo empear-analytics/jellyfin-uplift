@@ -11,7 +11,28 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))  # F:\Code\refactor
 TABLE = os.path.join(HERE, '..', '..', 'tests', 'Jellyfin.Server.Integration.Tests', 'Acceptance', 'mutation-table.tsv')
 OUT = os.path.join(ROOT, 'mutation', 'narrow')
 NOTES = os.path.join(ROOT, 'coverage', 'narrow')
+BATCH_PREFIX = os.environ.get('NARROW_PREFIX', 'q')
 os.makedirs(OUT, exist_ok=True); os.makedirs(NOTES, exist_ok=True)
+
+ACC = os.path.join(HERE, '..', '..', 'tests', 'Jellyfin.Server.Integration.Tests', 'Acceptance')
+
+def suite_deps():
+    # suites whose classes are used by other suites (helpers) must be compiled along with them
+    import glob
+    names = {os.path.basename(f)[:-len('AcceptanceTests.cs')] for f in glob.glob(os.path.join(ACC, '*AcceptanceTests.cs'))}
+    dep = {}
+    for n in names:
+        src = open(os.path.join(ACC, n + 'AcceptanceTests.cs'), encoding='utf-8').read()
+        dep[n] = {m for m in names if m != n and re.search(r'\b' + m + r'AcceptanceTests\b', src)}
+    return dep
+
+def closure(suites):
+    dep, out, todo = suite_deps(), set(), list(suites)
+    while todo:
+        x = todo.pop()
+        if x not in out:
+            out.add(x); todo.extend(dep.get(x, ()))
+    return out
 
 def proj(f):
     p = f.split('/')
@@ -19,6 +40,16 @@ def proj(f):
 
 def batches():
     rows = [r for r in csv.DictReader(open(TABLE, encoding='utf-8'), delimiter='\t') if r['suites'].strip()]
+    # local overrides (suites added or replaced since the table was made) and tasks already finished
+    ovp = os.path.join(ROOT, 'coverage', 'narrow-overrides.json')
+    ov = json.load(open(ovp)) if os.path.exists(ovp) else {}
+    done = set(ov.get('done', []))
+    for r in rows:
+        o = ov.get('suites', {}).get(r['task'])
+        if o:
+            base = set() if 'set' in o else set(r['suites'].split())
+            r['suites'] = ' '.join(sorted(base | set(o.get('set', [])) | set(o.get('add', []))))
+    rows = [r for r in rows if r['task'] not in done]
     for r in rows:
         r['chars'] = sum(int(b) - int(a) for a, b in re.findall(r'\{(\d+)\.\.(\d+)\}', r['mutate']))
     by = collections.OrderedDict()
@@ -63,12 +94,14 @@ def main():
     print(len(bs), 'batches, order', order, flush=True)
     for i in order:
         pj, rows, suites = bs[i]
-        bid = f'b{i:02d}'
+        bid = f'{BATCH_PREFIX}{i:02d}'
+        while os.path.exists(os.path.join(NOTES, 'PAUSE')):  # recordings or other work need an idle machine
+            time.sleep(30)
         rep = os.path.join(OUT, bid, 'reports', 'mutation-report.json')
         if os.path.exists(rep):
             print(bid, 'done already', flush=True); continue
         csproj = pj.split('/')[-1] + '.csproj'
-        env = dict(os.environ, JELLYFIN_MUTATION_SUITES=';'.join(sorted(suites)))
+        env = dict(os.environ, JELLYFIN_MUTATION_SUITES=';'.join(sorted(closure(suites))))
         env.pop('JELLYFIN_MUTATION_LANE', None)
         tmp = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Temp', 'jf-mut')
         env['TEMP'] = env['TMP'] = tmp
