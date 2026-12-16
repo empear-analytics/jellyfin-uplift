@@ -1,0 +1,8 @@
+an image: 204, backdrops 1, asked the web 1 times
+the same image again: 204, backdrops 2, asked the web 1 times
+untyped bytes from an image cache: 204, backdrops 3, asked the web 1 times
+generic bytes from a .jpg address: 204, backdrops 4, asked the web 1 times
+untyped bytes from a .png address with a query: 204, backdrops 5, asked the web 1 times
+a web page: 500, backdrops 5, asked the web 1 times
+a missing file: 500, backdrops 5, asked the web 1 times
+untyped bytes from an address without an extension: 500, backdrops 5, asked the web 1 times
