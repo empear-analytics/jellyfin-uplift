@@ -1,0 +1,47 @@
+-- whether children are consulted (plain/full refresh, changes so far None/MetadataImport)
+  Series: plain/None=True, plain/MetadataImport=True, full/None=True, full/MetadataImport=True
+  BoxSet: plain/None=False, plain/MetadataImport=True, full/None=True, full/MetadataImport=True
+  MusicArtist: plain/None=False, plain/MetadataImport=True, full/None=True, full/MetadataImport=True
+  Folder: plain/None=False, plain/MetadataImport=False, full/None=False, full/MetadataImport=False
+  Movie: plain/None=False, plain/MetadataImport=False, full/None=False, full/MetadataImport=False
+-- a collection given two dated movies (premiere, genres, studios, rating)
+  plain refresh, no changes: returned None; premiere -, year 2010, genres Old, studios Old Studio, rating G
+  full refresh: returned None, MetadataEdit; premiere 1999-03-02 00:00:00, year 1999, genres Drama/Comedy, studios Studio One/Studio Two, rating PG-13
+  plain refresh after a change: returned None, MetadataEdit; premiere 1999-03-02 00:00:00, year 1999, genres Drama/Comedy, studios Studio One/Studio Two, rating PG-13
+  full refresh, locked: returned None; premiere -, year 2010, genres Old, studios Old Studio, rating G
+  full refresh, genres, studios and rating locked: returned None, MetadataEdit; premiere 1999-03-02 00:00:00, year 1999, genres Old, studios Old Studio, rating G
+-- a series' date of last media added (plain refresh, no changes)
+  none yet, no children: returned None, MetadataImport; last media added - -> 0001-01-01 00:00:00
+  none yet, two episodes: returned None, MetadataImport; last media added - -> 2020-03-04 05:06:07
+  already the newest episode's: returned None; last media added 2020-03-04 05:06:07 -> 2020-03-04 05:06:07
+  older than the newest episode: returned None, MetadataImport; last media added 2020-01-02 03:04:05 -> 2020-03-04 05:06:07
+  newer than every episode: returned None, MetadataImport; last media added 2025-06-07 00:00:00 -> 2020-03-04 05:06:07
+  none yet, an episode, a newer virtual episode and a newer season: returned None, MetadataImport; last media added - -> 2020-01-02 03:04:05
+  none yet, only a virtual episode: returned None, MetadataImport; last media added - -> 0001-01-01 00:00:00
+  the earliest date, only a virtual episode: returned None; last media added 0001-01-01 00:00:00 -> 0001-01-01 00:00:00
+  none yet, an episode with the earliest date: returned None, MetadataImport; last media added - -> 0001-01-01 00:00:00
+  the earliest date, an episode with the earliest date: returned None; last media added 0001-01-01 00:00:00 -> 0001-01-01 00:00:00
+-- an artist's cumulative run time (songs of 100 and 200 ticks, one without, an album of 999)
+  none yet, plain refresh: returned None; run time - -> -
+  none yet, full refresh: returned None, MetadataImport; run time - -> 300
+  none yet, plain refresh after a change: returned None, MetadataImport; run time - -> 300
+  already 300, full refresh: returned None; run time 300 -> 300
+  0, full refresh: returned None, MetadataImport; run time 0 -> 300
+-- a collection's premiere date and production year (full refresh; the movies have no genres, studios or rating)
+  none yet, no children: returned None; premiere - -> -, year - -> -
+  2010, no children: returned None; premiere 2025-06-07 00:00:00 -> 2025-06-07 00:00:00, year 2010 -> 2010
+  none yet, two dated movies: returned None, MetadataEdit; premiere - -> 1999-03-02 00:00:00, year - -> 1999
+  already the earliest movie's: returned None; premiere 1999-03-02 00:00:00 -> 1999-03-02 00:00:00, year 1999 -> 1999
+  the earliest movie's date with another year: returned None, MetadataEdit; premiere 1999-03-02 00:00:00 -> 1999-03-02 00:00:00, year 2005 -> 1999
+  another date in the same year as the earliest movie's: returned None, MetadataEdit; premiere 1999-01-01 00:00:00 -> 1999-03-02 00:00:00, year 1999 -> 1999
+  none yet, a dated movie and an older undated one: returned None, MetadataEdit; premiere - -> 2001-05-01 00:00:00, year - -> 2001
+  none yet, undated movies of 1995 and 1990: returned None, MetadataEdit; premiere - -> -, year - -> 1990
+  a 2000 premiere, undated movies of 1995 and 1990: returned None, MetadataEdit; premiere 2000-01-01 00:00:00 -> 2000-01-01 00:00:00, year 2000 -> 1990
+  1990 only, undated movies of 1995 and 1990: returned None; premiere - -> -, year 1990 -> 1990
+  none yet, undated movies of 1995 and no year: returned None; premiere - -> -, year - -> -
+  none yet, a movie dated the earliest date of 1980 and an undated one of 1995: returned None, MetadataEdit; premiere - -> -, year - -> 1980
+-- which providers a movie refresh runs (not the first refresh)
+  ValidationOnly, not due for a refresh: [Nfo, Probe Provider]
+  ValidationOnly, due for a refresh: [Nfo, Probe Provider]
+  Default, not due for a refresh: [Nfo, Probe Provider]
+  Default, due for a refresh: [Nfo, Probe Provider, The Open Movie Database, TheMovieDb, Trickplay Provider]
