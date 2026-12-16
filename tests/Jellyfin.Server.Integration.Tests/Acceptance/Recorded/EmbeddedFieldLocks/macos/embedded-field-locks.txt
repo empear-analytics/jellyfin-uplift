@@ -1,0 +1,20 @@
+titles from the file turned on: 204
+== after the scan
+Open (2000): "Embedded Title", rating PG-13, genres [Drama, Thriller], studios [], overview Embedded overview., year 2000, date 1995
+Fenced (2000): "Embedded Title", rating PG-13, genres [Drama, Thriller], studios [], overview Embedded overview., year 2000, date 1995
+Sealed (2000): "Embedded Title", rating PG-13, genres [Drama, Thriller], studios [], overview Embedded overview., year 2000, date 1995
+Open (2000) edited: 204
+Fenced (2000) edited: 204
+Sealed (2000) edited: 204
+== after the edits
+Open (2000): "Edited Open", rating R, genres [Edited Genre], studios [Edited Studio], overview Edited overview., year 2010, date 2010
+Fenced (2000): "Edited Fenced", rating R, genres [Edited Genre], studios [Edited Studio], overview Edited overview., year 2010, date 2010
+Sealed (2000): "Edited Sealed", rating R, genres [Edited Genre], studios [Edited Studio], overview Edited overview., year 2010, date 2010
+== after a full refresh keeping what they have
+Open (2000): "Embedded Title", rating R, genres [Edited Genre], studios [Edited Studio], overview Edited overview., year 2010, date 2010
+Fenced (2000): "Edited Fenced", rating R, genres [Edited Genre], studios [Edited Studio], overview Edited overview., year 2010, date 2010
+Sealed (2000): "Edited Sealed", rating R, genres [Edited Genre], studios [Edited Studio], overview Edited overview., year 2010, date 2010
+== after a full refresh replacing everything
+Open (2000): "Embedded Title", rating -, genres [], studios [], overview -, year -, date -
+Fenced (2000): "Edited Fenced", rating R, genres [Edited Genre], studios [Edited Studio], overview Edited overview., year -, date -
+Sealed (2000): "Edited Sealed", rating R, genres [Edited Genre], studios [Edited Studio], overview Edited overview., year 1995, date 1995
