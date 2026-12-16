@@ -1,0 +1,217 @@
+56 movies
+-- nothing played or liked
+nothing: /Movies/Recommendations&categoryLimit=20&itemLimit=8 -> 0 categories
+favourite trailer: 200
+external content on: /Movies/Recommendations&categoryLimit=20&itemLimit=8 -> 1 categories
+  SimilarToLikedItem (*): Gap Trailer Mate, Gap Trailer Other
+external content off: /Movies/Recommendations&categoryLimit=20&itemLimit=8 -> 0 categories
+unfavourite trailer: 200
+-- three movies favourite
+favourite 1: 200
+favourite 2: 200
+favourite 3: 200
+all three: /Movies/Recommendations&categoryLimit=20&itemLimit=8 -> 3 categories
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 2, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 2, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+two categories: /Movies/Recommendations&categoryLimit=2&itemLimit=8 -> 2 categories
+  SimilarToLikedItem (*): some items
+  SimilarToLikedItem (*): some items
+one category: /Movies/Recommendations&categoryLimit=1&itemLimit=8 -> 1 categories
+  SimilarToLikedItem (*): some items
+all three in the library: /Movies/Recommendations&categoryLimit=20&itemLimit=8&parentId=<library> -> 3 categories
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 2, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 2, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+-- seven movies played
+play 7: 200
+play 6: 200
+play 5: 200
+play 4: 200
+play 3: 200
+play 2: 200
+play 1: 200
+every category: /Movies/Recommendations&categoryLimit=30&itemLimit=8 -> 15 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 4): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B, Gap Match 4
+  SimilarToRecentlyPlayed (Gap Played 5): Gap Epsilon Film, Gap Match 5
+  SimilarToRecentlyPlayed (Gap Played 6): Gap Match 6, Gap Zeta Film
+  SimilarToRecentlyPlayed (Gap Played 7): Gap Last Film, Gap Match 7, Gap Omega Film
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 2, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 2, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  HasDirectorFromRecentlyPlayed (Dir Beta): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3
+  HasDirectorFromRecentlyPlayed (Dir Delta): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B
+  HasDirectorFromRecentlyPlayed (Dir Epsilon): Gap Epsilon Film
+  HasDirectorFromRecentlyPlayed (Dir Gamma): Gap Gamma Film 1, Gap Gamma Film 2, Gap Gamma Film 3, Gap Gamma Film 4, Gap Gamma Film 5, Gap Gamma Film 6, Gap Gamma Film 7
+  HasDirectorFromRecentlyPlayed (Dir Zeta): Gap Zeta Film
+  HasActorFromRecentlyPlayed (Act Two): Gap Two Film 1, Gap Two Film 2
+every category, in the library: /Movies/Recommendations&categoryLimit=30&itemLimit=8&parentId=<library> -> 15 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 4): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B, Gap Match 4
+  SimilarToRecentlyPlayed (Gap Played 5): Gap Epsilon Film, Gap Match 5
+  SimilarToRecentlyPlayed (Gap Played 6): Gap Match 6, Gap Zeta Film
+  SimilarToRecentlyPlayed (Gap Played 7): Gap Last Film, Gap Match 7, Gap Omega Film
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 2, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 2, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  HasDirectorFromRecentlyPlayed (Dir Beta): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3
+  HasDirectorFromRecentlyPlayed (Dir Delta): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B
+  HasDirectorFromRecentlyPlayed (Dir Epsilon): Gap Epsilon Film
+  HasDirectorFromRecentlyPlayed (Dir Gamma): Gap Gamma Film 1, Gap Gamma Film 2, Gap Gamma Film 3, Gap Gamma Film 4, Gap Gamma Film 5, Gap Gamma Film 6, Gap Gamma Film 7
+  HasDirectorFromRecentlyPlayed (Dir Zeta): Gap Zeta Film
+  HasActorFromRecentlyPlayed (Act Two): Gap Two Film 1, Gap Two Film 2
+every category, with provider ids: /Movies/Recommendations&categoryLimit=30&itemLimit=8&fields=ProviderIds -> 15 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 4): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B, Gap Match 4
+  SimilarToRecentlyPlayed (Gap Played 5): Gap Epsilon Film, Gap Match 5
+  SimilarToRecentlyPlayed (Gap Played 6): Gap Match 6, Gap Zeta Film
+  SimilarToRecentlyPlayed (Gap Played 7): Gap Last Film, Gap Match 7, Gap Omega Film
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 2, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 2, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  HasDirectorFromRecentlyPlayed (Dir Beta): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3
+  HasDirectorFromRecentlyPlayed (Dir Delta): Gap Delta Other, Gap Delta Twin A
+  HasDirectorFromRecentlyPlayed (Dir Epsilon): Gap Epsilon Film
+  HasDirectorFromRecentlyPlayed (Dir Gamma): Gap Gamma Film 1, Gap Gamma Film 2, Gap Gamma Film 3, Gap Gamma Film 4, Gap Gamma Film 5, Gap Gamma Film 6, Gap Gamma Film 7
+  HasDirectorFromRecentlyPlayed (Dir Zeta): Gap Zeta Film
+  HasActorFromRecentlyPlayed (Act Two): Gap Two Film 1, Gap Two Film 2
+every category, five items: /Movies/Recommendations&categoryLimit=30&itemLimit=5 -> 15 categories
+  SimilarToRecentlyPlayed (Gap Played 2): 5 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 3): 5 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 4): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B, Gap Match 4
+  SimilarToRecentlyPlayed (Gap Played 5): Gap Epsilon Film, Gap Match 5
+  SimilarToRecentlyPlayed (Gap Played 6): Gap Match 6, Gap Zeta Film
+  SimilarToRecentlyPlayed (Gap Played 7): Gap Last Film, Gap Match 7, Gap Omega Film
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 2, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 2, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  HasDirectorFromRecentlyPlayed (Dir Beta): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3
+  HasDirectorFromRecentlyPlayed (Dir Delta): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B
+  HasDirectorFromRecentlyPlayed (Dir Epsilon): Gap Epsilon Film
+  HasDirectorFromRecentlyPlayed (Dir Gamma): 5 items (as many as asked)
+  HasDirectorFromRecentlyPlayed (Dir Zeta): Gap Zeta Film
+  HasActorFromRecentlyPlayed (Act Two): Gap Two Film 1, Gap Two Film 2
+every category, three items: /Movies/Recommendations&categoryLimit=30&itemLimit=3 -> 15 categories
+  SimilarToRecentlyPlayed (Gap Played 2): 3 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 3): 3 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 4): 3 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 5): Gap Epsilon Film, Gap Match 5
+  SimilarToRecentlyPlayed (Gap Played 6): Gap Match 6, Gap Zeta Film
+  SimilarToRecentlyPlayed (Gap Played 7): 3 items (as many as asked)
+  SimilarToLikedItem (*): 3 items (as many as asked)
+  SimilarToLikedItem (*): 3 items (as many as asked)
+  SimilarToLikedItem (*): 3 items (as many as asked)
+  HasDirectorFromRecentlyPlayed (Dir Beta): 3 items (as many as asked)
+  HasDirectorFromRecentlyPlayed (Dir Delta): 3 items (as many as asked)
+  HasDirectorFromRecentlyPlayed (Dir Epsilon): Gap Epsilon Film
+  HasDirectorFromRecentlyPlayed (Dir Gamma): 3 items (as many as asked)
+  HasDirectorFromRecentlyPlayed (Dir Zeta): Gap Zeta Film
+  HasActorFromRecentlyPlayed (Act Two): Gap Two Film 1, Gap Two Film 2
+every category, short items: /Movies/Recommendations&categoryLimit=30&itemLimit=2 -> 15 categories
+  SimilarToRecentlyPlayed (Gap Played 2): 2 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 3): 2 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 4): 2 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 5): 2 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 6): 2 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 7): 2 items (as many as asked)
+  SimilarToLikedItem (*): 2 items (as many as asked)
+  SimilarToLikedItem (*): 2 items (as many as asked)
+  SimilarToLikedItem (*): 2 items (as many as asked)
+  HasDirectorFromRecentlyPlayed (Dir Beta): 2 items (as many as asked)
+  HasDirectorFromRecentlyPlayed (Dir Delta): 2 items (as many as asked)
+  HasDirectorFromRecentlyPlayed (Dir Epsilon): Gap Epsilon Film
+  HasDirectorFromRecentlyPlayed (Dir Gamma): 2 items (as many as asked)
+  HasDirectorFromRecentlyPlayed (Dir Zeta): Gap Zeta Film
+  HasActorFromRecentlyPlayed (Act Two): 2 items (as many as asked)
+category limit 1: /Movies/Recommendations&categoryLimit=1&itemLimit=8 -> 1 categories
+  SimilarToLikedItem (*): some items
+category limit 2: /Movies/Recommendations&categoryLimit=2&itemLimit=8 -> 2 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToLikedItem (*): some items
+category limit 3: /Movies/Recommendations&categoryLimit=3&itemLimit=8 -> 3 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToLikedItem (*): some items
+category limit 4: /Movies/Recommendations&categoryLimit=4&itemLimit=8 -> 4 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToLikedItem (*): some items
+  SimilarToLikedItem (*): some items
+category limit 5: /Movies/Recommendations&categoryLimit=5&itemLimit=8 -> 5 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToLikedItem (*): some items
+  SimilarToLikedItem (*): some items
+  HasDirectorFromRecentlyPlayed (*): some items
+category limit 6: /Movies/Recommendations&categoryLimit=6&itemLimit=8 -> 6 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToLikedItem (*): some items
+  SimilarToLikedItem (*): some items
+  HasDirectorFromRecentlyPlayed (*): some items
+  HasActorFromRecentlyPlayed (*): some items
+category limit 7: /Movies/Recommendations&categoryLimit=7&itemLimit=8 -> 7 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 4): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B, Gap Match 4
+  SimilarToLikedItem (*): some items
+  SimilarToLikedItem (*): some items
+  HasDirectorFromRecentlyPlayed (*): some items
+  HasActorFromRecentlyPlayed (*): some items
+category limit 8: /Movies/Recommendations&categoryLimit=8&itemLimit=8 -> 8 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 4): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B, Gap Match 4
+  SimilarToRecentlyPlayed (Gap Played 5): Gap Epsilon Film, Gap Match 5
+  SimilarToLikedItem (*): some items
+  SimilarToLikedItem (*): some items
+  HasDirectorFromRecentlyPlayed (*): some items
+  HasActorFromRecentlyPlayed (*): some items
+category limit 9: /Movies/Recommendations&categoryLimit=9&itemLimit=8 -> 9 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 4): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B, Gap Match 4
+  SimilarToRecentlyPlayed (Gap Played 5): Gap Epsilon Film, Gap Match 5
+  SimilarToLikedItem (*): some items
+  SimilarToLikedItem (*): some items
+  SimilarToLikedItem (*): some items
+  HasDirectorFromRecentlyPlayed (*): some items
+  HasActorFromRecentlyPlayed (*): some items
+every category, external content off: /Movies/Recommendations&categoryLimit=30&itemLimit=8 -> 15 categories
+  SimilarToRecentlyPlayed (Gap Played 2): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3, Gap Match 2, Gap Two Film 1, Gap Two Film 2
+  SimilarToRecentlyPlayed (Gap Played 3): 8 items (as many as asked)
+  SimilarToRecentlyPlayed (Gap Played 4): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B, Gap Match 4
+  SimilarToRecentlyPlayed (Gap Played 5): Gap Epsilon Film, Gap Match 5
+  SimilarToRecentlyPlayed (Gap Played 6): Gap Match 6, Gap Zeta Film
+  SimilarToRecentlyPlayed (Gap Played 7): Gap Last Film, Gap Match 7, Gap Omega Film
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 2, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 1, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  SimilarToLikedItem (*): Gap Like 2, Gap Like 3, Gap Like Extra 1, Gap Like Extra 2
+  HasDirectorFromRecentlyPlayed (Dir Beta): Gap Beta Film 1, Gap Beta Film 2, Gap Beta Film 3
+  HasDirectorFromRecentlyPlayed (Dir Delta): Gap Delta Other, Gap Delta Twin A, Gap Delta Twin B
+  HasDirectorFromRecentlyPlayed (Dir Epsilon): Gap Epsilon Film
+  HasDirectorFromRecentlyPlayed (Dir Gamma): Gap Gamma Film 1, Gap Gamma Film 2, Gap Gamma Film 3, Gap Gamma Film 4, Gap Gamma Film 5, Gap Gamma Film 6, Gap Gamma Film 7
+  HasDirectorFromRecentlyPlayed (Dir Zeta): Gap Zeta Film
+  HasActorFromRecentlyPlayed (Act Two): Gap Two Film 1, Gap Two Film 2
+remote providers on: 204
+-- remote answers that repeat movies
+scores: 200 [Gap Ref 4, Gap Ref 1, Gap Ref 6, Gap Ref 5, Gap Ref 3, Gap Ref 2]
+scores, from the cache: 200 [Gap Ref 4, Gap Ref 1, Gap Ref 6, Gap Ref 5, Gap Ref 3, Gap Ref 2]
+scores, a limit of three: 200 [Gap Ref 4, Gap Ref 1, Gap Ref 6]
+-- an endless remote answer
+endless: 200 []
+references taken from the endless answer: 500
+-- a provider that is cancelled
+cancelled: 200 []
+asked about the target: cancelling 1, after 0
+-- movies merged into one
+merge: 204
+merge twins: 204
+merge ties: 204
+a version of the movie itself: 200 []
+two versions of one movie: 200 [Gap Tie (one of two versions), Gap Twin (one of two versions)]
+the same, from the cache: 200 [Gap Tie (one of two versions), Gap Twin (one of two versions)]
