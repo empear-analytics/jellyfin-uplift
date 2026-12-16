@@ -17,7 +17,9 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// </summary>
 /// <remarks>
 /// The files are not real media. The listing is of the library itself, without recursion, where
-/// the server groups the items in memory.
+/// the server groups and filters the items in memory. It reads likes and resume points from the
+/// library's own copies of its movies, which do not see a write made once the collection exists;
+/// so they are set before the collection is made.
 /// </remarks>
 public sealed class CollectionGroupingAcceptanceTests : IClassFixture<CollectionGroupingAcceptanceTests.CollectionGroupingFactory>
 {
@@ -54,30 +56,50 @@ public sealed class CollectionGroupingAcceptanceTests : IClassFixture<Collection
         var library = JsonNode.Parse(await client.GetStringAsync($"/UserViews?userId={user}", token))!["Items"]!.AsArray().First(v => v!["Name"]!.ToString() == "Grouped Movies")!["Id"]!.GetValue<string>();
         var movies = JsonNode.Parse(await client.GetStringAsync($"/Items?userId={user}&parentId={library}&recursive=true&includeItemTypes=Movie&enableImages=false", token))!["Items"]!.AsArray()
             .ToDictionary(m => m!["Name"]!.GetValue<string>(), m => m!["Id"]!.GetValue<string>());
-        var pair = JsonNode.Parse(await recorder.SendAsync(HttpMethod.Post, $"/Collections?name=Pair&ids={movies["Apple"]},{movies["Berry"]}"))!["Id"]!.GetValue<string>();
-        for (var attempt = 0; attempt < 300 && await NamesAsync($"parentId={pair}") != "Apple, Berry"; attempt++)
-        {
-            await Task.Delay(100, token);
-        }
 
+        // The likes and resume points are set before the collection is made: a listing of the
+        // library reads them from the library's own copies of its movies, which miss a write made
+        // after the collection (see the remarks).
         foreach (var movie in new[] { "Apple", "Berry", "Cherry" })
         {
-            using (await client.PostAsync(new Uri($"/UserItems/{movies[movie]}/Rating?userId={user}&likes=true", UriKind.Relative), null, token))
-            using (await client.PostAsync(new Uri($"/UserItems/{movies[movie]}/UserData?userId={user}", UriKind.Relative), new StringContent("{\"PlaybackPositionTicks\":300000000}", Encoding.UTF8, "application/json"), token))
+            using (await client.PostAsync(new Uri($"/UserItems/{movies[movie]}/UserData?userId={user}", UriKind.Relative), new StringContent("{\"Likes\":true,\"PlaybackPositionTicks\":300000000}", Encoding.UTF8, "application/json"), token))
             {
             }
         }
 
+        await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
+
+        // The first collection would add the collections library, and the scan that starts could
+        // save the collection without its movies: add the library, and let its scan end, first.
+        await _factory.AddCollectionsLibraryAsync();
+        var pair = JsonNode.Parse(await recorder.SendAsync(HttpMethod.Post, $"/Collections?name=Pair&ids={movies["Apple"]},{movies["Berry"]}"))!["Id"]!.GetValue<string>();
+        await _factory.ScanLibraryAsync();
         var orchard = JsonNode.Parse(await client.GetStringAsync($"/Genres/Orchard?userId={user}", token))!["Id"]!.GetValue<string>();
 
-        // The collection reaches the listing once the collections library holding it is scanned:
-        // scan, then wait until the grouped listing shows it, for at most thirty seconds.
-        await _factory.ScanLibraryAsync();
-        await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
+        // Wait until the grouped listing shows the collection and the liked listing all three
+        // movies, for at most thirty seconds.
         await GroupAsync(movies: true, shows: false);
-        for (var attempt = 0; attempt < 300 && !(await NamesAsync($"parentId={library}&recursive=false")).Contains("Pair", StringComparison.Ordinal); attempt++)
+        string grouped = string.Empty, liked = string.Empty;
+        for (var attempt = 0; attempt < 300; attempt++)
         {
+            await _factory.WhileRefreshingAsync(() => Task.CompletedTask);
+            grouped = await NamesAsync($"parentId={library}&recursive=false");
+            liked = await NamesAsync($"parentId={library}&recursive=false&filters=Likes");
+            if (grouped == "Basket, Cherry, Pair" && liked == "Apple, Berry, Cherry")
+            {
+                break;
+            }
+
             await Task.Delay(100, token);
+        }
+
+        if (!(grouped == "Basket, Cherry, Pair" && liked == "Apple, Berry, Cherry"))
+        {
+            var boxSets = await NamesAsync("recursive=true&includeItemTypes=BoxSet");
+            var members = await NamesAsync($"parentId={pair}");
+            var collectionsView = string.Join(", ", JsonNode.Parse(await client.GetStringAsync($"/UserViews?userId={user}", token))!["Items"]!.AsArray().Select(v => $"{v!["Name"]}:{v["CollectionType"]}"));
+            var config = JsonNode.Parse(await client.GetStringAsync("/System/Configuration", token))!;
+            Assert.Fail($"After 30 s the library lists [{grouped}] and liked [{liked}]; box sets [{boxSets}], Pair holds [{members}], views [{collectionsView}], grouping movies {config["EnableGroupingMoviesIntoCollections"]}, ungrouped listing [{await NamesAsync($"parentId={library}&recursive=false&collapseBoxSetItems=true")}]");
         }
 
         await ListAsync("everything", string.Empty);
