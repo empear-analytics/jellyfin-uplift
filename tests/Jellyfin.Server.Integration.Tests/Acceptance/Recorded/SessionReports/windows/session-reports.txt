@@ -1,0 +1,28 @@
+Robin created: 200
+Robin signed in: 200
+start the movie, naming its 720p version: 204
+  playing Film (2000), paused since the first pause
+  positions: movie 0, 720p version 0, other movie 0; played: false, false, false
+progress at 5 minutes in the 720p version: 204
+  playing Film (2000), paused since the first pause
+  positions: movie 0, 720p version 3000000000, other movie 0; played: false, false, false
+progress at 5 minutes again, still paused: 204
+  playing Film (2000), paused since the first pause
+  positions: movie 0, 720p version 3000000000, other movie 0; played: false, false, false
+progress on the other movie without a start report: 204
+  playing Other (2001), paused since the first pause
+  positions: movie 0, 720p version 3000000000, other movie 600000000; played: false, false, false
+progress without an item: 204
+  playing nothing, paused since the first pause
+  positions: movie 0, 720p version 3000000000, other movie 600000000; played: false, false, false
+stop the movie at 6 minutes in the 720p version, while the other movie plays: 204
+  playing nothing, paused since the first pause
+  positions: movie 0, 720p version 3600000000, other movie 600000000; played: false, false, false
+-- device names
+as signed in: Robin's phone
+the client sends another name: Robin's phone
+the administrator names the device: Living room
+the client sends a third name: Living room
+-- playback in the activity log
+VideoPlayback: Robin is playing Film (2000) on Robin's phone
+VideoPlaybackStopped: Robin has finished playing Film (2000) on Robin's phone
