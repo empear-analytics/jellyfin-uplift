@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -44,7 +45,7 @@ public sealed class ProbeChangesAcceptanceTests : IClassFixture<ProbeChangesAcce
         => $$"""
         {
           "streams": [ { "index": 0, "codec_name": "h264", "codec_type": "video", "width": 1280, "height": 720 }, { "index": 1, "codec_name": "aac", "codec_type": "audio", "channels": 2 } ],
-          "format": { "format_name": "matroska"{{(seconds is null ? string.Empty : $", \"duration\": \"{seconds.Value:0.0}\", \"bit_rate\": \"1000000\"")}} }
+          "format": { "format_name": "matroska"{{(seconds is null ? string.Empty : $", \"duration\": \"{seconds.Value.ToString("0.0", CultureInfo.InvariantCulture)}\", \"bit_rate\": \"1000000\"")}} }
         }
         """;
 
@@ -52,7 +53,7 @@ public sealed class ProbeChangesAcceptanceTests : IClassFixture<ProbeChangesAcce
         => $$"""
         {
           "streams": [ { "index": 0, "codec_name": "flac", "codec_type": "audio", "channels": 2, "sample_rate": "44100" } ],
-          "format": { "format_name": "flac"{{(seconds is null ? string.Empty : $", \"duration\": \"{seconds.Value:0.0}\", \"bit_rate\": \"900000\"")}} }
+          "format": { "format_name": "flac"{{(seconds is null ? string.Empty : $", \"duration\": \"{seconds.Value.ToString("0.0", CultureInfo.InvariantCulture)}\", \"bit_rate\": \"900000\"")}} }
         }
         """;
 
