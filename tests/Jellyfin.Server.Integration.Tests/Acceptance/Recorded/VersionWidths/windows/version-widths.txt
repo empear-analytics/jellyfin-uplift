@@ -1,0 +1,14 @@
+before probing, the movie: [A film.ts no picture, B FILM.ts no picture, C Film.ts no picture, D fILM.ts no picture, E FiLm.ts no picture, F fIlM.ts no picture]
+playback asked for A: 200
+playback asked for B: 200
+playback asked for C: 200
+playback asked for D: 200
+playback asked for E: 200
+playback asked for F: 200
+after probing, the movie: [A film.ts no picture, E FiLm.ts 3840, F fIlM.ts 1280, B FILM.ts 640, D fILM.ts no width, C Film.ts no picture]
+version A: [A film.ts no picture, E FiLm.ts 3840, F fIlM.ts 1280, B FILM.ts 640, D fILM.ts no width, C Film.ts no picture]
+version B: [B FILM.ts 640, E FiLm.ts 3840, F fIlM.ts 1280, D fILM.ts no width, A film.ts no picture, C Film.ts no picture]
+version C: [C Film.ts no picture, E FiLm.ts 3840, F fIlM.ts 1280, B FILM.ts 640, D fILM.ts no width, A film.ts no picture]
+version D: [D fILM.ts no width, E FiLm.ts 3840, F fIlM.ts 1280, B FILM.ts 640, A film.ts no picture, C Film.ts no picture]
+version E: [E FiLm.ts 3840, F fIlM.ts 1280, B FILM.ts 640, D fILM.ts no width, A film.ts no picture, C Film.ts no picture]
+version F: [F fIlM.ts 1280, E FiLm.ts 3840, B FILM.ts 640, D fILM.ts no width, A film.ts no picture, C Film.ts no picture]
