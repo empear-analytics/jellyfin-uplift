@@ -45,6 +45,11 @@ public sealed class RemoteSimilarAcceptanceTests : IClassFixture<AcceptanceAppli
     [Fact]
     public async Task RemoteSimilar_MatchRecording()
     {
+        // A rerun in the same process counts its own calls only.
+        RemoteSimilar.Calls.Clear();
+        FailingSimilar.Calls = 0;
+        UnusedSimilar.Calls = 0;
+
         using var client = await _factory.CreateAuthenticatedClientAsync();
         var recorder = new HttpRecorder(_factory, client);
         var token = TestContext.Current.CancellationToken;
@@ -195,7 +200,7 @@ public sealed class RemoteSimilarAcceptanceTests : IClassFixture<AcceptanceAppli
     /// </summary>
     internal sealed class FailingSimilar : IRemoteSimilarItemsProvider<Movie>
     {
-        public static int Calls { get; private set; }
+        public static int Calls { get; set; }
 
         public string Name => "Acceptance Failing";
 
@@ -217,7 +222,7 @@ public sealed class RemoteSimilarAcceptanceTests : IClassFixture<AcceptanceAppli
     /// </summary>
     internal sealed class UnusedSimilar : IRemoteSimilarItemsProvider<Movie>
     {
-        public static int Calls { get; private set; }
+        public static int Calls { get; set; }
 
         public string Name => "Acceptance Unused";
 
