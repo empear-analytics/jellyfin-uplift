@@ -1,0 +1,10 @@
+== after the first scan
+Ahead: name "Ahead Title", plot "-"
+Bare: name "Bare", plot "-"
+Soon: name "Soon Title", plot "-"
+Ahead: tvshow.nfo rewritten, time five minutes ahead
+Soon: tvshow.nfo rewritten, time now
+== after the second scan
+Ahead: name "Ahead Title", plot "Plot of Ahead"
+Bare: name "Bare", plot "-"
+Soon: name "Soon Title", plot "-"
