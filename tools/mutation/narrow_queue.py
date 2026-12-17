@@ -44,6 +44,8 @@ def batches():
     ovp = os.path.join(ROOT, 'coverage', 'narrow-overrides.json')
     ov = json.load(open(ovp)) if os.path.exists(ovp) else {}
     done = set(ov.get('done', []))
+    for e in ov.get('extra', []):  # local rows for files without a table id: {task,file,suites,mutate}
+        rows.append(dict(task=e['task'], file=e['file'], smelly_lines='0', smelly_reached='0', n='0', suites=e['suites'], mutate=e['mutate']))
     for r in rows:
         o = ov.get('suites', {}).get(r['task'])
         if o:

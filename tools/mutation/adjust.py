@@ -66,17 +66,30 @@ def main():
     ap.add_argument("--verdicts", default="")
     ap.add_argument("--out", default="")
     ap.add_argument("--dump", default="")
+    ap.add_argument("--union", action="store_true", help="a mutant killed in any report of the file counts as killed")
+    ap.add_argument("--discount", default="", help="comma-separated suite names; a kill only by tests of these suites does not count (static-state inflation) unless its key is in --confirmed")
+    ap.add_argument("--confirmed", default="", help="json list of mutant keys confirmed as real kills")
+    ap.add_argument("--trust", default="", help="comma-separated batch id prefixes whose reports ran with the fixed suites: their kills always count")
     a = ap.parse_args()
+    trust = [x for x in a.trust.split(",") if x]
+    six = set(x for x in a.discount.split(",") if x)
+    confirmed = set(json.load(open(a.confirmed, encoding="utf-8"))) if a.confirmed and os.path.exists(a.confirmed) else set()
+    import re as _re
     reports = glob.glob(os.path.join(a.reports, "narrow", "*", "reports", "mutation-report.json")) + \
         glob.glob(os.path.join(a.reports, "*", "reports", "mutation-report.json"))
     reports.sort(key=os.path.getmtime)
     best = {}  # relative file -> (mtime, report path, data)
+    ever_killed = {}  # relative file -> keys of mutants killed in any report (union of runs)
     for rp in reports:
         try:
             d = json.load(open(rp, encoding="utf-8"))
         except Exception:
             continue
         mt = os.path.getmtime(rp)
+        tn = {}
+        for _f, _v in d.get("testFiles", {}).items():
+            for _t in _v.get("tests", []):
+                tn[_t["id"]] = _t["name"]
         for path, v in d["files"].items():
             c = Counter(m["status"] for m in v["mutants"])
             if c["Killed"] + c["Timeout"] + c["Survived"] + c["NoCoverage"] == 0:
@@ -86,7 +99,21 @@ def main():
                 if marker in rel:
                     rel = rel.split(marker, 1)[1]
                     break
-            best[rel] = (mt, rp, v)
+            if not any(os.path.basename(os.path.dirname(os.path.dirname(rp))).startswith(t) for t in trust) or rel not in best:
+                best[rel] = (mt, rp, v)
+            if a.union or six:
+                s_lines = v["source"].split("\n")
+                ek = ever_killed.setdefault(rel, set())
+                for m in v["mutants"]:
+                    if m["status"] in ("Killed", "Timeout"):
+                        k_ = key_of(rel, m, s_lines)
+                        trusted = any(os.path.basename(os.path.dirname(os.path.dirname(rp))).startswith(t) for t in trust)
+                        if six and k_ not in confirmed and not trusted:
+                            kb = m.get("killedBy") or []
+                            suites_ = {(_re.search(r"(\w+?)AcceptanceTests", tn.get(t, "")) or [None, "?"])[1] for t in kb}
+                            if kb and suites_ <= six:
+                                continue  # only static-state suites killed it: not counted
+                        ek.add(k_)
     verdicts = {}
     if a.verdicts and os.path.exists(a.verdicts):
         verdicts = json.load(open(a.verdicts, encoding="utf-8"))
@@ -99,6 +126,10 @@ def main():
         left = []
         for m in v["mutants"]:
             st = m["status"]
+            if a.union and st in ("Survived", "NoCoverage") and key_of(rel, m, src) in ever_killed.get(rel, ()):
+                st = "Killed"
+            elif six and st in ("Killed", "Timeout") and key_of(rel, m, src) not in ever_killed.get(rel, ()):
+                st = "Survived"
             if st in ("Killed", "Timeout"):
                 c["killed"] += 1
             elif st in ("Survived", "NoCoverage"):
