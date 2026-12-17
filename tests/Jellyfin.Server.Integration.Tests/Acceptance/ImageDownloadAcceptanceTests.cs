@@ -46,6 +46,10 @@ public sealed class ImageDownloadAcceptanceTests : IClassFixture<ImageDownloadAc
     [Fact]
     public async Task ImageDownloads_MatchRecording()
     {
+        // A rerun in the same process starts from the first generation of images and no calls.
+        AcceptanceImageProvider.Generation = 1;
+        AcceptanceImageProvider.Calls.Clear();
+
         using var client = await _factory.CreateAuthenticatedClientAsync();
         var recorder = new HttpRecorder(_factory, client) { MaskEtags = true };
         var token = TestContext.Current.CancellationToken;
