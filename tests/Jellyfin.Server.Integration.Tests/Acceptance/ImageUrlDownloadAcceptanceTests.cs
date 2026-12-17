@@ -45,6 +45,9 @@ public sealed class ImageUrlDownloadAcceptanceTests : IClassFixture<ImageUrlDown
     [Fact]
     public async Task ImageUrlDownload_MatchRecording()
     {
+        // A rerun in the same process counts its own requests only.
+        StandInWeb.Calls.Clear();
+
         using var client = await _factory.CreateAuthenticatedClientAsync();
         var recorder = new HttpRecorder(_factory, client);
         var token = TestContext.Current.CancellationToken;
