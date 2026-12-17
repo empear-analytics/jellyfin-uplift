@@ -49,6 +49,9 @@ public sealed class MediaSegmentAcceptanceTests : IClassFixture<MediaSegmentAcce
     [Fact]
     public async Task Segments_MatchRecording()
     {
+        // A rerun in the same process counts its own calls only.
+        AcceptanceSegmentProvider.Calls.Clear();
+
         using var client = await _factory.CreateAuthenticatedClientAsync();
         var recorder = new HttpRecorder(_factory, client);
         var token = TestContext.Current.CancellationToken;
