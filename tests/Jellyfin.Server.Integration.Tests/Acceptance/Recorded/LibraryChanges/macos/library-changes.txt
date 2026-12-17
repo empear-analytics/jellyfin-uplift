@@ -1,0 +1,47 @@
+update window of one second: 204
+-- a library is added
+administrator: LibraryChanged received
+  CollectionFolders: (unknown), view Changing
+  FoldersAddedTo: (unknown), Shelf
+  FoldersRemovedFrom: 
+  ItemsAdded: (unknown), Alpha (2001), Beta (2002), Shelf, view Changing
+  ItemsRemoved: 
+  ItemsUpdated: (unknown)
+  refresh progress: (unknown) 0, (unknown) 100, Shelf 0, Shelf 100, view Changing 0
+viewer: LibraryChanged received
+  CollectionFolders: (unknown)
+  FoldersAddedTo: (unknown)
+  FoldersRemovedFrom: 
+  ItemsAdded: (unknown)
+  ItemsRemoved: 
+  ItemsUpdated: (unknown)
+  refresh progress: -
+-- a movie is changed in the editor
+edit: 204
+administrator: LibraryChanged received
+  CollectionFolders: 
+  FoldersAddedTo: 
+  FoldersRemovedFrom: 
+  ItemsAdded: 
+  ItemsRemoved: 
+  ItemsUpdated: Alpha (2001)
+  refresh progress: -
+viewer: no LibraryChanged
+  refresh progress: -
+-- a movie file is removed
+administrator: LibraryChanged received
+  CollectionFolders: (unknown), view Changing
+  FoldersAddedTo: 
+  FoldersRemovedFrom: (unknown), Shelf
+  ItemsAdded: 
+  ItemsRemoved: (unknown), Beta (2002)
+  ItemsUpdated: Alpha (2001)
+  refresh progress: Shelf 0, Shelf 100, view Changing 0
+viewer: LibraryChanged received
+  CollectionFolders: (unknown)
+  FoldersAddedTo: 
+  FoldersRemovedFrom: (unknown)
+  ItemsAdded: 
+  ItemsRemoved: (unknown), Beta (2002)
+  ItemsUpdated: 
+  refresh progress: -
