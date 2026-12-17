@@ -46,6 +46,12 @@ public sealed class ChannelAcceptanceTests : IClassFixture<ChannelAcceptanceTest
     [Fact]
     public async Task Channels_MatchRecording()
     {
+        // A rerun in the same process starts from the channel's first generation and no requests.
+        AcceptanceChannel.Generation = 1;
+        AcceptanceChannel.Queries.Clear();
+        AcceptanceChannel.MediaInfoRequests.Clear();
+        AcceptanceChannel.Deleted.Clear();
+
         using var client = await _factory.CreateAuthenticatedClientAsync();
         var recorder = new HttpRecorder(_factory, client);
         var token = TestContext.Current.CancellationToken;
