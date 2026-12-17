@@ -53,6 +53,9 @@ public sealed class SongFetcherAcceptanceTests : IClassFixture<SongFetcherAccept
     [Fact]
     public async Task SongFetcher_MatchRecording()
     {
+        // A rerun in the same process counts its own calls only.
+        StandInSongSource.Calls.Clear();
+
         using var client = await _factory.CreateAuthenticatedClientAsync();
         var recorder = new HttpRecorder(_factory, client);
         var token = TestContext.Current.CancellationToken;
