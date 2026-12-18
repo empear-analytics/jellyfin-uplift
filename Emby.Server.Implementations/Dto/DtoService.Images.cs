@@ -137,12 +137,17 @@ namespace Emby.Server.Implementations.Dto
 
             var parent = currentItem.DisplayParent ?? currentItem.GetOwner() ?? currentItem.GetParent();
 
-            if (parent is null && originalItem is not UserRootFolder && originalItem is not UserView && originalItem is not AggregateFolder && originalItem is not ICollectionFolder && originalItem is not Channel)
+            if (NeedsCollectionFolderParent(parent, originalItem))
             {
                 parent = _libraryManager.GetCollectionFolders(originalItem).FirstOrDefault();
             }
 
             return parent;
+        }
+
+        private static bool NeedsCollectionFolderParent(BaseItem? parent, BaseItem originalItem)
+        {
+            return parent is null && originalItem is not UserRootFolder && originalItem is not UserView && originalItem is not AggregateFolder && originalItem is not ICollectionFolder && originalItem is not Channel;
         }
 
         private static MusicArtist? GetBatchedAlbumArtist(MusicAlbum album, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch)
