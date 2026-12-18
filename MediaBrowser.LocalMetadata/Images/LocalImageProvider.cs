@@ -412,9 +412,9 @@ namespace MediaBrowser.LocalMetadata.Images
                 }
             }
 
-            PopulateBackdrops(images, files, imagePrefix, "fanart", "fanart-", isInMixedFolder, ImageType.Backdrop);
-            PopulateBackdrops(images, files, imagePrefix, "background", "background-", isInMixedFolder, ImageType.Backdrop);
-            PopulateBackdrops(images, files, imagePrefix, "art", "art-", isInMixedFolder, ImageType.Backdrop);
+            PopulateBackdrops(new BackdropSearch(images, files, imagePrefix, "fanart", "fanart-", isInMixedFolder, ImageType.Backdrop));
+            PopulateBackdrops(new BackdropSearch(images, files, imagePrefix, "background", "background-", isInMixedFolder, ImageType.Backdrop));
+            PopulateBackdrops(new BackdropSearch(images, files, imagePrefix, "art", "art-", isInMixedFolder, ImageType.Backdrop));
 
             var extraFanartFolder = files
                 .FirstOrDefault(i => string.Equals(i.Name, "extrafanart", StringComparison.OrdinalIgnoreCase));
@@ -424,7 +424,7 @@ namespace MediaBrowser.LocalMetadata.Images
                 PopulateBackdropsFromExtraFanart(extraFanartFolder.FullName, images);
             }
 
-            PopulateBackdrops(images, files, imagePrefix, "backdrop", "backdrop", isInMixedFolder, ImageType.Backdrop);
+            PopulateBackdrops(new BackdropSearch(images, files, imagePrefix, "backdrop", "backdrop", isInMixedFolder, ImageType.Backdrop));
         }
 
         private void PopulateBackdropsFromExtraFanart(string path, List<LocalImageInfo> images)
@@ -438,15 +438,15 @@ namespace MediaBrowser.LocalMetadata.Images
             }));
         }
 
-        private void PopulateBackdrops(List<LocalImageInfo> images, List<FileSystemMetadata> files, string imagePrefix, string firstFileName, string subsequentFileNamePrefix, bool isInMixedFolder, ImageType type)
+        private void PopulateBackdrops(BackdropSearch search)
         {
-            AddImage(files, images, imagePrefix + firstFileName, type);
+            AddImage(search.Files, search.Images, search.ImagePrefix + search.FirstFileName, search.Type);
 
             var unfound = 0;
             for (var i = 1; i <= 20; i++)
             {
                 // Screenshot Image
-                var found = AddImage(files, images, imagePrefix + subsequentFileNamePrefix + i, type);
+                var found = AddImage(search.Files, search.Images, search.ImagePrefix + search.SubsequentFileNamePrefix + i, search.Type);
 
                 if (!found)
                 {
@@ -459,16 +459,21 @@ namespace MediaBrowser.LocalMetadata.Images
                 }
             }
 
-            // Support without the prefix
-            if (!isInMixedFolder)
-            {
-                AddImage(files, images, firstFileName, type);
+            AddUnprefixedBackdrops(search);
+        }
 
-                unfound = 0;
+        private void AddUnprefixedBackdrops(BackdropSearch search)
+        {
+            // Support without the prefix
+            if (!search.IsInMixedFolder)
+            {
+                AddImage(search.Files, search.Images, search.FirstFileName, search.Type);
+
+                var unfound = 0;
                 for (var i = 1; i <= 20; i++)
                 {
                     // Screenshot Image
-                    var found = AddImage(files, images, subsequentFileNamePrefix + i, type);
+                    var found = AddImage(search.Files, search.Images, search.SubsequentFileNamePrefix + i, search.Type);
 
                     if (!found)
                     {
@@ -576,5 +581,7 @@ namespace MediaBrowser.LocalMetadata.Images
         }
 
         private readonly record struct ImageFolderContext(List<FileSystemMetadata> Files, List<LocalImageInfo> Images, string ImagePrefix, bool IsInMixedFolder);
+
+        private readonly record struct BackdropSearch(List<LocalImageInfo> Images, List<FileSystemMetadata> Files, string ImagePrefix, string FirstFileName, string SubsequentFileNamePrefix, bool IsInMixedFolder, ImageType Type);
     }
 }
