@@ -869,15 +869,7 @@ public class SkiaEncoder : IImageEncoder
                     throw new InvalidDataException("Could not decode image data.");
                 }
 
-                if (img.Width != imgWidth)
-                {
-                    throw new InvalidOperationException("Image width does not match provided width.");
-                }
-
-                if (img.Height != imgHeight)
-                {
-                    throw new InvalidOperationException("Image height does not match first image height.");
-                }
+                ValidateTrickplayImageSize(img, imgWidth, imgHeight);
 
                 canvas.DrawBitmap(img, x * imgWidth, y * imgHeight.Value, DefaultSamplingOptions);
             }
@@ -904,6 +896,19 @@ public class SkiaEncoder : IImageEncoder
         }
 
         return firstImg.Height;
+    }
+
+    private static void ValidateTrickplayImageSize(SKBitmap img, int imgWidth, int? imgHeight)
+    {
+        if (img.Width != imgWidth)
+        {
+            throw new InvalidOperationException("Image width does not match provided width.");
+        }
+
+        if (img.Height != imgHeight)
+        {
+            throw new InvalidOperationException("Image height does not match first image height.");
+        }
     }
 
     private void DrawIndicator(SKCanvas canvas, int imageWidth, int imageHeight, ImageProcessingOptions options)
