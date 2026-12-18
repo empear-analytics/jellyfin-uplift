@@ -144,21 +144,26 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
                     else if (reader.NodeType == XmlNodeType.Element)
                     {
-                        switch (reader.Name)
-                        {
-                            case "name":
-                                movie.CollectionName = reader.ReadElementContentAsString();
-                                break;
-                            default:
-                                reader.Skip();
-                                break;
-                        }
+                        ReadSetElement(reader, movie);
                     }
                     else
                     {
                         reader.Read();
                     }
                 }
+            }
+        }
+
+        private static void ReadSetElement(XmlReader reader, Movie movie)
+        {
+            switch (reader.Name)
+            {
+                case "name":
+                    movie.CollectionName = reader.ReadElementContentAsString();
+                    break;
+                default:
+                    reader.Skip();
+                    break;
             }
         }
     }
