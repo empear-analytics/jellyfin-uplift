@@ -510,11 +510,16 @@ namespace MediaBrowser.Providers.MediaInfo
         {
             // Publisher → Studio
             var trackPublisher = GetSanitizedStringTag(track.Publisher, audio.Path);
-            if (!string.IsNullOrWhiteSpace(trackPublisher)
-                && (options.ReplaceAllMetadata || audio.Studios is null || audio.Studios.Length == 0))
+            if (ShouldReplaceStudios(audio, options, trackPublisher))
             {
                 audio.SetStudios(new[] { trackPublisher! });
             }
+        }
+
+        private static bool ShouldReplaceStudios(Audio audio, MetadataRefreshOptions options, string? trackPublisher)
+        {
+            return !string.IsNullOrWhiteSpace(trackPublisher)
+                && (options.ReplaceAllMetadata || audio.Studios is null || audio.Studios.Length == 0);
         }
 
         private void UpdateOverview(Audio audio, Track track, MetadataRefreshOptions options)
