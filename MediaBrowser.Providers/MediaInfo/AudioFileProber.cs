@@ -178,11 +178,7 @@ namespace MediaBrowser.Providers.MediaInfo
             var libraryOptions = _libraryManager.GetLibraryOptions(audio);
             Track track = new Track(audio.Path);
 
-            if (track.MetadataFormats
-                .All(mf => string.Equals(mf.ShortName, "ID3v1", StringComparison.OrdinalIgnoreCase)))
-            {
-                _logger.LogWarning("File {File} only has ID3v1 tags, some fields may be truncated", audio.Path);
-            }
+            WarnIfOnlyId3v1Tags(audio, track);
 
             // We should never use the property setter of the ATL.Track class.
             // That setter is meant for its own tag parser and external editor usage and will have unwanted side effects
@@ -639,6 +635,15 @@ namespace MediaBrowser.Providers.MediaInfo
                 UpdateOverview(audio, track, options);
 
                 UpdateStudios(audio, track, options);
+            }
+        }
+
+        private void WarnIfOnlyId3v1Tags(Audio audio, Track track)
+        {
+            if (track.MetadataFormats
+                .All(mf => string.Equals(mf.ShortName, "ID3v1", StringComparison.OrdinalIgnoreCase)))
+            {
+                _logger.LogWarning("File {File} only has ID3v1 tags, some fields may be truncated", audio.Path);
             }
         }
 
