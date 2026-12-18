@@ -280,28 +280,9 @@ namespace MediaBrowser.Providers.MediaInfo
             // Audiobook-specific metadata: Overview, Publisher, Series
             if (audio is AudioBook audioBook)
             {
-                if (!audio.LockedFields.Contains(MetadataField.Overview))
-                {
-                    var trackDescription = GetSanitizedStringTag(track.Description, audio.Path);
-                    var trackComment = GetSanitizedStringTag(track.Comment, audio.Path);
-                    var overview = !string.IsNullOrWhiteSpace(trackDescription) ? trackDescription : trackComment;
+                UpdateOverview(audio, track, options);
 
-                    if (!string.IsNullOrWhiteSpace(overview))
-                    {
-                        if (options.ReplaceAllMetadata || string.IsNullOrEmpty(audio.Overview))
-                        {
-                            audio.Overview = overview;
-                        }
-                    }
-                }
-
-                // Publisher → Studio
-                var trackPublisher = GetSanitizedStringTag(track.Publisher, audio.Path);
-                if (!string.IsNullOrWhiteSpace(trackPublisher)
-                    && (options.ReplaceAllMetadata || audio.Studios is null || audio.Studios.Length == 0))
-                {
-                    audio.SetStudios(new[] { trackPublisher! });
-                }
+                UpdateStudios(audio, track, options);
             }
 
             UpdateTrackNormalizationGain(audio, track);
@@ -597,6 +578,35 @@ namespace MediaBrowser.Providers.MediaInfo
                 if (options.ReplaceAllMetadata || audio.Genres is null || audio.Genres.Length == 0 || audio.Genres.All(string.IsNullOrWhiteSpace))
                 {
                     audio.Genres = genres;
+                }
+            }
+        }
+
+        private void UpdateStudios(Audio audio, Track track, MetadataRefreshOptions options)
+        {
+            // Publisher → Studio
+            var trackPublisher = GetSanitizedStringTag(track.Publisher, audio.Path);
+            if (!string.IsNullOrWhiteSpace(trackPublisher)
+                && (options.ReplaceAllMetadata || audio.Studios is null || audio.Studios.Length == 0))
+            {
+                audio.SetStudios(new[] { trackPublisher! });
+            }
+        }
+
+        private void UpdateOverview(Audio audio, Track track, MetadataRefreshOptions options)
+        {
+            if (!audio.LockedFields.Contains(MetadataField.Overview))
+            {
+                var trackDescription = GetSanitizedStringTag(track.Description, audio.Path);
+                var trackComment = GetSanitizedStringTag(track.Comment, audio.Path);
+                var overview = !string.IsNullOrWhiteSpace(trackDescription) ? trackDescription : trackComment;
+
+                if (!string.IsNullOrWhiteSpace(overview))
+                {
+                    if (options.ReplaceAllMetadata || string.IsNullOrEmpty(audio.Overview))
+                    {
+                        audio.Overview = overview;
+                    }
                 }
             }
         }
