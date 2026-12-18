@@ -505,9 +505,7 @@ namespace MediaBrowser.Controller.Entities
 
         private void RemoveStaleItemAtPath(BaseItem child, Dictionary<Guid, BaseItem> currentChildren, Dictionary<string, BaseItem> currentChildrenByPath, List<BaseItem> actuallyRemoved)
         {
-            if (!string.IsNullOrEmpty(child.Path)
-                && currentChildrenByPath.TryGetValue(child.Path, out var staleItem)
-                && !staleItem.Id.Equals(child.Id))
+            if (TryGetStaleItem(child, currentChildrenByPath, out var staleItem))
             {
                 Logger.LogInformation(
                     "Item type changed at {Path}: {OldType} -> {NewType}, removing stale entry",
@@ -521,6 +519,14 @@ namespace MediaBrowser.Controller.Entities
                 LibraryManager.DeleteItem(staleItem, new DeleteOptions { DeleteFileLocation = false }, this, false);
                 actuallyRemoved.Add(staleItem);
             }
+        }
+
+        private static bool TryGetStaleItem(BaseItem child, Dictionary<string, BaseItem> currentChildrenByPath, out BaseItem staleItem)
+        {
+            staleItem = default;
+            return !string.IsNullOrEmpty(child.Path)
+                && currentChildrenByPath.TryGetValue(child.Path, out staleItem)
+                && !staleItem.Id.Equals(child.Id);
         }
 
         private async Task DeleteReplacedPrimariesAsync(List<(Video OldPrimary, Video NewPrimary)> replacedPrimaries, CancellationToken cancellationToken)
