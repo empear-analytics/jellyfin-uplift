@@ -100,6 +100,15 @@ namespace MediaBrowser.Controller.Entities
                 case CollectionType.moviegenre:
                     return GetMovieGenreItems(queryParent, displayParent, user, query);
 
+                default:
+                    return GetMovieResumeToFavoriteSeriesItems(viewType, queryParent, user, query);
+            }
+        }
+
+        private QueryResult<BaseItem> GetMovieResumeToFavoriteSeriesItems(CollectionType? viewType, Folder queryParent, User user, InternalItemsQuery query)
+        {
+            switch (viewType)
+            {
                 case CollectionType.movieresume:
                     return GetMovieResume(queryParent, user, query);
 
