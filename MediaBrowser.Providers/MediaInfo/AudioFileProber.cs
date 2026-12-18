@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -15,6 +16,7 @@ using MediaBrowser.Controller.Lyrics;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Persistence;
 using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.Dlna;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
@@ -176,11 +178,7 @@ namespace MediaBrowser.Providers.MediaInfo
             var libraryOptions = _libraryManager.GetLibraryOptions(audio);
             Track track = new Track(audio.Path);
 
-            if (track.MetadataFormats
-                .All(mf => string.Equals(mf.ShortName, "ID3v1", StringComparison.OrdinalIgnoreCase)))
-            {
-                _logger.LogWarning("File {File} only has ID3v1 tags, some fields may be truncated", audio.Path);
-            }
+            WarnIfOnlyId3v1Tags(audio, track);
 
             // We should never use the property setter of the ATL.Track class.
             // That setter is meant for its own tag parser and external editor usage and will have unwanted side effects
@@ -200,196 +198,280 @@ namespace MediaBrowser.Providers.MediaInfo
             var trackComposer = GetSanitizedStringTag(track.Composer, audio.Path);
             var trackGenre = GetSanitizedStringTag(track.Genre, audio.Path);
 
-            if (audio.SupportsPeople && !audio.LockedFields.Contains(MetadataField.Cast))
-            {
-                var people = new List<PersonInfo>();
-                string[]? albumArtists = null;
-                if (libraryOptions.PreferNonstandardArtistsTag)
-                {
-                    TryGetSanitizedAdditionalFields(track, "ALBUMARTISTS", out var albumArtistsTagString);
-                    if (albumArtistsTagString is not null)
-                    {
-                        albumArtists = albumArtistsTagString.Split(InternalValueSeparator);
-                    }
-                }
+            var peopleContext = new PeopleTagContext(track, options, libraryOptions, trackAlbumArtist, trackArist, trackComposer);
+            UpdatePeople(audio, peopleContext);
 
-                if (albumArtists is null || albumArtists.Length == 0)
-                {
-                    albumArtists = string.IsNullOrEmpty(trackAlbumArtist) ? [] : trackAlbumArtist.Split(InternalValueSeparator);
-                }
+            UpdateName(audio, trackTitle);
 
-                if (libraryOptions.UseCustomTagDelimiters)
-                {
-                    albumArtists = albumArtists.SelectMany(a => SplitWithCustomDelimiter(a, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist)).ToArray();
-                }
-
-                string[]? performers = null;
-                if (libraryOptions.PreferNonstandardArtistsTag)
-                {
-                    TryGetSanitizedAdditionalFields(track, "ARTISTS", out var artistsTagString);
-                    if (artistsTagString is not null)
-                    {
-                        performers = artistsTagString.Split(InternalValueSeparator);
-                    }
-                }
-
-                if (performers is null || performers.Length == 0)
-                {
-                    performers = string.IsNullOrEmpty(trackArist) ? [] : trackArist.Split(InternalValueSeparator);
-                }
-
-                if (libraryOptions.UseCustomTagDelimiters)
-                {
-                    performers = performers.SelectMany(p => SplitWithCustomDelimiter(p, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist)).ToArray();
-                }
-
-                var isAudioBook = audio is AudioBook;
-
-                if (isAudioBook)
-                {
-                    // For audiobooks: AlbumArtists/Performers = Author, NARRATOR tag = Narrator,
-                    // ILLUSTRATOR tag = Illustrator, Composer = fallback Narrator, other performers = Cast.
-                    // If album_artist is missing, fall back to artist/performers for the author role.
-                    var authorSource = albumArtists.Length > 0 ? albumArtists : performers;
-                    var authorNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-                    foreach (var author in authorSource)
-                    {
-                        if (!string.IsNullOrWhiteSpace(author))
-                        {
-                            authorNames.Add(author.Trim());
-                            PeopleHelper.AddPerson(people, new PersonInfo
-                            {
-                                Name = author.Trim(),
-                                Type = PersonKind.Author
-                            });
-                        }
-                    }
-
-                    // Composer tag = Narrator (Audiobookshelf and other tools use Composer for narrator)
-                    if (!string.IsNullOrWhiteSpace(trackComposer))
-                    {
-                        foreach (var composer in trackComposer.Split(InternalValueSeparator))
-                        {
-                            if (!string.IsNullOrWhiteSpace(composer))
-                            {
-                                PeopleHelper.AddPerson(people, new PersonInfo
-                                {
-                                    Name = composer.Trim(),
-                                    Type = PersonKind.Narrator
-                                });
-                            }
-                        }
-                    }
-
-                    // Any performers not already listed as authors get added as cast
-                    foreach (var performer in performers)
-                    {
-                        if (!string.IsNullOrWhiteSpace(performer) && !authorNames.Contains(performer.Trim()))
-                        {
-                            PeopleHelper.AddPerson(people, new PersonInfo
-                            {
-                                Name = performer.Trim(),
-                                Type = PersonKind.Actor
-                            });
-                        }
-                    }
-                }
-                else
-                {
-                    // Standard music track handling
-                    foreach (var albumArtist in albumArtists)
-                    {
-                        if (!string.IsNullOrWhiteSpace(albumArtist))
-                        {
-                            PeopleHelper.AddPerson(people, new PersonInfo
-                            {
-                                Name = albumArtist,
-                                Type = PersonKind.AlbumArtist
-                            });
-                        }
-                    }
-
-                    foreach (var performer in performers)
-                    {
-                        if (!string.IsNullOrWhiteSpace(performer))
-                        {
-                            PeopleHelper.AddPerson(people, new PersonInfo
-                            {
-                                Name = performer,
-                                Type = PersonKind.Artist
-                            });
-                        }
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(trackComposer))
-                    {
-                        foreach (var composer in trackComposer.Split(InternalValueSeparator))
-                        {
-                            if (!string.IsNullOrWhiteSpace(composer))
-                            {
-                                PeopleHelper.AddPerson(people, new PersonInfo
-                                {
-                                    Name = composer,
-                                    Type = PersonKind.Composer
-                                });
-                            }
-                        }
-                    }
-                }
-
-                _libraryManager.UpdatePeople(audio, people);
-
-                if (options.ReplaceAllMetadata && performers.Length != 0)
-                {
-                    audio.Artists = performers;
-                }
-                else if (!options.ReplaceAllMetadata
-                         && (audio.Artists is null || audio.Artists.Count == 0))
-                {
-                    audio.Artists = performers;
-                }
-
-                if (albumArtists.Length == 0)
-                {
-                    // Album artists not provided, fall back to performers (artists).
-                    albumArtists = performers;
-                }
-
-                if (options.ReplaceAllMetadata && albumArtists.Length != 0)
-                {
-                    audio.AlbumArtists = albumArtists;
-                }
-                else if (!options.ReplaceAllMetadata
-                         && (audio.AlbumArtists is null || audio.AlbumArtists.Count == 0))
-                {
-                    audio.AlbumArtists = albumArtists;
-                }
-            }
-
-            if (!audio.LockedFields.Contains(MetadataField.Name) && !string.IsNullOrEmpty(trackTitle))
-            {
-                audio.Name = trackTitle;
-            }
-
-            if (options.ReplaceAllMetadata)
-            {
-                audio.Album = trackAlbum;
-                audio.IndexNumber = trackTrackNumber;
-                audio.ParentIndexNumber = trackDiscNumber;
-            }
-            else
-            {
-                audio.Album ??= trackAlbum;
-                audio.IndexNumber ??= trackTrackNumber;
-                audio.ParentIndexNumber ??= trackDiscNumber;
-            }
+            var albumContext = new AlbumFieldsContext(options, trackAlbum, trackTrackNumber, trackDiscNumber);
+            UpdateAlbumFields(audio, albumContext);
 
             if (track.Date.HasValue)
             {
                 audio.PremiereDate = track.Date;
             }
 
+            UpdateProductionYear(audio, trackYear);
+
+            UpdateGenres(audio, options, libraryOptions, trackGenre);
+
+            UpdateAudioBookMetadata(audio, track, options);
+
+            UpdateTrackNormalizationGain(audio, track);
+
+            UpdateAlbumNormalizationGain(audio, track);
+
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzArtist))
+            {
+                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_ARTISTID", "MusicBrainz Artist Id", out var musicBrainzArtistTag))
+                {
+                    var id = GetFirstMusicBrainzId(musicBrainzArtistTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
+                    audio.TrySetProviderId(MetadataProvider.MusicBrainzArtist, id);
+                }
+            }
+
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzAlbumArtist))
+            {
+                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_ALBUMARTISTID", "MusicBrainz Album Artist Id", out var musicBrainzReleaseArtistIdTag))
+                {
+                    var id = GetFirstMusicBrainzId(musicBrainzReleaseArtistIdTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
+                    audio.TrySetProviderId(MetadataProvider.MusicBrainzAlbumArtist, id);
+                }
+            }
+
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzAlbum))
+            {
+                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_ALBUMID", "MusicBrainz Album Id", out var musicBrainzReleaseIdTag))
+                {
+                    var id = GetFirstMusicBrainzId(musicBrainzReleaseIdTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
+                    audio.TrySetProviderId(MetadataProvider.MusicBrainzAlbum, id);
+                }
+            }
+
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzReleaseGroup))
+            {
+                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_RELEASEGROUPID", "MusicBrainz Release Group Id", out var musicBrainzReleaseGroupIdTag))
+                {
+                    var id = GetFirstMusicBrainzId(musicBrainzReleaseGroupIdTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
+                    audio.TrySetProviderId(MetadataProvider.MusicBrainzReleaseGroup, id);
+                }
+            }
+
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzTrack))
+            {
+                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_RELEASETRACKID", "MusicBrainz Release Track Id", out var trackMbId))
+                {
+                    var id = GetFirstMusicBrainzId(trackMbId, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
+                    audio.TrySetProviderId(MetadataProvider.MusicBrainzTrack, id);
+                }
+            }
+
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzRecording))
+            {
+                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_TRACKID", "MusicBrainz Track Id", out var recordingMbId))
+                {
+                    audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, recordingMbId);
+                }
+                else if (TryGetSanitizedUFIDFields(track, out var owner, out var identifier) && !string.IsNullOrEmpty(owner) && !string.IsNullOrEmpty(identifier))
+                {
+                    // If tagged with MB Picard, the format is 'http://musicbrainz.org\0<recording MBID>'
+                    if (owner.Contains("musicbrainz.org", StringComparison.OrdinalIgnoreCase))
+                    {
+                        audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, identifier);
+                    }
+                }
+            }
+
+            await SaveEmbeddedLyrics(audio, track, options, tryExtractEmbeddedLyrics).ConfigureAwait(false);
+        }
+
+        private static void AddNamedPeople(List<PersonInfo> people, string[] names, PersonKind kind)
+        {
+            foreach (var name in names)
+            {
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    PeopleHelper.AddPerson(people, new PersonInfo
+                    {
+                        Name = name,
+                        Type = kind
+                    });
+                }
+            }
+        }
+
+        private static HashSet<string> AddAuthors(List<PersonInfo> people, string[] albumArtists, string[] performers)
+        {
+            var authorSource = albumArtists.Length > 0 ? albumArtists : performers;
+            var authorNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var author in authorSource)
+            {
+                if (!string.IsNullOrWhiteSpace(author))
+                {
+                    authorNames.Add(author.Trim());
+                    PeopleHelper.AddPerson(people, new PersonInfo
+                    {
+                        Name = author.Trim(),
+                        Type = PersonKind.Author
+                    });
+                }
+            }
+
+            return authorNames;
+        }
+
+        private static void AddNarrators(List<PersonInfo> people, string? trackComposer)
+        {
+            // Composer tag = Narrator (Audiobookshelf and other tools use Composer for narrator)
+            if (!string.IsNullOrWhiteSpace(trackComposer))
+            {
+                foreach (var composer in trackComposer.Split(InternalValueSeparator))
+                {
+                    if (!string.IsNullOrWhiteSpace(composer))
+                    {
+                        PeopleHelper.AddPerson(people, new PersonInfo
+                        {
+                            Name = composer.Trim(),
+                            Type = PersonKind.Narrator
+                        });
+                    }
+                }
+            }
+        }
+
+        private static void AddCastPerformers(List<PersonInfo> people, string[] performers, HashSet<string> authorNames)
+        {
+            // Any performers not already listed as authors get added as cast
+            foreach (var performer in performers)
+            {
+                if (!string.IsNullOrWhiteSpace(performer) && !authorNames.Contains(performer.Trim()))
+                {
+                    PeopleHelper.AddPerson(people, new PersonInfo
+                    {
+                        Name = performer.Trim(),
+                        Type = PersonKind.Actor
+                    });
+                }
+            }
+        }
+
+        private string[] GetArtistNames(Track track, LibraryOptions libraryOptions, string tagName, string? trackArtist)
+        {
+            string[]? names = null;
+            if (libraryOptions.PreferNonstandardArtistsTag)
+            {
+                TryGetSanitizedAdditionalFields(track, tagName, out var tagString);
+                if (tagString is not null)
+                {
+                    names = tagString.Split(InternalValueSeparator);
+                }
+            }
+
+            if (names is null || names.Length == 0)
+            {
+                names = string.IsNullOrEmpty(trackArtist) ? [] : trackArtist.Split(InternalValueSeparator);
+            }
+
+            if (libraryOptions.UseCustomTagDelimiters)
+            {
+                names = names.SelectMany(a => SplitWithCustomDelimiter(a, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist)).ToArray();
+            }
+
+            return names;
+        }
+
+        private static void UpdateArtistFields(Audio audio, MetadataRefreshOptions options, string[] performers, string[] albumArtists)
+        {
+            if (options.ReplaceAllMetadata && performers.Length != 0)
+            {
+                audio.Artists = performers;
+            }
+            else if (ShouldFillMissingArtists(audio, options))
+            {
+                audio.Artists = performers;
+            }
+
+            if (albumArtists.Length == 0)
+            {
+                // Album artists not provided, fall back to performers (artists).
+                albumArtists = performers;
+            }
+
+            if (options.ReplaceAllMetadata && albumArtists.Length != 0)
+            {
+                audio.AlbumArtists = albumArtists;
+            }
+            else if (ShouldFillMissingAlbumArtists(audio, options))
+            {
+                audio.AlbumArtists = albumArtists;
+            }
+        }
+
+        private void UpdateTrackNormalizationGain(Audio audio, Track track)
+        {
+            TryGetSanitizedAdditionalFields(track, "REPLAYGAIN_TRACK_GAIN", out var trackGainTag);
+
+            if (trackGainTag is not null)
+            {
+                if (trackGainTag.EndsWith("db", StringComparison.OrdinalIgnoreCase))
+                {
+                    trackGainTag = trackGainTag[..^2].Trim();
+                }
+
+                if (float.TryParse(trackGainTag, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && float.IsFinite(value))
+                {
+                    audio.NormalizationGain = value;
+                }
+            }
+        }
+
+        private void UpdateAlbumNormalizationGain(Audio audio, Track track)
+        {
+            if (audio.AlbumEntity is not null && !audio.AlbumEntity.NormalizationGain.HasValue)
+            {
+                TryGetSanitizedAdditionalFields(track, "REPLAYGAIN_ALBUM_GAIN", out var trackAlbumGainTag);
+
+                if (trackAlbumGainTag is not null)
+                {
+                    if (trackAlbumGainTag.EndsWith("db", StringComparison.OrdinalIgnoreCase))
+                    {
+                        trackAlbumGainTag = trackAlbumGainTag[..^2].Trim();
+                    }
+
+                    if (float.TryParse(trackAlbumGainTag, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && float.IsFinite(value))
+                    {
+                        audio.AlbumEntity.NormalizationGain = value;
+                    }
+                }
+            }
+        }
+
+        private bool TryGetMusicBrainzTag(Track track, string key, string fallbackKey, [NotNullWhen(true)] out string? tag)
+        {
+            return (TryGetSanitizedAdditionalFields(track, key, out tag)
+                    || TryGetSanitizedAdditionalFields(track, fallbackKey, out tag))
+                   && !string.IsNullOrEmpty(tag);
+        }
+
+        private async Task SaveEmbeddedLyrics(Audio audio, Track track, MetadataRefreshOptions options, bool tryExtractEmbeddedLyrics)
+        {
+            // Save extracted lyrics if they exist,
+            // and if the audio doesn't yet have lyrics.
+            // ATL supports both SRT and LRC formats as synchronized lyrics, but we only want to save LRC format.
+            var supportedLyrics = track.Lyrics.Where(l => l.Format != LyricsInfo.LyricsFormat.SRT).ToList();
+            var candidateSynchronizedLyric = supportedLyrics.FirstOrDefault(l => l.Format is not LyricsInfo.LyricsFormat.UNSYNCHRONIZED and not LyricsInfo.LyricsFormat.OTHER && l.SynchronizedLyrics is not null);
+            var candidateUnsynchronizedLyric = supportedLyrics.FirstOrDefault(l => l.Format is LyricsInfo.LyricsFormat.UNSYNCHRONIZED or LyricsInfo.LyricsFormat.OTHER && l.UnsynchronizedLyrics is not null);
+            var lyrics = candidateSynchronizedLyric is not null ? candidateSynchronizedLyric.FormatSynch() : candidateUnsynchronizedLyric?.UnsynchronizedLyrics;
+            if (!string.IsNullOrWhiteSpace(lyrics)
+                && (tryExtractEmbeddedLyrics || options.ReplaceAllMetadata))
+            {
+                await _lyricManager.SaveLyricAsync(audio, "lrc", lyrics).ConfigureAwait(false);
+            }
+        }
+
+        private void UpdateProductionYear(Audio audio, int? trackYear)
+        {
             if (trackYear.HasValue)
             {
                 var year = trackYear.Value;
@@ -408,7 +490,10 @@ namespace MediaBrowser.Providers.MediaInfo
                     }
                 }
             }
+        }
 
+        private void UpdateGenres(Audio audio, MetadataRefreshOptions options, LibraryOptions libraryOptions, string? trackGenre)
+        {
             if (!audio.LockedFields.Contains(MetadataField.Genres))
             {
                 var genres = string.IsNullOrEmpty(trackGenre) ? [] : trackGenre.Split(InternalValueSeparator).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -425,151 +510,151 @@ namespace MediaBrowser.Providers.MediaInfo
                     audio.Genres = genres;
                 }
             }
+        }
 
+        private void UpdateStudios(Audio audio, Track track, MetadataRefreshOptions options)
+        {
+            // Publisher → Studio
+            var trackPublisher = GetSanitizedStringTag(track.Publisher, audio.Path);
+            if (!string.IsNullOrWhiteSpace(trackPublisher)
+                && (options.ReplaceAllMetadata || audio.Studios is null || audio.Studios.Length == 0))
+            {
+                audio.SetStudios(new[] { trackPublisher! });
+            }
+        }
+
+        private void UpdateOverview(Audio audio, Track track, MetadataRefreshOptions options)
+        {
+            if (!audio.LockedFields.Contains(MetadataField.Overview))
+            {
+                var trackDescription = GetSanitizedStringTag(track.Description, audio.Path);
+                var trackComment = GetSanitizedStringTag(track.Comment, audio.Path);
+                var overview = !string.IsNullOrWhiteSpace(trackDescription) ? trackDescription : trackComment;
+
+                if (!string.IsNullOrWhiteSpace(overview))
+                {
+                    if (options.ReplaceAllMetadata || string.IsNullOrEmpty(audio.Overview))
+                    {
+                        audio.Overview = overview;
+                    }
+                }
+            }
+        }
+
+        private static void AddMusicTrackPeople(List<PersonInfo> people, string[] albumArtists, string[] performers, string? trackComposer)
+        {
+            // Standard music track handling
+            AddNamedPeople(people, albumArtists, PersonKind.AlbumArtist);
+
+            AddNamedPeople(people, performers, PersonKind.Artist);
+
+            if (!string.IsNullOrWhiteSpace(trackComposer))
+            {
+                foreach (var composer in trackComposer.Split(InternalValueSeparator))
+                {
+                    if (!string.IsNullOrWhiteSpace(composer))
+                    {
+                        PeopleHelper.AddPerson(people, new PersonInfo
+                        {
+                            Name = composer,
+                            Type = PersonKind.Composer
+                        });
+                    }
+                }
+            }
+        }
+
+        private void UpdatePeople(Audio audio, PeopleTagContext context)
+        {
+            if (audio.SupportsPeople && !audio.LockedFields.Contains(MetadataField.Cast))
+            {
+                var people = new List<PersonInfo>();
+                string[]? albumArtists = GetArtistNames(context.Track, context.LibraryOptions, "ALBUMARTISTS", context.TrackAlbumArtist);
+
+                string[]? performers = GetArtistNames(context.Track, context.LibraryOptions, "ARTISTS", context.TrackArist);
+
+                var isAudioBook = audio is AudioBook;
+
+                if (isAudioBook)
+                {
+                    // For audiobooks: AlbumArtists/Performers = Author, NARRATOR tag = Narrator,
+                    // ILLUSTRATOR tag = Illustrator, Composer = fallback Narrator, other performers = Cast.
+                    // If album_artist is missing, fall back to artist/performers for the author role.
+                    var authorNames = AddAuthors(people, albumArtists, performers);
+
+                    AddNarrators(people, context.TrackComposer);
+
+                    AddCastPerformers(people, performers, authorNames);
+                }
+                else
+                {
+                    AddMusicTrackPeople(people, albumArtists, performers, context.TrackComposer);
+                }
+
+                _libraryManager.UpdatePeople(audio, people);
+
+                UpdateArtistFields(audio, context.Options, performers, albumArtists);
+            }
+        }
+
+        private static bool ShouldSetProviderId(Audio audio, MetadataRefreshOptions options, MetadataProvider provider)
+        {
+            return options.ReplaceAllMetadata || !audio.TryGetProviderId(provider, out _);
+        }
+
+        private static bool ShouldFillMissingArtists(Audio audio, MetadataRefreshOptions options)
+        {
+            return !options.ReplaceAllMetadata
+                   && (audio.Artists is null || audio.Artists.Count == 0);
+        }
+
+        private static bool ShouldFillMissingAlbumArtists(Audio audio, MetadataRefreshOptions options)
+        {
+            return !options.ReplaceAllMetadata
+                   && (audio.AlbumArtists is null || audio.AlbumArtists.Count == 0);
+        }
+
+        private void UpdateAudioBookMetadata(Audio audio, Track track, MetadataRefreshOptions options)
+        {
             // Audiobook-specific metadata: Overview, Publisher, Series
             if (audio is AudioBook audioBook)
             {
-                if (!audio.LockedFields.Contains(MetadataField.Overview))
-                {
-                    var trackDescription = GetSanitizedStringTag(track.Description, audio.Path);
-                    var trackComment = GetSanitizedStringTag(track.Comment, audio.Path);
-                    var overview = !string.IsNullOrWhiteSpace(trackDescription) ? trackDescription : trackComment;
+                UpdateOverview(audio, track, options);
 
-                    if (!string.IsNullOrWhiteSpace(overview))
-                    {
-                        if (options.ReplaceAllMetadata || string.IsNullOrEmpty(audio.Overview))
-                        {
-                            audio.Overview = overview;
-                        }
-                    }
-                }
-
-                // Publisher → Studio
-                var trackPublisher = GetSanitizedStringTag(track.Publisher, audio.Path);
-                if (!string.IsNullOrWhiteSpace(trackPublisher)
-                    && (options.ReplaceAllMetadata || audio.Studios is null || audio.Studios.Length == 0))
-                {
-                    audio.SetStudios(new[] { trackPublisher! });
-                }
+                UpdateStudios(audio, track, options);
             }
+        }
 
-            TryGetSanitizedAdditionalFields(track, "REPLAYGAIN_TRACK_GAIN", out var trackGainTag);
-
-            if (trackGainTag is not null)
+        private void WarnIfOnlyId3v1Tags(Audio audio, Track track)
+        {
+            if (track.MetadataFormats
+                .All(mf => string.Equals(mf.ShortName, "ID3v1", StringComparison.OrdinalIgnoreCase)))
             {
-                if (trackGainTag.EndsWith("db", StringComparison.OrdinalIgnoreCase))
-                {
-                    trackGainTag = trackGainTag[..^2].Trim();
-                }
-
-                if (float.TryParse(trackGainTag, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && float.IsFinite(value))
-                {
-                    audio.NormalizationGain = value;
-                }
+                _logger.LogWarning("File {File} only has ID3v1 tags, some fields may be truncated", audio.Path);
             }
+        }
 
-            if (audio.AlbumEntity is not null && !audio.AlbumEntity.NormalizationGain.HasValue)
+        private static void UpdateName(Audio audio, string? trackTitle)
+        {
+            if (!audio.LockedFields.Contains(MetadataField.Name) && !string.IsNullOrEmpty(trackTitle))
             {
-                TryGetSanitizedAdditionalFields(track, "REPLAYGAIN_ALBUM_GAIN", out var trackAlbumGainTag);
-
-                if (trackAlbumGainTag is not null)
-                {
-                    if (trackAlbumGainTag.EndsWith("db", StringComparison.OrdinalIgnoreCase))
-                    {
-                        trackAlbumGainTag = trackAlbumGainTag[..^2].Trim();
-                    }
-
-                    if (float.TryParse(trackAlbumGainTag, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && float.IsFinite(value))
-                    {
-                        audio.AlbumEntity.NormalizationGain = value;
-                    }
-                }
+                audio.Name = trackTitle;
             }
+        }
 
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzArtist, out _))
+        private static void UpdateAlbumFields(Audio audio, AlbumFieldsContext context)
+        {
+            if (context.Options.ReplaceAllMetadata)
             {
-                if ((TryGetSanitizedAdditionalFields(track, "MUSICBRAINZ_ARTISTID", out var musicBrainzArtistTag)
-                     || TryGetSanitizedAdditionalFields(track, "MusicBrainz Artist Id", out musicBrainzArtistTag))
-                    && !string.IsNullOrEmpty(musicBrainzArtistTag))
-                {
-                    var id = GetFirstMusicBrainzId(musicBrainzArtistTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzArtist, id);
-                }
+                audio.Album = context.TrackAlbum;
+                audio.IndexNumber = context.TrackTrackNumber;
+                audio.ParentIndexNumber = context.TrackDiscNumber;
             }
-
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzAlbumArtist, out _))
+            else
             {
-                if ((TryGetSanitizedAdditionalFields(track, "MUSICBRAINZ_ALBUMARTISTID", out var musicBrainzReleaseArtistIdTag)
-                     || TryGetSanitizedAdditionalFields(track, "MusicBrainz Album Artist Id", out musicBrainzReleaseArtistIdTag))
-                    && !string.IsNullOrEmpty(musicBrainzReleaseArtistIdTag))
-                {
-                    var id = GetFirstMusicBrainzId(musicBrainzReleaseArtistIdTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzAlbumArtist, id);
-                }
-            }
-
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzAlbum, out _))
-            {
-                if ((TryGetSanitizedAdditionalFields(track, "MUSICBRAINZ_ALBUMID", out var musicBrainzReleaseIdTag)
-                     || TryGetSanitizedAdditionalFields(track, "MusicBrainz Album Id", out musicBrainzReleaseIdTag))
-                    && !string.IsNullOrEmpty(musicBrainzReleaseIdTag))
-                {
-                    var id = GetFirstMusicBrainzId(musicBrainzReleaseIdTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzAlbum, id);
-                }
-            }
-
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzReleaseGroup, out _))
-            {
-                if ((TryGetSanitizedAdditionalFields(track, "MUSICBRAINZ_RELEASEGROUPID", out var musicBrainzReleaseGroupIdTag)
-                     || TryGetSanitizedAdditionalFields(track, "MusicBrainz Release Group Id", out musicBrainzReleaseGroupIdTag))
-                    && !string.IsNullOrEmpty(musicBrainzReleaseGroupIdTag))
-                {
-                    var id = GetFirstMusicBrainzId(musicBrainzReleaseGroupIdTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzReleaseGroup, id);
-                }
-            }
-
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzTrack, out _))
-            {
-                if ((TryGetSanitizedAdditionalFields(track, "MUSICBRAINZ_RELEASETRACKID", out var trackMbId)
-                     || TryGetSanitizedAdditionalFields(track, "MusicBrainz Release Track Id", out trackMbId))
-                    && !string.IsNullOrEmpty(trackMbId))
-                {
-                    var id = GetFirstMusicBrainzId(trackMbId, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzTrack, id);
-                }
-            }
-
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzRecording, out _))
-            {
-                if ((TryGetSanitizedAdditionalFields(track, "MUSICBRAINZ_TRACKID", out var recordingMbId)
-                     || TryGetSanitizedAdditionalFields(track, "MusicBrainz Track Id", out recordingMbId))
-                    && !string.IsNullOrEmpty(recordingMbId))
-                {
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, recordingMbId);
-                }
-                else if (TryGetSanitizedUFIDFields(track, out var owner, out var identifier) && !string.IsNullOrEmpty(owner) && !string.IsNullOrEmpty(identifier))
-                {
-                    // If tagged with MB Picard, the format is 'http://musicbrainz.org\0<recording MBID>'
-                    if (owner.Contains("musicbrainz.org", StringComparison.OrdinalIgnoreCase))
-                    {
-                        audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, identifier);
-                    }
-                }
-            }
-
-            // Save extracted lyrics if they exist,
-            // and if the audio doesn't yet have lyrics.
-            // ATL supports both SRT and LRC formats as synchronized lyrics, but we only want to save LRC format.
-            var supportedLyrics = track.Lyrics.Where(l => l.Format != LyricsInfo.LyricsFormat.SRT).ToList();
-            var candidateSynchronizedLyric = supportedLyrics.FirstOrDefault(l => l.Format is not LyricsInfo.LyricsFormat.UNSYNCHRONIZED and not LyricsInfo.LyricsFormat.OTHER && l.SynchronizedLyrics is not null);
-            var candidateUnsynchronizedLyric = supportedLyrics.FirstOrDefault(l => l.Format is LyricsInfo.LyricsFormat.UNSYNCHRONIZED or LyricsInfo.LyricsFormat.OTHER && l.UnsynchronizedLyrics is not null);
-            var lyrics = candidateSynchronizedLyric is not null ? candidateSynchronizedLyric.FormatSynch() : candidateUnsynchronizedLyric?.UnsynchronizedLyrics;
-            if (!string.IsNullOrWhiteSpace(lyrics)
-                && (tryExtractEmbeddedLyrics || options.ReplaceAllMetadata))
-            {
-                await _lyricManager.SaveLyricAsync(audio, "lrc", lyrics).ConfigureAwait(false);
+                audio.Album ??= context.TrackAlbum;
+                audio.IndexNumber ??= context.TrackTrackNumber;
+                audio.ParentIndexNumber ??= context.TrackDiscNumber;
             }
         }
 
@@ -700,5 +785,9 @@ namespace MediaBrowser.Providers.MediaInfo
             value = null;
             return false;
         }
+
+        private readonly record struct PeopleTagContext(Track Track, MetadataRefreshOptions Options, LibraryOptions LibraryOptions, string? TrackAlbumArtist, string? TrackArist, string? TrackComposer);
+
+        private readonly record struct AlbumFieldsContext(MetadataRefreshOptions Options, string? TrackAlbum, int? TrackTrackNumber, int? TrackDiscNumber);
     }
 }
