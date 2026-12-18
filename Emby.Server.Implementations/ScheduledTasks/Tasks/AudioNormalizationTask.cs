@@ -99,41 +99,7 @@ public partial class AudioNormalizationTask : IScheduledTask
 
             foreach (var a in albums)
             {
-                if (!a.NormalizationGain.HasValue && !a.LUFS.HasValue)
-                {
-                    // Album gain
-                    var albumTracks = ((MusicAlbum)a).Tracks.Where(x => x.IsFileProtocol).ToList();
-
-                    // Skip albums that don't have multiple tracks, album gain is useless here
-                    if (albumTracks.Count > 1)
-                    {
-                        _logger.LogInformation("Calculating LUFS for album: {Album} with id: {Id}", a.Name, a.Id);
-                        var tempDir = _applicationPaths.TempDirectory;
-                        Directory.CreateDirectory(tempDir);
-                        var tempFile = Path.Join(tempDir, a.Id + ".concat");
-                        var inputLines = albumTracks.Select(x => string.Format(CultureInfo.InvariantCulture, "file '{0}'", x.Path.Replace("'", @"'\''", StringComparison.Ordinal)));
-                        await File.WriteAllLinesAsync(tempFile, inputLines, cancellationToken).ConfigureAwait(false);
-                        try
-                        {
-                            a.LUFS = await CalculateLUFSAsync(
-                                string.Format(CultureInfo.InvariantCulture, "-f concat -safe 0 -i \"{0}\"", tempFile),
-                                OperatingSystem.IsWindows(), // Wait for process to exit on Windows before we try deleting the concat file
-                                cancellationToken).ConfigureAwait(false);
-                            toSaveDbItems.Add(a);
-                        }
-                        finally
-                        {
-                            try
-                            {
-                                File.Delete(tempFile);
-                            }
-                            catch (Exception ex)
-                            {
-                                _logger.LogError(ex, "Failed to delete concat file: {FileName}.", tempFile);
-                            }
-                        }
-                    }
-                }
+                await CalculateAlbumLufsAsync(a, toSaveDbItems, cancellationToken).ConfigureAwait(false);
 
                 startDbSaveInterval = SaveItemsWhenIntervalElapsed(toSaveDbItems, startDbSaveInterval, cancellationToken);
 
@@ -205,6 +171,45 @@ public partial class AudioNormalizationTask : IScheduledTask
             Type = TaskTriggerInfoType.IntervalTrigger,
             IntervalTicks = TimeSpan.FromHours(24).Ticks
         };
+    }
+
+    private async Task CalculateAlbumLufsAsync(BaseItem a, List<BaseItem> toSaveDbItems, CancellationToken cancellationToken)
+    {
+        if (!a.NormalizationGain.HasValue && !a.LUFS.HasValue)
+        {
+            // Album gain
+            var albumTracks = ((MusicAlbum)a).Tracks.Where(x => x.IsFileProtocol).ToList();
+
+            // Skip albums that don't have multiple tracks, album gain is useless here
+            if (albumTracks.Count > 1)
+            {
+                _logger.LogInformation("Calculating LUFS for album: {Album} with id: {Id}", a.Name, a.Id);
+                var tempDir = _applicationPaths.TempDirectory;
+                Directory.CreateDirectory(tempDir);
+                var tempFile = Path.Join(tempDir, a.Id + ".concat");
+                var inputLines = albumTracks.Select(x => string.Format(CultureInfo.InvariantCulture, "file '{0}'", x.Path.Replace("'", @"'\''", StringComparison.Ordinal)));
+                await File.WriteAllLinesAsync(tempFile, inputLines, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    a.LUFS = await CalculateLUFSAsync(
+                        string.Format(CultureInfo.InvariantCulture, "-f concat -safe 0 -i \"{0}\"", tempFile),
+                        OperatingSystem.IsWindows(), // Wait for process to exit on Windows before we try deleting the concat file
+                        cancellationToken).ConfigureAwait(false);
+                    toSaveDbItems.Add(a);
+                }
+                finally
+                {
+                    try
+                    {
+                        File.Delete(tempFile);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Failed to delete concat file: {FileName}.", tempFile);
+                    }
+                }
+            }
+        }
     }
 
     private long SaveItemsWhenIntervalElapsed(List<BaseItem> toSaveDbItems, long startDbSaveInterval, CancellationToken cancellationToken)
