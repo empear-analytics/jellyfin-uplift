@@ -984,29 +984,7 @@ namespace MediaBrowser.Providers.Manager
                 {
                     var results = await provider.GetSearchResults(searchInfo.SearchInfo, cancellationToken).ConfigureAwait(false);
 
-                    foreach (var result in results)
-                    {
-                        result.SearchProviderName = provider.Name;
-
-                        var existingMatch = resultList.FirstOrDefault(i => i.ProviderIds.Any(p => string.Equals(result.GetProviderId(p.Key), p.Value, StringComparison.OrdinalIgnoreCase)));
-
-                        if (existingMatch is null)
-                        {
-                            resultList.Add(result);
-                        }
-                        else
-                        {
-                            foreach (var providerId in result.ProviderIds)
-                            {
-                                existingMatch.ProviderIds.TryAdd(providerId.Key, providerId.Value);
-                            }
-
-                            if (string.IsNullOrWhiteSpace(existingMatch.ImageUrl))
-                            {
-                                existingMatch.ImageUrl = result.ImageUrl;
-                            }
-                        }
-                    }
+                    MergeSearchResults(resultList, results, provider.Name);
                 }
 #pragma warning disable CA1031 // do not catch general exception types
                 catch (Exception ex)
@@ -1017,6 +995,33 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return resultList;
+        }
+
+        private static void MergeSearchResults(List<RemoteSearchResult> resultList, IEnumerable<RemoteSearchResult> results, string providerName)
+        {
+            foreach (var result in results)
+            {
+                result.SearchProviderName = providerName;
+
+                var existingMatch = resultList.FirstOrDefault(i => i.ProviderIds.Any(p => string.Equals(result.GetProviderId(p.Key), p.Value, StringComparison.OrdinalIgnoreCase)));
+
+                if (existingMatch is null)
+                {
+                    resultList.Add(result);
+                }
+                else
+                {
+                    foreach (var providerId in result.ProviderIds)
+                    {
+                        existingMatch.ProviderIds.TryAdd(providerId.Key, providerId.Value);
+                    }
+
+                    if (string.IsNullOrWhiteSpace(existingMatch.ImageUrl))
+                    {
+                        existingMatch.ImageUrl = result.ImageUrl;
+                    }
+                }
+            }
         }
 
         private IEnumerable<IExternalId> GetExternalIds(IHasProviderIds item)
