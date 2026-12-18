@@ -878,16 +878,7 @@ namespace Emby.Server.Implementations.Plugins
                     continue;
                 }
 
-                var cleaned = TryDeleteOldVersion(entry.Path);
-
-                if (cleaned)
-                {
-                    versions.RemoveAt(x);
-                }
-                else
-                {
-                    ChangePluginState(entry, PluginStatus.Deleted);
-                }
+                RemoveOrMarkOldVersion(versions, x, entry);
             }
 
             // Only want plugin folders which have files.
@@ -914,6 +905,20 @@ namespace Emby.Server.Implementations.Plugins
             }
 
             return lastName;
+        }
+
+        private void RemoveOrMarkOldVersion(List<LocalPlugin> versions, int x, LocalPlugin entry)
+        {
+            var cleaned = TryDeleteOldVersion(entry.Path);
+
+            if (cleaned)
+            {
+                versions.RemoveAt(x);
+            }
+            else
+            {
+                ChangePluginState(entry, PluginStatus.Deleted);
+            }
         }
 
         private bool TryDeleteOldVersion(string path)
