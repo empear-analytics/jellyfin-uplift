@@ -465,24 +465,26 @@ namespace MediaBrowser.LocalMetadata.Images
         private void AddUnprefixedBackdrops(BackdropSearch search)
         {
             // Support without the prefix
-            if (!search.IsInMixedFolder)
+            if (search.IsInMixedFolder)
             {
-                AddImage(search.Files, search.Images, search.FirstFileName, search.Type);
+                return;
+            }
 
-                var unfound = 0;
-                for (var i = 1; i <= 20; i++)
+            AddImage(search.Files, search.Images, search.FirstFileName, search.Type);
+
+            var unfound = 0;
+            for (var i = 1; i <= 20; i++)
+            {
+                // Screenshot Image
+                var found = AddImage(search.Files, search.Images, search.SubsequentFileNamePrefix + i, search.Type);
+
+                if (!found)
                 {
-                    // Screenshot Image
-                    var found = AddImage(search.Files, search.Images, search.SubsequentFileNamePrefix + i, search.Type);
+                    unfound++;
 
-                    if (!found)
+                    if (unfound >= 3)
                     {
-                        unfound++;
-
-                        if (unfound >= 3)
-                        {
-                            break;
-                        }
+                        break;
                     }
                 }
             }
