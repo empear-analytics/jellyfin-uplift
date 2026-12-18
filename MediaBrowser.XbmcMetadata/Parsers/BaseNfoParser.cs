@@ -545,6 +545,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     FetchFromRatingsNode(reader, item);
                     break;
                 // For NFO files that have a separate community rating tag instead of using the ratings node with a name, or standard rating tag
+                default:
+                    FetchCommunityRatingDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchCommunityRatingDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            switch (reader.Name)
+            {
                 case "communityrating":
                     var communityRatingText = reader.ReadElementContentAsString().Replace(',', '.');
                     if (IsCommunityRatingInRange(communityRatingText, out var communityRatingValue))
