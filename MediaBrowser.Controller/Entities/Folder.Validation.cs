@@ -565,10 +565,7 @@ namespace MediaBrowser.Controller.Entities
             var oldPrimariesToDemote = new List<(Video OldPrimary, Video NewPrimary)>();
             foreach (var item in itemsRemoved.Except(actuallyRemoved))
             {
-                if (item is Video video
-                    && video.OwnerId.IsEmpty()
-                    && !string.IsNullOrEmpty(item.Path)
-                    && alternateVersionPaths.Contains(item.Path))
+                if (IsDemotionCandidate(item, alternateVersionPaths, out var video))
                 {
                     var newPrimary = validChildren
                         .OfType<Video>()
@@ -582,6 +579,15 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return oldPrimariesToDemote;
+        }
+
+        private static bool IsDemotionCandidate(BaseItem item, HashSet<string> alternateVersionPaths, out Video video)
+        {
+            video = item as Video;
+            return video is not null
+                && video.OwnerId.IsEmpty()
+                && !string.IsNullOrEmpty(item.Path)
+                && alternateVersionPaths.Contains(item.Path);
         }
 
         private async Task DemoteOldPrimariesAsync(List<(Video OldPrimary, Video NewPrimary)> oldPrimariesToDemote, CancellationToken cancellationToken)
