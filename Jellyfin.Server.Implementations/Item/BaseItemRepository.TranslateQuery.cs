@@ -221,41 +221,7 @@ public sealed partial class BaseItemRepository
             baseQuery = baseQuery.Where(e => e.IsSeries == filter.IsSeries);
         }
 
-        if (filter.IsSports.HasValue)
-        {
-            if (filter.IsSports.Value)
-            {
-                tags.Add("Sports");
-            }
-            else
-            {
-                excludeTags.Add("Sports");
-            }
-        }
-
-        if (filter.IsNews.HasValue)
-        {
-            if (filter.IsNews.Value)
-            {
-                tags.Add("News");
-            }
-            else
-            {
-                excludeTags.Add("News");
-            }
-        }
-
-        if (filter.IsKids.HasValue)
-        {
-            if (filter.IsKids.Value)
-            {
-                tags.Add("Kids");
-            }
-            else
-            {
-                excludeTags.Add("Kids");
-            }
-        }
+        AddCategoryTags(filter, tags, excludeTags);
 
         baseQuery = ApplySearchTermFilter(baseQuery, filter);
 
