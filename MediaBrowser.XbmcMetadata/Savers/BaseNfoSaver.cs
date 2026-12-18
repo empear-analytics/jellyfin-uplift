@@ -819,52 +819,31 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
         private static void WriteExternalProviderIdElements(BaseItem item, XmlWriter writer, HashSet<string> writtenProviderIds)
         {
-            if (item.TryGetProviderId(MetadataProvider.AudioDbArtist, out var externalId))
-            {
-                writer.WriteElementString("audiodbartistid", externalId);
-                writtenProviderIds.Add(MetadataProvider.AudioDbArtist.ToString());
-            }
+            var parts = new ProviderIdParts(item, writer, writtenProviderIds);
 
-            if (item.TryGetProviderId(MetadataProvider.AudioDbAlbum, out externalId))
-            {
-                writer.WriteElementString("audiodbalbumid", externalId);
-                writtenProviderIds.Add(MetadataProvider.AudioDbAlbum.ToString());
-            }
+            WriteProviderIdElement(parts, MetadataProvider.AudioDbArtist, "audiodbartistid");
 
-            if (item.TryGetProviderId(MetadataProvider.Zap2It, out externalId))
-            {
-                writer.WriteElementString("zap2itid", externalId);
-                writtenProviderIds.Add(MetadataProvider.Zap2It.ToString());
-            }
+            WriteProviderIdElement(parts, MetadataProvider.AudioDbAlbum, "audiodbalbumid");
 
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzAlbum, out externalId))
-            {
-                writer.WriteElementString("musicbrainzalbumid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzAlbum.ToString());
-            }
+            WriteProviderIdElement(parts, MetadataProvider.Zap2It, "zap2itid");
 
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzAlbumArtist, out externalId))
-            {
-                writer.WriteElementString("musicbrainzalbumartistid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzAlbumArtist.ToString());
-            }
+            WriteProviderIdElement(parts, MetadataProvider.MusicBrainzAlbum, "musicbrainzalbumid");
 
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzArtist, out externalId))
-            {
-                writer.WriteElementString("musicbrainzartistid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzArtist.ToString());
-            }
+            WriteProviderIdElement(parts, MetadataProvider.MusicBrainzAlbumArtist, "musicbrainzalbumartistid");
 
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzReleaseGroup, out externalId))
-            {
-                writer.WriteElementString("musicbrainzreleasegroupid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzReleaseGroup.ToString());
-            }
+            WriteProviderIdElement(parts, MetadataProvider.MusicBrainzArtist, "musicbrainzartistid");
 
-            if (item.TryGetProviderId(MetadataProvider.TvRage, out externalId))
+            WriteProviderIdElement(parts, MetadataProvider.MusicBrainzReleaseGroup, "musicbrainzreleasegroupid");
+
+            WriteProviderIdElement(parts, MetadataProvider.TvRage, "tvrageid");
+        }
+
+        private static void WriteProviderIdElement(ProviderIdParts parts, MetadataProvider provider, string tagName)
+        {
+            if (parts.Item.TryGetProviderId(provider, out var externalId))
             {
-                writer.WriteElementString("tvrageid", externalId);
-                writtenProviderIds.Add(MetadataProvider.TvRage.ToString());
+                parts.Writer.WriteElementString(tagName, externalId);
+                parts.WrittenProviderIds.Add(provider.ToString());
             }
         }
 
@@ -1176,5 +1155,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
         private readonly record struct CommonNodeParts(ILibraryManager LibraryManager, IUserManager UserManager, IUserDataManager UserDataRepo, IServerConfigurationManager Config);
 
         private readonly record struct UserDataParts(IUserManager UserManager, IUserDataManager UserDataRepo);
+
+        private readonly record struct ProviderIdParts(BaseItem Item, XmlWriter Writer, HashSet<string> WrittenProviderIds);
     }
 }
