@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Xml;
@@ -74,7 +75,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
 
                 case "artist":
                     var artist = reader.ReadNormalizedString();
-                    if (!string.IsNullOrEmpty(artist) && item is MusicVideo artistVideo)
+                    if (IsMusicVideoWithValue(item, artist, out var artistVideo))
                     {
                         artistVideo.Artists = [.. artistVideo.Artists, artist];
                     }
@@ -82,7 +83,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     break;
                 case "album":
                     var album = reader.ReadNormalizedString();
-                    if (!string.IsNullOrEmpty(album) && item is MusicVideo albumVideo)
+                    if (IsMusicVideoWithValue(item, album, out var albumVideo))
                     {
                         albumVideo.Album = album;
                     }
@@ -92,6 +93,12 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     base.FetchDataFromXmlNode(reader, itemResult);
                     break;
             }
+        }
+
+        private static bool IsMusicVideoWithValue(Video item, string? value, [NotNullWhen(true)] out MusicVideo? musicVideo)
+        {
+            musicVideo = item as MusicVideo;
+            return !string.IsNullOrEmpty(value) && musicVideo is not null;
         }
 
         private void ReadSetElementContent(XmlReader reader, Video item)
