@@ -135,16 +135,7 @@ public partial class AudioNormalizationTask : IScheduledTask
                     }
                 }
 
-                if (Stopwatch.GetElapsedTime(startDbSaveInterval) > _dbSaveInterval)
-                {
-                    if (toSaveDbItems.Count > 1)
-                    {
-                        _persistenceService.SaveItems(toSaveDbItems, cancellationToken);
-                        toSaveDbItems.Clear();
-                    }
-
-                    startDbSaveInterval = Stopwatch.GetTimestamp();
-                }
+                startDbSaveInterval = SaveItemsWhenIntervalElapsed(toSaveDbItems, startDbSaveInterval, cancellationToken);
 
                 // Update sub-progress for album gain
                 albumComplete++;
@@ -180,16 +171,7 @@ public partial class AudioNormalizationTask : IScheduledTask
                     toSaveDbItems.Add(t);
                 }
 
-                if (Stopwatch.GetElapsedTime(startDbSaveInterval) > _dbSaveInterval)
-                {
-                    if (toSaveDbItems.Count > 1)
-                    {
-                        _persistenceService.SaveItems(toSaveDbItems, cancellationToken);
-                        toSaveDbItems.Clear();
-                    }
-
-                    startDbSaveInterval = Stopwatch.GetTimestamp();
-                }
+                startDbSaveInterval = SaveItemsWhenIntervalElapsed(toSaveDbItems, startDbSaveInterval, cancellationToken);
 
                 // Update sub-progress for track gain
                 tracksComplete++;
@@ -223,6 +205,22 @@ public partial class AudioNormalizationTask : IScheduledTask
             Type = TaskTriggerInfoType.IntervalTrigger,
             IntervalTicks = TimeSpan.FromHours(24).Ticks
         };
+    }
+
+    private long SaveItemsWhenIntervalElapsed(List<BaseItem> toSaveDbItems, long startDbSaveInterval, CancellationToken cancellationToken)
+    {
+        if (Stopwatch.GetElapsedTime(startDbSaveInterval) > _dbSaveInterval)
+        {
+            if (toSaveDbItems.Count > 1)
+            {
+                _persistenceService.SaveItems(toSaveDbItems, cancellationToken);
+                toSaveDbItems.Clear();
+            }
+
+            startDbSaveInterval = Stopwatch.GetTimestamp();
+        }
+
+        return startDbSaveInterval;
     }
 
     private async Task<float?> CalculateLUFSAsync(string inputArgs, bool waitForExit, CancellationToken cancellationToken)
