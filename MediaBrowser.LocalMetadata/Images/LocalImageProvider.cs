@@ -144,7 +144,7 @@ namespace MediaBrowser.LocalMetadata.Images
 
             var list = new List<LocalImageInfo>();
 
-            PopulateImages(item, list, files, true, directoryService);
+            PopulateImages(item, list, files, new SeriesFolderLookup(true, directoryService));
 
             return list;
         }
@@ -177,14 +177,14 @@ namespace MediaBrowser.LocalMetadata.Images
 
             var list = new List<LocalImageInfo>();
 
-            PopulateImages(item, list, files.ToList(), false, directoryService);
+            PopulateImages(item, list, files.ToList(), new SeriesFolderLookup(false, directoryService));
 
             return list;
         }
 
-        private void PopulateImages(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, bool supportParentSeriesFiles, IDirectoryService directoryService)
+        private void PopulateImages(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, SeriesFolderLookup seriesLookup)
         {
-            PopulateSeasonImagesIfSupported(item, images, supportParentSeriesFiles, directoryService);
+            PopulateSeasonImagesIfSupported(item, images, seriesLookup);
 
             var imagePrefix = item.FileNameWithoutExtension + "-";
             var isInMixedFolder = item.IsInMixedFolder;
@@ -225,13 +225,13 @@ namespace MediaBrowser.LocalMetadata.Images
             }
         }
 
-        private void PopulateSeasonImagesIfSupported(BaseItem item, List<LocalImageInfo> images, bool supportParentSeriesFiles, IDirectoryService directoryService)
+        private void PopulateSeasonImagesIfSupported(BaseItem item, List<LocalImageInfo> images, SeriesFolderLookup seriesLookup)
         {
-            if (supportParentSeriesFiles)
+            if (seriesLookup.SupportParentSeriesFiles)
             {
                 if (item is Season season)
                 {
-                    PopulateSeasonImagesFromSeriesFolder(season, images, directoryService);
+                    PopulateSeasonImagesFromSeriesFolder(season, images, seriesLookup.DirectoryService);
                 }
             }
         }
@@ -584,6 +584,8 @@ namespace MediaBrowser.LocalMetadata.Images
         }
 
         private readonly record struct ImageFolderContext(List<LocalImageInfo> Images, List<FileSystemMetadata> Files, string ImagePrefix, bool IsInMixedFolder);
+
+        private readonly record struct SeriesFolderLookup(bool SupportParentSeriesFiles, IDirectoryService DirectoryService);
 
         private readonly record struct NamedImageFolder(List<FileSystemMetadata> Files, List<LocalImageInfo> Images, string Name, string ImagePrefix, bool IsInMixedFolder);
 
