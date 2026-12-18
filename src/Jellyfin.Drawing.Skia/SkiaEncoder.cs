@@ -696,8 +696,7 @@ public class SkiaEncoder : IImageEncoder
             return inputPath;
         }
 
-        if (outputFormat == ImageFormat.Svg
-            && !inputFormat.Equals(SvgFormat, StringComparison.OrdinalIgnoreCase))
+        if (IsSvgOutputFromRasterInput(outputFormat, inputFormat))
         {
             throw new ArgumentException($"Requested svg output from {inputFormat} input");
         }
@@ -782,6 +781,12 @@ public class SkiaEncoder : IImageEncoder
         }
 
         return context.OutputPath;
+    }
+
+    private static bool IsSvgOutputFromRasterInput(ImageFormat outputFormat, ReadOnlySpan<char> inputFormat)
+    {
+        return outputFormat == ImageFormat.Svg
+            && !inputFormat.Equals(SvgFormat, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool HasIndicatorOverlay(ImageProcessingOptions options)
