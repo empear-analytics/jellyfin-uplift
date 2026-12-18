@@ -84,17 +84,6 @@ namespace MediaBrowser.Providers.MediaInfo
             }
         }
 
-        private static void FillOverview(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
-        {
-            if (IsFieldUnlocked(video, MetadataField.Overview))
-            {
-                if (string.IsNullOrWhiteSpace(video.Overview) || replaceData)
-                {
-                    video.Overview = data.Overview;
-                }
-            }
-        }
-
         private static void FillGenres(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
         {
             if (IsFieldUnlocked(video, MetadataField.Genres))
