@@ -695,11 +695,16 @@ namespace MediaBrowser.Controller.Entities
 
             if (user is not null)
             {
-                bool canCollapse = (queryHasMovies && collapseMovies) || (queryHasSeries && collapseSeries);
+                bool canCollapse = CanCollapseQueriedType(queryHasMovies, collapseMovies, queryHasSeries, collapseSeries);
                 return canCollapse && AllowBoxSetCollapsing(query);
             }
 
             return (queryHasMovies || queryHasSeries) && AllowBoxSetCollapsing(query);
+        }
+
+        private static bool CanCollapseQueriedType(bool queryHasMovies, bool collapseMovies, bool queryHasSeries, bool collapseSeries)
+        {
+            return (queryHasMovies && collapseMovies) || (queryHasSeries && collapseSeries);
         }
 
         private void SetCollapseBoxSetItemTypes(InternalItemsQuery query)
