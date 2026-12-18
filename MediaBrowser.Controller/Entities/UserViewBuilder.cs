@@ -70,15 +70,6 @@ namespace MediaBrowser.Controller.Entities
                 case CollectionType.tvgenre:
                     return GetTvGenreItems(queryParent, displayParent, user, query);
 
-                case CollectionType.moviefavorites:
-                    return GetFavoriteMovies(queryParent, user, query);
-
-                case CollectionType.movielatest:
-                    return GetMovieLatest(queryParent, user, query);
-
-                case CollectionType.moviegenres:
-                    return GetMovieGenres(queryParent, user, query);
-
                 case CollectionType.moviegenre:
                     return GetMovieGenreItems(queryParent, displayParent, user, query);
 
@@ -108,6 +99,24 @@ namespace MediaBrowser.Controller.Entities
 
                 case CollectionType.tvlatest:
                     return GetTvLatest(queryParent, user, query);
+
+                default:
+                    return GetMovieViewItems(viewType, queryParent, user, query);
+            }
+        }
+
+        private QueryResult<BaseItem> GetMovieViewItems(CollectionType? viewType, Folder queryParent, User user, InternalItemsQuery query)
+        {
+            switch (viewType)
+            {
+                case CollectionType.moviefavorites:
+                    return GetFavoriteMovies(queryParent, user, query);
+
+                case CollectionType.movielatest:
+                    return GetMovieLatest(queryParent, user, query);
+
+                case CollectionType.moviegenres:
+                    return GetMovieGenres(queryParent, user, query);
 
                 default:
                     return GetMovieResumeToFavoriteSeriesItems(viewType, queryParent, user, query);
