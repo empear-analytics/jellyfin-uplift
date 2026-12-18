@@ -874,28 +874,9 @@ namespace MediaBrowser.Providers.Manager
                 {
                     if (libraryOptions.MetadataSavers is null)
                     {
-                        if (options.DisabledMetadataSavers.Contains(saver.Name, StringComparison.OrdinalIgnoreCase))
+                        if (IsSaverBlockedByLocalSettings(saver, item, options, updateType))
                         {
                             return false;
-                        }
-
-                        if (!item.IsSaveLocalMetadataEnabled())
-                        {
-                            if (updateType >= ItemUpdateType.MetadataEdit)
-                            {
-                                // Manual edit occurred
-                                // Even if save local is off, save locally anyway if the metadata file already exists
-                                if (saver is not IMetadataFileSaver fileSaver || !File.Exists(fileSaver.GetSavePath(item)))
-                                {
-                                    return false;
-                                }
-                            }
-                            else
-                            {
-                                // Manual edit did not occur
-                                // Since local metadata saving is disabled, consider it disabled
-                                return false;
-                            }
                         }
                     }
                     else
@@ -914,6 +895,35 @@ namespace MediaBrowser.Providers.Manager
                 _logger.LogError(ex, "Error in {Saver}.IsEnabledFor", saver.Name);
                 return false;
             }
+        }
+
+        private static bool IsSaverBlockedByLocalSettings(IMetadataSaver saver, BaseItem item, MetadataOptions options, ItemUpdateType updateType)
+        {
+            if (options.DisabledMetadataSavers.Contains(saver.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (!item.IsSaveLocalMetadataEnabled())
+            {
+                if (updateType >= ItemUpdateType.MetadataEdit)
+                {
+                    // Manual edit occurred
+                    // Even if save local is off, save locally anyway if the metadata file already exists
+                    if (saver is not IMetadataFileSaver fileSaver || !File.Exists(fileSaver.GetSavePath(item)))
+                    {
+                        return true;
+                    }
+                }
+                else
+                {
+                    // Manual edit did not occur
+                    // Since local metadata saving is disabled, consider it disabled
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <inheritdoc/>
