@@ -333,7 +333,7 @@ namespace MediaBrowser.LocalMetadata.Images
         {
             string[] imageFileNames;
 
-            if (item is MusicAlbum || item is MusicArtist || item is PhotoAlbum)
+            if (IsMusicOrPhotoAlbumItem(item))
             {
                 // these prefer folder
                 imageFileNames = _musicImageFileNames;
@@ -347,7 +347,7 @@ namespace MediaBrowser.LocalMetadata.Images
             {
                 imageFileNames = _seriesImageFileNames;
             }
-            else if (item is Video && item is not Episode)
+            else if (IsNonEpisodeVideo(item))
             {
                 imageFileNames = _videoImageFileNames;
             }
@@ -357,6 +357,16 @@ namespace MediaBrowser.LocalMetadata.Images
             }
 
             return imageFileNames;
+        }
+
+        private static bool IsMusicOrPhotoAlbumItem(BaseItem item)
+        {
+            return item is MusicAlbum || item is MusicArtist || item is PhotoAlbum;
+        }
+
+        private static bool IsNonEpisodeVideo(BaseItem item)
+        {
+            return item is Video && item is not Episode;
         }
 
         private void PopulateBackdrops(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, string imagePrefix, bool isInMixedFolder)
