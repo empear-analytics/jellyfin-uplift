@@ -161,6 +161,11 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
+            return IsResumableMismatch(context, userData);
+        }
+
+        private static bool IsResumableMismatch(UserDataContext context, UserItemData userData)
+        {
             if (context.Query.IsResumable.HasValue)
             {
                 userData ??= context.UserDataManager.GetUserData(context.User, context.Item);
