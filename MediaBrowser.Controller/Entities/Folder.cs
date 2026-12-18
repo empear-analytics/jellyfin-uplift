@@ -1157,34 +1157,44 @@ namespace MediaBrowser.Controller.Entities
                     continue;
                 }
 
-                var childOwner = child.GetOwner() ?? child;
-
-                if (child is not IItemByName)
+                if (IsLinkedChildHiddenFromUser(child, user, allUserRootChildren, collectionFolderIds))
                 {
-                    var childProtocol = childOwner.PathProtocol;
-                    if (!childProtocol.HasValue || childProtocol.Value != Model.MediaInfo.MediaProtocol.File)
-                    {
-                        if (!childOwner.IsVisibleStandalone(user))
-                        {
-                            continue;
-                        }
-                    }
-                    else
-                    {
-                        var itemCollectionFolderIds =
-                            LibraryManager.GetCollectionFolders(childOwner, allUserRootChildren).Select(f => f.Id);
-
-                        if (!itemCollectionFolderIds.Any(collectionFolderIds.Contains))
-                        {
-                            continue;
-                        }
-                    }
+                    continue;
                 }
 
                 list.Add(child);
             }
 
             return list;
+        }
+
+        private static bool IsLinkedChildHiddenFromUser(BaseItem child, User user, List<Folder> allUserRootChildren, List<Guid> collectionFolderIds)
+        {
+            var childOwner = child.GetOwner() ?? child;
+
+            if (child is not IItemByName)
+            {
+                var childProtocol = childOwner.PathProtocol;
+                if (!childProtocol.HasValue || childProtocol.Value != Model.MediaInfo.MediaProtocol.File)
+                {
+                    if (!childOwner.IsVisibleStandalone(user))
+                    {
+                        return true;
+                    }
+                }
+                else
+                {
+                    var itemCollectionFolderIds =
+                        LibraryManager.GetCollectionFolders(childOwner, allUserRootChildren).Select(f => f.Id);
+
+                    if (!itemCollectionFolderIds.Any(collectionFolderIds.Contains))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
