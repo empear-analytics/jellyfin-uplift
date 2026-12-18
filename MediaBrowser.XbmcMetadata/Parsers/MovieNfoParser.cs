@@ -59,7 +59,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                         // Read id from content
                         // Content can be arbitrary according to Kodi wiki, so only parse if we are sure it matches a provider-specific schema
                         var contentId = reader.ReadElementContentAsString();
-                        if (string.IsNullOrEmpty(imdbId) && contentId.StartsWith("tt", StringComparison.Ordinal))
+                        if (IsImdbContentId(imdbId, contentId))
                         {
                             imdbId = contentId;
                         }
@@ -82,16 +82,25 @@ namespace MediaBrowser.XbmcMetadata.Parsers
 
                     break;
                 case "album":
-                    var album = reader.ReadNormalizedString();
-                    if (IsMusicVideoWithValue(item, album, out var albumVideo))
-                    {
-                        albumVideo.Album = album;
-                    }
-
+                    ReadAlbumElement(reader, item);
                     break;
                 default:
                     base.FetchDataFromXmlNode(reader, itemResult);
                     break;
+            }
+        }
+
+        private static bool IsImdbContentId(string? imdbId, string contentId)
+        {
+            return string.IsNullOrEmpty(imdbId) && contentId.StartsWith("tt", StringComparison.Ordinal);
+        }
+
+        private static void ReadAlbumElement(XmlReader reader, Video item)
+        {
+            var album = reader.ReadNormalizedString();
+            if (IsMusicVideoWithValue(item, album, out var albumVideo))
+            {
+                albumVideo.Album = album;
             }
         }
 
