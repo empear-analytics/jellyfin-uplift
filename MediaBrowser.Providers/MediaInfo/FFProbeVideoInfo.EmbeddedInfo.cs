@@ -55,6 +55,11 @@ namespace MediaBrowser.Providers.MediaInfo
 
             FillGenres(video, data, replaceData);
 
+            FillStudios(video, data, replaceData);
+        }
+
+        private static void FillStudios(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
+        {
             if (IsFieldUnlocked(video, MetadataField.Studios))
             {
                 if (video.Studios.Length == 0 || replaceData)
