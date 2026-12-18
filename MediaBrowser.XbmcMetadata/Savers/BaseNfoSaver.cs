@@ -493,80 +493,13 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             var options = config.GetNfoConfiguration();
 
-            if (item is MusicArtist)
-            {
-                writer.WriteElementString("biography", overview);
-            }
-            else if (item is MusicAlbum)
-            {
-                writer.WriteElementString("review", overview);
-            }
-            else
-            {
-                writer.WriteElementString("plot", overview);
-            }
+            WriteOverviewElements(item, writer, overview);
 
-            if (item is not Video)
-            {
-                writer.WriteElementString("outline", overview);
-            }
-
-            if (!string.IsNullOrWhiteSpace(item.CustomRating))
-            {
-                writer.WriteElementString("customrating", item.CustomRating);
-            }
-
-            writer.WriteElementString("lockdata", item.IsLocked.ToString(CultureInfo.InvariantCulture).ToLowerInvariant());
-
-            if (item.LockedFields.Length > 0)
-            {
-                writer.WriteElementString("lockedfields", string.Join('|', item.LockedFields));
-            }
-
-            writer.WriteElementString("dateadded", item.DateCreated.ToString(DateAddedFormat, CultureInfo.InvariantCulture));
-
-            writer.WriteElementString("title", item.Name ?? string.Empty);
-
-            if (!string.IsNullOrWhiteSpace(item.OriginalTitle))
-            {
-                writer.WriteElementString("originaltitle", item.OriginalTitle);
-            }
-
-            if (!string.IsNullOrWhiteSpace(item.OriginalLanguage))
-            {
-                writer.WriteElementString("originallanguage", item.OriginalLanguage);
-            }
+            WriteLockAndTitleElements(item, writer);
 
             var people = libraryManager.GetPeople(item);
 
-            var directors = people
-                .Where(i => i.IsType(PersonKind.Director))
-                .Select(i => i.Name?.Trim())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(i => i)
-                .ToList();
-
-            foreach (var person in directors)
-            {
-                writer.WriteElementString("director", person);
-            }
-
-            var writers = people
-                .Where(i => i.IsType(PersonKind.Writer))
-                .Select(i => i.Name?.Trim())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(i => i)
-                .ToList();
-
-            foreach (var person in writers)
-            {
-                writer.WriteElementString("writer", person);
-            }
-
-            foreach (var person in writers)
-            {
-                writer.WriteElementString("credits", person);
-            }
+            WriteDirectorAndWriterElements(people, writer);
 
             foreach (var trailer in item.RemoteTrailers.OrderBy(t => t.Url?.Trim()))
             {
@@ -829,6 +762,88 @@ namespace MediaBrowser.XbmcMetadata.Savers
             if (item is BoxSet folder)
             {
                 AddCollectionItems(folder, writer);
+            }
+        }
+
+        private static void WriteOverviewElements(BaseItem item, XmlWriter writer, string overview)
+        {
+            if (item is MusicArtist)
+            {
+                writer.WriteElementString("biography", overview);
+            }
+            else if (item is MusicAlbum)
+            {
+                writer.WriteElementString("review", overview);
+            }
+            else
+            {
+                writer.WriteElementString("plot", overview);
+            }
+
+            if (item is not Video)
+            {
+                writer.WriteElementString("outline", overview);
+            }
+        }
+
+        private static void WriteLockAndTitleElements(BaseItem item, XmlWriter writer)
+        {
+            if (!string.IsNullOrWhiteSpace(item.CustomRating))
+            {
+                writer.WriteElementString("customrating", item.CustomRating);
+            }
+
+            writer.WriteElementString("lockdata", item.IsLocked.ToString(CultureInfo.InvariantCulture).ToLowerInvariant());
+
+            if (item.LockedFields.Length > 0)
+            {
+                writer.WriteElementString("lockedfields", string.Join('|', item.LockedFields));
+            }
+
+            writer.WriteElementString("dateadded", item.DateCreated.ToString(DateAddedFormat, CultureInfo.InvariantCulture));
+
+            writer.WriteElementString("title", item.Name ?? string.Empty);
+
+            if (!string.IsNullOrWhiteSpace(item.OriginalTitle))
+            {
+                writer.WriteElementString("originaltitle", item.OriginalTitle);
+            }
+
+            if (!string.IsNullOrWhiteSpace(item.OriginalLanguage))
+            {
+                writer.WriteElementString("originallanguage", item.OriginalLanguage);
+            }
+        }
+
+        private static void WriteDirectorAndWriterElements(IReadOnlyList<PersonInfo> people, XmlWriter writer)
+        {
+            var directors = people
+                .Where(i => i.IsType(PersonKind.Director))
+                .Select(i => i.Name?.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(i => i)
+                .ToList();
+
+            foreach (var person in directors)
+            {
+                writer.WriteElementString("director", person);
+            }
+
+            var writers = people
+                .Where(i => i.IsType(PersonKind.Writer))
+                .Select(i => i.Name?.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(i => i)
+                .ToList();
+
+            foreach (var person in writers)
+            {
+                writer.WriteElementString("writer", person);
+            }
+
+            foreach (var person in writers)
+            {
+                writer.WriteElementString("credits", person);
             }
         }
 
