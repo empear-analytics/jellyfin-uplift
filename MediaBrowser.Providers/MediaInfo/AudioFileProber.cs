@@ -221,68 +221,64 @@ namespace MediaBrowser.Providers.MediaInfo
 
             UpdateAlbumNormalizationGain(audio, track);
 
-            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzArtist))
-            {
-                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_ARTISTID", "MusicBrainz Artist Id", out var musicBrainzArtistTag))
-                {
-                    var id = GetFirstMusicBrainzId(musicBrainzArtistTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzArtist, id);
-                }
-            }
+            var idContext = new MusicBrainzIdContext(audio, track, options, libraryOptions);
+            SetMusicBrainzProviderId(idContext, MetadataProvider.MusicBrainzArtist, new MusicBrainzTagKeys("MUSICBRAINZ_ARTISTID", "MusicBrainz Artist Id"));
 
-            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzAlbumArtist))
-            {
-                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_ALBUMARTISTID", "MusicBrainz Album Artist Id", out var musicBrainzReleaseArtistIdTag))
-                {
-                    var id = GetFirstMusicBrainzId(musicBrainzReleaseArtistIdTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzAlbumArtist, id);
-                }
-            }
+            SetMusicBrainzProviderId(idContext, MetadataProvider.MusicBrainzAlbumArtist, new MusicBrainzTagKeys("MUSICBRAINZ_ALBUMARTISTID", "MusicBrainz Album Artist Id"));
 
-            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzAlbum))
-            {
-                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_ALBUMID", "MusicBrainz Album Id", out var musicBrainzReleaseIdTag))
-                {
-                    var id = GetFirstMusicBrainzId(musicBrainzReleaseIdTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzAlbum, id);
-                }
-            }
+            SetMusicBrainzProviderId(idContext, MetadataProvider.MusicBrainzAlbum, new MusicBrainzTagKeys("MUSICBRAINZ_ALBUMID", "MusicBrainz Album Id"));
 
-            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzReleaseGroup))
-            {
-                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_RELEASEGROUPID", "MusicBrainz Release Group Id", out var musicBrainzReleaseGroupIdTag))
-                {
-                    var id = GetFirstMusicBrainzId(musicBrainzReleaseGroupIdTag, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzReleaseGroup, id);
-                }
-            }
+            SetMusicBrainzProviderId(idContext, MetadataProvider.MusicBrainzReleaseGroup, new MusicBrainzTagKeys("MUSICBRAINZ_RELEASEGROUPID", "MusicBrainz Release Group Id"));
 
-            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzTrack))
-            {
-                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_RELEASETRACKID", "MusicBrainz Release Track Id", out var trackMbId))
-                {
-                    var id = GetFirstMusicBrainzId(trackMbId, libraryOptions.UseCustomTagDelimiters, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist);
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzTrack, id);
-                }
-            }
+            SetMusicBrainzProviderId(idContext, MetadataProvider.MusicBrainzTrack, new MusicBrainzTagKeys("MUSICBRAINZ_RELEASETRACKID", "MusicBrainz Release Track Id"));
 
-            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzRecording))
-            {
-                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_TRACKID", "MusicBrainz Track Id", out var recordingMbId))
-                {
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, recordingMbId);
-                }
-                else if (TryGetSanitizedUFIDFields(track, out var owner, out var identifier) && !string.IsNullOrEmpty(owner) && !string.IsNullOrEmpty(identifier))
-                {
-                    // If tagged with MB Picard, the format is 'http://musicbrainz.org\0<recording MBID>'
-                    if (owner.Contains("musicbrainz.org", StringComparison.OrdinalIgnoreCase))
-                    {
-                        audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, identifier);
-                    }
-                }
-            }
+            SetRecordingProviderId(audio, track, options);
 
             await SaveEmbeddedLyrics(audio, track, options, tryExtractEmbeddedLyrics).ConfigureAwait(false);
+        }
+
+        private void SetRecordingProviderId(Audio audio, Track track, MetadataRefreshOptions options)
+        {
+            if (!ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzRecording))
+            {
+                return;
+            }
+
+            if (TryGetMusicBrainzTag(track, new MusicBrainzTagKeys("MUSICBRAINZ_TRACKID", "MusicBrainz Track Id"), out var recordingMbId))
+            {
+                audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, recordingMbId);
+                return;
+            }
+
+            if (!HasUfidOwnerAndIdentifier(track, out var owner, out var identifier))
+            {
+                return;
+            }
+
+            // If tagged with MB Picard, the format is 'http://musicbrainz.org\0<recording MBID>'
+            if (owner.Contains("musicbrainz.org", StringComparison.OrdinalIgnoreCase))
+            {
+                audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, identifier);
+            }
+        }
+
+        private bool HasUfidOwnerAndIdentifier(Track track, [NotNullWhen(true)] out string? owner, [NotNullWhen(true)] out string? identifier)
+        {
+            owner = default;
+            identifier = default;
+            return TryGetSanitizedUFIDFields(track, out owner, out identifier) && !string.IsNullOrEmpty(owner) && !string.IsNullOrEmpty(identifier);
+        }
+
+        private void SetMusicBrainzProviderId(MusicBrainzIdContext context, MetadataProvider provider, MusicBrainzTagKeys keys)
+        {
+            if (ShouldSetProviderId(context.Audio, context.Options, provider))
+            {
+                if (TryGetMusicBrainzTag(context.Track, keys, out var tag))
+                {
+                    var id = GetFirstMusicBrainzId(tag, context.LibraryOptions.UseCustomTagDelimiters, new CustomDelimiters(context.LibraryOptions.GetCustomTagDelimiters(), context.LibraryOptions.DelimiterWhitelist));
+                    context.Audio.TrySetProviderId(provider, id);
+                }
+            }
         }
 
         private static void AddNamedPeople(List<PersonInfo> people, string[] names, PersonKind kind)
@@ -375,7 +371,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
             if (libraryOptions.UseCustomTagDelimiters)
             {
-                names = names.SelectMany(a => SplitWithCustomDelimiter(a, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist)).ToArray();
+                names = names.SelectMany(a => SplitWithCustomDelimiter(a, new CustomDelimiters(libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist))).ToArray();
             }
 
             return names;
@@ -447,10 +443,10 @@ namespace MediaBrowser.Providers.MediaInfo
             }
         }
 
-        private bool TryGetMusicBrainzTag(Track track, string key, string fallbackKey, [NotNullWhen(true)] out string? tag)
+        private bool TryGetMusicBrainzTag(Track track, MusicBrainzTagKeys keys, [NotNullWhen(true)] out string? tag)
         {
-            return (TryGetSanitizedAdditionalFields(track, key, out tag)
-                    || TryGetSanitizedAdditionalFields(track, fallbackKey, out tag))
+            return (TryGetSanitizedAdditionalFields(track, keys.Key, out tag)
+                    || TryGetSanitizedAdditionalFields(track, keys.FallbackKey, out tag))
                    && !string.IsNullOrEmpty(tag);
         }
 
@@ -463,11 +459,16 @@ namespace MediaBrowser.Providers.MediaInfo
             var candidateSynchronizedLyric = supportedLyrics.FirstOrDefault(l => l.Format is not LyricsInfo.LyricsFormat.UNSYNCHRONIZED and not LyricsInfo.LyricsFormat.OTHER && l.SynchronizedLyrics is not null);
             var candidateUnsynchronizedLyric = supportedLyrics.FirstOrDefault(l => l.Format is LyricsInfo.LyricsFormat.UNSYNCHRONIZED or LyricsInfo.LyricsFormat.OTHER && l.UnsynchronizedLyrics is not null);
             var lyrics = candidateSynchronizedLyric is not null ? candidateSynchronizedLyric.FormatSynch() : candidateUnsynchronizedLyric?.UnsynchronizedLyrics;
-            if (!string.IsNullOrWhiteSpace(lyrics)
-                && (tryExtractEmbeddedLyrics || options.ReplaceAllMetadata))
+            if (ShouldSaveLyrics(lyrics, options, tryExtractEmbeddedLyrics))
             {
                 await _lyricManager.SaveLyricAsync(audio, "lrc", lyrics).ConfigureAwait(false);
             }
+        }
+
+        private static bool ShouldSaveLyrics([NotNullWhen(true)] string? lyrics, MetadataRefreshOptions options, bool tryExtractEmbeddedLyrics)
+        {
+            return !string.IsNullOrWhiteSpace(lyrics)
+                && (tryExtractEmbeddedLyrics || options.ReplaceAllMetadata);
         }
 
         private void UpdateProductionYear(Audio audio, int? trackYear)
@@ -500,27 +501,37 @@ namespace MediaBrowser.Providers.MediaInfo
 
                 if (libraryOptions.UseCustomTagDelimiters)
                 {
-                    genres = genres.SelectMany(g => SplitWithCustomDelimiter(g, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist)).ToArray();
+                    genres = genres.SelectMany(g => SplitWithCustomDelimiter(g, new CustomDelimiters(libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist))).ToArray();
                 }
 
                 genres = genres.Trimmed().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-                if (options.ReplaceAllMetadata || audio.Genres is null || audio.Genres.Length == 0 || audio.Genres.All(string.IsNullOrWhiteSpace))
+                if (ShouldReplaceGenres(audio, options))
                 {
                     audio.Genres = genres;
                 }
             }
         }
 
+        private static bool ShouldReplaceGenres(Audio audio, MetadataRefreshOptions options)
+        {
+            return options.ReplaceAllMetadata || audio.Genres is null || audio.Genres.Length == 0 || audio.Genres.All(string.IsNullOrWhiteSpace);
+        }
+
         private void UpdateStudios(Audio audio, Track track, MetadataRefreshOptions options)
         {
             // Publisher → Studio
             var trackPublisher = GetSanitizedStringTag(track.Publisher, audio.Path);
-            if (!string.IsNullOrWhiteSpace(trackPublisher)
-                && (options.ReplaceAllMetadata || audio.Studios is null || audio.Studios.Length == 0))
+            if (ShouldReplaceStudios(audio, options, trackPublisher))
             {
                 audio.SetStudios(new[] { trackPublisher! });
             }
+        }
+
+        private static bool ShouldReplaceStudios(Audio audio, MetadataRefreshOptions options, string? trackPublisher)
+        {
+            return !string.IsNullOrWhiteSpace(trackPublisher)
+                && (options.ReplaceAllMetadata || audio.Studios is null || audio.Studios.Length == 0);
         }
 
         private void UpdateOverview(Audio audio, Track track, MetadataRefreshOptions options)
@@ -673,11 +684,11 @@ namespace MediaBrowser.Providers.MediaInfo
             }
         }
 
-        private List<string> SplitWithCustomDelimiter(string val, char[] tagDelimiters, string[] whitelist)
+        private List<string> SplitWithCustomDelimiter(string val, CustomDelimiters delimiters)
         {
             var items = new List<string>();
             var temp = val;
-            foreach (var whitelistItem in whitelist)
+            foreach (var whitelistItem in delimiters.Whitelist)
             {
                 if (string.IsNullOrWhiteSpace(whitelistItem))
                 {
@@ -693,7 +704,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            var items2 = temp.Split(tagDelimiters, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).DistinctNames();
+            var items2 = temp.Split(delimiters.TagDelimiters, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).DistinctNames();
             items.AddRange(items2);
 
             return items;
@@ -701,12 +712,12 @@ namespace MediaBrowser.Providers.MediaInfo
 
         // MusicBrainz IDs are multi-value tags, so we need to split them
         // However, our current provider can only have one single ID, which means we need to pick the first one
-        private string? GetFirstMusicBrainzId(string tag, bool useCustomTagDelimiters, char[] tagDelimiters, string[] whitelist)
+        private string? GetFirstMusicBrainzId(string tag, bool useCustomTagDelimiters, CustomDelimiters delimiters)
         {
             var val = tag.Split(InternalValueSeparator).FirstOrDefault();
             if (val is not null && useCustomTagDelimiters)
             {
-                val = SplitWithCustomDelimiter(val, tagDelimiters, whitelist).FirstOrDefault();
+                val = SplitWithCustomDelimiter(val, delimiters).FirstOrDefault();
             }
 
             return val;
@@ -787,6 +798,12 @@ namespace MediaBrowser.Providers.MediaInfo
         }
 
         private readonly record struct PeopleTagContext(Track Track, MetadataRefreshOptions Options, LibraryOptions LibraryOptions, string? TrackAlbumArtist, string? TrackArist, string? TrackComposer);
+
+        private readonly record struct MusicBrainzIdContext(Audio Audio, Track Track, MetadataRefreshOptions Options, LibraryOptions LibraryOptions);
+
+        private readonly record struct MusicBrainzTagKeys(string Key, string FallbackKey);
+
+        private readonly record struct CustomDelimiters(char[] TagDelimiters, string[] Whitelist);
 
         private readonly record struct AlbumFieldsContext(MetadataRefreshOptions Options, string? TrackAlbum, int? TrackTrackNumber, int? TrackDiscNumber);
     }
