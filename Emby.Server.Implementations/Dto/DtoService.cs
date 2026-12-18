@@ -634,21 +634,7 @@ namespace Emby.Server.Implementations.Dto
 
                 if (!dto.ChildCount.HasValue && item.SourceType == SourceType.Library)
                 {
-                    // For these types we can try to optimize and assume these values will be equal
-                    if (item is MusicAlbum || item is Season || item is Playlist)
-                    {
-                        if (dto.RecursiveItemCount > 0)
-                        {
-                            dto.ChildCount = dto.RecursiveItemCount;
-                        }
-
-                        var folderChildCount = folder.LinkedChildren.Length;
-                        // The default is an empty array, so we can't reliably use the count when it's empty
-                        if (folderChildCount > 0)
-                        {
-                            dto.ChildCount ??= folderChildCount;
-                        }
-                    }
+                    AttachAssumedChildCount(dto, item, folder);
 
                     if (options.ContainsField(ItemFields.ChildCount))
                     {
@@ -690,6 +676,25 @@ namespace Emby.Server.Implementations.Dto
             if (options.ContainsField(ItemFields.PlayAccess))
             {
                 dto.PlayAccess = item.GetPlayAccess(user);
+            }
+        }
+
+        private static void AttachAssumedChildCount(BaseItemDto dto, BaseItem item, Folder folder)
+        {
+            // For these types we can try to optimize and assume these values will be equal
+            if (item is MusicAlbum || item is Season || item is Playlist)
+            {
+                if (dto.RecursiveItemCount > 0)
+                {
+                    dto.ChildCount = dto.RecursiveItemCount;
+                }
+
+                var folderChildCount = folder.LinkedChildren.Length;
+                // The default is an empty array, so we can't reliably use the count when it's empty
+                if (folderChildCount > 0)
+                {
+                    dto.ChildCount ??= folderChildCount;
+                }
             }
         }
 
