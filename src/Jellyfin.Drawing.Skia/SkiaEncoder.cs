@@ -845,19 +845,7 @@ public class SkiaEncoder : IImageEncoder
         // If no height provided, use height of first image.
         if (!imgHeight.HasValue)
         {
-            using var firstImg = Decode(paths[0], false, null, out _);
-
-            if (firstImg is null)
-            {
-                throw new InvalidDataException("Could not decode image data.");
-            }
-
-            if (firstImg.Width != imgWidth)
-            {
-                throw new InvalidOperationException("Image width does not match provided width.");
-            }
-
-            imgHeight = firstImg.Height;
+            imgHeight = GetFirstImageHeight(paths[0], imgWidth);
         }
 
         // Make horizontal strips using every provided image.
@@ -899,6 +887,23 @@ public class SkiaEncoder : IImageEncoder
         tileGrid.Encode(outputStream, SKEncodedImageFormat.Jpeg, quality);
 
         return imgHeight.Value;
+    }
+
+    private int GetFirstImageHeight(string path, int imgWidth)
+    {
+        using var firstImg = Decode(path, false, null, out _);
+
+        if (firstImg is null)
+        {
+            throw new InvalidDataException("Could not decode image data.");
+        }
+
+        if (firstImg.Width != imgWidth)
+        {
+            throw new InvalidOperationException("Image width does not match provided width.");
+        }
+
+        return firstImg.Height;
     }
 
     private void DrawIndicator(SKCanvas canvas, int imageWidth, int imageHeight, ImageProcessingOptions options)
