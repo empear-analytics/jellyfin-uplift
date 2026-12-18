@@ -778,6 +778,11 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
+            return HasNoMediaFeatureFilters(request);
+        }
+
+        private static bool HasNoMediaFeatureFilters(InternalItemsQuery request)
+        {
             if (request.HasSubtitles.HasValue)
             {
                 return false;
