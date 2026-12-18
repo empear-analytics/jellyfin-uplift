@@ -1180,25 +1180,7 @@ namespace Emby.Server.Implementations.Dto
                 AttachGenreItems(dto, item);
             }
 
-            if (options.EnableImages)
-            {
-                dto.ImageTags = [];
-
-                // Prevent implicitly captured closure
-                var currentItem = item;
-                foreach (var image in currentItem.ImageInfos.Where(i => !currentItem.AllowsMultipleImages(i.Type)))
-                {
-                    if (options.GetImageLimit(image.Type) > 0)
-                    {
-                        var tag = GetTagAndFillBlurhash(dto, item, image);
-
-                        if (tag is not null)
-                        {
-                            dto.ImageTags[image.Type] = tag;
-                        }
-                    }
-                }
-            }
+            AttachImageTags(dto, item, options);
 
             dto.Id = item.Id;
             dto.IndexNumber = item.IndexNumber;
@@ -1329,105 +1311,11 @@ namespace Emby.Server.Implementations.Dto
             }
 
             // Add audio info
-            if (item is Audio audio)
-            {
-                dto.Album = audio.Album;
-                dto.ExtraType = audio.ExtraType;
+            AttachAudioInfo(dto, item);
 
-                var albumParent = audio.AlbumEntity;
+            AttachArtistItems(dto, item, artistsBatch);
 
-                if (albumParent is not null)
-                {
-                    dto.AlbumId = albumParent.Id;
-                    dto.AlbumPrimaryImageTag = GetTagAndFillBlurhash(dto, albumParent, ImageType.Primary);
-                    if (albumParent.LUFS.HasValue)
-                    {
-                        // -18 LUFS reference, same as ReplayGain 2.0, compatible with ReplayGain 1.0
-                        dto.AlbumNormalizationGain = -18f - albumParent.LUFS;
-                    }
-                    else if (albumParent.NormalizationGain.HasValue)
-                    {
-                        dto.AlbumNormalizationGain = albumParent.NormalizationGain;
-                    }
-                }
-
-                // if (options.ContainsField(ItemFields.MediaSourceCount))
-                // {
-                // Songs always have one
-                // }
-            }
-
-            if (item is IHasArtist hasArtist)
-            {
-                dto.Artists = hasArtist.Artists;
-
-                // var artistItems = _libraryManager.GetArtists(new InternalItemsQuery
-                // {
-                //    EnableTotalRecordCount = false,
-                //    ItemIds = new[] { item.Id.ToString("N", CultureInfo.InvariantCulture) }
-                // });
-
-                // dto.ArtistItems = artistItems.Items
-                //    .Select(i =>
-                //    {
-                //        var artist = i.Item1;
-                //        return new NameIdPair
-                //        {
-                //            Name = artist.Name,
-                //            Id = artist.Id.ToString("N", CultureInfo.InvariantCulture)
-                //        };
-                //    })
-                //    .ToList();
-
-                // Include artists that are not in the database yet, e.g., just added via metadata editor
-                // var foundArtists = artistItems.Items.Select(i => i.Item1.Name).ToList();
-                var artistsLookup = artistsBatch
-                    ?? _libraryManager.GetArtists([.. hasArtist.Artists.Where(e => !string.IsNullOrWhiteSpace(e))]);
-
-                dto.ArtistItems = hasArtist.Artists
-                    .Where(name => !string.IsNullOrWhiteSpace(name))
-                    .Distinct()
-                    .Select(name => artistsLookup.TryGetValue(name, out var artists) && artists.Length > 0
-                        ? new NameGuidPair { Name = name, Id = artists[0].Id }
-                        : null)
-                    .Where(item => item is not null)
-                    .ToArray();
-            }
-
-            if (item is IHasAlbumArtist hasAlbumArtist)
-            {
-                dto.AlbumArtist = hasAlbumArtist.AlbumArtists.FirstOrDefault();
-
-                // var artistItems = _libraryManager.GetAlbumArtists(new InternalItemsQuery
-                // {
-                //    EnableTotalRecordCount = false,
-                //    ItemIds = new[] { item.Id.ToString("N", CultureInfo.InvariantCulture) }
-                // });
-
-                // dto.AlbumArtists = artistItems.Items
-                //    .Select(i =>
-                //    {
-                //        var artist = i.Item1;
-                //        return new NameIdPair
-                //        {
-                //            Name = artist.Name,
-                //            Id = artist.Id.ToString("N", CultureInfo.InvariantCulture)
-                //        };
-                //    })
-                //    .ToList();
-
-                var albumArtistsLookup = artistsBatch
-                    ?? _libraryManager.GetArtists([.. hasAlbumArtist.AlbumArtists.Where(e => !string.IsNullOrWhiteSpace(e))]);
-
-                dto.AlbumArtists = hasAlbumArtist.AlbumArtists
-                    .Where(name => !string.IsNullOrWhiteSpace(name))
-                    .Distinct()
-                    .Select(name => albumArtistsLookup.TryGetValue(name, out var albumArtists) && albumArtists.Length > 0
-                        ? new NameGuidPair { Name = name, Id = albumArtists[0].Id }
-                        : null)
-                    .Where(item => item is not null)
-                    .ToArray();
-            }
+            AttachAlbumArtistItems(dto, item, artistsBatch);
 
             // Add video info
             if (item is Video video)
@@ -1472,15 +1360,7 @@ namespace Emby.Server.Implementations.Dto
                     }
                 }
 
-                if (options.ContainsField(ItemFields.Trickplay))
-                {
-                    var trickplay = _trickplayManager.GetTrickplayManifest(item).GetAwaiter().GetResult();
-                    dto.Trickplay = trickplay.ToDictionary(
-                        mediaStream => mediaStream.Key,
-                        mediaStream => mediaStream.Value.ToDictionary(
-                            width => width.Key,
-                            width => new TrickplayInfoDto(width.Value)));
-                }
+                AttachTrickplay(dto, item, options);
 
                 dto.ExtraType = video.ExtraType;
             }
@@ -1490,6 +1370,225 @@ namespace Emby.Server.Implementations.Dto
                 dto.Chapters = _chapterManager.GetChapters(item.Id).ToList();
             }
 
+            AttachMediaStreams(dto, item, options);
+
+            AttachExtraCounts(dto, item, options);
+
+            // Add EpisodeInfo
+            AttachEpisodeInfo(dto, item, options);
+
+            // Add SeriesInfo
+            AttachSeriesAndSeasonInfo(dto, item, options);
+
+            if (item is MusicVideo musicVideo)
+            {
+                SetMusicVideoProperties(dto, musicVideo);
+            }
+
+            if (item is Book book)
+            {
+                SetBookProperties(dto, book);
+            }
+
+            if (options.ContainsField(ItemFields.ProductionLocations))
+            {
+                if (item.ProductionLocations.Length > 0 || item is Movie)
+                {
+                    dto.ProductionLocations = item.ProductionLocations;
+                }
+            }
+
+            if (options.ContainsField(ItemFields.Width))
+            {
+                var width = item.Width;
+                if (width > 0)
+                {
+                    dto.Width = width;
+                }
+            }
+
+            if (options.ContainsField(ItemFields.Height))
+            {
+                var height = item.Height;
+                if (height > 0)
+                {
+                    dto.Height = height;
+                }
+            }
+
+            if (options.ContainsField(ItemFields.IsHD))
+            {
+                // Compatibility
+                if (item.IsHD)
+                {
+                    dto.IsHD = true;
+                }
+            }
+
+            if (item is Photo photo)
+            {
+                SetPhotoProperties(dto, photo);
+            }
+
+            dto.ChannelId = item.ChannelId;
+
+            if (item.SourceType == SourceType.Channel)
+            {
+                var channel = _libraryManager.GetItemById(item.ChannelId);
+                if (channel is not null)
+                {
+                    dto.ChannelName = channel.Name;
+                }
+            }
+        }
+
+        private void AttachImageTags(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
+            if (options.EnableImages)
+            {
+                dto.ImageTags = [];
+
+                // Prevent implicitly captured closure
+                var currentItem = item;
+                foreach (var image in currentItem.ImageInfos.Where(i => !currentItem.AllowsMultipleImages(i.Type)))
+                {
+                    if (options.GetImageLimit(image.Type) > 0)
+                    {
+                        var tag = GetTagAndFillBlurhash(dto, item, image);
+
+                        if (tag is not null)
+                        {
+                            dto.ImageTags[image.Type] = tag;
+                        }
+                    }
+                }
+            }
+        }
+
+        private void AttachAudioInfo(BaseItemDto dto, BaseItem item)
+        {
+            if (item is Audio audio)
+            {
+                dto.Album = audio.Album;
+                dto.ExtraType = audio.ExtraType;
+
+                var albumParent = audio.AlbumEntity;
+
+                if (albumParent is not null)
+                {
+                    dto.AlbumId = albumParent.Id;
+                    dto.AlbumPrimaryImageTag = GetTagAndFillBlurhash(dto, albumParent, ImageType.Primary);
+                    if (albumParent.LUFS.HasValue)
+                    {
+                        // -18 LUFS reference, same as ReplayGain 2.0, compatible with ReplayGain 1.0
+                        dto.AlbumNormalizationGain = -18f - albumParent.LUFS;
+                    }
+                    else if (albumParent.NormalizationGain.HasValue)
+                    {
+                        dto.AlbumNormalizationGain = albumParent.NormalizationGain;
+                    }
+                }
+
+                // if (options.ContainsField(ItemFields.MediaSourceCount))
+                // {
+                // Songs always have one
+                // }
+            }
+        }
+
+        private void AttachArtistItems(BaseItemDto dto, BaseItem item, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch)
+        {
+            if (item is IHasArtist hasArtist)
+            {
+                dto.Artists = hasArtist.Artists;
+
+                // var artistItems = _libraryManager.GetArtists(new InternalItemsQuery
+                // {
+                //    EnableTotalRecordCount = false,
+                //    ItemIds = new[] { item.Id.ToString("N", CultureInfo.InvariantCulture) }
+                // });
+
+                // dto.ArtistItems = artistItems.Items
+                //    .Select(i =>
+                //    {
+                //        var artist = i.Item1;
+                //        return new NameIdPair
+                //        {
+                //            Name = artist.Name,
+                //            Id = artist.Id.ToString("N", CultureInfo.InvariantCulture)
+                //        };
+                //    })
+                //    .ToList();
+
+                // Include artists that are not in the database yet, e.g., just added via metadata editor
+                // var foundArtists = artistItems.Items.Select(i => i.Item1.Name).ToList();
+                var artistsLookup = artistsBatch
+                    ?? _libraryManager.GetArtists([.. hasArtist.Artists.Where(e => !string.IsNullOrWhiteSpace(e))]);
+
+                dto.ArtistItems = hasArtist.Artists
+                    .Where(name => !string.IsNullOrWhiteSpace(name))
+                    .Distinct()
+                    .Select(name => artistsLookup.TryGetValue(name, out var artists) && artists.Length > 0
+                        ? new NameGuidPair { Name = name, Id = artists[0].Id }
+                        : null)
+                    .Where(item => item is not null)
+                    .ToArray();
+            }
+        }
+
+        private void AttachAlbumArtistItems(BaseItemDto dto, BaseItem item, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch)
+        {
+            if (item is IHasAlbumArtist hasAlbumArtist)
+            {
+                dto.AlbumArtist = hasAlbumArtist.AlbumArtists.FirstOrDefault();
+
+                // var artistItems = _libraryManager.GetAlbumArtists(new InternalItemsQuery
+                // {
+                //    EnableTotalRecordCount = false,
+                //    ItemIds = new[] { item.Id.ToString("N", CultureInfo.InvariantCulture) }
+                // });
+
+                // dto.AlbumArtists = artistItems.Items
+                //    .Select(i =>
+                //    {
+                //        var artist = i.Item1;
+                //        return new NameIdPair
+                //        {
+                //            Name = artist.Name,
+                //            Id = artist.Id.ToString("N", CultureInfo.InvariantCulture)
+                //        };
+                //    })
+                //    .ToList();
+
+                var albumArtistsLookup = artistsBatch
+                    ?? _libraryManager.GetArtists([.. hasAlbumArtist.AlbumArtists.Where(e => !string.IsNullOrWhiteSpace(e))]);
+
+                dto.AlbumArtists = hasAlbumArtist.AlbumArtists
+                    .Where(name => !string.IsNullOrWhiteSpace(name))
+                    .Distinct()
+                    .Select(name => albumArtistsLookup.TryGetValue(name, out var albumArtists) && albumArtists.Length > 0
+                        ? new NameGuidPair { Name = name, Id = albumArtists[0].Id }
+                        : null)
+                    .Where(item => item is not null)
+                    .ToArray();
+            }
+        }
+
+        private void AttachTrickplay(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
+            if (options.ContainsField(ItemFields.Trickplay))
+            {
+                var trickplay = _trickplayManager.GetTrickplayManifest(item).GetAwaiter().GetResult();
+                dto.Trickplay = trickplay.ToDictionary(
+                    mediaStream => mediaStream.Key,
+                    mediaStream => mediaStream.Value.ToDictionary(
+                        width => width.Key,
+                        width => new TrickplayInfoDto(width.Value)));
+            }
+        }
+
+        private void AttachMediaStreams(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
             if (options.ContainsField(ItemFields.MediaStreams))
             {
                 // Add VideoInfo
@@ -1519,7 +1618,10 @@ namespace Emby.Server.Implementations.Dto
                     dto.MediaStreams = mediaStreams;
                 }
             }
+        }
 
+        private static void AttachExtraCounts(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
             BaseItem[]? allExtras = null;
 
             if (options.ContainsField(ItemFields.SpecialFeatureCount))
@@ -1539,8 +1641,10 @@ namespace Emby.Server.Implementations.Dto
                     dto.LocalTrailerCount = (allExtras ?? item.GetExtras()).Count(i => i.ExtraType == ExtraType.Trailer);
                 }
             }
+        }
 
-            // Add EpisodeInfo
+        private void AttachEpisodeInfo(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
             if (item is Episode episode)
             {
                 dto.IndexNumberEnd = episode.IndexNumberEnd;
@@ -1602,8 +1706,10 @@ namespace Emby.Server.Implementations.Dto
                     }
                 }
             }
+        }
 
-            // Add SeriesInfo
+        private void AttachSeriesAndSeasonInfo(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
             Series? series;
             if (item is Series tmp)
             {
@@ -1643,67 +1749,6 @@ namespace Emby.Server.Implementations.Dto
                             AttachPrimaryImageAspectRatio(dto, series);
                         }
                     }
-                }
-            }
-
-            if (item is MusicVideo musicVideo)
-            {
-                SetMusicVideoProperties(dto, musicVideo);
-            }
-
-            if (item is Book book)
-            {
-                SetBookProperties(dto, book);
-            }
-
-            if (options.ContainsField(ItemFields.ProductionLocations))
-            {
-                if (item.ProductionLocations.Length > 0 || item is Movie)
-                {
-                    dto.ProductionLocations = item.ProductionLocations;
-                }
-            }
-
-            if (options.ContainsField(ItemFields.Width))
-            {
-                var width = item.Width;
-                if (width > 0)
-                {
-                    dto.Width = width;
-                }
-            }
-
-            if (options.ContainsField(ItemFields.Height))
-            {
-                var height = item.Height;
-                if (height > 0)
-                {
-                    dto.Height = height;
-                }
-            }
-
-            if (options.ContainsField(ItemFields.IsHD))
-            {
-                // Compatibility
-                if (item.IsHD)
-                {
-                    dto.IsHD = true;
-                }
-            }
-
-            if (item is Photo photo)
-            {
-                SetPhotoProperties(dto, photo);
-            }
-
-            dto.ChannelId = item.ChannelId;
-
-            if (item.SourceType == SourceType.Channel)
-            {
-                var channel = _libraryManager.GetItemById(item.ChannelId);
-                if (channel is not null)
-                {
-                    dto.ChannelName = channel.Name;
                 }
             }
         }
