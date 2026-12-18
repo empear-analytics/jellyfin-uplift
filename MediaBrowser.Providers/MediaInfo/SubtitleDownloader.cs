@@ -132,7 +132,7 @@ namespace MediaBrowser.Providers.MediaInfo
             CancellationToken cancellationToken)
         {
             // There's already subtitles for this language
-            if (mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle && i.IsTextSubtitleStream && string.Equals(i.Language, language, StringComparison.OrdinalIgnoreCase)))
+            if (HasTextSubtitleStreamForLanguage(mediaStreams, language))
             {
                 return false;
             }
@@ -154,8 +154,7 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             // There's an internal subtitle stream for this language
-            if (skipIfEmbeddedSubtitlesPresent &&
-                mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && string.Equals(i.Language, language, StringComparison.OrdinalIgnoreCase)))
+            if (skipIfEmbeddedSubtitlesPresent && HasEmbeddedSubtitleStreamForLanguage(mediaStreams, language))
             {
                 return false;
             }
@@ -208,6 +207,16 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             return false;
+        }
+
+        private static bool HasTextSubtitleStreamForLanguage(IReadOnlyList<MediaStream> mediaStreams, string language)
+        {
+            return mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle && i.IsTextSubtitleStream && string.Equals(i.Language, language, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static bool HasEmbeddedSubtitleStreamForLanguage(IReadOnlyList<MediaStream> mediaStreams, string language)
+        {
+            return mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && string.Equals(i.Language, language, StringComparison.OrdinalIgnoreCase));
         }
     }
 }
