@@ -84,7 +84,7 @@ namespace MediaBrowser.LocalMetadata.Images
             if (item.SupportsLocalMetadata)
             {
                 // Episode has its own provider
-                if (item is Episode || (item is Audio && item is not AudioBook) || item is Photo)
+                if (IsItemWithOwnImageProvider(item))
                 {
                     return false;
                 }
@@ -103,6 +103,11 @@ namespace MediaBrowser.LocalMetadata.Images
             }
 
             return false;
+        }
+
+        private static bool IsItemWithOwnImageProvider(BaseItem item)
+        {
+            return item is Episode || (item is Audio && item is not AudioBook) || item is Photo;
         }
 
         private static IEnumerable<FileSystemMetadata> GetFiles(BaseItem item, bool includeDirectories, IDirectoryService directoryService)
