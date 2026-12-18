@@ -565,21 +565,31 @@ namespace MediaBrowser.LocalMetadata.Images
             for (var i = 0; i < files.Count; i++)
             {
                 var file = files[i];
-                if (file.IsDirectory || file.Length <= 0)
+                if (IsDirectoryOrEmptyFile(file))
                 {
                     continue;
                 }
 
                 var fileName = Path.GetFileNameWithoutExtension(file.FullName.AsSpan());
-                if (fileName.Length == fileNameLength
-                    && fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                    && fileName.EndsWith(name, StringComparison.OrdinalIgnoreCase))
+                if (IsMatchingImageFileName(fileName, fileNameLength, prefix, name))
                 {
                     return file;
                 }
             }
 
             return null;
+        }
+
+        private static bool IsDirectoryOrEmptyFile(FileSystemMetadata file)
+        {
+            return file.IsDirectory || file.Length <= 0;
+        }
+
+        private static bool IsMatchingImageFileName(ReadOnlySpan<char> fileName, int fileNameLength, string? prefix, string name)
+        {
+            return fileName.Length == fileNameLength
+                && fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                && fileName.EndsWith(name, StringComparison.OrdinalIgnoreCase);
         }
 
         private readonly record struct ImageFolderContext(List<FileSystemMetadata> Files, List<LocalImageInfo> Images, string ImagePrefix, bool IsInMixedFolder);
