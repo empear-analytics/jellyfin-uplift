@@ -621,14 +621,19 @@ namespace Emby.Server.Implementations.Dto
         {
             var dto = GetBaseItemDtoInternal(item, options, user);
 
-            if (options.ContainsField(ItemFields.ItemCounts)
-                && taggedItems is not null
-                && taggedItems.Count != 0)
+            if (HasTaggedItemCounts(options, taggedItems))
             {
                 SetItemByNameInfo(item, dto, taggedItems);
             }
 
             return dto;
+        }
+
+        private static bool HasTaggedItemCounts(DtoOptions options, [NotNullWhen(true)] List<BaseItem>? taggedItems)
+        {
+            return options.ContainsField(ItemFields.ItemCounts)
+                && taggedItems is not null
+                && taggedItems.Count != 0;
         }
 
         private Dictionary<Guid, ItemCounts> GetItemCountsBatch(IReadOnlyList<BaseItem> items, User? user)
