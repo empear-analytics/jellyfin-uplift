@@ -929,6 +929,11 @@ namespace Emby.Server.Implementations.Dto
                 return GetChildCountSourceIds(parent, user);
             }
 
+            return GetGroupedViewSourceIds(view, user);
+        }
+
+        private IReadOnlyList<Guid> GetGroupedViewSourceIds(UserView view, User user)
+        {
             // A grouped view has no single parent: it stands for every library the user grouped
             // into it, the same set UserViewManager builds the view from.
             if (view.ViewType is CollectionType.movies or CollectionType.tvshows)
