@@ -551,68 +551,7 @@ public sealed partial class BaseItemRepository
             baseQuery = baseQuery.Where(filter.IsPlayed.Value ? isPlayedFilter : isPlayedFilter.Not());
         }
 
-        if (filter.IsResumable.HasValue)
-        {
-            var userId = filter.User!.Id;
-            var isResumable = filter.IsResumable.Value;
-
-            // In-progress user data rows; alternate versions track their own progress.
-            var inProgress = context.UserData
-                .Where(ud => ud.UserId == userId && ud.PlaybackPositionTicks > 0);
-
-            // Series and Seasons are resumable when a descendant is in progress, or when they hold both
-            // played and unplayed descendants (partially watched). Alternate versions keep their own
-            // progress, so they count towards the in-progress check but not towards the played/unplayed one.
-            var leafItems = GetAccessFilteredLeafItemsQuery(context, filter.User!);
-            var inProgressLeafItems = GetAccessFilteredLeafItemsQuery(context, filter.User!, includeOwnedItems: true)
-                .Where(e => e.UserData!.Any(ud => ud.UserId == userId && ud.PlaybackPositionTicks > 0));
-
-            // Every other folder kind is a container rather than one continuous piece of media
-            var resumableFolderTypes = _resumableFolderKinds
-                .Select(kind => _itemTypeLookup.BaseItemKindNames.GetValueOrDefault(kind))
-                .ToArray();
-            var folderIsResumableFilter = IsFolderFilter.And(e => resumableFolderTypes.Contains(e.Type))
-                .And(BuildHasDescendantFilter(context, inProgressLeafItems)
-                    .Or(BuildHasDescendantFilter(context, leafItems.Where(BuildLeafIsPlayedFilter(context, userId)))
-                        .And(BuildHasDescendantFilter(context, leafItems.Where(BuildLeafIsPlayedFilter(context, userId).Not())))));
-
-            if (isResumable)
-            {
-                // Resume queries surface the version that was actually played, which may be an alternate.
-                // Match each version on its own progress rather than coalescing onto the primary.
-                var inProgressIds = inProgress.Select(ud => ud.ItemId);
-
-                baseQuery = baseQuery.Where(folderIsResumableFilter
-                    .Or(IsFolderFilter.Not().And(e => inProgressIds.Contains(e.Id))));
-
-                // When several versions of the same item are in progress, keep only the most recently played one, use id as tiebreaker.
-                // Only in-progress siblings can eliminate a candidate: a version without progress has a NULL max LastPlayedDate,
-                // which is never greater and never ties. Restricting the sibling scan to the in-progress set keeps this bounded by
-                // the user's Continue Watching count instead of forcing a full BaseItems scan (COALESCE keys are non-indexable) per row.
-                // Items in no version group at all have no sibling that could eliminate them, so short-circuit the scan for those.
-                baseQuery = baseQuery.Where(e => e.IsFolder
-                    || (e.PrimaryVersionId == null && !context.BaseItems.Any(a => a.PrimaryVersionId == e.Id))
-                    || !context.BaseItems
-                        .Where(s => s.Id != e.Id
-                            && inProgressIds.Contains(s.Id)
-                            && (s.PrimaryVersionId ?? s.Id) == (e.PrimaryVersionId ?? e.Id))
-                        .Any(s =>
-                            inProgress.Where(su => su.ItemId == s.Id).Max(su => su.LastPlayedDate)
-                                > inProgress.Where(eu => eu.ItemId == e.Id).Max(eu => eu.LastPlayedDate)
-                            || (inProgress.Where(su => su.ItemId == s.Id).Max(su => su.LastPlayedDate)
-                                    == inProgress.Where(eu => eu.ItemId == e.Id).Max(eu => eu.LastPlayedDate)
-                                && s.Id.CompareTo(e.Id) < 0)));
-            }
-            else
-            {
-                // Not-resumable queries operate on primaries only.
-                var resumableMovieIds = inProgress
-                    .Join(context.BaseItems, ud => ud.ItemId, bi => bi.Id, (ud, bi) => bi.PrimaryVersionId ?? bi.Id);
-
-                baseQuery = baseQuery.Where(IsFolderFilter.And(folderIsResumableFilter.Not())
-                    .Or(IsFolderFilter.Not().And(e => !resumableMovieIds.Contains(e.Id))));
-            }
-        }
+        baseQuery = ApplyResumableFilter(baseQuery, context, filter);
 
         if (filter.ArtistIds.Length > 0)
         {
