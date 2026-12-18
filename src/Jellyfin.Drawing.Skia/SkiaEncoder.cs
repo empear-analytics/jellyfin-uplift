@@ -21,7 +21,7 @@ namespace Jellyfin.Drawing.Skia;
 /// <summary>
 /// Image encoder that uses <see cref="SkiaSharp"/> to manipulate images.
 /// </summary>
-public class SkiaEncoder : IImageEncoder
+public partial class SkiaEncoder : IImageEncoder
 {
     private const string SvgFormat = "svg";
 
@@ -174,400 +174,6 @@ public class SkiaEncoder : IImageEncoder
         };
     }
 
-    /// <inheritdoc />
-    /// <exception cref="FileNotFoundException">The path is not valid.</exception>
-    public ImageDimensions GetImageSize(string path)
-    {
-        if (!File.Exists(path))
-        {
-            throw new FileNotFoundException("File not found", path);
-        }
-
-        var extension = Path.GetExtension(path.AsSpan());
-        if (extension.Equals(".svg", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!SvgSecurityValidator.IsSafe(path, out var reason))
-            {
-                _logger.LogError("Refusing to determine dimensions for SVG {FilePath}: {Reason}", path, reason);
-                return default;
-            }
-
-            using var svg = new SKSvg();
-            try
-            {
-                using var picture = svg.Load(path);
-                if (picture is null)
-                {
-                    _logger.LogError("Unable to determine image dimensions for {FilePath}", path);
-                    return default;
-                }
-
-                return new ImageDimensions(Convert.ToInt32(picture.CullRect.Width), Convert.ToInt32(picture.CullRect.Height));
-            }
-            catch (FormatException skiaColorException)
-            {
-                // This exception is known to be thrown on vector images that define custom styles
-                // Skia SVG is not able to handle that and as the repository is quite stale and has not received updates we just catch them
-                _logger.LogDebug(skiaColorException, "There was a issue loading the requested svg file");
-                return default;
-            }
-        }
-
-        return GetRasterImageSize(path);
-    }
-
-    private ImageDimensions GetRasterImageSize(string path)
-    {
-        var safePath = NormalizePath(path);
-        if (new FileInfo(safePath).Length == 0)
-        {
-            _logger.LogDebug("Skip zero‑byte image {FilePath}", path);
-            return default;
-        }
-
-        SKCodec? codec = null;
-        bool isSafePathTemp = !string.Equals(Path.GetFullPath(safePath), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
-        try
-        {
-            codec = SKCodec.Create(safePath, out var result);
-            return GetCodecImageSize(codec, result, path, safePath);
-        }
-        finally
-        {
-            try
-            {
-                codec?.Dispose();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogDebug(ex, "Error by closing codec for {FilePath}", safePath);
-            }
-
-            if (isSafePathTemp)
-            {
-                try
-                {
-                    if (File.Exists(safePath))
-                    {
-                        File.Delete(safePath);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogDebug(ex, "Unable to remove temporary file '{TempPath}'", safePath);
-                }
-            }
-        }
-    }
-
-    private ImageDimensions GetCodecImageSize(SKCodec codec, SKCodecResult result, string path, string safePath)
-    {
-        switch (result)
-        {
-            case SKCodecResult.Success:
-            // Skia/SkiaSharp edge‑case: when the image header is parsed but the actual pixel
-            // decode fails (truncated JPEG/PNG, exotic ICC/EXIF, CMYK without color‑transform, etc.)
-            // `SKCodec.Create` returns a *non‑null* codec together with
-            // SKCodecResult.InternalError.  The header still contains valid dimensions,
-            // which is all we need here – so we fall back to them instead of aborting.
-            // See e.g. Skia bugs #4139, #6092.
-            case SKCodecResult.InternalError when codec is not null:
-                var info = codec.Info;
-                return new ImageDimensions(info.Width, info.Height);
-
-            case SKCodecResult.Unimplemented:
-                _logger.LogDebug("Image format not supported: {FilePath}", path);
-                return default;
-
-            default:
-                {
-                    var boundsInfo = SKBitmap.DecodeBounds(safePath);
-                    if (boundsInfo.Width > 0 && boundsInfo.Height > 0)
-                    {
-                        return new ImageDimensions(boundsInfo.Width, boundsInfo.Height);
-                    }
-
-                    _logger.LogWarning(
-                        "Unable to determine image dimensions for {FilePath}: {SkCodecResult}",
-                        path,
-                        result);
-
-                    return default;
-                }
-        }
-    }
-
-    /// <inheritdoc />
-    /// <exception cref="ArgumentNullException">The path is null.</exception>
-    /// <exception cref="FileNotFoundException">The path is not valid.</exception>
-    public string GetImageBlurHash(int xComp, int yComp, string path)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(path);
-
-        var extension = Path.GetExtension(path.AsSpan()).TrimStart('.');
-        if (!SupportedInputFormats.Contains(extension, StringComparison.OrdinalIgnoreCase)
-            || extension.Equals(SvgFormat, StringComparison.OrdinalIgnoreCase))
-        {
-            _logger.LogDebug("Unable to compute blur hash due to unsupported format: {ImagePath}", path);
-            return string.Empty;
-        }
-
-        // Use FileStream with FileShare.Read instead of having Skia open the file to allow concurrent read access
-        using var fileStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        // Any larger than 128x128 is too slow and there's no visually discernible difference
-        return BlurHashEncoder.Encode(xComp, yComp, fileStream, 128, 128);
-    }
-
-    private bool RequiresSpecialCharacterHack(string path)
-    {
-        for (int i = 0; i < path.Length; i++)
-        {
-            if (char.GetUnicodeCategory(path[i]) == UnicodeCategory.OtherLetter)
-            {
-                return true;
-            }
-        }
-
-        return path.HasDiacritics();
-    }
-
-    private string NormalizePath(string path)
-    {
-        if (!RequiresSpecialCharacterHack(path))
-        {
-            return path;
-        }
-
-        var tempPath = Path.Join(_appPaths.TempDirectory, string.Concat("skia_", Guid.NewGuid().ToString(), Path.GetExtension(path.AsSpan())));
-        var directory = Path.GetDirectoryName(tempPath) ?? throw new ResourceNotFoundException($"Provided path ({tempPath}) is not valid.");
-        Directory.CreateDirectory(directory);
-        File.Copy(path, tempPath, true);
-
-        return tempPath;
-    }
-
-    private static SKEncodedOrigin GetSKEncodedOrigin(ImageOrientation? orientation)
-    {
-        if (!orientation.HasValue)
-        {
-            return SKEncodedOrigin.Default;
-        }
-
-        return (SKEncodedOrigin)orientation.Value;
-    }
-
-    /// <summary>
-    /// Decode an image.
-    /// </summary>
-    /// <param name="path">The filepath of the image to decode.</param>
-    /// <param name="forceCleanBitmap">Whether to force clean the bitmap.</param>
-    /// <param name="orientation">The orientation of the image.</param>
-    /// <param name="origin">The detected origin of the image.</param>
-    /// <returns>The resulting bitmap of the image.</returns>
-    internal SKBitmap? Decode(string path, bool forceCleanBitmap, ImageOrientation? orientation, out SKEncodedOrigin origin)
-    {
-        if (!File.Exists(path))
-        {
-            throw new FileNotFoundException("File not found", path);
-        }
-
-        var requiresTransparencyHack = _transparentImageTypes.Contains(Path.GetExtension(path));
-
-        if (RequiresCleanDecode(requiresTransparencyHack, forceCleanBitmap))
-        {
-            using SKCodec codec = SKCodec.Create(NormalizePath(path), out SKCodecResult res);
-            if (res != SKCodecResult.Success)
-            {
-                origin = GetSKEncodedOrigin(orientation);
-                return null;
-            }
-
-            ThrowIfMultiFrame(codec);
-
-            // create the bitmap
-            SKBitmap? bitmap = null;
-            try
-            {
-                bitmap = new SKBitmap(codec.Info.Width, codec.Info.Height, !requiresTransparencyHack);
-
-                // decode
-                _ = codec.GetPixels(bitmap.Info, bitmap.GetPixels());
-
-                origin = codec.EncodedOrigin;
-
-                return bitmap!;
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Detected intermediary error decoding image {0}", path);
-                bitmap?.Dispose();
-                throw;
-            }
-        }
-
-        var resultBitmap = SKBitmap.Decode(NormalizePath(path));
-
-        if (resultBitmap is null)
-        {
-            return Decode(path, true, orientation, out origin);
-        }
-
-        try
-        {
-            // If we have to resize these they often end up distorted
-            if (resultBitmap.ColorType == SKColorType.Gray8)
-            {
-                using (resultBitmap)
-                {
-                    return Decode(path, true, orientation, out origin);
-                }
-            }
-
-            origin = SKEncodedOrigin.TopLeft;
-            return resultBitmap;
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Detected intermediary error decoding image {0}", path);
-            resultBitmap?.Dispose();
-            throw;
-        }
-    }
-
-    private static void ThrowIfMultiFrame(SKCodec codec)
-    {
-        if (codec.FrameCount != 0)
-        {
-            throw new ArgumentException("Cannot decode images with multiple frames");
-        }
-    }
-
-    private static bool RequiresCleanDecode(bool requiresTransparencyHack, bool forceCleanBitmap)
-    {
-        return requiresTransparencyHack || forceCleanBitmap;
-    }
-
-    private SKBitmap? GetBitmap(string path, bool autoOrient, ImageOrientation? orientation)
-    {
-        if (autoOrient)
-        {
-            var bitmap = Decode(path, true, orientation, out var origin);
-
-            if (bitmap is not null && origin != SKEncodedOrigin.TopLeft)
-            {
-                using (bitmap)
-                {
-                    return OrientImage(bitmap, origin);
-                }
-            }
-
-            return bitmap;
-        }
-
-        return Decode(path, false, orientation, out _);
-    }
-
-    private SKBitmap? GetBitmapFromSvg(string path)
-    {
-        if (!File.Exists(path))
-        {
-            throw new FileNotFoundException("File not found", path);
-        }
-
-        if (!SvgSecurityValidator.IsSafe(path, out var reason))
-        {
-            _logger.LogError("Refusing to render SVG {FilePath}: {Reason}", path, reason);
-            return null;
-        }
-
-        using var svg = SKSvg.CreateFromFile(path);
-        if (svg.Drawable is null)
-        {
-            return null;
-        }
-
-        var width = (int)Math.Round(svg.Drawable.Bounds.Width);
-        var height = (int)Math.Round(svg.Drawable.Bounds.Height);
-
-        SKBitmap? bitmap = null;
-        try
-        {
-            bitmap = new SKBitmap(width, height);
-            using var canvas = new SKCanvas(bitmap);
-            canvas.DrawPicture(svg.Picture);
-            canvas.Flush();
-            canvas.Save();
-
-            return bitmap!;
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Detected intermediary error extracting image {0}", path);
-            bitmap?.Dispose();
-            throw;
-        }
-    }
-
-    private SKBitmap OrientImage(SKBitmap bitmap, SKEncodedOrigin origin)
-    {
-        var needsFlip = origin is SKEncodedOrigin.LeftBottom or SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.RightTop;
-        SKBitmap? rotated = null;
-        try
-        {
-            rotated = needsFlip
-                ? new SKBitmap(bitmap.Height, bitmap.Width)
-                : new SKBitmap(bitmap.Width, bitmap.Height);
-            using var surface = new SKCanvas(rotated);
-            ApplyOriginTransform(surface, rotated, origin);
-
-            surface.DrawBitmap(bitmap, 0, 0, DefaultSamplingOptions);
-            return rotated;
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Detected intermediary error rotating image");
-            rotated?.Dispose();
-            throw;
-        }
-    }
-
-    private static void ApplyOriginTransform(SKCanvas surface, SKBitmap rotated, SKEncodedOrigin origin)
-    {
-        var midX = (float)rotated.Width / 2;
-        var midY = (float)rotated.Height / 2;
-
-        switch (origin)
-        {
-            case SKEncodedOrigin.TopRight:
-                surface.Scale(-1, 1, midX, midY);
-                break;
-            case SKEncodedOrigin.BottomRight:
-                surface.RotateDegrees(180, midX, midY);
-                break;
-            case SKEncodedOrigin.BottomLeft:
-                surface.Scale(1, -1, midX, midY);
-                break;
-            case SKEncodedOrigin.LeftTop:
-                surface.Translate(0, -rotated.Height);
-                surface.Scale(1, -1, midX, midY);
-                surface.RotateDegrees(-90);
-                break;
-            case SKEncodedOrigin.RightTop:
-                surface.Translate(rotated.Width, 0);
-                surface.RotateDegrees(90);
-                break;
-            case SKEncodedOrigin.RightBottom:
-                surface.Translate(rotated.Width, 0);
-                surface.Scale(1, -1, midX, midY);
-                surface.RotateDegrees(90);
-                break;
-            case SKEncodedOrigin.LeftBottom:
-                surface.Translate(0, rotated.Height);
-                surface.RotateDegrees(-90);
-                break;
-        }
-    }
-
     /// <summary>
     /// Resizes an image on the CPU, by utilizing a surface and canvas.
     ///
@@ -636,7 +242,7 @@ public class SkiaEncoder : IImageEncoder
         var height = bitmap.Height;
         var stride = bitmap.RowBytes;
         var pixels = bitmap.GetPixels();
-        if (IsEmptyPixelBuffer(width, height, pixels))
+        if (IsEmptyPixelBuffer(new BufferSize(width, height), pixels))
         {
             return;
         }
@@ -747,7 +353,7 @@ public class SkiaEncoder : IImageEncoder
     private string EncodeComposedImage(ComposeContext context)
     {
         // If all we're doing is resizing then we can stop now
-        if (IsResizeOnly(context.HasBackgroundColor, context.HasForegroundColor, context.Blur, context.HasIndicator))
+        if (IsResizeOnly(new LayerFlags(context.HasBackgroundColor, context.HasForegroundColor), context.Blur, context.HasIndicator))
         {
             CreateOutputDirectory(context.OutputPath);
             using var outputStream = new SKFileWStream(context.OutputPath);
@@ -775,7 +381,7 @@ public class SkiaEncoder : IImageEncoder
 
         if (context.HasIndicator)
         {
-            DrawIndicator(canvas, context.Width, context.Height, context.Options);
+            DrawIndicator(canvas, new IndicatorSize(context.Width, context.Height), context.Options);
         }
 
         CreateOutputDirectory(context.OutputPath);
@@ -826,9 +432,9 @@ public class SkiaEncoder : IImageEncoder
         Directory.CreateDirectory(directory);
     }
 
-    private static bool IsResizeOnly(bool hasBackgroundColor, bool hasForegroundColor, int blur, bool hasIndicator)
+    private static bool IsResizeOnly(LayerFlags layers, int blur, bool hasIndicator)
     {
-        return !hasBackgroundColor && !hasForegroundColor && blur == 0 && !hasIndicator;
+        return !layers.HasBackgroundColor && !layers.HasForegroundColor && blur == 0 && !hasIndicator;
     }
 
     /// <inheritdoc/>
@@ -863,101 +469,16 @@ public class SkiaEncoder : IImageEncoder
         }
     }
 
-    /// <inheritdoc />
-    public int CreateTrickplayTile(ImageCollageOptions options, int quality, int imgWidth, int? imgHeight)
+    private static bool IsEmptyPixelBuffer(BufferSize size, IntPtr pixels)
     {
-        var paths = options.InputPaths;
-        var tileWidth = options.Width;
-        var tileHeight = options.Height;
-
-        if (paths.Count < 1)
-        {
-            throw new ArgumentException("InputPaths cannot be empty.");
-        }
-        else if (paths.Count > tileWidth * tileHeight)
-        {
-            throw new ArgumentException($"InputPaths contains more images than would fit on {tileWidth}x{tileHeight} grid.");
-        }
-
-        // If no height provided, use height of first image.
-        if (!imgHeight.HasValue)
-        {
-            imgHeight = GetFirstImageHeight(paths[0], imgWidth);
-        }
-
-        // Make horizontal strips using every provided image.
-        using var tileGrid = new SKBitmap(imgWidth * tileWidth, imgHeight.Value * tileHeight);
-        using var canvas = new SKCanvas(tileGrid);
-
-        var imgIndex = 0;
-        for (var y = 0; y < tileHeight; y++)
-        {
-            for (var x = 0; x < tileWidth; x++)
-            {
-                if (imgIndex >= paths.Count)
-                {
-                    break;
-                }
-
-                using var img = Decode(paths[imgIndex++], false, null, out _);
-
-                if (img is null)
-                {
-                    throw new InvalidDataException("Could not decode image data.");
-                }
-
-                ValidateTrickplayImageSize(img, imgWidth, imgHeight);
-
-                canvas.DrawBitmap(img, x * imgWidth, y * imgHeight.Value, DefaultSamplingOptions);
-            }
-        }
-
-        using var outputStream = new SKFileWStream(options.OutputPath);
-        tileGrid.Encode(outputStream, SKEncodedImageFormat.Jpeg, quality);
-
-        return imgHeight.Value;
+        return size.Width == 0 || size.Height == 0 || pixels == IntPtr.Zero;
     }
 
-    private int GetFirstImageHeight(string path, int imgWidth)
-    {
-        using var firstImg = Decode(path, false, null, out _);
-
-        if (firstImg is null)
-        {
-            throw new InvalidDataException("Could not decode image data.");
-        }
-
-        if (firstImg.Width != imgWidth)
-        {
-            throw new InvalidOperationException("Image width does not match provided width.");
-        }
-
-        return firstImg.Height;
-    }
-
-    private static bool IsEmptyPixelBuffer(int width, int height, IntPtr pixels)
-    {
-        return width == 0 || height == 0 || pixels == IntPtr.Zero;
-    }
-
-    private static void ValidateTrickplayImageSize(SKBitmap img, int imgWidth, int? imgHeight)
-    {
-        if (img.Width != imgWidth)
-        {
-            throw new InvalidOperationException("Image width does not match provided width.");
-        }
-
-        if (img.Height != imgHeight)
-        {
-            throw new InvalidOperationException("Image height does not match first image height.");
-        }
-    }
-
-    private void DrawIndicator(SKCanvas canvas, int imageWidth, int imageHeight, ImageProcessingOptions options)
+    private void DrawIndicator(SKCanvas canvas, IndicatorSize size, ImageProcessingOptions options)
     {
         try
         {
-            var currentImageSize = new ImageDimensions(imageWidth, imageHeight);
+            var currentImageSize = new ImageDimensions(size.ImageWidth, size.ImageHeight);
 
             if (options.UnplayedCount.HasValue)
             {
@@ -975,25 +496,13 @@ public class SkiaEncoder : IImageEncoder
         }
     }
 
-    /// <summary>
-    /// Return the typeface that contains the glyph for the given character.
-    /// </summary>
-    /// <param name="c">The text character.</param>
-    /// <returns>The typeface contains the character.</returns>
-    public static SKTypeface? GetFontForCharacter(string c)
-    {
-        foreach (var typeface in _typefaces)
-        {
-            if (typeface is not null && typeface.ContainsGlyphs(c))
-            {
-                return typeface;
-            }
-        }
-
-        return null;
-    }
-
     private readonly record struct SharpenContext(byte[] Source, byte[] Result, int Width, int Height, int Stride);
 
     private readonly record struct ComposeContext(SKBitmap ResizedBitmap, int Width, int Height, bool HasBackgroundColor, bool HasForegroundColor, int Blur, bool HasIndicator, ImageProcessingOptions Options, string OutputPath, SKEncodedImageFormat SkiaOutputFormat, int Quality);
+
+    private readonly record struct LayerFlags(bool HasBackgroundColor, bool HasForegroundColor);
+
+    private readonly record struct BufferSize(int Width, int Height);
+
+    private readonly record struct IndicatorSize(int ImageWidth, int ImageHeight);
 }
