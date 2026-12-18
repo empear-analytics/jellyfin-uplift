@@ -488,6 +488,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                     break;
+                default:
+                    FetchTrailerDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchTrailerDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            switch (reader.Name)
+            {
                 case "trailer":
                     var trailer = reader.ReadNormalizedString();
                     if (!string.IsNullOrEmpty(trailer))
