@@ -585,33 +585,43 @@ namespace MediaBrowser.Providers.Manager
                         continue;
                     }
 
-                    try
-                    {
-                        _libraryMonitor.ReportFileSystemChangeBeginning(path);
-                        await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
-                        item.DateLastSaved = DateTime.UtcNow;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error in metadata saver");
-                    }
-                    finally
-                    {
-                        _libraryMonitor.ReportFileSystemChangeComplete(path, false);
-                    }
+                    await SaveTrackingFileChanges(saver, item, path).ConfigureAwait(false);
                 }
                 else
                 {
-                    try
-                    {
-                        await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
-                        item.DateLastSaved = DateTime.UtcNow;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error in metadata saver");
-                    }
+                    await SaveWithoutFileTracking(saver, item).ConfigureAwait(false);
                 }
+            }
+        }
+
+        private async Task SaveTrackingFileChanges(IMetadataSaver saver, BaseItem item, string path)
+        {
+            try
+            {
+                _libraryMonitor.ReportFileSystemChangeBeginning(path);
+                await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
+                item.DateLastSaved = DateTime.UtcNow;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in metadata saver");
+            }
+            finally
+            {
+                _libraryMonitor.ReportFileSystemChangeComplete(path, false);
+            }
+        }
+
+        private async Task SaveWithoutFileTracking(IMetadataSaver saver, BaseItem item)
+        {
+            try
+            {
+                await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
+                item.DateLastSaved = DateTime.UtcNow;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in metadata saver");
             }
         }
 
