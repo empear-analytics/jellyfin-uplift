@@ -475,17 +475,22 @@ namespace MediaBrowser.Controller.Entities
                         return (itemCount.Played >= itemCount.Total) == isPlayedValue;
                     }
 
-                    var played = userDataManager.GetUserData(user, item)?.Played ?? false;
-                    if (!played && resumeData is not null && resumeData.TryGetValue(item.Id, out var versionData))
-                    {
-                        played = versionData.UserData.Played;
-                    }
-
-                    return played == isPlayedValue;
+                    return IsLeafPlayed(item, user, userDataManager, resumeData) == isPlayedValue;
                 });
             }
 
             return filtered;
+        }
+
+        private static bool IsLeafPlayed(BaseItem item, User user, IUserDataManager userDataManager, IReadOnlyDictionary<Guid, VersionResumeData> resumeData)
+        {
+            var played = userDataManager.GetUserData(user, item)?.Played ?? false;
+            if (!played && resumeData is not null && resumeData.TryGetValue(item.Id, out var versionData))
+            {
+                played = versionData.UserData.Played;
+            }
+
+            return played;
         }
 
         public static QueryResult<BaseItem> SortAndPage(
