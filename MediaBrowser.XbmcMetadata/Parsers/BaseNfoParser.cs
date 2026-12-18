@@ -413,6 +413,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 case "mpaa":
                     item.OfficialRating = reader.ReadNormalizedString();
                     break;
+                default:
+                    FetchRatingAndRuntimeDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchRatingAndRuntimeDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            switch (reader.Name)
+            {
                 case "customrating":
                     item.CustomRating = reader.ReadNormalizedString();
                     break;
