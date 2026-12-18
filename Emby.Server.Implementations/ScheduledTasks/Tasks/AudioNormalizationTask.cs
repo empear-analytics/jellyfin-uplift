@@ -128,14 +128,7 @@ public partial class AudioNormalizationTask : IScheduledTask
             var tracksComplete = 0;
             foreach (var t in tracks)
             {
-                if (!t.NormalizationGain.HasValue && !t.LUFS.HasValue && t.IsFileProtocol)
-                {
-                    t.LUFS = await CalculateLUFSAsync(
-                        string.Format(CultureInfo.InvariantCulture, "-i \"{0}\"", t.Path.EscapeProcessArgument()),
-                        false,
-                        cancellationToken).ConfigureAwait(false);
-                    toSaveDbItems.Add(t);
-                }
+                await CalculateTrackLufsAsync(t, toSaveDbItems, cancellationToken).ConfigureAwait(false);
 
                 startDbSaveInterval = SaveItemsWhenIntervalElapsed(toSaveDbItems, startDbSaveInterval, cancellationToken);
 

@@ -17,6 +17,18 @@ namespace Emby.Server.Implementations.ScheduledTasks.Tasks;
 
 public partial class AudioNormalizationTask
 {
+    private async Task CalculateTrackLufsAsync(BaseItem t, List<BaseItem> toSaveDbItems, CancellationToken cancellationToken)
+    {
+        if (!t.NormalizationGain.HasValue && !t.LUFS.HasValue && t.IsFileProtocol)
+        {
+            t.LUFS = await CalculateLUFSAsync(
+                string.Format(CultureInfo.InvariantCulture, "-i \"{0}\"", t.Path.EscapeProcessArgument()),
+                false,
+                cancellationToken).ConfigureAwait(false);
+            toSaveDbItems.Add(t);
+        }
+    }
+
     private async Task CalculateAlbumLufsAsync(BaseItem a, List<BaseItem> toSaveDbItems, CancellationToken cancellationToken)
     {
         if (!a.NormalizationGain.HasValue && !a.LUFS.HasValue)
