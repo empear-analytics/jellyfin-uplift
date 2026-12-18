@@ -934,6 +934,38 @@ namespace Emby.Server.Implementations.Dto
             // per-item query for the single item path where no batch is available.
             var source = prefetchedPeople ?? _libraryManager.GetPeople(item);
 
+            var people = SortPeople(source);
+
+            var list = new List<BaseItemPerson>();
+
+            Dictionary<string, Person> dictionary = GetVisiblePersonsByName(people, user);
+
+            for (var i = 0; i < people.Count; i++)
+            {
+                var person = people[i];
+
+                var baseItemPerson = new BaseItemPerson
+                {
+                    Name = person.Name,
+                    Role = person.Role,
+                    Type = person.Type
+                };
+
+                if (dictionary.TryGetValue(person.Name, out Person? entity))
+                {
+                    baseItemPerson.PrimaryImageTag = GetTagAndFillBlurhash(dto, entity, ImageType.Primary);
+                    baseItemPerson.Id = entity.Id;
+                    AttachPersonBlurHashes(dto, baseItemPerson);
+
+                    list.Add(baseItemPerson);
+                }
+            }
+
+            dto.People = list.ToArray();
+        }
+
+        private static List<PersonInfo> SortPeople(IReadOnlyList<PersonInfo> source)
+        {
             // Ordering by person type to ensure actors and artists are at the front.
             // This is taking advantage of the fact that they both begin with A
             // This should be improved in the future
@@ -974,8 +1006,11 @@ namespace Emby.Server.Implementations.Dto
                 })
                 .ToList();
 
-            var list = new List<BaseItemPerson>();
+            return people;
+        }
 
+        private Dictionary<string, Person> GetVisiblePersonsByName(List<PersonInfo> people, User? user)
+        {
             Dictionary<string, Person> dictionary = people.Select(p => p.Name)
                 .Distinct(StringComparer.OrdinalIgnoreCase).Select(c =>
                 {
@@ -993,46 +1028,35 @@ namespace Emby.Server.Implementations.Dto
                 .DistinctBy(x => x!.Name, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(i => i!.Name, StringComparer.OrdinalIgnoreCase)!; // null values got filtered out
 
-            for (var i = 0; i < people.Count; i++)
+            return dictionary;
+        }
+
+        private static void AttachPersonBlurHashes(BaseItemDto dto, BaseItemPerson baseItemPerson)
+        {
+            if (dto.ImageBlurHashes is not null)
             {
-                var person = people[i];
-
-                var baseItemPerson = new BaseItemPerson
+                // Only add BlurHash for the person's image.
+                baseItemPerson.ImageBlurHashes = [];
+                foreach (var (imageType, blurHash) in dto.ImageBlurHashes)
                 {
-                    Name = person.Name,
-                    Role = person.Role,
-                    Type = person.Type
-                };
-
-                if (dictionary.TryGetValue(person.Name, out Person? entity))
-                {
-                    baseItemPerson.PrimaryImageTag = GetTagAndFillBlurhash(dto, entity, ImageType.Primary);
-                    baseItemPerson.Id = entity.Id;
-                    if (dto.ImageBlurHashes is not null)
+                    if (blurHash is not null)
                     {
-                        // Only add BlurHash for the person's image.
-                        baseItemPerson.ImageBlurHashes = [];
-                        foreach (var (imageType, blurHash) in dto.ImageBlurHashes)
-                        {
-                            if (blurHash is not null)
-                            {
-                                baseItemPerson.ImageBlurHashes[imageType] = [];
-                                foreach (var (imageId, blurHashValue) in blurHash)
-                                {
-                                    if (string.Equals(baseItemPerson.PrimaryImageTag, imageId, StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        baseItemPerson.ImageBlurHashes[imageType][imageId] = blurHashValue;
-                                    }
-                                }
-                            }
-                        }
+                        AddPersonImageBlurHashes(baseItemPerson, imageType, blurHash);
                     }
-
-                    list.Add(baseItemPerson);
                 }
             }
+        }
 
-            dto.People = list.ToArray();
+        private static void AddPersonImageBlurHashes(BaseItemPerson baseItemPerson, ImageType imageType, Dictionary<string, string> blurHash)
+        {
+            baseItemPerson.ImageBlurHashes[imageType] = [];
+            foreach (var (imageId, blurHashValue) in blurHash)
+            {
+                if (string.Equals(baseItemPerson.PrimaryImageTag, imageId, StringComparison.OrdinalIgnoreCase))
+                {
+                    baseItemPerson.ImageBlurHashes[imageType][imageId] = blurHashValue;
+                }
+            }
         }
 
         /// <summary>
