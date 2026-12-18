@@ -139,81 +139,8 @@ namespace MediaBrowser.Providers.Manager
                 await SaveItemAsync(metadataResult, ItemUpdateType.MetadataImport, false, cancellationToken).ConfigureAwait(false);
             }
 
-            // Next run metadata providers
-            if (refreshOptions.MetadataRefreshMode != MetadataRefreshMode.None)
-            {
-                var providers = GetProviders(item, libraryOptions, refreshOptions, isFirstRefresh, requiresRefresh)
-                    .ToList();
-
-                if (providers.Count > 0 || isFirstRefresh || requiresRefresh)
-                {
-                    if (item.BeforeMetadataRefresh(refreshOptions.ReplaceAllMetadata))
-                    {
-                        updateType |= ItemUpdateType.MetadataImport;
-                    }
-                }
-
-                if (providers.Count > 0)
-                {
-                    var id = itemOfType.GetLookupInfo();
-
-                    if (refreshOptions.SearchResult is not null)
-                    {
-                        ApplySearchResult(id, refreshOptions.SearchResult);
-                    }
-
-                    id.IsAutomated = refreshOptions.IsAutomated;
-
-                    var hasMetadataSavers = ProviderManager.GetMetadataSavers(item, libraryOptions).Any();
-                    var result = await RefreshWithProviders(metadataResult, id, refreshOptions, providers, ImageProvider, hasMetadataSavers, cancellationToken).ConfigureAwait(false);
-
-                    updateType |= result.UpdateType;
-                    if (result.Failures > 0)
-                    {
-                        hasRefreshedMetadata = false;
-                    }
-                }
-            }
-
-            if (localImagesFailed)
-            {
-                hasRefreshedImages = false;
-            }
-            else if (refreshOptions.ImageRefreshMode > MetadataRefreshMode.ValidationOnly)
-            {
-                // Next run remote image providers, now that local image providers didn't throw
-                var providers = GetNonLocalImageProviders(item, allImageProviders, refreshOptions).ToList();
-
-                if (providers.Count > 0)
-                {
-                    var result = await ImageProvider.RefreshImages(itemOfType, libraryOptions, providers, refreshOptions, cancellationToken).ConfigureAwait(false);
-
-                    updateType |= result.UpdateType;
-                    if (result.Failures > 0)
-                    {
-                        hasRefreshedImages = false;
-                    }
-                }
-            }
-
-            var attemptedFetch = refreshOptions.MetadataRefreshMode > MetadataRefreshMode.ValidationOnly
-                || refreshOptions.ImageRefreshMode > MetadataRefreshMode.ValidationOnly;
-
-            var refreshStampNeedsSaving = false;
-
-            if (hasRefreshedMetadata && hasRefreshedImages && attemptedFetch)
-            {
-                item.DateLastRefreshed = DateTime.UtcNow;
-                updateType |= item.OnMetadataChanged();
-
-                // A full refresh queries every provider whether or not anything looks stale. When they all
-                // come back empty the stamp is the only thing that changed, and without it nothing records
-                // that the lookup happened, so the next pass repeats the same fruitless queries forever.
-                refreshStampNeedsSaving = refreshOptions.MetadataRefreshMode == MetadataRefreshMode.FullRefresh
-                    || refreshOptions.ImageRefreshMode == MetadataRefreshMode.FullRefresh;
-            }
-
-            updateType = await SaveInternal(item, refreshOptions, updateType, isFirstRefresh, requiresRefresh, refreshStampNeedsSaving, metadataResult, cancellationToken).ConfigureAwait(false);
+            var context = new MetadataRefreshContext(item, itemOfType, refreshOptions, libraryOptions, metadataResult, isFirstRefresh, requiresRefresh, localImagesFailed, allImageProviders, cancellationToken);
+            updateType = await RunProvidersAndSaveAsync(context, updateType, hasRefreshedMetadata, hasRefreshedImages).ConfigureAwait(false);
 
             await AfterMetadataRefresh(itemOfType, refreshOptions, cancellationToken).ConfigureAwait(false);
 
@@ -250,6 +177,114 @@ namespace MediaBrowser.Providers.Manager
 
                 return updateType;
             }
+
+            async Task<ItemUpdateType> RunProvidersAndSaveAsync(MetadataRefreshContext context, ItemUpdateType updateType, bool hasRefreshedMetadata, bool hasRefreshedImages)
+            {
+                // Next run metadata providers
+                if (context.RefreshOptions.MetadataRefreshMode != MetadataRefreshMode.None)
+                {
+                    var providers = GetProviders(context.Item, context.LibraryOptions, context.RefreshOptions, context.IsFirstRefresh, context.RequiresRefresh)
+                        .ToList();
+
+                    updateType = ApplyBeforeMetadataRefresh(context, providers, updateType);
+
+                    if (providers.Count > 0)
+                    {
+                        var result = await RunMetadataProvidersAsync(context, providers).ConfigureAwait(false);
+
+                        updateType |= result.UpdateType;
+                        if (result.Failures > 0)
+                        {
+                            hasRefreshedMetadata = false;
+                        }
+                    }
+                }
+
+                updateType = await RefreshImagesAndSaveAsync(context, updateType, hasRefreshedMetadata, hasRefreshedImages).ConfigureAwait(false);
+
+                return updateType;
+            }
+
+            async Task<ItemUpdateType> RefreshImagesAndSaveAsync(MetadataRefreshContext context, ItemUpdateType updateType, bool hasRefreshedMetadata, bool hasRefreshedImages)
+            {
+                if (context.LocalImagesFailed)
+                {
+                    hasRefreshedImages = false;
+                }
+                else if (context.RefreshOptions.ImageRefreshMode > MetadataRefreshMode.ValidationOnly)
+                {
+                    // Next run remote image providers, now that local image providers didn't throw
+                    var providers = GetNonLocalImageProviders(context.Item, context.AllImageProviders, context.RefreshOptions).ToList();
+
+                    if (providers.Count > 0)
+                    {
+                        var result = await ImageProvider.RefreshImages(context.ItemOfType, context.LibraryOptions, providers, context.RefreshOptions, context.CancellationToken).ConfigureAwait(false);
+
+                        updateType |= result.UpdateType;
+                        if (result.Failures > 0)
+                        {
+                            hasRefreshedImages = false;
+                        }
+                    }
+                }
+
+                updateType = await StampAndSaveAsync(context, updateType, hasRefreshedMetadata, hasRefreshedImages).ConfigureAwait(false);
+
+                return updateType;
+            }
+
+            async Task<ItemUpdateType> StampAndSaveAsync(MetadataRefreshContext context, ItemUpdateType updateType, bool hasRefreshedMetadata, bool hasRefreshedImages)
+            {
+                var attemptedFetch = context.RefreshOptions.MetadataRefreshMode > MetadataRefreshMode.ValidationOnly
+                    || context.RefreshOptions.ImageRefreshMode > MetadataRefreshMode.ValidationOnly;
+
+                var refreshStampNeedsSaving = false;
+
+                if (hasRefreshedMetadata && hasRefreshedImages && attemptedFetch)
+                {
+                    context.Item.DateLastRefreshed = DateTime.UtcNow;
+                    updateType |= context.Item.OnMetadataChanged();
+
+                    // A full refresh queries every provider whether or not anything looks stale. When they all
+                    // come back empty the stamp is the only thing that changed, and without it nothing records
+                    // that the lookup happened, so the next pass repeats the same fruitless queries forever.
+                    refreshStampNeedsSaving = context.RefreshOptions.MetadataRefreshMode == MetadataRefreshMode.FullRefresh
+                        || context.RefreshOptions.ImageRefreshMode == MetadataRefreshMode.FullRefresh;
+                }
+
+                updateType = await SaveInternal(context.Item, context.RefreshOptions, updateType, context.IsFirstRefresh, context.RequiresRefresh, refreshStampNeedsSaving, context.MetadataResult, context.CancellationToken).ConfigureAwait(false);
+
+                return updateType;
+            }
+        }
+
+        private static ItemUpdateType ApplyBeforeMetadataRefresh(MetadataRefreshContext context, List<IMetadataProvider> providers, ItemUpdateType updateType)
+        {
+            if (providers.Count > 0 || context.IsFirstRefresh || context.RequiresRefresh)
+            {
+                if (context.Item.BeforeMetadataRefresh(context.RefreshOptions.ReplaceAllMetadata))
+                {
+                    updateType |= ItemUpdateType.MetadataImport;
+                }
+            }
+
+            return updateType;
+        }
+
+        private async Task<RefreshResult> RunMetadataProvidersAsync(MetadataRefreshContext context, List<IMetadataProvider> providers)
+        {
+            var id = context.ItemOfType.GetLookupInfo();
+
+            if (context.RefreshOptions.SearchResult is not null)
+            {
+                ApplySearchResult(id, context.RefreshOptions.SearchResult);
+            }
+
+            id.IsAutomated = context.RefreshOptions.IsAutomated;
+
+            var hasMetadataSavers = ProviderManager.GetMetadataSavers(context.Item, context.LibraryOptions).Any();
+            var result = await RefreshWithProviders(context.MetadataResult, id, context.RefreshOptions, providers, ImageProvider, hasMetadataSavers, context.CancellationToken).ConfigureAwait(false);
+            return result;
         }
 
         private bool IsRefreshRequired(BaseItem item, LibraryOptions libraryOptions, MetadataRefreshOptions refreshOptions)
@@ -1631,6 +1666,8 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
         }
+
+        private readonly record struct MetadataRefreshContext(BaseItem Item, TItemType ItemOfType, MetadataRefreshOptions RefreshOptions, LibraryOptions LibraryOptions, MetadataResult<TItemType> MetadataResult, bool IsFirstRefresh, bool RequiresRefresh, bool LocalImagesFailed, List<IImageProvider> AllImageProviders, CancellationToken CancellationToken);
 
         private readonly record struct ProviderRefreshContext(TItemType Item, string LogName, MetadataRefreshOptions Options, ItemImageProvider ImageService, RefreshResult RefreshResult, MetadataResult<TItemType> Temp, CancellationToken CancellationToken);
     }
