@@ -452,11 +452,16 @@ namespace MediaBrowser.Providers.MediaInfo
             var candidateSynchronizedLyric = supportedLyrics.FirstOrDefault(l => l.Format is not LyricsInfo.LyricsFormat.UNSYNCHRONIZED and not LyricsInfo.LyricsFormat.OTHER && l.SynchronizedLyrics is not null);
             var candidateUnsynchronizedLyric = supportedLyrics.FirstOrDefault(l => l.Format is LyricsInfo.LyricsFormat.UNSYNCHRONIZED or LyricsInfo.LyricsFormat.OTHER && l.UnsynchronizedLyrics is not null);
             var lyrics = candidateSynchronizedLyric is not null ? candidateSynchronizedLyric.FormatSynch() : candidateUnsynchronizedLyric?.UnsynchronizedLyrics;
-            if (!string.IsNullOrWhiteSpace(lyrics)
-                && (tryExtractEmbeddedLyrics || options.ReplaceAllMetadata))
+            if (ShouldSaveLyrics(lyrics, options, tryExtractEmbeddedLyrics))
             {
                 await _lyricManager.SaveLyricAsync(audio, "lrc", lyrics).ConfigureAwait(false);
             }
+        }
+
+        private static bool ShouldSaveLyrics([NotNullWhen(true)] string? lyrics, MetadataRefreshOptions options, bool tryExtractEmbeddedLyrics)
+        {
+            return !string.IsNullOrWhiteSpace(lyrics)
+                && (tryExtractEmbeddedLyrics || options.ReplaceAllMetadata);
         }
 
         private void UpdateProductionYear(Audio audio, int? trackYear)
