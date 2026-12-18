@@ -627,6 +627,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                     break;
+                default:
+                    FetchImageDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchImageDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "thumb":
                     FetchThumbNode(reader, itemResult, "thumb");
                     break;
