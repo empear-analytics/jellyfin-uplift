@@ -395,6 +395,15 @@ namespace MediaBrowser.Providers.MediaInfo
                 video.RunTimeTicks = blurayInfo.RunTimeTicks;
             }
 
+            chapters = ReadBlurayChapters(blurayInfo, chapters);
+
+            var blurayVideoStream = mediaStreams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
+
+            ApplyFfmpegVideoStreamValues(blurayVideoStream, ffmpegVideoStream);
+        }
+
+        private static ChapterInfo[] ReadBlurayChapters(BlurayDiscInfo blurayInfo, ChapterInfo[] chapters)
+        {
             if (blurayInfo.Chapters is not null)
             {
                 double[] brChapter = blurayInfo.Chapters;
@@ -408,8 +417,11 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            var blurayVideoStream = mediaStreams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
+            return chapters;
+        }
 
+        private static void ApplyFfmpegVideoStreamValues(MediaStream? blurayVideoStream, MediaStream? ffmpegVideoStream)
+        {
             // Use the ffprobe values if these are empty
             if (blurayVideoStream is not null && ffmpegVideoStream is not null)
             {
