@@ -119,41 +119,46 @@ namespace MediaBrowser.XbmcMetadata.Parsers
             // These are not going to be valid xml so no sense in causing the provider to fail and spamming the log with exceptions
             try
             {
-                using (var stringReader = new StringReader("<set>" + xml + "</set>"))
-                using (var reader = XmlReader.Create(stringReader, GetXmlReaderSettings()))
-                {
-                    reader.MoveToContent();
-                    reader.Read();
-
-                    // Loop through each element
-                    while (!reader.EOF && reader.ReadState == ReadState.Interactive)
-                    {
-                        if (reader.NodeType == XmlNodeType.Text && reader.Depth == 1)
-                        {
-                            movie.CollectionName = reader.Value;
-                            break;
-                        }
-                        else if (reader.NodeType == XmlNodeType.Element)
-                        {
-                            switch (reader.Name)
-                            {
-                                case "name":
-                                    movie.CollectionName = reader.ReadElementContentAsString();
-                                    break;
-                                default:
-                                    reader.Skip();
-                                    break;
-                            }
-                        }
-                        else
-                        {
-                            reader.Read();
-                        }
-                    }
-                }
+                ReadSetCollectionName(xml, movie);
             }
             catch (XmlException)
             {
+            }
+        }
+
+        private void ReadSetCollectionName(string xml, Movie movie)
+        {
+            using (var stringReader = new StringReader("<set>" + xml + "</set>"))
+            using (var reader = XmlReader.Create(stringReader, GetXmlReaderSettings()))
+            {
+                reader.MoveToContent();
+                reader.Read();
+
+                // Loop through each element
+                while (!reader.EOF && reader.ReadState == ReadState.Interactive)
+                {
+                    if (reader.NodeType == XmlNodeType.Text && reader.Depth == 1)
+                    {
+                        movie.CollectionName = reader.Value;
+                        break;
+                    }
+                    else if (reader.NodeType == XmlNodeType.Element)
+                    {
+                        switch (reader.Name)
+                        {
+                            case "name":
+                                movie.CollectionName = reader.ReadElementContentAsString();
+                                break;
+                            default:
+                                reader.Skip();
+                                break;
+                        }
+                    }
+                    else
+                    {
+                        reader.Read();
+                    }
+                }
             }
         }
     }
