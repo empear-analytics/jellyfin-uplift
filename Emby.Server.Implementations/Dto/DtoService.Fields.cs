@@ -418,22 +418,24 @@ namespace Emby.Server.Implementations.Dto
 
         private void AttachImageTags(BaseItemDto dto, BaseItem item, DtoOptions options)
         {
-            if (options.EnableImages)
+            if (!options.EnableImages)
             {
-                dto.ImageTags = [];
+                return;
+            }
 
-                // Prevent implicitly captured closure
-                var currentItem = item;
-                foreach (var image in currentItem.ImageInfos.Where(i => !currentItem.AllowsMultipleImages(i.Type)))
+            dto.ImageTags = [];
+
+            // Prevent implicitly captured closure
+            var currentItem = item;
+            foreach (var image in currentItem.ImageInfos.Where(i => !currentItem.AllowsMultipleImages(i.Type)))
+            {
+                if (options.GetImageLimit(image.Type) > 0)
                 {
-                    if (options.GetImageLimit(image.Type) > 0)
-                    {
-                        var tag = GetTagAndFillBlurhash(dto, item, image);
+                    var tag = GetTagAndFillBlurhash(dto, item, image);
 
-                        if (tag is not null)
-                        {
-                            dto.ImageTags[image.Type] = tag;
-                        }
+                    if (tag is not null)
+                    {
+                        dto.ImageTags[image.Type] = tag;
                     }
                 }
             }
@@ -618,35 +620,39 @@ namespace Emby.Server.Implementations.Dto
 
         private void AttachMediaStreams(BaseItemDto dto, BaseItem item, DtoOptions options)
         {
-            if (options.ContainsField(ItemFields.MediaStreams))
+            if (!options.ContainsField(ItemFields.MediaStreams))
             {
-                // Add VideoInfo
-                if (item is IHasMediaSources)
+                return;
+            }
+
+            // Add VideoInfo
+            if (item is not IHasMediaSources)
+            {
+                return;
+            }
+
+            MediaStream[] mediaStreams;
+
+            if (dto.MediaSources is not null && dto.MediaSources.Length > 0)
+            {
+                if (item.SourceType == SourceType.Channel)
                 {
-                    MediaStream[] mediaStreams;
-
-                    if (dto.MediaSources is not null && dto.MediaSources.Length > 0)
-                    {
-                        if (item.SourceType == SourceType.Channel)
-                        {
-                            mediaStreams = dto.MediaSources[0].MediaStreams.ToArray();
-                        }
-                        else
-                        {
-                            string id = item.Id.ToString("N", CultureInfo.InvariantCulture);
-                            mediaStreams = dto.MediaSources.Where(i => string.Equals(i.Id, id, StringComparison.OrdinalIgnoreCase))
-                                .SelectMany(i => i.MediaStreams)
-                                .ToArray();
-                        }
-                    }
-                    else
-                    {
-                        mediaStreams = _mediaSourceManager.GetStaticMediaSources(item, true)[0].MediaStreams.ToArray();
-                    }
-
-                    dto.MediaStreams = mediaStreams;
+                    mediaStreams = dto.MediaSources[0].MediaStreams.ToArray();
+                }
+                else
+                {
+                    string id = item.Id.ToString("N", CultureInfo.InvariantCulture);
+                    mediaStreams = dto.MediaSources.Where(i => string.Equals(i.Id, id, StringComparison.OrdinalIgnoreCase))
+                        .SelectMany(i => i.MediaStreams)
+                        .ToArray();
                 }
             }
+            else
+            {
+                mediaStreams = _mediaSourceManager.GetStaticMediaSources(item, true)[0].MediaStreams.ToArray();
+            }
+
+            dto.MediaStreams = mediaStreams;
         }
 
         private static void AttachExtraCounts(BaseItemDto dto, BaseItem item, DtoOptions options)
