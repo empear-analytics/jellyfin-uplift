@@ -1129,23 +1129,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     switch (reader.Name)
                     {
                         case "value":
-                            var val = reader.ReadElementContentAsString();
-
-                            if (float.TryParse(val, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var ratingValue))
-                            {
-                                // if ratingName contains tomato --> assume critic rating
-                                if (IsTomatoCriticRatingName(ratingName))
-                                {
-                                    if (!ratingName.Contains("avg", StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        item.CriticRating = ratingValue;
-                                    }
-                                }
-                                else
-                                {
-                                    item.CommunityRating = ratingValue;
-                                }
-                            }
+                            ApplyRatingValueFromXmlNode(reader, item, ratingName);
 
                             break;
                         default:
@@ -1156,6 +1140,27 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 else
                 {
                     reader.Read();
+                }
+            }
+        }
+
+        private static void ApplyRatingValueFromXmlNode(XmlReader reader, T item, string? ratingName)
+        {
+            var val = reader.ReadElementContentAsString();
+
+            if (float.TryParse(val, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var ratingValue))
+            {
+                // if ratingName contains tomato --> assume critic rating
+                if (IsTomatoCriticRatingName(ratingName))
+                {
+                    if (!ratingName.Contains("avg", StringComparison.OrdinalIgnoreCase))
+                    {
+                        item.CriticRating = ratingValue;
+                    }
+                }
+                else
+                {
+                    item.CommunityRating = ratingValue;
                 }
             }
         }
