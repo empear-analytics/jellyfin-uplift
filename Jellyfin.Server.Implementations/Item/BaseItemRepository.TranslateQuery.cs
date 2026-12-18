@@ -53,17 +53,22 @@ public sealed partial class BaseItemRepository
             .Where(ud => ud.UserId == userId && ud.Played)
             .Select(ud => ud.ItemId);
 
-        // The primaries of every version group holding a played row, whichever version carries it.
-        var playedGroupIds = context.BaseItems
+        var playedGroupIds = BuildPlayedGroupIds(context, userId);
+
+        return e => playedItemIds.Contains(e.Id)
+            || playedGroupIds.Contains(e.Id)
+            || (e.PrimaryVersionId != null && playedGroupIds.Contains(e.PrimaryVersionId.Value));
+    }
+
+    // The primaries of every version group holding a played row, whichever version carries it.
+    private static IQueryable<Guid> BuildPlayedGroupIds(JellyfinDbContext context, Guid userId)
+    {
+        return context.BaseItems
             .Where(v => v.PrimaryVersionId != null
                 && context.UserData.Any(ud => ud.UserId == userId
                     && ud.Played
                     && (ud.ItemId == v.Id || ud.ItemId == v.PrimaryVersionId)))
             .Select(v => v.PrimaryVersionId!.Value);
-
-        return e => playedItemIds.Contains(e.Id)
-            || playedGroupIds.Contains(e.Id)
-            || (e.PrimaryVersionId != null && playedGroupIds.Contains(e.PrimaryVersionId.Value));
     }
 
     // "und" is the language filters' stand-in for a track that declares no language at all.
