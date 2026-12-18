@@ -494,11 +494,16 @@ namespace MediaBrowser.Providers.MediaInfo
 
                 genres = genres.Trimmed().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-                if (options.ReplaceAllMetadata || audio.Genres is null || audio.Genres.Length == 0 || audio.Genres.All(string.IsNullOrWhiteSpace))
+                if (ShouldReplaceGenres(audio, options))
                 {
                     audio.Genres = genres;
                 }
             }
+        }
+
+        private static bool ShouldReplaceGenres(Audio audio, MetadataRefreshOptions options)
+        {
+            return options.ReplaceAllMetadata || audio.Genres is null || audio.Genres.Length == 0 || audio.Genres.All(string.IsNullOrWhiteSpace);
         }
 
         private void UpdateStudios(Audio audio, Track track, MetadataRefreshOptions options)
