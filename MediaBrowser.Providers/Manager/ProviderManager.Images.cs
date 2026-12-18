@@ -181,7 +181,7 @@ namespace MediaBrowser.Providers.Manager
 
             var preferredLanguage = item.GetPreferredMetadataLanguage();
 
-            var tasks = providers.Select(i => GetImages(item, i, preferredLanguage, query.IncludeAllLanguages, cancellationToken, query.ImageType));
+            var tasks = providers.Select(i => GetImages(new RemoteImageSource(item, i, preferredLanguage, query.IncludeAllLanguages), cancellationToken, query.ImageType));
 
             var results = await Task.WhenAll(tasks).ConfigureAwait(false);
 
@@ -191,43 +191,37 @@ namespace MediaBrowser.Providers.Manager
         /// <summary>
         /// Gets the images.
         /// </summary>
-        /// <param name="item">The item.</param>
-        /// <param name="provider">The provider.</param>
-        /// <param name="preferredLanguage">The preferred language.</param>
-        /// <param name="includeAllLanguages">Whether to include all languages in results.</param>
+        /// <param name="source">The item, provider and language settings.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
         /// <param name="type">The type.</param>
         /// <returns>Task{IEnumerable{RemoteImageInfo}}.</returns>
         private async Task<IEnumerable<RemoteImageInfo>> GetImages(
-            BaseItem item,
-            IRemoteImageProvider provider,
-            string preferredLanguage,
-            bool includeAllLanguages,
+            RemoteImageSource source,
             CancellationToken cancellationToken,
             ImageType? type = null)
         {
-            bool hasPreferredLanguage = !string.IsNullOrWhiteSpace(preferredLanguage);
+            bool hasPreferredLanguage = !string.IsNullOrWhiteSpace(source.PreferredLanguage);
 
             try
             {
-                var result = await provider.GetImages(item, cancellationToken).ConfigureAwait(false);
+                var result = await source.Provider.GetImages(source.Item, cancellationToken).ConfigureAwait(false);
 
                 if (type.HasValue)
                 {
                     result = result.Where(i => i.Type == type.Value);
                 }
 
-                if (!includeAllLanguages && hasPreferredLanguage)
+                if (!source.IncludeAllLanguages && hasPreferredLanguage)
                 {
                     // Filter out languages that do not match the preferred languages.
                     //
                     // TODO: should exception case of "en" (English) eventually be removed?
                     result = result.Where(i => string.IsNullOrWhiteSpace(i.Language) ||
-                                               string.Equals(preferredLanguage, i.Language, StringComparison.OrdinalIgnoreCase) ||
+                                               string.Equals(source.PreferredLanguage, i.Language, StringComparison.OrdinalIgnoreCase) ||
                                                string.Equals(i.Language, "en", StringComparison.OrdinalIgnoreCase));
                 }
 
-                return result.OrderByLanguageDescending(preferredLanguage);
+                return result.OrderByLanguageDescending(source.PreferredLanguage);
             }
             catch (OperationCanceledException)
             {
@@ -235,7 +229,7 @@ namespace MediaBrowser.Providers.Manager
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "{ProviderName} failed in GetImageInfos for type {ItemType} at {ItemPath}", provider.GetType().Name, item.GetType().Name, item.Path);
+                _logger.LogError(ex, "{ProviderName} failed in GetImageInfos for type {ItemType} at {ItemPath}", source.Provider.GetType().Name, source.Item.GetType().Name, source.Item.Path);
                 return Enumerable.Empty<RemoteImageInfo>();
             }
         }
@@ -255,22 +249,21 @@ namespace MediaBrowser.Providers.Manager
                 item,
                 libraryOptions,
                 options,
-                new ImageRefreshOptions(new DirectoryService(_fileSystem)),
-                includeDisabled).OfType<IRemoteImageProvider>();
+                new ImageRefreshRequest(new ImageRefreshOptions(new DirectoryService(_fileSystem)), includeDisabled)).OfType<IRemoteImageProvider>();
         }
 
         /// <inheritdoc/>
         public IEnumerable<IImageProvider> GetImageProviders(BaseItem item, ImageRefreshOptions refreshOptions)
         {
-            return GetImageProvidersInternal(item, _libraryManager.GetLibraryOptions(item), GetMetadataOptions(item), refreshOptions, false);
+            return GetImageProvidersInternal(item, _libraryManager.GetLibraryOptions(item), GetMetadataOptions(item), new ImageRefreshRequest(refreshOptions, false));
         }
 
-        private IEnumerable<IImageProvider> GetImageProvidersInternal(BaseItem item, LibraryOptions libraryOptions, MetadataOptions options, ImageRefreshOptions refreshOptions, bool includeDisabled)
+        private IEnumerable<IImageProvider> GetImageProvidersInternal(BaseItem item, LibraryOptions libraryOptions, MetadataOptions options, ImageRefreshRequest request)
         {
             var typeOptions = libraryOptions.GetTypeOptions(item.GetType().Name);
             var fetcherOrder = typeOptions?.ImageFetcherOrder ?? options.ImageFetcherOrder;
 
-            return _imageProviders.Where(i => CanRefreshImages(i, item, typeOptions, refreshOptions, includeDisabled))
+            return _imageProviders.Where(i => CanRefreshImages(i, item, typeOptions, request))
                 .OrderBy(i => GetConfiguredOrder(fetcherOrder, i.Name))
                 .ThenBy(GetDefaultOrder);
         }
@@ -279,8 +272,7 @@ namespace MediaBrowser.Providers.Manager
             IImageProvider provider,
             BaseItem item,
             TypeOptions? libraryTypeOptions,
-            ImageRefreshOptions refreshOptions,
-            bool includeDisabled)
+            ImageRefreshRequest request)
         {
             try
             {
@@ -295,12 +287,12 @@ namespace MediaBrowser.Providers.Manager
                 return false;
             }
 
-            if (IsDisabledAllowedOrLocal(provider, includeDisabled))
+            if (IsDisabledAllowedOrLocal(provider, request.IncludeDisabled))
             {
                 return true;
             }
 
-            if (IsLockedWithoutFullRefresh(item, refreshOptions))
+            if (IsLockedWithoutFullRefresh(item, request.RefreshOptions))
             {
                 return false;
             }
@@ -330,5 +322,9 @@ namespace MediaBrowser.Providers.Manager
         {
             return item.ExtraType.HasValue && provider is IRemoteImageProvider;
         }
+
+        private readonly record struct RemoteImageSource(BaseItem Item, IRemoteImageProvider Provider, string PreferredLanguage, bool IncludeAllLanguages);
+
+        private readonly record struct ImageRefreshRequest(ImageRefreshOptions RefreshOptions, bool IncludeDisabled);
     }
 }

@@ -442,8 +442,7 @@ namespace MediaBrowser.Providers.Manager
                 dummy,
                 libraryOptions,
                 options,
-                new ImageRefreshOptions(new DirectoryService(_fileSystem)),
-                true).ToList();
+                new ImageRefreshRequest(new ImageRefreshOptions(new DirectoryService(_fileSystem)), true)).ToList();
 
             var pluginList = summary.Plugins.ToList();
 
