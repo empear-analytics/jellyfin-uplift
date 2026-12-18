@@ -132,23 +132,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 {
                     item.ResetPeople();
 
-                    reader.MoveToContent();
-                    reader.Read();
-
-                    // Loop through each element
-                    while (!reader.EOF && reader.ReadState == ReadState.Interactive)
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        if (reader.NodeType == XmlNodeType.Element)
-                        {
-                            FetchDataFromXmlNode(reader, item);
-                        }
-                        else
-                        {
-                            reader.Read();
-                        }
-                    }
+                    FetchElementsFromXmlReader(reader, item, cancellationToken);
                 }
 
                 return;
@@ -199,23 +183,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 using (var stringReader = new StringReader(xml))
                 using (var reader = XmlReader.Create(stringReader, settings))
                 {
-                    reader.MoveToContent();
-                    reader.Read();
-
-                    // Loop through each element
-                    while (!reader.EOF && reader.ReadState == ReadState.Interactive)
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        if (reader.NodeType == XmlNodeType.Element)
-                        {
-                            FetchDataFromXmlNode(reader, item);
-                        }
-                        else
-                        {
-                            reader.Read();
-                        }
-                    }
+                    FetchElementsFromXmlReader(reader, item, cancellationToken);
                 }
             }
             catch (XmlException)
@@ -253,6 +221,27 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 if (ProviderIdParsers.TryFindTvdbId(xml, out var tvdbId))
                 {
                     item.SetProviderId(MetadataProvider.Tvdb, tvdbId.ToString());
+                }
+            }
+        }
+
+        private void FetchElementsFromXmlReader(XmlReader reader, MetadataResult<T> item, CancellationToken cancellationToken)
+        {
+            reader.MoveToContent();
+            reader.Read();
+
+            // Loop through each element
+            while (!reader.EOF && reader.ReadState == ReadState.Interactive)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (reader.NodeType == XmlNodeType.Element)
+                {
+                    FetchDataFromXmlNode(reader, item);
+                }
+                else
+                {
+                    reader.Read();
                 }
             }
         }
