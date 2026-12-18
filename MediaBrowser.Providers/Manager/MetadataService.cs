@@ -467,25 +467,29 @@ namespace MediaBrowser.Providers.Manager
 
         protected virtual bool EnableUpdateMetadataFromChildren(TItemType item, bool isFullRefresh, ItemUpdateType currentUpdateType)
         {
-            if (item is Folder folder)
+            if (item is not Folder folder)
             {
-                if (!isFullRefresh && currentUpdateType == ItemUpdateType.None)
-                {
-                    return folder.SupportsDateLastMediaAdded;
-                }
+                return false;
+            }
 
-                if (isFullRefresh || currentUpdateType > ItemUpdateType.None)
-                {
-                    if (EnableUpdatingPremiereDateFromChildren || EnableUpdatingGenresFromChildren || EnableUpdatingStudiosFromChildren || EnableUpdatingOfficialRatingFromChildren)
-                    {
-                        return true;
-                    }
+            if (!isFullRefresh && currentUpdateType == ItemUpdateType.None)
+            {
+                return folder.SupportsDateLastMediaAdded;
+            }
 
-                    if (folder.SupportsDateLastMediaAdded || folder.SupportsCumulativeRunTimeTicks)
-                    {
-                        return true;
-                    }
-                }
+            if (!(isFullRefresh || currentUpdateType > ItemUpdateType.None))
+            {
+                return false;
+            }
+
+            if (EnableUpdatingPremiereDateFromChildren || EnableUpdatingGenresFromChildren || EnableUpdatingStudiosFromChildren || EnableUpdatingOfficialRatingFromChildren)
+            {
+                return true;
+            }
+
+            if (folder.SupportsDateLastMediaAdded || folder.SupportsCumulativeRunTimeTicks)
+            {
+                return true;
             }
 
             return false;
