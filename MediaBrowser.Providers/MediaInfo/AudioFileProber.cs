@@ -202,35 +202,8 @@ namespace MediaBrowser.Providers.MediaInfo
             var trackComposer = GetSanitizedStringTag(track.Composer, audio.Path);
             var trackGenre = GetSanitizedStringTag(track.Genre, audio.Path);
 
-            if (audio.SupportsPeople && !audio.LockedFields.Contains(MetadataField.Cast))
-            {
-                var people = new List<PersonInfo>();
-                string[]? albumArtists = GetArtistNames(track, libraryOptions, "ALBUMARTISTS", trackAlbumArtist);
-
-                string[]? performers = GetArtistNames(track, libraryOptions, "ARTISTS", trackArist);
-
-                var isAudioBook = audio is AudioBook;
-
-                if (isAudioBook)
-                {
-                    // For audiobooks: AlbumArtists/Performers = Author, NARRATOR tag = Narrator,
-                    // ILLUSTRATOR tag = Illustrator, Composer = fallback Narrator, other performers = Cast.
-                    // If album_artist is missing, fall back to artist/performers for the author role.
-                    var authorNames = AddAuthors(people, albumArtists, performers);
-
-                    AddNarrators(people, trackComposer);
-
-                    AddCastPerformers(people, performers, authorNames);
-                }
-                else
-                {
-                    AddMusicTrackPeople(people, albumArtists, performers, trackComposer);
-                }
-
-                _libraryManager.UpdatePeople(audio, people);
-
-                UpdateArtistFields(audio, options, performers, albumArtists);
-            }
+            var peopleContext = new PeopleTagContext(track, options, libraryOptions, trackAlbumArtist, trackArist, trackComposer);
+            UpdatePeople(audio, peopleContext);
 
             if (!audio.LockedFields.Contains(MetadataField.Name) && !string.IsNullOrEmpty(trackTitle))
             {
@@ -616,6 +589,39 @@ namespace MediaBrowser.Providers.MediaInfo
             }
         }
 
+        private void UpdatePeople(Audio audio, PeopleTagContext context)
+        {
+            if (audio.SupportsPeople && !audio.LockedFields.Contains(MetadataField.Cast))
+            {
+                var people = new List<PersonInfo>();
+                string[]? albumArtists = GetArtistNames(context.Track, context.LibraryOptions, "ALBUMARTISTS", context.TrackAlbumArtist);
+
+                string[]? performers = GetArtistNames(context.Track, context.LibraryOptions, "ARTISTS", context.TrackArist);
+
+                var isAudioBook = audio is AudioBook;
+
+                if (isAudioBook)
+                {
+                    // For audiobooks: AlbumArtists/Performers = Author, NARRATOR tag = Narrator,
+                    // ILLUSTRATOR tag = Illustrator, Composer = fallback Narrator, other performers = Cast.
+                    // If album_artist is missing, fall back to artist/performers for the author role.
+                    var authorNames = AddAuthors(people, albumArtists, performers);
+
+                    AddNarrators(people, context.TrackComposer);
+
+                    AddCastPerformers(people, performers, authorNames);
+                }
+                else
+                {
+                    AddMusicTrackPeople(people, albumArtists, performers, context.TrackComposer);
+                }
+
+                _libraryManager.UpdatePeople(audio, people);
+
+                UpdateArtistFields(audio, context.Options, performers, albumArtists);
+            }
+        }
+
         private void AddExternalLyrics(
             Audio audio,
             List<MediaStream> currentStreams,
@@ -743,5 +749,7 @@ namespace MediaBrowser.Providers.MediaInfo
             value = null;
             return false;
         }
+
+        private readonly record struct PeopleTagContext(Track Track, MetadataRefreshOptions Options, LibraryOptions LibraryOptions, string? TrackAlbumArtist, string? TrackArist, string? TrackComposer);
     }
 }
