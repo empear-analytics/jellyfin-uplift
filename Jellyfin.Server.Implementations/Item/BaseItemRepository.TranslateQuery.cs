@@ -84,87 +84,11 @@ public sealed partial class BaseItemRepository
         JellyfinDbContext context,
         InternalItemsQuery filter)
     {
-        const int HDWidth = 1200;
-        const int UHDWidth = 3800;
-        const int UHDHeight = 2100;
-
         var minWidth = filter.MinWidth;
         var maxWidth = filter.MaxWidth;
         var now = DateTime.UtcNow;
 
-        if (filter.IsHD.HasValue || filter.Is4K.HasValue)
-        {
-            bool includeSD = false;
-            bool includeHD = false;
-            bool include4K = false;
-
-            if (filter.IsHD.HasValue && !filter.IsHD.Value)
-            {
-                includeSD = true;
-            }
-
-            if (filter.IsHD.HasValue && filter.IsHD.Value)
-            {
-                includeHD = true;
-            }
-
-            if (filter.Is4K.HasValue && filter.Is4K.Value)
-            {
-                include4K = true;
-            }
-
-            // A 4K remux of an SD primary is a version of the same item, so the bucket a caller filters
-            // on is the best any of the item's versions offers, not just the primary file's. Three sets,
-            // because a bucket is as much about what the version group does not have as what it does, and
-            // because an unprobed primary can still be placed by a version that does carry dimensions.
-            // The filtered PrimaryVersionId index keeps all three to the few items that have versions.
-            var versionsSd = VersionsMatchingDimension(context, v => v.Width > 0 && v.Width < HDWidth);
-            var versionsHd = VersionsMatchingDimension(context, v => v.Width >= HDWidth);
-            var versions4K = VersionsMatchingDimension(context, v => v.Width >= UHDWidth || v.Height >= UHDHeight);
-
-            // Only the SD test needs the Width > 0 guard against a row with no dimensions: such a row
-            // cannot reach the HD or 4K bound anyway, and EF lowers the HD bucket's negated "not itself
-            // 4K" guard to CASE WHEN ... THEN 0 ELSE 1, which already reads unknown as not 4K rather
-            // than propagating a null. Folders (Series, BoxSets) answer on their descendants, bucketed
-            // exactly as a top-level item is so that the two cannot disagree; the navigation properties
-            // (a.Item, lc.Child) give EXISTS + JOIN rather than nested IN (SELECT ...).
-            baseQuery = baseQuery.Where(e =>
-                (!e.IsFolder
-                    && ((includeSD
-                            && ((e.Width > 0 && e.Width < HDWidth) || versionsSd.Contains(e.Id))
-                            && !versionsHd.Contains(e.Id)
-                            && !versions4K.Contains(e.Id))
-                        || (includeHD
-                            && (e.Width >= HDWidth || versionsHd.Contains(e.Id))
-                            && !(e.Width >= UHDWidth || e.Height >= UHDHeight)
-                            && !versions4K.Contains(e.Id))
-                        || (include4K
-                            && (e.Width >= UHDWidth || e.Height >= UHDHeight || versions4K.Contains(e.Id)))))
-                || (e.IsFolder
-                    && (e.Children!.Any(a =>
-                            (includeSD
-                                && ((a.Item.Width > 0 && a.Item.Width < HDWidth) || versionsSd.Contains(a.ItemId))
-                                && !versionsHd.Contains(a.ItemId)
-                                && !versions4K.Contains(a.ItemId))
-                            || (includeHD
-                                && (a.Item.Width >= HDWidth || versionsHd.Contains(a.ItemId))
-                                && !(a.Item.Width >= UHDWidth || a.Item.Height >= UHDHeight)
-                                && !versions4K.Contains(a.ItemId))
-                            || (include4K
-                                && (a.Item.Width >= UHDWidth || a.Item.Height >= UHDHeight || versions4K.Contains(a.ItemId))))
-                        || context.LinkedChildren.Any(lc =>
-                            lc.ParentId == e.Id
-                            && ((includeSD
-                                    && ((lc.Child!.Width > 0 && lc.Child!.Width < HDWidth) || versionsSd.Contains(lc.ChildId))
-                                    && !versionsHd.Contains(lc.ChildId)
-                                    && !versions4K.Contains(lc.ChildId))
-                                || (includeHD
-                                    && (lc.Child!.Width >= HDWidth || versionsHd.Contains(lc.ChildId))
-                                    && !(lc.Child!.Width >= UHDWidth || lc.Child!.Height >= UHDHeight)
-                                    && !versions4K.Contains(lc.ChildId))
-                                || (include4K
-                                    && (lc.Child!.Width >= UHDWidth || lc.Child!.Height >= UHDHeight || versions4K.Contains(lc.ChildId))))))));
-        }
+        baseQuery = ApplyResolutionFilters(baseQuery, context, filter);
 
         // Same reasoning as the resolution filter: a dimension bound is met if any version meets it.
         if (minWidth.HasValue)
