@@ -21,8 +21,7 @@ namespace MediaBrowser.Controller.Entities
             BaseItem item,
             User user,
             InternalItemsQuery query,
-            IUserDataManager userDataManager,
-            ILibraryManager libraryManager)
+            FilterServices services)
         {
             if (IsOutsideNameOrTypeFilters(item, query))
             {
@@ -39,7 +38,7 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            if (IsUserDataMismatch(item, user, query, userDataManager))
+            if (IsUserDataMismatch(item, user, query, services.UserDataManager))
             {
                 return false;
             }
@@ -56,7 +55,7 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            if (IsOutsideGenreStudioImageOrYear(item, query, libraryManager))
+            if (IsOutsideGenreStudioImageOrYear(item, query, services.LibraryManager))
             {
                 return false;
             }
@@ -165,5 +164,7 @@ namespace MediaBrowser.Controller.Entities
 
             return false;
         }
+
+        private readonly record struct FilterServices(IUserDataManager UserDataManager, ILibraryManager LibraryManager);
     }
 }

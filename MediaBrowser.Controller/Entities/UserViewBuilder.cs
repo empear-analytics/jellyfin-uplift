@@ -458,7 +458,7 @@ namespace MediaBrowser.Controller.Entities
             IUserDataManager userDataManager,
             ILibraryManager libraryManager)
         {
-            var filtered = items.Where(i => Filter(i, user, query, userDataManager, libraryManager));
+            var filtered = items.Where(i => Filter(i, user, query, new FilterServices(userDataManager, libraryManager)));
 
             if (query.IsPlayed.HasValue && user is not null)
             {
