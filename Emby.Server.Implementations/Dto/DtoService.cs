@@ -1759,7 +1759,7 @@ namespace Emby.Server.Implementations.Dto
             // For now. Emby apps are not using this
             artLimit = 0;
 
-            if (logoLimit == 0 && artLimit == 0 && thumbLimit == 0 && backdropLimit == 0)
+            if (HasNoInheritedImageLimit(logoLimit, artLimit, thumbLimit, backdropLimit))
             {
                 return;
             }
@@ -1769,9 +1769,7 @@ namespace Emby.Server.Implementations.Dto
 
             var imageTags = dto.ImageTags;
 
-            while ((!(imageTags is not null && imageTags.ContainsKey(ImageType.Logo)) && logoLimit > 0)
-                || (!(imageTags is not null && imageTags.ContainsKey(ImageType.Art)) && artLimit > 0)
-                || (!(imageTags is not null && imageTags.ContainsKey(ImageType.Thumb)) && thumbLimit > 0)
+            while (NeedsParentLogoArtOrThumb(imageTags, logoLimit, artLimit, thumbLimit)
                 || parent is Series)
             {
                 parent ??= isFirst ? GetImageDisplayParent(item, item, artistsBatch) ?? owner : parent;
@@ -1782,7 +1780,7 @@ namespace Emby.Server.Implementations.Dto
 
                 var allImages = parent.ImageInfos;
 
-                if (logoLimit > 0 && !(imageTags is not null && imageTags.ContainsKey(ImageType.Logo)) && dto.ParentLogoItemId is null)
+                if (NeedsParentLogo(imageTags, logoLimit, dto))
                 {
                     var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
 
@@ -1793,7 +1791,7 @@ namespace Emby.Server.Implementations.Dto
                     }
                 }
 
-                if (artLimit > 0 && !(imageTags is not null && imageTags.ContainsKey(ImageType.Art)) && dto.ParentArtItemId is null)
+                if (NeedsParentArt(imageTags, artLimit, dto))
                 {
                     var image = allImages.FirstOrDefault(i => i.Type == ImageType.Art);
 
@@ -1804,7 +1802,7 @@ namespace Emby.Server.Implementations.Dto
                     }
                 }
 
-                if (thumbLimit > 0 && !(imageTags is not null && imageTags.ContainsKey(ImageType.Thumb)) && (dto.ParentThumbItemId is null || parent is Series) && parent is not ICollectionFolder && parent is not UserView)
+                if (NeedsParentThumb(imageTags, thumbLimit, dto, parent))
                 {
                     var image = allImages.FirstOrDefault(i => i.Type == ImageType.Thumb);
 
@@ -1826,6 +1824,38 @@ namespace Emby.Server.Implementations.Dto
 
                 parent = GetImageDisplayParent(parent, item, artistsBatch);
             }
+        }
+
+        private static bool HasNoInheritedImageLimit(int logoLimit, int artLimit, int thumbLimit, int backdropLimit)
+        {
+            return logoLimit == 0 && artLimit == 0 && thumbLimit == 0 && backdropLimit == 0;
+        }
+
+        private static bool NeedsParentLogoArtOrThumb(Dictionary<ImageType, string>? imageTags, int logoLimit, int artLimit, int thumbLimit)
+        {
+            return NeedsParentLogoOrArt(imageTags, logoLimit, artLimit)
+                || (!(imageTags is not null && imageTags.ContainsKey(ImageType.Thumb)) && thumbLimit > 0);
+        }
+
+        private static bool NeedsParentLogoOrArt(Dictionary<ImageType, string>? imageTags, int logoLimit, int artLimit)
+        {
+            return (!(imageTags is not null && imageTags.ContainsKey(ImageType.Logo)) && logoLimit > 0)
+                || (!(imageTags is not null && imageTags.ContainsKey(ImageType.Art)) && artLimit > 0);
+        }
+
+        private static bool NeedsParentLogo(Dictionary<ImageType, string>? imageTags, int logoLimit, BaseItemDto dto)
+        {
+            return logoLimit > 0 && !(imageTags is not null && imageTags.ContainsKey(ImageType.Logo)) && dto.ParentLogoItemId is null;
+        }
+
+        private static bool NeedsParentArt(Dictionary<ImageType, string>? imageTags, int artLimit, BaseItemDto dto)
+        {
+            return artLimit > 0 && !(imageTags is not null && imageTags.ContainsKey(ImageType.Art)) && dto.ParentArtItemId is null;
+        }
+
+        private static bool NeedsParentThumb(Dictionary<ImageType, string>? imageTags, int thumbLimit, BaseItemDto dto, BaseItem parent)
+        {
+            return thumbLimit > 0 && !(imageTags is not null && imageTags.ContainsKey(ImageType.Thumb)) && (dto.ParentThumbItemId is null || parent is Series) && parent is not ICollectionFolder && parent is not UserView;
         }
 
         private void AddParentBackdropImages(BaseItemDto dto, BaseItem parent, ItemImageInfo[] allImages, int backdropLimit)
