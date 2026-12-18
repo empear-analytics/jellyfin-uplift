@@ -53,18 +53,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            if (IsFieldUnlocked(video, MetadataField.Genres))
-            {
-                if (video.Genres.Length == 0 || replaceData)
-                {
-                    video.Genres = [];
-
-                    foreach (var genre in data.Genres.Trimmed())
-                    {
-                        video.AddGenre(genre);
-                    }
-                }
-            }
+            FillGenres(video, data, replaceData);
 
             if (IsFieldUnlocked(video, MetadataField.Studios))
             {
@@ -102,6 +91,22 @@ namespace MediaBrowser.Providers.MediaInfo
                 if (string.IsNullOrWhiteSpace(video.Overview) || replaceData)
                 {
                     video.Overview = data.Overview;
+                }
+            }
+        }
+
+        private static void FillGenres(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
+        {
+            if (IsFieldUnlocked(video, MetadataField.Genres))
+            {
+                if (video.Genres.Length == 0 || replaceData)
+                {
+                    video.Genres = [];
+
+                    foreach (var genre in data.Genres.Trimmed())
+                    {
+                        video.AddGenre(genre);
+                    }
                 }
             }
         }
