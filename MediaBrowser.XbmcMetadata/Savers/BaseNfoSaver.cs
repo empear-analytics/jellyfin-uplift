@@ -660,18 +660,34 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             if (item.TryGetProviderId(MetadataProvider.Imdb, out var imdb))
             {
-                if (item is Series)
-                {
-                    writer.WriteElementString("imdb_id", imdb);
-                }
-                else
-                {
-                    writer.WriteElementString("imdbid", imdb);
-                }
+                WriteImdbIdElement(item, writer, imdb);
 
                 writtenProviderIds.Add(MetadataProvider.Imdb.ToString());
             }
 
+            WriteTvdbIdElement(item, writer, writtenProviderIds);
+
+            if (item.TryGetProviderId(MetadataProvider.Tmdb, out var tmdb))
+            {
+                writer.WriteElementString("tmdbid", tmdb);
+                writtenProviderIds.Add(MetadataProvider.Tmdb.ToString());
+            }
+        }
+
+        private static void WriteImdbIdElement(BaseItem item, XmlWriter writer, string imdb)
+        {
+            if (item is Series)
+            {
+                writer.WriteElementString("imdb_id", imdb);
+            }
+            else
+            {
+                writer.WriteElementString("imdbid", imdb);
+            }
+        }
+
+        private static void WriteTvdbIdElement(BaseItem item, XmlWriter writer, HashSet<string> writtenProviderIds)
+        {
             // Series xml saver already saves this
             if (item is not Series)
             {
@@ -680,12 +696,6 @@ namespace MediaBrowser.XbmcMetadata.Savers
                     writer.WriteElementString("tvdbid", tvdb);
                     writtenProviderIds.Add(MetadataProvider.Tvdb.ToString());
                 }
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.Tmdb, out var tmdb))
-            {
-                writer.WriteElementString("tmdbid", tmdb);
-                writtenProviderIds.Add(MetadataProvider.Tmdb.ToString());
             }
         }
 
