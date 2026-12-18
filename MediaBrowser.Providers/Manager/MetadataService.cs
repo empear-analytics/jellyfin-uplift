@@ -830,7 +830,7 @@ namespace MediaBrowser.Providers.Manager
             var foundImageTypes = new List<ImageType>();
 
             // Do not execute local providers if we are identifying or replacing with local metadata saving enabled
-            if (context.Options.SearchResult is null && !(isSavingMetadata && context.Options.ReplaceAllMetadata))
+            if (ShouldRunLocalProviders(context, isSavingMetadata))
             {
                 foreach (var provider in providers.OfType<ILocalMetadataProvider<TItemType>>())
                 {
@@ -865,6 +865,11 @@ namespace MediaBrowser.Providers.Manager
                     }
                 }
             }
+        }
+
+        private static bool ShouldRunLocalProviders(ProviderRefreshContext context, bool isSavingMetadata)
+        {
+            return context.Options.SearchResult is null && !(isSavingMetadata && context.Options.ReplaceAllMetadata);
         }
 
         private async Task ApplyLocalMetadata(ProviderRefreshContext context, MetadataResult<TItemType> localItem, List<ImageType> foundImageTypes)
