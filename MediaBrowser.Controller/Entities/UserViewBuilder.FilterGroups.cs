@@ -84,31 +84,40 @@ namespace MediaBrowser.Controller.Entities
 
         private static bool IsParentalRatingMismatch(BaseItem item, InternalItemsQuery query)
         {
-            if (query.HasParentalRating.HasValue)
+            if (!query.HasParentalRating.HasValue)
             {
-                var val = query.HasParentalRating.Value;
+                return false;
+            }
 
-                var rating = item.CustomRating;
+            var val = query.HasParentalRating.Value;
 
+            var rating = item.CustomRating;
+
+            if (string.IsNullOrEmpty(rating))
+            {
+                rating = item.OfficialRating;
+            }
+
+            if (val)
+            {
                 if (string.IsNullOrEmpty(rating))
                 {
-                    rating = item.OfficialRating;
+                    return true;
                 }
+            }
+            else if (IsRatingPresent(rating))
+            {
+                return true;
+            }
 
-                if (val)
-                {
-                    if (string.IsNullOrEmpty(rating))
-                    {
-                        return true;
-                    }
-                }
-                else
-                {
-                    if (!string.IsNullOrEmpty(rating))
-                    {
-                        return true;
-                    }
-                }
+            return false;
+        }
+
+        private static bool IsRatingPresent(string rating)
+        {
+            if (!string.IsNullOrEmpty(rating))
+            {
+                return true;
             }
 
             return false;
