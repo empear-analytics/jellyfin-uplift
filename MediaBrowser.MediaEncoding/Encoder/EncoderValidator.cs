@@ -242,21 +242,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
             if (version is null)
             {
-                if (MaxVersion is not null) // Version is unknown
-                {
-                    if (MinVersion == MaxVersion)
-                    {
-                        _logger.LogWarning("FFmpeg validation: We recommend version {MinVersion}", MinVersion);
-                    }
-                    else
-                    {
-                        _logger.LogWarning("FFmpeg validation: We recommend a minimum of {MinVersion} and maximum of {MaxVersion}", MinVersion, MaxVersion);
-                    }
-                }
-                else
-                {
-                    _logger.LogWarning("FFmpeg validation: We recommend minimum version {MinVersion}", MinVersion);
-                }
+                LogUnknownVersionRecommendation();
 
                 return false;
             }
@@ -274,6 +260,25 @@ namespace MediaBrowser.MediaEncoding.Encoder
             }
 
             return true;
+        }
+
+        private void LogUnknownVersionRecommendation()
+        {
+            if (MaxVersion is not null) // Version is unknown
+            {
+                if (MinVersion == MaxVersion)
+                {
+                    _logger.LogWarning("FFmpeg validation: We recommend version {MinVersion}", MinVersion);
+                }
+                else
+                {
+                    _logger.LogWarning("FFmpeg validation: We recommend a minimum of {MinVersion} and maximum of {MaxVersion}", MinVersion, MaxVersion);
+                }
+            }
+            else
+            {
+                _logger.LogWarning("FFmpeg validation: We recommend minimum version {MinVersion}", MinVersion);
+            }
         }
 
         public IEnumerable<string> GetDecoders() => GetCodecs(Codec.Decoder);
