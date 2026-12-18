@@ -736,22 +736,22 @@ public class SkiaEncoder : IImageEncoder
         using var resizedImage = ResizeImage(bitmap, imageInfo);
         using var resizedBitmap = SKBitmap.FromImage(resizedImage);
 
-        // If all we're doing is resizing then we can stop now
-        if (IsResizeOnly(hasBackgroundColor, hasForegroundColor, blur, hasIndicator))
-        {
-            CreateOutputDirectory(outputPath);
-            using var outputStream = new SKFileWStream(outputPath);
-            using var pixmap = new SKPixmap(new SKImageInfo(width, height), resizedBitmap.GetPixels());
-            resizedBitmap.Encode(outputStream, skiaOutputFormat, quality);
-            return outputPath;
-        }
-
         var composeContext = new ComposeContext(resizedBitmap, width, height, hasBackgroundColor, hasForegroundColor, blur, hasIndicator, options, outputPath, skiaOutputFormat, quality);
         return EncodeComposedImage(composeContext);
     }
 
     private string EncodeComposedImage(ComposeContext context)
     {
+        // If all we're doing is resizing then we can stop now
+        if (IsResizeOnly(context.HasBackgroundColor, context.HasForegroundColor, context.Blur, context.HasIndicator))
+        {
+            CreateOutputDirectory(context.OutputPath);
+            using var outputStream = new SKFileWStream(context.OutputPath);
+            using var pixmap = new SKPixmap(new SKImageInfo(context.Width, context.Height), context.ResizedBitmap.GetPixels());
+            context.ResizedBitmap.Encode(outputStream, context.SkiaOutputFormat, context.Quality);
+            return context.OutputPath;
+        }
+
         // create bitmap to use for canvas drawing used to draw into bitmap
         using var saveBitmap = new SKBitmap(context.Width, context.Height);
         using var canvas = new SKCanvas(saveBitmap);
