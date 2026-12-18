@@ -122,5 +122,39 @@ namespace MediaBrowser.Controller.Entities
 
             return false;
         }
+
+        private static bool IsOutsideGenreStudioImageOrYear(BaseItem item, InternalItemsQuery query, ILibraryManager libraryManager)
+        {
+            // Apply genre filter
+            if (IsOutsideGenres(item, query))
+            {
+                return true;
+            }
+
+            if (IsOutsideImageTypes(item, query))
+            {
+                return true;
+            }
+
+            // Apply studio filter
+            if (IsOutsideStudioIds(item, query, libraryManager))
+            {
+                return true;
+            }
+
+            // Apply genre filter
+            if (IsOutsideGenreIds(item, query, libraryManager))
+            {
+                return true;
+            }
+
+            // Apply year filter
+            if (IsOutsideYears(item, query))
+            {
+                return true;
+            }
+
+            return false;
+        }
     }
 }

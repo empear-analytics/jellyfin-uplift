@@ -56,31 +56,7 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            // Apply genre filter
-            if (IsOutsideGenres(item, query))
-            {
-                return false;
-            }
-
-            if (IsOutsideImageTypes(item, query))
-            {
-                return false;
-            }
-
-            // Apply studio filter
-            if (IsOutsideStudioIds(item, query, libraryManager))
-            {
-                return false;
-            }
-
-            // Apply genre filter
-            if (IsOutsideGenreIds(item, query, libraryManager))
-            {
-                return false;
-            }
-
-            // Apply year filter
-            if (IsOutsideYears(item, query))
+            if (IsOutsideGenreStudioImageOrYear(item, query, libraryManager))
             {
                 return false;
             }
