@@ -934,7 +934,7 @@ namespace MediaBrowser.Providers.Manager
                 // item would turn a provider being temporarily unreachable into permanent data loss.
                 // A single failure is not enough: Identify asks for the erasure precisely because the
                 // previous match was wrong, and an unrelated provider throwing must not undo that.
-                if (!context.Options.RemoveOldMetadata || (context.RefreshResult.Failures > 0 && !hasRemoteMetadata))
+                if (ShouldKeepExistingMetadata(context, hasRemoteMetadata))
                 {
                     // Add existing metadata to provider result if it does not exist there
                     MergeData(metadata, context.Temp, [], false, false);
@@ -946,12 +946,22 @@ namespace MediaBrowser.Providers.Manager
                 }
                 else
                 {
-                    var shouldReplace = (context.Options.MetadataRefreshMode > MetadataRefreshMode.ValidationOnly && context.Options.ReplaceAllMetadata)
-                        // Case for Scan for new and updated files
-                        || (context.Options.MetadataRefreshMode == MetadataRefreshMode.Default && !context.Options.ReplaceAllMetadata);
+                    var shouldReplace = ShouldReplaceMetadata(context);
                     MergeData(context.Temp, metadata, context.Item.LockedFields, shouldReplace, true);
                 }
             }
+        }
+
+        private static bool ShouldKeepExistingMetadata(ProviderRefreshContext context, bool hasRemoteMetadata)
+        {
+            return !context.Options.RemoveOldMetadata || (context.RefreshResult.Failures > 0 && !hasRemoteMetadata);
+        }
+
+        private static bool ShouldReplaceMetadata(ProviderRefreshContext context)
+        {
+            return (context.Options.MetadataRefreshMode > MetadataRefreshMode.ValidationOnly && context.Options.ReplaceAllMetadata)
+                // Case for Scan for new and updated files
+                || (context.Options.MetadataRefreshMode == MetadataRefreshMode.Default && !context.Options.ReplaceAllMetadata);
         }
 
         private async Task RunCustomProvider(ICustomMetadataProvider<TItemType> provider, TItemType item, string logName, MetadataRefreshOptions options, RefreshResult refreshResult, CancellationToken cancellationToken)
