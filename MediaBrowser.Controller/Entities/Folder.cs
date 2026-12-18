@@ -1187,16 +1187,23 @@ namespace MediaBrowser.Controller.Entities
                         return true;
                     }
                 }
-                else
+                else if (IsOutsideUserCollectionFolders(childOwner, allUserRootChildren, collectionFolderIds))
                 {
-                    var itemCollectionFolderIds =
-                        LibraryManager.GetCollectionFolders(childOwner, allUserRootChildren).Select(f => f.Id);
-
-                    if (!itemCollectionFolderIds.Any(collectionFolderIds.Contains))
-                    {
-                        return true;
-                    }
+                    return true;
                 }
+            }
+
+            return false;
+        }
+
+        private static bool IsOutsideUserCollectionFolders(BaseItem childOwner, List<Folder> allUserRootChildren, List<Guid> collectionFolderIds)
+        {
+            var itemCollectionFolderIds =
+                LibraryManager.GetCollectionFolders(childOwner, allUserRootChildren).Select(f => f.Id);
+
+            if (!itemCollectionFolderIds.Any(collectionFolderIds.Contains))
+            {
+                return true;
             }
 
             return false;
