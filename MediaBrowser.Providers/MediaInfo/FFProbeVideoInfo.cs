@@ -414,7 +414,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private static void FillRatingGenresAndStudios(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
         {
-            if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.OfficialRating))
+            if (IsFieldUnlocked(video, MetadataField.OfficialRating))
             {
                 if (string.IsNullOrWhiteSpace(video.OfficialRating) || replaceData)
                 {
@@ -422,7 +422,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.Genres))
+            if (IsFieldUnlocked(video, MetadataField.Genres))
             {
                 if (video.Genres.Length == 0 || replaceData)
                 {
@@ -435,7 +435,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.Studios))
+            if (IsFieldUnlocked(video, MetadataField.Studios))
             {
                 if (video.Studios.Length == 0 || replaceData)
                 {
@@ -500,7 +500,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private static void FillEmbeddedName(Video video, Model.MediaInfo.MediaInfo data, LibraryOptions libraryOptions)
         {
-            if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.Name))
+            if (IsFieldUnlocked(video, MetadataField.Name))
             {
                 if (!string.IsNullOrWhiteSpace(data.Name) && libraryOptions.EnableEmbeddedTitles)
                 {
@@ -520,13 +520,18 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private static void FillOverview(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
         {
-            if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.Overview))
+            if (IsFieldUnlocked(video, MetadataField.Overview))
             {
                 if (string.IsNullOrWhiteSpace(video.Overview) || replaceData)
                 {
                     video.Overview = data.Overview;
                 }
             }
+        }
+
+        private static bool IsFieldUnlocked(Video video, MetadataField field)
+        {
+            return !video.IsLocked && !video.LockedFields.Contains(field);
         }
 
         private void FetchPeople(Video video, Model.MediaInfo.MediaInfo data, MetadataRefreshOptions options)
