@@ -713,17 +713,7 @@ namespace MediaBrowser.Providers.Manager
 
             if (!runAllProviders)
             {
-                var providersWithChanges = providers
-                    .Where(i =>
-                    {
-                        if (i is IHasItemChangeMonitor hasFileChangeMonitor)
-                        {
-                            return HasChanged(item, hasFileChangeMonitor, options.DirectoryService);
-                        }
-
-                        return false;
-                    })
-                    .ToList();
+                var providersWithChanges = GetProvidersWithChanges(item, options, providers);
 
                 if (providersWithChanges.Count == 0)
                 {
@@ -731,39 +721,62 @@ namespace MediaBrowser.Providers.Manager
                 }
                 else
                 {
-                    var anyRemoteProvidersChanged = providersWithChanges.OfType<IRemoteMetadataProvider>()
-                        .Any();
-
-                    var anyLocalProvidersChanged = providersWithChanges.OfType<ILocalMetadataProvider>()
-                        .Any();
-
-                    var anyLocalPreRefreshProvidersChanged = providersWithChanges.OfType<IPreRefreshProvider>()
-                        .Any();
-
-                    providers = providers.Where(i =>
-                    {
-                        // If any provider reports a change, always run local ones as well
-                        if (i is ILocalMetadataProvider)
-                        {
-                            return anyRemoteProvidersChanged || anyLocalProvidersChanged || anyLocalPreRefreshProvidersChanged;
-                        }
-
-                        // If any remote providers changed, run them all so that priorities can be honored
-                        if (i is IRemoteMetadataProvider)
-                        {
-                            if (options.MetadataRefreshMode == MetadataRefreshMode.ValidationOnly)
-                            {
-                                return false;
-                            }
-
-                            return anyRemoteProvidersChanged;
-                        }
-
-                        // Run custom refresh providers if they report a change or any remote providers change
-                        return anyRemoteProvidersChanged || providersWithChanges.Contains(i);
-                    }).ToList();
+                    providers = FilterProvidersByChanges(options, providers, providersWithChanges);
                 }
             }
+
+            return providers;
+        }
+
+        private List<IMetadataProvider<TItemType>> GetProvidersWithChanges(BaseItem item, MetadataRefreshOptions options, List<IMetadataProvider<TItemType>> providers)
+        {
+            var providersWithChanges = providers
+                .Where(i =>
+                {
+                    if (i is IHasItemChangeMonitor hasFileChangeMonitor)
+                    {
+                        return HasChanged(item, hasFileChangeMonitor, options.DirectoryService);
+                    }
+
+                    return false;
+                })
+                .ToList();
+            return providersWithChanges;
+        }
+
+        private static List<IMetadataProvider<TItemType>> FilterProvidersByChanges(MetadataRefreshOptions options, List<IMetadataProvider<TItemType>> providers, List<IMetadataProvider<TItemType>> providersWithChanges)
+        {
+            var anyRemoteProvidersChanged = providersWithChanges.OfType<IRemoteMetadataProvider>()
+                .Any();
+
+            var anyLocalProvidersChanged = providersWithChanges.OfType<ILocalMetadataProvider>()
+                .Any();
+
+            var anyLocalPreRefreshProvidersChanged = providersWithChanges.OfType<IPreRefreshProvider>()
+                .Any();
+
+            providers = providers.Where(i =>
+            {
+                // If any provider reports a change, always run local ones as well
+                if (i is ILocalMetadataProvider)
+                {
+                    return anyRemoteProvidersChanged || anyLocalProvidersChanged || anyLocalPreRefreshProvidersChanged;
+                }
+
+                // If any remote providers changed, run them all so that priorities can be honored
+                if (i is IRemoteMetadataProvider)
+                {
+                    if (options.MetadataRefreshMode == MetadataRefreshMode.ValidationOnly)
+                    {
+                        return false;
+                    }
+
+                    return anyRemoteProvidersChanged;
+                }
+
+                // Run custom refresh providers if they report a change or any remote providers change
+                return anyRemoteProvidersChanged || providersWithChanges.Contains(i);
+            }).ToList();
 
             return providers;
         }
