@@ -738,15 +738,7 @@ public class SkiaEncoder : IImageEncoder
         canvas.DrawBitmap(resizedBitmap, SKRect.Create(width, height), DefaultSamplingOptions, paint);
 
         // If foreground layer present then draw
-        if (hasForegroundColor)
-        {
-            if (!double.TryParse(options.ForegroundLayer, out double opacity))
-            {
-                opacity = .4;
-            }
-
-            canvas.DrawColor(new SKColor(0, 0, 0, (byte)((1 - opacity) * 0xFF)), SKBlendMode.SrcOver);
-        }
+        DrawForegroundLayer(canvas, hasForegroundColor, options);
 
         if (hasIndicator)
         {
@@ -761,6 +753,19 @@ public class SkiaEncoder : IImageEncoder
         }
 
         return outputPath;
+    }
+
+    private static void DrawForegroundLayer(SKCanvas canvas, bool hasForegroundColor, ImageProcessingOptions options)
+    {
+        if (hasForegroundColor)
+        {
+            if (!double.TryParse(options.ForegroundLayer, out double opacity))
+            {
+                opacity = .4;
+            }
+
+            canvas.DrawColor(new SKColor(0, 0, 0, (byte)((1 - opacity) * 0xFF)), SKBlendMode.SrcOver);
+        }
     }
 
     private static void CreateOutputDirectory(string outputPath)
