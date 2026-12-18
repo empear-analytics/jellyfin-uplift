@@ -149,7 +149,7 @@ namespace MediaBrowser.Providers.Manager
             async Task<ItemUpdateType> SaveInternal(BaseItem item, MetadataRefreshOptions refreshOptions, ItemUpdateType updateType, bool isFirstRefresh, bool requiresRefresh, bool refreshStampNeedsSaving, MetadataResult<TItemType> metadataResult, CancellationToken cancellationToken)
             {
                 // Save if changes were made, or it's never been saved before
-                if (refreshOptions.ForceSave || updateType > ItemUpdateType.None || isFirstRefresh || refreshOptions.ReplaceAllMetadata || requiresRefresh || refreshStampNeedsSaving)
+                if (ShouldSaveItem(refreshOptions, updateType, isFirstRefresh, requiresRefresh) || refreshStampNeedsSaving)
                 {
                     UpdateFileProperties(item, refreshOptions);
 
@@ -244,6 +244,11 @@ namespace MediaBrowser.Providers.Manager
 
                 return updateType;
             }
+        }
+
+        private static bool ShouldSaveItem(MetadataRefreshOptions refreshOptions, ItemUpdateType updateType, bool isFirstRefresh, bool requiresRefresh)
+        {
+            return refreshOptions.ForceSave || updateType > ItemUpdateType.None || isFirstRefresh || refreshOptions.ReplaceAllMetadata || requiresRefresh;
         }
 
         private void UpdateFileProperties(BaseItem item, MetadataRefreshOptions refreshOptions)
