@@ -228,7 +228,7 @@ namespace MediaBrowser.Providers.Manager
 
                 var refreshStampNeedsSaving = false;
 
-                if (hasRefreshedMetadata && hasRefreshedImages && attemptedFetch)
+                if (ShouldStampRefresh(hasRefreshedMetadata, hasRefreshedImages, attemptedFetch))
                 {
                     context.Item.DateLastRefreshed = DateTime.UtcNow;
                     updateType |= context.Item.OnMetadataChanged();
@@ -244,6 +244,11 @@ namespace MediaBrowser.Providers.Manager
 
                 return updateType;
             }
+        }
+
+        private static bool ShouldStampRefresh(bool hasRefreshedMetadata, bool hasRefreshedImages, bool attemptedFetch)
+        {
+            return hasRefreshedMetadata && hasRefreshedImages && attemptedFetch;
         }
 
         private static bool ShouldSaveItem(MetadataRefreshOptions refreshOptions, ItemUpdateType updateType, bool isFirstRefresh, bool requiresRefresh)
