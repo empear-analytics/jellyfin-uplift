@@ -607,20 +607,9 @@ namespace MediaBrowser.Providers.Manager
                 var dateLastMediaAdded = DateTime.MinValue;
                 var any = false;
 
-                foreach (var child in children)
-                {
-                    // Exclude any folders and virtual items since they are only placeholders
-                    if (!child.IsFolder && !child.IsVirtualItem)
-                    {
-                        var childDateCreated = child.DateCreated;
-                        if (childDateCreated > dateLastMediaAdded)
-                        {
-                            dateLastMediaAdded = childDateCreated;
-                        }
-
-                        any = true;
-                    }
-                }
+                var scan = ScanChildDates(children, new ChildDateScan(dateLastMediaAdded, any));
+                dateLastMediaAdded = scan.DateLastMediaAdded;
+                any = scan.Any;
 
                 if ((!folder.DateLastMediaAdded.HasValue && any) || folder.DateLastMediaAdded != dateLastMediaAdded)
                 {
@@ -630,6 +619,29 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return updateType;
+        }
+
+        private static ChildDateScan ScanChildDates(IReadOnlyList<BaseItem> children, ChildDateScan current)
+        {
+            var dateLastMediaAdded = current.DateLastMediaAdded;
+            var any = current.Any;
+
+            foreach (var child in children)
+            {
+                // Exclude any folders and virtual items since they are only placeholders
+                if (!child.IsFolder && !child.IsVirtualItem)
+                {
+                    var childDateCreated = child.DateCreated;
+                    if (childDateCreated > dateLastMediaAdded)
+                    {
+                        dateLastMediaAdded = childDateCreated;
+                    }
+
+                    any = true;
+                }
+            }
+
+            return new ChildDateScan(dateLastMediaAdded, any);
         }
 
         private ItemUpdateType UpdatePremiereDate(TItemType item, IReadOnlyList<BaseItem> children)
@@ -1277,6 +1289,8 @@ namespace MediaBrowser.Providers.Manager
                 return false;
             }
         }
+
+        private readonly record struct ChildDateScan(DateTime DateLastMediaAdded, bool Any);
 
         private readonly record struct FallbackFlags(bool OverviewIsFallback, bool TaglineIsFallback);
 
