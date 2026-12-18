@@ -270,7 +270,17 @@ namespace MediaBrowser.LocalMetadata.Images
                     AddImage(context.Files, context.Images, "disc", context.ImagePrefix, context.IsInMixedFolder, ImageType.Disc);
                 }
             }
-            else if (item is Video || item is BoxSet)
+            else
+            {
+                AddVideoDiscImages(item, context);
+            }
+        }
+
+        private void AddVideoDiscImages(BaseItem item, ImageFolderContext context)
+        {
+            bool added;
+
+            if (item is Video || item is BoxSet)
             {
                 added = AddImage(context.Files, context.Images, "disc", context.ImagePrefix, context.IsInMixedFolder, ImageType.Disc);
 
