@@ -126,7 +126,7 @@ namespace MediaBrowser.Controller.Entities
 
         private static bool IsLibraryFolderAccessible(IDirectoryService directoryService, BaseItem item, bool checkCollection)
         {
-            if (!checkCollection && (item is BoxSet || string.Equals(item.FileNameWithoutExtension, "collections", StringComparison.OrdinalIgnoreCase)))
+            if (IsUncheckedCollectionItem(item, checkCollection))
             {
                 return true;
             }
@@ -139,6 +139,11 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return true;
+        }
+
+        private static bool IsUncheckedCollectionItem(BaseItem item, bool checkCollection)
+        {
+            return !checkCollection && (item is BoxSet || string.Equals(item.FileNameWithoutExtension, "collections", StringComparison.OrdinalIgnoreCase));
         }
 
         private async Task ValidateChildrenInternal2(IProgress<double> progress, bool recursive, bool refreshChildMetadata, bool allowRemoveRoot, MetadataRefreshOptions refreshOptions, IDirectoryService directoryService, CancellationToken cancellationToken)
