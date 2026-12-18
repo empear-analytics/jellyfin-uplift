@@ -547,8 +547,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 // For NFO files that have a separate community rating tag instead of using the ratings node with a name, or standard rating tag
                 case "communityrating":
                     var communityRatingText = reader.ReadElementContentAsString().Replace(',', '.');
-                    if (float.TryParse(communityRatingText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var communityRatingValue)
-                    && communityRatingValue >= 0 && communityRatingValue <= 10)
+                    if (IsCommunityRatingInRange(communityRatingText, out var communityRatingValue))
                     {
                         item.CommunityRating = communityRatingValue;
                     }
@@ -723,6 +722,12 @@ namespace MediaBrowser.XbmcMetadata.Parsers
 
                     break;
             }
+        }
+
+        private static bool IsCommunityRatingInRange(string communityRatingText, out float communityRatingValue)
+        {
+            return float.TryParse(communityRatingText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out communityRatingValue)
+            && communityRatingValue >= 0 && communityRatingValue <= 10;
         }
 
         private void FetchThumbNode(XmlReader reader, MetadataResult<T> itemResult, string parentNode)
