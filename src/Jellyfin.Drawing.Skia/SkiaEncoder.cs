@@ -213,6 +213,11 @@ public class SkiaEncoder : IImageEncoder
             }
         }
 
+        return GetRasterImageSize(path);
+    }
+
+    private ImageDimensions GetRasterImageSize(string path)
+    {
         var safePath = NormalizePath(path);
         if (new FileInfo(safePath).Length == 0)
         {
@@ -225,39 +230,7 @@ public class SkiaEncoder : IImageEncoder
         try
         {
             codec = SKCodec.Create(safePath, out var result);
-            switch (result)
-            {
-                case SKCodecResult.Success:
-                // Skia/SkiaSharp edge‑case: when the image header is parsed but the actual pixel
-                // decode fails (truncated JPEG/PNG, exotic ICC/EXIF, CMYK without color‑transform, etc.)
-                // `SKCodec.Create` returns a *non‑null* codec together with
-                // SKCodecResult.InternalError.  The header still contains valid dimensions,
-                // which is all we need here – so we fall back to them instead of aborting.
-                // See e.g. Skia bugs #4139, #6092.
-                case SKCodecResult.InternalError when codec is not null:
-                    var info = codec.Info;
-                    return new ImageDimensions(info.Width, info.Height);
-
-                case SKCodecResult.Unimplemented:
-                    _logger.LogDebug("Image format not supported: {FilePath}", path);
-                    return default;
-
-                default:
-                    {
-                        var boundsInfo = SKBitmap.DecodeBounds(safePath);
-                        if (boundsInfo.Width > 0 && boundsInfo.Height > 0)
-                        {
-                            return new ImageDimensions(boundsInfo.Width, boundsInfo.Height);
-                        }
-
-                        _logger.LogWarning(
-                            "Unable to determine image dimensions for {FilePath}: {SkCodecResult}",
-                            path,
-                            result);
-
-                        return default;
-                    }
-            }
+            return GetCodecImageSize(codec, result, path, safePath);
         }
         finally
         {
@@ -284,6 +257,43 @@ public class SkiaEncoder : IImageEncoder
                     _logger.LogDebug(ex, "Unable to remove temporary file '{TempPath}'", safePath);
                 }
             }
+        }
+    }
+
+    private ImageDimensions GetCodecImageSize(SKCodec codec, SKCodecResult result, string path, string safePath)
+    {
+        switch (result)
+        {
+            case SKCodecResult.Success:
+            // Skia/SkiaSharp edge‑case: when the image header is parsed but the actual pixel
+            // decode fails (truncated JPEG/PNG, exotic ICC/EXIF, CMYK without color‑transform, etc.)
+            // `SKCodec.Create` returns a *non‑null* codec together with
+            // SKCodecResult.InternalError.  The header still contains valid dimensions,
+            // which is all we need here – so we fall back to them instead of aborting.
+            // See e.g. Skia bugs #4139, #6092.
+            case SKCodecResult.InternalError when codec is not null:
+                var info = codec.Info;
+                return new ImageDimensions(info.Width, info.Height);
+
+            case SKCodecResult.Unimplemented:
+                _logger.LogDebug("Image format not supported: {FilePath}", path);
+                return default;
+
+            default:
+                {
+                    var boundsInfo = SKBitmap.DecodeBounds(safePath);
+                    if (boundsInfo.Width > 0 && boundsInfo.Height > 0)
+                    {
+                        return new ImageDimensions(boundsInfo.Width, boundsInfo.Height);
+                    }
+
+                    _logger.LogWarning(
+                        "Unable to determine image dimensions for {FilePath}: {SkCodecResult}",
+                        path,
+                        result);
+
+                    return default;
+                }
         }
     }
 
@@ -363,7 +373,7 @@ public class SkiaEncoder : IImageEncoder
 
         var requiresTransparencyHack = _transparentImageTypes.Contains(Path.GetExtension(path));
 
-        if (requiresTransparencyHack || forceCleanBitmap)
+        if (RequiresCleanDecode(requiresTransparencyHack, forceCleanBitmap))
         {
             using SKCodec codec = SKCodec.Create(NormalizePath(path), out SKCodecResult res);
             if (res != SKCodecResult.Success)
@@ -372,10 +382,7 @@ public class SkiaEncoder : IImageEncoder
                 return null;
             }
 
-            if (codec.FrameCount != 0)
-            {
-                throw new ArgumentException("Cannot decode images with multiple frames");
-            }
+            ThrowIfMultiFrame(codec);
 
             // create the bitmap
             SKBitmap? bitmap = null;
@@ -425,6 +432,19 @@ public class SkiaEncoder : IImageEncoder
             resultBitmap?.Dispose();
             throw;
         }
+    }
+
+    private static void ThrowIfMultiFrame(SKCodec codec)
+    {
+        if (codec.FrameCount != 0)
+        {
+            throw new ArgumentException("Cannot decode images with multiple frames");
+        }
+    }
+
+    private static bool RequiresCleanDecode(bool requiresTransparencyHack, bool forceCleanBitmap)
+    {
+        return requiresTransparencyHack || forceCleanBitmap;
     }
 
     private SKBitmap? GetBitmap(string path, bool autoOrient, ImageOrientation? orientation)
@@ -498,39 +518,7 @@ public class SkiaEncoder : IImageEncoder
                 ? new SKBitmap(bitmap.Height, bitmap.Width)
                 : new SKBitmap(bitmap.Width, bitmap.Height);
             using var surface = new SKCanvas(rotated);
-            var midX = (float)rotated.Width / 2;
-            var midY = (float)rotated.Height / 2;
-
-            switch (origin)
-            {
-                case SKEncodedOrigin.TopRight:
-                    surface.Scale(-1, 1, midX, midY);
-                    break;
-                case SKEncodedOrigin.BottomRight:
-                    surface.RotateDegrees(180, midX, midY);
-                    break;
-                case SKEncodedOrigin.BottomLeft:
-                    surface.Scale(1, -1, midX, midY);
-                    break;
-                case SKEncodedOrigin.LeftTop:
-                    surface.Translate(0, -rotated.Height);
-                    surface.Scale(1, -1, midX, midY);
-                    surface.RotateDegrees(-90);
-                    break;
-                case SKEncodedOrigin.RightTop:
-                    surface.Translate(rotated.Width, 0);
-                    surface.RotateDegrees(90);
-                    break;
-                case SKEncodedOrigin.RightBottom:
-                    surface.Translate(rotated.Width, 0);
-                    surface.Scale(1, -1, midX, midY);
-                    surface.RotateDegrees(90);
-                    break;
-                case SKEncodedOrigin.LeftBottom:
-                    surface.Translate(0, rotated.Height);
-                    surface.RotateDegrees(-90);
-                    break;
-            }
+            ApplyOriginTransform(surface, rotated, origin);
 
             surface.DrawBitmap(bitmap, 0, 0, DefaultSamplingOptions);
             return rotated;
@@ -540,6 +528,43 @@ public class SkiaEncoder : IImageEncoder
             _logger.LogError(e, "Detected intermediary error rotating image");
             rotated?.Dispose();
             throw;
+        }
+    }
+
+    private static void ApplyOriginTransform(SKCanvas surface, SKBitmap rotated, SKEncodedOrigin origin)
+    {
+        var midX = (float)rotated.Width / 2;
+        var midY = (float)rotated.Height / 2;
+
+        switch (origin)
+        {
+            case SKEncodedOrigin.TopRight:
+                surface.Scale(-1, 1, midX, midY);
+                break;
+            case SKEncodedOrigin.BottomRight:
+                surface.RotateDegrees(180, midX, midY);
+                break;
+            case SKEncodedOrigin.BottomLeft:
+                surface.Scale(1, -1, midX, midY);
+                break;
+            case SKEncodedOrigin.LeftTop:
+                surface.Translate(0, -rotated.Height);
+                surface.Scale(1, -1, midX, midY);
+                surface.RotateDegrees(-90);
+                break;
+            case SKEncodedOrigin.RightTop:
+                surface.Translate(rotated.Width, 0);
+                surface.RotateDegrees(90);
+                break;
+            case SKEncodedOrigin.RightBottom:
+                surface.Translate(rotated.Width, 0);
+                surface.Scale(1, -1, midX, midY);
+                surface.RotateDegrees(90);
+                break;
+            case SKEncodedOrigin.LeftBottom:
+                surface.Translate(0, rotated.Height);
+                surface.RotateDegrees(-90);
+                break;
         }
     }
 
@@ -611,7 +636,7 @@ public class SkiaEncoder : IImageEncoder
         var height = bitmap.Height;
         var stride = bitmap.RowBytes;
         var pixels = bitmap.GetPixels();
-        if (width == 0 || height == 0 || pixels == IntPtr.Zero)
+        if (IsEmptyPixelBuffer(width, height, pixels))
         {
             return;
         }
@@ -623,30 +648,8 @@ public class SkiaEncoder : IImageEncoder
         {
             Marshal.Copy(pixels, source, 0, length);
 
-            for (var y = 0; y < height; y++)
-            {
-                // The kernel clamps at the edges: out-of-bounds taps reuse the edge pixel.
-                var row = y * stride;
-                var up = y == 0 ? row : row - stride;
-                var down = y == height - 1 ? row : row + stride;
-
-                for (var x = 0; x < width; x++)
-                {
-                    var col = x * 4;
-                    var left = x == 0 ? col : col - 4;
-                    var right = x == width - 1 ? col : col + 4;
-
-                    for (var channel = 0; channel < 4; channel++)
-                    {
-                        var value = (SharpenCenterWeight * source[row + col + channel])
-                            + (SharpenNeighborWeight * (source[up + col + channel]
-                                + source[down + col + channel]
-                                + source[row + left + channel]
-                                + source[row + right + channel]));
-                        result[row + col + channel] = (byte)Math.Clamp((int)(value + 0.5f), 0, 255);
-                    }
-                }
-            }
+            var sharpenContext = new SharpenContext(source, result, width, height, stride);
+            ApplySharpenKernel(sharpenContext);
 
             Marshal.Copy(result, 0, pixels, length);
         }
@@ -654,6 +657,34 @@ public class SkiaEncoder : IImageEncoder
         {
             ArrayPool<byte>.Shared.Return(source);
             ArrayPool<byte>.Shared.Return(result);
+        }
+    }
+
+    private static void ApplySharpenKernel(SharpenContext context)
+    {
+        for (var y = 0; y < context.Height; y++)
+        {
+            // The kernel clamps at the edges: out-of-bounds taps reuse the edge pixel.
+            var row = y * context.Stride;
+            var up = y == 0 ? row : row - context.Stride;
+            var down = y == context.Height - 1 ? row : row + context.Stride;
+
+            for (var x = 0; x < context.Width; x++)
+            {
+                var col = x * 4;
+                var left = x == 0 ? col : col - 4;
+                var right = x == context.Width - 1 ? col : col + 4;
+
+                for (var channel = 0; channel < 4; channel++)
+                {
+                    var value = (SharpenCenterWeight * context.Source[row + col + channel])
+                        + (SharpenNeighborWeight * (context.Source[up + col + channel]
+                            + context.Source[down + col + channel]
+                            + context.Source[row + left + channel]
+                            + context.Source[row + right + channel]));
+                    context.Result[row + col + channel] = (byte)Math.Clamp((int)(value + 0.5f), 0, 255);
+                }
+            }
         }
     }
 
@@ -670,8 +701,7 @@ public class SkiaEncoder : IImageEncoder
             return inputPath;
         }
 
-        if (outputFormat == ImageFormat.Svg
-            && !inputFormat.Equals(SvgFormat, StringComparison.OrdinalIgnoreCase))
+        if (IsSvgOutputFromRasterInput(outputFormat, inputFormat))
         {
             throw new ArgumentException($"Requested svg output from {inputFormat} input");
         }
@@ -681,7 +711,7 @@ public class SkiaEncoder : IImageEncoder
         var hasBackgroundColor = !string.IsNullOrWhiteSpace(options.BackgroundColor);
         var hasForegroundColor = !string.IsNullOrWhiteSpace(options.ForegroundLayer);
         var blur = options.Blur ?? 0;
-        var hasIndicator = options.UnplayedCount.HasValue || !options.PercentPlayed.Equals(0);
+        var hasIndicator = HasIndicatorOverlay(options);
 
         using var bitmap = inputFormat.Equals(SvgFormat, StringComparison.OrdinalIgnoreCase)
             ? GetBitmapFromSvg(inputPath)
@@ -710,35 +740,75 @@ public class SkiaEncoder : IImageEncoder
         using var resizedImage = ResizeImage(bitmap, imageInfo);
         using var resizedBitmap = SKBitmap.FromImage(resizedImage);
 
+        var composeContext = new ComposeContext(resizedBitmap, width, height, hasBackgroundColor, hasForegroundColor, blur, hasIndicator, options, outputPath, skiaOutputFormat, quality);
+        return EncodeComposedImage(composeContext);
+    }
+
+    private string EncodeComposedImage(ComposeContext context)
+    {
         // If all we're doing is resizing then we can stop now
-        if (!hasBackgroundColor && !hasForegroundColor && blur == 0 && !hasIndicator)
+        if (IsResizeOnly(context.HasBackgroundColor, context.HasForegroundColor, context.Blur, context.HasIndicator))
         {
-            var outputDirectory = Path.GetDirectoryName(outputPath) ?? throw new ArgumentException($"Provided path ({outputPath}) is not valid.", nameof(outputPath));
-            Directory.CreateDirectory(outputDirectory);
-            using var outputStream = new SKFileWStream(outputPath);
-            using var pixmap = new SKPixmap(new SKImageInfo(width, height), resizedBitmap.GetPixels());
-            resizedBitmap.Encode(outputStream, skiaOutputFormat, quality);
-            return outputPath;
+            CreateOutputDirectory(context.OutputPath);
+            using var outputStream = new SKFileWStream(context.OutputPath);
+            using var pixmap = new SKPixmap(new SKImageInfo(context.Width, context.Height), context.ResizedBitmap.GetPixels());
+            context.ResizedBitmap.Encode(outputStream, context.SkiaOutputFormat, context.Quality);
+            return context.OutputPath;
         }
 
         // create bitmap to use for canvas drawing used to draw into bitmap
-        using var saveBitmap = new SKBitmap(width, height);
+        using var saveBitmap = new SKBitmap(context.Width, context.Height);
         using var canvas = new SKCanvas(saveBitmap);
         // set background color if present
+        ClearBackground(canvas, context.HasBackgroundColor, context.Options);
+
+        using var paint = new SKPaint();
+        // Add blur if option is present
+        using var filter = context.Blur > 0 ? SKImageFilter.CreateBlur(context.Blur, context.Blur) : null;
+        paint.ImageFilter = filter;
+
+        // create image from resized bitmap to apply blur
+        canvas.DrawBitmap(context.ResizedBitmap, SKRect.Create(context.Width, context.Height), DefaultSamplingOptions, paint);
+
+        // If foreground layer present then draw
+        DrawForegroundLayer(canvas, context.HasForegroundColor, context.Options);
+
+        if (context.HasIndicator)
+        {
+            DrawIndicator(canvas, context.Width, context.Height, context.Options);
+        }
+
+        CreateOutputDirectory(context.OutputPath);
+        using (var outputStream = new SKFileWStream(context.OutputPath))
+        {
+            using var pixmap = new SKPixmap(new SKImageInfo(context.Width, context.Height), saveBitmap.GetPixels());
+            pixmap.Encode(outputStream, context.SkiaOutputFormat, context.Quality);
+        }
+
+        return context.OutputPath;
+    }
+
+    private static bool IsSvgOutputFromRasterInput(ImageFormat outputFormat, ReadOnlySpan<char> inputFormat)
+    {
+        return outputFormat == ImageFormat.Svg
+            && !inputFormat.Equals(SvgFormat, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasIndicatorOverlay(ImageProcessingOptions options)
+    {
+        return options.UnplayedCount.HasValue || !options.PercentPlayed.Equals(0);
+    }
+
+    private static void ClearBackground(SKCanvas canvas, bool hasBackgroundColor, ImageProcessingOptions options)
+    {
         if (hasBackgroundColor)
         {
             canvas.Clear(SKColor.Parse(options.BackgroundColor));
         }
+    }
 
-        using var paint = new SKPaint();
-        // Add blur if option is present
-        using var filter = blur > 0 ? SKImageFilter.CreateBlur(blur, blur) : null;
-        paint.ImageFilter = filter;
-
-        // create image from resized bitmap to apply blur
-        canvas.DrawBitmap(resizedBitmap, SKRect.Create(width, height), DefaultSamplingOptions, paint);
-
-        // If foreground layer present then draw
+    private static void DrawForegroundLayer(SKCanvas canvas, bool hasForegroundColor, ImageProcessingOptions options)
+    {
         if (hasForegroundColor)
         {
             if (!double.TryParse(options.ForegroundLayer, out double opacity))
@@ -748,21 +818,17 @@ public class SkiaEncoder : IImageEncoder
 
             canvas.DrawColor(new SKColor(0, 0, 0, (byte)((1 - opacity) * 0xFF)), SKBlendMode.SrcOver);
         }
+    }
 
-        if (hasIndicator)
-        {
-            DrawIndicator(canvas, width, height, options);
-        }
-
+    private static void CreateOutputDirectory(string outputPath)
+    {
         var directory = Path.GetDirectoryName(outputPath) ?? throw new ArgumentException($"Provided path ({outputPath}) is not valid.", nameof(outputPath));
         Directory.CreateDirectory(directory);
-        using (var outputStream = new SKFileWStream(outputPath))
-        {
-            using var pixmap = new SKPixmap(new SKImageInfo(width, height), saveBitmap.GetPixels());
-            pixmap.Encode(outputStream, skiaOutputFormat, quality);
-        }
+    }
 
-        return outputPath;
+    private static bool IsResizeOnly(bool hasBackgroundColor, bool hasForegroundColor, int blur, bool hasIndicator)
+    {
+        return !hasBackgroundColor && !hasForegroundColor && blur == 0 && !hasIndicator;
     }
 
     /// <inheritdoc/>
@@ -816,19 +882,7 @@ public class SkiaEncoder : IImageEncoder
         // If no height provided, use height of first image.
         if (!imgHeight.HasValue)
         {
-            using var firstImg = Decode(paths[0], false, null, out _);
-
-            if (firstImg is null)
-            {
-                throw new InvalidDataException("Could not decode image data.");
-            }
-
-            if (firstImg.Width != imgWidth)
-            {
-                throw new InvalidOperationException("Image width does not match provided width.");
-            }
-
-            imgHeight = firstImg.Height;
+            imgHeight = GetFirstImageHeight(paths[0], imgWidth);
         }
 
         // Make horizontal strips using every provided image.
@@ -852,15 +906,7 @@ public class SkiaEncoder : IImageEncoder
                     throw new InvalidDataException("Could not decode image data.");
                 }
 
-                if (img.Width != imgWidth)
-                {
-                    throw new InvalidOperationException("Image width does not match provided width.");
-                }
-
-                if (img.Height != imgHeight)
-                {
-                    throw new InvalidOperationException("Image height does not match first image height.");
-                }
+                ValidateTrickplayImageSize(img, imgWidth, imgHeight);
 
                 canvas.DrawBitmap(img, x * imgWidth, y * imgHeight.Value, DefaultSamplingOptions);
             }
@@ -870,6 +916,41 @@ public class SkiaEncoder : IImageEncoder
         tileGrid.Encode(outputStream, SKEncodedImageFormat.Jpeg, quality);
 
         return imgHeight.Value;
+    }
+
+    private int GetFirstImageHeight(string path, int imgWidth)
+    {
+        using var firstImg = Decode(path, false, null, out _);
+
+        if (firstImg is null)
+        {
+            throw new InvalidDataException("Could not decode image data.");
+        }
+
+        if (firstImg.Width != imgWidth)
+        {
+            throw new InvalidOperationException("Image width does not match provided width.");
+        }
+
+        return firstImg.Height;
+    }
+
+    private static bool IsEmptyPixelBuffer(int width, int height, IntPtr pixels)
+    {
+        return width == 0 || height == 0 || pixels == IntPtr.Zero;
+    }
+
+    private static void ValidateTrickplayImageSize(SKBitmap img, int imgWidth, int? imgHeight)
+    {
+        if (img.Width != imgWidth)
+        {
+            throw new InvalidOperationException("Image width does not match provided width.");
+        }
+
+        if (img.Height != imgHeight)
+        {
+            throw new InvalidOperationException("Image height does not match first image height.");
+        }
     }
 
     private void DrawIndicator(SKCanvas canvas, int imageWidth, int imageHeight, ImageProcessingOptions options)
@@ -911,4 +992,8 @@ public class SkiaEncoder : IImageEncoder
 
         return null;
     }
+
+    private readonly record struct SharpenContext(byte[] Source, byte[] Result, int Width, int Height, int Stride);
+
+    private readonly record struct ComposeContext(SKBitmap ResizedBitmap, int Width, int Height, bool HasBackgroundColor, bool HasForegroundColor, int Blur, bool HasIndicator, ImageProcessingOptions Options, string OutputPath, SKEncodedImageFormat SkiaOutputFormat, int Quality);
 }
