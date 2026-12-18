@@ -253,10 +253,9 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private async Task RefreshChaptersAsync(ChapterRefreshContext context, ChapterInfo[] chapters, CancellationToken cancellationToken)
         {
-            if (context.Options.MetadataRefreshMode == MetadataRefreshMode.FullRefresh
-                || context.Options.MetadataRefreshMode == MetadataRefreshMode.Default)
+            if (IsFullOrDefaultRefresh(context.Options))
             {
-                if (_config.Configuration.DummyChapterDuration > 0 && chapters.Length <= 1 && context.MediaStreams.Any(i => i.Type == MediaStreamType.Video))
+                if (NeedsDummyChapters(chapters, context.MediaStreams))
                 {
                     chapters = CreateDummyChapters(context.Video);
                 }
@@ -273,6 +272,27 @@ namespace MediaBrowser.Providers.MediaInfo
 
                 _chapterManager.SaveChapters(context.Video, chapters);
             }
+        }
+
+        private static bool IsEmbeddedImageSubtitleRemovalEnabled(LibraryOptions libraryOptions)
+        {
+            return libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowText || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone;
+        }
+
+        private static bool IsEmbeddedTextSubtitleRemovalEnabled(LibraryOptions libraryOptions)
+        {
+            return libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowImage || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone;
+        }
+
+        private static bool IsFullOrDefaultRefresh(MetadataRefreshOptions options)
+        {
+            return options.MetadataRefreshMode == MetadataRefreshMode.FullRefresh
+                || options.MetadataRefreshMode == MetadataRefreshMode.Default;
+        }
+
+        private bool NeedsDummyChapters(ChapterInfo[] chapters, List<MediaStream> mediaStreams)
+        {
+            return _config.Configuration.DummyChapterDuration > 0 && chapters.Length <= 1 && mediaStreams.Any(i => i.Type == MediaStreamType.Video);
         }
 
         private static void NumberMediaStreams(List<MediaStream> mediaStreams)
@@ -296,13 +316,13 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private void RemoveDisabledEmbeddedSubtitles(Video video, List<MediaStream> mediaStreams, LibraryOptions libraryOptions)
         {
-            if (libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowText || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone)
+            if (IsEmbeddedImageSubtitleRemovalEnabled(libraryOptions))
             {
                 _logger.LogDebug("Disabling embedded image subtitles for {Path} due to DisableEmbeddedImageSubtitles setting", video.Path);
                 mediaStreams.RemoveAll(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && !i.IsTextSubtitleStream);
             }
 
-            if (libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowImage || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone)
+            if (IsEmbeddedTextSubtitleRemovalEnabled(libraryOptions))
             {
                 _logger.LogDebug("Disabling embedded text subtitles for {Path} due to DisableEmbeddedTextSubtitles setting", video.Path);
                 mediaStreams.RemoveAll(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && i.IsTextSubtitleStream);
