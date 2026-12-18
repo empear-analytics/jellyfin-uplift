@@ -565,29 +565,36 @@ namespace Emby.Server.Implementations.Dto
                     continue;
                 }
 
-                var path = mediaSource.Path;
-                string? fileExtensionContainer = null;
+                string? fileExtensionContainer = GetFileExtensionContainer(mediaSource, containers);
 
+                mediaSource.Container = fileExtensionContainer ?? containers[0];
+            }
+        }
+
+        private static string? GetFileExtensionContainer(MediaSourceInfo mediaSource, string[] containers)
+        {
+            var path = mediaSource.Path;
+            string? fileExtensionContainer = null;
+
+            if (!string.IsNullOrEmpty(path))
+            {
+                path = Path.GetExtension(path);
                 if (!string.IsNullOrEmpty(path))
                 {
                     path = Path.GetExtension(path);
                     if (!string.IsNullOrEmpty(path))
                     {
-                        path = Path.GetExtension(path);
-                        if (!string.IsNullOrEmpty(path))
-                        {
-                            path = path.TrimStart('.');
-                        }
+                        path = path.TrimStart('.');
+                    }
 
-                        if (!string.IsNullOrEmpty(path) && containers.Contains(path, StringComparison.OrdinalIgnoreCase))
-                        {
-                            fileExtensionContainer = path;
-                        }
+                    if (!string.IsNullOrEmpty(path) && containers.Contains(path, StringComparison.OrdinalIgnoreCase))
+                    {
+                        fileExtensionContainer = path;
                     }
                 }
-
-                mediaSource.Container = fileExtensionContainer ?? containers[0];
             }
+
+            return fileExtensionContainer;
         }
 
         /// <inheritdoc />
