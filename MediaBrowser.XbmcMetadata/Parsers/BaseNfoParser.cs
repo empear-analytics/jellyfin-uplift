@@ -203,6 +203,13 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 item.SetProviderId(MetadataProvider.Imdb, imdbId.ToString());
             }
 
+            ParseMovieProviderLinks(item, xml);
+
+            ParseSeriesProviderLinks(item, xml);
+        }
+
+        private static void ParseMovieProviderLinks(T item, ReadOnlySpan<char> xml)
+        {
             if (item is Movie)
             {
                 if (ProviderIdParsers.TryFindTmdbMovieId(xml, out var tmdbId))
@@ -210,7 +217,10 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     item.SetProviderId(MetadataProvider.Tmdb, tmdbId.ToString());
                 }
             }
+        }
 
+        private static void ParseSeriesProviderLinks(T item, ReadOnlySpan<char> xml)
+        {
             if (item is Series)
             {
                 if (ProviderIdParsers.TryFindTmdbSeriesId(xml, out var tmdbId))
