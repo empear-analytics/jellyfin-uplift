@@ -611,7 +611,7 @@ namespace MediaBrowser.Providers.Manager
                 dateLastMediaAdded = scan.DateLastMediaAdded;
                 any = scan.Any;
 
-                if ((!folder.DateLastMediaAdded.HasValue && any) || folder.DateLastMediaAdded != dateLastMediaAdded)
+                if (HasDateLastMediaAddedChanged(folder, any, dateLastMediaAdded))
                 {
                     folder.DateLastMediaAdded = dateLastMediaAdded;
                     updateType = ItemUpdateType.MetadataImport;
@@ -619,6 +619,11 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return updateType;
+        }
+
+        private static bool HasDateLastMediaAddedChanged(Folder folder, bool any, DateTime dateLastMediaAdded)
+        {
+            return (!folder.DateLastMediaAdded.HasValue && any) || folder.DateLastMediaAdded != dateLastMediaAdded;
         }
 
         private static ChildDateScan ScanChildDates(IReadOnlyList<BaseItem> children, ChildDateScan current)
