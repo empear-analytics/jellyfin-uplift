@@ -313,6 +313,18 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     SaveImportedUserData(user, item, userData);
 
                     break;
+                default:
+                    FetchLastPlayedDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchLastPlayedDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            UserItemData? userData;
+
+            switch (reader.Name)
+            {
                 case "lastplayed":
                     if (!reader.TryReadDateTime(out var lastPlayed)
                         || !Guid.TryParse(nfoConfiguration.UserId, out var lastPlayedUserId))
