@@ -617,52 +617,11 @@ namespace Emby.Server.Implementations.Plugins
                 var instance = (IPlugin)ActivatorUtilities.CreateInstance(_appHost.ServiceProvider!, type);
                 if (plugin is null)
                 {
-                    // Create a dummy record for the providers.
-                    // TODO: remove this code once all provided have been released as separate plugins.
-                    plugin = new LocalPlugin(
-                        instance.AssemblyFilePath,
-                        true,
-                        new PluginManifest
-                        {
-                            Id = instance.Id,
-                            Status = PluginStatus.Active,
-                            Name = instance.Name,
-                            Version = instance.Version.ToString(),
-                            ImageResourceName = (instance as IHasEmbeddedImage)?.ImageResourceName
-                        })
-                    {
-                        Instance = instance
-                    };
-
-                    _plugins.Add(plugin);
-
-                    plugin.Manifest.Status = PluginStatus.Active;
+                    plugin = CreateProviderPlugin(instance);
                 }
                 else
                 {
-                    plugin.Instance = instance;
-                    var manifest = plugin.Manifest;
-                    var pluginStr = instance.Version.ToString();
-                    bool changed = false;
-                    if (string.Equals(manifest.Version, pluginStr, StringComparison.Ordinal)
-                        || !manifest.Id.Equals(instance.Id))
-                    {
-                        // If a plugin without a manifest failed to load due to an external issue (eg config),
-                        // this updates the manifest to the actual plugin values.
-                        manifest.Version = pluginStr;
-                        manifest.Name = plugin.Instance.Name;
-                        manifest.Description = plugin.Instance.Description;
-                        manifest.Id = plugin.Instance.Id;
-                        changed = true;
-                    }
-
-                    changed = changed || manifest.Status != PluginStatus.Active;
-                    manifest.Status = PluginStatus.Active;
-
-                    if (changed)
-                    {
-                        SaveManifest(manifest, plugin.Path);
-                    }
+                    UpdatePluginFromInstance(plugin, instance);
                 }
 
                 _logger.LogInformation("Loaded plugin: {PluginName} {PluginVersion}", plugin.Name, plugin.Version);
@@ -674,18 +633,76 @@ namespace Emby.Server.Implementations.Plugins
 #pragma warning restore CA1031 // Do not catch general exception types
             {
                 _logger.LogError(ex, "Error creating {Type}", type.FullName);
-                if (plugin is not null)
-                {
-                    if (ChangePluginState(plugin, PluginStatus.Malfunctioned))
-                    {
-                        _logger.LogInformation("Plugin {Path} has been disabled.", plugin.Path);
-                        return null;
-                    }
-                }
-
-                _logger.LogDebug("Unable to auto-disable.");
+                DisableFailedPlugin(plugin);
                 return null;
             }
+        }
+
+        private LocalPlugin CreateProviderPlugin(IPlugin instance)
+        {
+            // Create a dummy record for the providers.
+            // TODO: remove this code once all provided have been released as separate plugins.
+            var plugin = new LocalPlugin(
+                instance.AssemblyFilePath,
+                true,
+                new PluginManifest
+                {
+                    Id = instance.Id,
+                    Status = PluginStatus.Active,
+                    Name = instance.Name,
+                    Version = instance.Version.ToString(),
+                    ImageResourceName = (instance as IHasEmbeddedImage)?.ImageResourceName
+                })
+            {
+                Instance = instance
+            };
+
+            _plugins.Add(plugin);
+
+            plugin.Manifest.Status = PluginStatus.Active;
+
+            return plugin;
+        }
+
+        private void UpdatePluginFromInstance(LocalPlugin plugin, IPlugin instance)
+        {
+            plugin.Instance = instance;
+            var manifest = plugin.Manifest;
+            var pluginStr = instance.Version.ToString();
+            bool changed = false;
+            if (string.Equals(manifest.Version, pluginStr, StringComparison.Ordinal)
+                || !manifest.Id.Equals(instance.Id))
+            {
+                // If a plugin without a manifest failed to load due to an external issue (eg config),
+                // this updates the manifest to the actual plugin values.
+                manifest.Version = pluginStr;
+                manifest.Name = plugin.Instance.Name;
+                manifest.Description = plugin.Instance.Description;
+                manifest.Id = plugin.Instance.Id;
+                changed = true;
+            }
+
+            changed = changed || manifest.Status != PluginStatus.Active;
+            manifest.Status = PluginStatus.Active;
+
+            if (changed)
+            {
+                SaveManifest(manifest, plugin.Path);
+            }
+        }
+
+        private void DisableFailedPlugin(LocalPlugin? plugin)
+        {
+            if (plugin is not null)
+            {
+                if (ChangePluginState(plugin, PluginStatus.Malfunctioned))
+                {
+                    _logger.LogInformation("Plugin {Path} has been disabled.", plugin.Path);
+                    return;
+                }
+            }
+
+            _logger.LogDebug("Unable to auto-disable.");
         }
 
         private void UpdatePluginSupersededStatus(LocalPlugin plugin)
