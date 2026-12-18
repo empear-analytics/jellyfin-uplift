@@ -298,29 +298,9 @@ namespace MediaBrowser.Providers.MediaInfo
                 else
                 {
                     // Standard music track handling
-                    foreach (var albumArtist in albumArtists)
-                    {
-                        if (!string.IsNullOrWhiteSpace(albumArtist))
-                        {
-                            PeopleHelper.AddPerson(people, new PersonInfo
-                            {
-                                Name = albumArtist,
-                                Type = PersonKind.AlbumArtist
-                            });
-                        }
-                    }
+                    AddNamedPeople(people, albumArtists, PersonKind.AlbumArtist);
 
-                    foreach (var performer in performers)
-                    {
-                        if (!string.IsNullOrWhiteSpace(performer))
-                        {
-                            PeopleHelper.AddPerson(people, new PersonInfo
-                            {
-                                Name = performer,
-                                Type = PersonKind.Artist
-                            });
-                        }
-                    }
+                    AddNamedPeople(people, performers, PersonKind.Artist);
 
                     if (!string.IsNullOrWhiteSpace(trackComposer))
                     {
@@ -570,6 +550,21 @@ namespace MediaBrowser.Providers.MediaInfo
                 && (tryExtractEmbeddedLyrics || options.ReplaceAllMetadata))
             {
                 await _lyricManager.SaveLyricAsync(audio, "lrc", lyrics).ConfigureAwait(false);
+            }
+        }
+
+        private static void AddNamedPeople(List<PersonInfo> people, string[] names, PersonKind kind)
+        {
+            foreach (var name in names)
+            {
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    PeopleHelper.AddPerson(people, new PersonInfo
+                    {
+                        Name = name,
+                        Type = kind
+                    });
+                }
             }
         }
 
