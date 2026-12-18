@@ -212,12 +212,9 @@ namespace MediaBrowser.Controller.Entities
             }
 
             // Apply year filter
-            if (query.Years.Length > 0)
+            if (IsOutsideYears(item, query))
             {
-                if (item.ProductionYear is null || !query.Years.Contains(item.ProductionYear.Value))
-                {
-                    return false;
-                }
+                return false;
             }
 
             // Apply official rating filter
@@ -294,14 +291,9 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
-            if (query.ParentIndexNumber.HasValue)
+            if (IsParentIndexNumberMismatch(item, query))
             {
-                var filterValue = query.ParentIndexNumber.Value;
-
-                if (item.ParentIndexNumber.HasValue && item.ParentIndexNumber.Value != filterValue)
-                {
-                    return false;
-                }
+                return false;
             }
 
             if (query.ExcludeItemIds.Contains(item.Id))
@@ -386,6 +378,34 @@ namespace MediaBrowser.Controller.Entities
                 var hasValue = !string.IsNullOrEmpty(item.GetProviderId(provider));
 
                 if (hasValue != filterValue)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsOutsideYears(BaseItem item, InternalItemsQuery query)
+        {
+            if (query.Years.Length > 0)
+            {
+                if (item.ProductionYear is null || !query.Years.Contains(item.ProductionYear.Value))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsParentIndexNumberMismatch(BaseItem item, InternalItemsQuery query)
+        {
+            if (query.ParentIndexNumber.HasValue)
+            {
+                var filterValue = query.ParentIndexNumber.Value;
+
+                if (item.ParentIndexNumber.HasValue && item.ParentIndexNumber.Value != filterValue)
                 {
                     return true;
                 }
