@@ -573,6 +573,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                     break;
+                default:
+                    FetchGenreDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchGenreDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "genre":
                     {
                         var val = reader.ReadElementContentAsString();
