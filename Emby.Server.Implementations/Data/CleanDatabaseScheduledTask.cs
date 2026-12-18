@@ -110,19 +110,24 @@ public class CleanDatabaseScheduledTask : ILibraryPostScanTask
                 continue;
             }
 
-            var extractedDataFolders = _pathManager.GetExtractedDataPaths(mediaSourceItem);
-            foreach (var folder in extractedDataFolders)
+            DeleteExtractedDataFolders(mediaSourceItem);
+        }
+    }
+
+    private void DeleteExtractedDataFolders(BaseItem mediaSourceItem)
+    {
+        var extractedDataFolders = _pathManager.GetExtractedDataPaths(mediaSourceItem);
+        foreach (var folder in extractedDataFolders)
+        {
+            if (Directory.Exists(folder))
             {
-                if (Directory.Exists(folder))
+                try
                 {
-                    try
-                    {
-                        Directory.Delete(folder, true);
-                    }
-                    catch (Exception e)
-                    {
-                        _logger.LogWarning("Failed to remove {Folder}: {Exception}", folder, e.Message);
-                    }
+                    Directory.Delete(folder, true);
+                }
+                catch (Exception e)
+                {
+                    _logger.LogWarning("Failed to remove {Folder}: {Exception}", folder, e.Message);
                 }
             }
         }
