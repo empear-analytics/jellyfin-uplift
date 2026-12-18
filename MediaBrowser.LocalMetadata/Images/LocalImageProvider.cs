@@ -218,15 +218,7 @@ namespace MediaBrowser.LocalMetadata.Images
                 AddImage(files, images, "banner", imagePrefix, isInMixedFolder, ImageType.Banner);
             }
 
-            // Thumb
-            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
-            {
-                added = AddImage(files, images, "landscape", imagePrefix, isInMixedFolder, ImageType.Thumb);
-                if (!added)
-                {
-                    AddImage(files, images, "thumb", imagePrefix, isInMixedFolder, ImageType.Thumb);
-                }
-            }
+            AddThumbImages(imageContext, isEpisode, isSong, isPerson);
 
             if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
@@ -237,6 +229,21 @@ namespace MediaBrowser.LocalMetadata.Images
         private static bool IsStandaloneArtworkItem(bool isEpisode, bool isSong, bool isPerson)
         {
             return !isEpisode && !isSong && !isPerson;
+        }
+
+        private void AddThumbImages(ImageFolderContext context, bool isEpisode, bool isSong, bool isPerson)
+        {
+            bool added;
+
+            // Thumb
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
+            {
+                added = AddImage(context.Files, context.Images, "landscape", context.ImagePrefix, context.IsInMixedFolder, ImageType.Thumb);
+                if (!added)
+                {
+                    AddImage(context.Files, context.Images, "thumb", context.ImagePrefix, context.IsInMixedFolder, ImageType.Thumb);
+                }
+            }
         }
 
         private void AddDiscImages(BaseItem item, ImageFolderContext context)
