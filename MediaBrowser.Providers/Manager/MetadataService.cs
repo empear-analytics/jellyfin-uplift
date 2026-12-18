@@ -1097,25 +1097,9 @@ namespace MediaBrowser.Providers.Manager
                     {
                         result.Provider = provider.Name;
 
-                        if (MetadataLanguageUtils.MatchesPreferredLanguage(result.ResultLanguage, preferredLanguage))
-                        {
-                            if (overviewIsFallback && !string.IsNullOrEmpty(result.Item.Overview))
-                            {
-                                temp.Item.Overview = null;
-                                overviewIsFallback = false;
-                            }
-
-                            if (taglineIsFallback && !string.IsNullOrEmpty(result.Item.Tagline))
-                            {
-                                temp.Item.Tagline = null;
-                                taglineIsFallback = false;
-                            }
-                        }
-                        else
-                        {
-                            overviewIsFallback |= string.IsNullOrEmpty(temp.Item.Overview) && !string.IsNullOrEmpty(result.Item.Overview);
-                            taglineIsFallback |= string.IsNullOrEmpty(temp.Item.Tagline) && !string.IsNullOrEmpty(result.Item.Tagline);
-                        }
+                        var fallback = ApplyLanguageFallback(temp, result, preferredLanguage, new FallbackFlags(overviewIsFallback, taglineIsFallback));
+                        overviewIsFallback = fallback.OverviewIsFallback;
+                        taglineIsFallback = fallback.TaglineIsFallback;
 
                         LogInvalidProviderIds(result, providerName, logName);
 
@@ -1142,6 +1126,34 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return refreshResult;
+        }
+
+        private static FallbackFlags ApplyLanguageFallback(MetadataResult<TItemType> temp, MetadataResult<TItemType> result, string preferredLanguage, FallbackFlags current)
+        {
+            var overviewIsFallback = current.OverviewIsFallback;
+            var taglineIsFallback = current.TaglineIsFallback;
+
+            if (MetadataLanguageUtils.MatchesPreferredLanguage(result.ResultLanguage, preferredLanguage))
+            {
+                if (overviewIsFallback && !string.IsNullOrEmpty(result.Item.Overview))
+                {
+                    temp.Item.Overview = null;
+                    overviewIsFallback = false;
+                }
+
+                if (taglineIsFallback && !string.IsNullOrEmpty(result.Item.Tagline))
+                {
+                    temp.Item.Tagline = null;
+                    taglineIsFallback = false;
+                }
+            }
+            else
+            {
+                overviewIsFallback |= string.IsNullOrEmpty(temp.Item.Overview) && !string.IsNullOrEmpty(result.Item.Overview);
+                taglineIsFallback |= string.IsNullOrEmpty(temp.Item.Tagline) && !string.IsNullOrEmpty(result.Item.Tagline);
+            }
+
+            return new FallbackFlags(overviewIsFallback, taglineIsFallback);
         }
 
         /// <summary>
@@ -1694,6 +1706,8 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
         }
+
+        private readonly record struct FallbackFlags(bool OverviewIsFallback, bool TaglineIsFallback);
 
         private readonly record struct MetadataRefreshContext(BaseItem Item, TItemType ItemOfType, MetadataRefreshOptions RefreshOptions, LibraryOptions LibraryOptions, MetadataResult<TItemType> MetadataResult, bool IsFirstRefresh, bool RequiresRefresh, bool LocalImagesFailed, List<IImageProvider> AllImageProviders, CancellationToken CancellationToken);
 
