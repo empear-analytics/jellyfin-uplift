@@ -106,18 +106,7 @@ namespace MediaBrowser.Providers.MediaInfo
                         },
                         cancellationToken).ConfigureAwait(false);
 
-                    // Sum up the runtime of all .vob files skipping the first .vob
-                    for (var i = 1; i < vobs.Count; i++)
-                    {
-                        var tmpMediaInfo = await GetMediaInfo(
-                            new Video
-                            {
-                                Path = vobs[i]
-                            },
-                            cancellationToken).ConfigureAwait(false);
-
-                        mediaInfoResult.RunTimeTicks += tmpMediaInfo.RunTimeTicks;
-                    }
+                    await AddRemainingVobRuntimesAsync(vobs, mediaInfoResult, cancellationToken).ConfigureAwait(false);
                 }
                 else if (item.VideoType == VideoType.BluRay)
                 {
@@ -150,6 +139,22 @@ namespace MediaBrowser.Providers.MediaInfo
             await Fetch(item, cancellationToken, mediaInfoResult, blurayDiscInfo, options).ConfigureAwait(false);
 
             return ItemUpdateType.MetadataImport;
+        }
+
+        private async Task AddRemainingVobRuntimesAsync(IReadOnlyList<string> vobs, Model.MediaInfo.MediaInfo mediaInfoResult, CancellationToken cancellationToken)
+        {
+            // Sum up the runtime of all .vob files skipping the first .vob
+            for (var i = 1; i < vobs.Count; i++)
+            {
+                var tmpMediaInfo = await GetMediaInfo(
+                    new Video
+                    {
+                        Path = vobs[i]
+                    },
+                    cancellationToken).ConfigureAwait(false);
+
+                mediaInfoResult.RunTimeTicks += tmpMediaInfo.RunTimeTicks;
+            }
         }
 
         private Task<Model.MediaInfo.MediaInfo> GetMediaInfo(
