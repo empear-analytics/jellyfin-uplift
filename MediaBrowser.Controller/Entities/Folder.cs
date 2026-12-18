@@ -261,17 +261,24 @@ namespace MediaBrowser.Controller.Entities
                         return false;
                     }
                 }
-                else
+                else if (IsOutsideEnabledFolders(user))
                 {
-                    if (!user.HasPermission(PermissionKind.EnableAllFolders)
-                        && !user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders).Contains(Id))
-                    {
-                        return false;
-                    }
+                    return false;
                 }
             }
 
             return base.IsVisible(user, skipAllowedTagsCheck);
+        }
+
+        private bool IsOutsideEnabledFolders(User user)
+        {
+            if (!user.HasPermission(PermissionKind.EnableAllFolders)
+                && !user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders).Contains(Id))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>
