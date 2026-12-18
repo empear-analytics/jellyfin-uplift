@@ -575,7 +575,7 @@ namespace MediaBrowser.Providers.Manager
             bool includeDisabled,
             bool forceEnableInternetMetadata)
         {
-            if (!item.SupportsLocalMetadata && provider is ILocalMetadataProvider)
+            if (IsLocalProviderUnsupported(item, provider))
             {
                 return false;
             }
@@ -586,7 +586,7 @@ namespace MediaBrowser.Providers.Manager
             }
 
             // If locked only allow local providers
-            if (item.IsLocked && provider is not ILocalMetadataProvider && provider is not IForcedProvider)
+            if (IsLockedItemWithNonLocalProvider(item, provider))
             {
                 return false;
             }
@@ -612,6 +612,16 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return _baseItemManager.IsMetadataFetcherEnabled(item, libraryTypeOptions, provider.Name);
+        }
+
+        private static bool IsLockedItemWithNonLocalProvider(BaseItem item, IMetadataProvider provider)
+        {
+            return item.IsLocked && provider is not ILocalMetadataProvider && provider is not IForcedProvider;
+        }
+
+        private static bool IsLocalProviderUnsupported(BaseItem item, IMetadataProvider provider)
+        {
+            return !item.SupportsLocalMetadata && provider is ILocalMetadataProvider;
         }
 
         private static int GetConfiguredOrder(string[] order, string providerName)
