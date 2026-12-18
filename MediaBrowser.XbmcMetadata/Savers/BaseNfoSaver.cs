@@ -272,7 +272,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
                 if (baseItem is not null)
                 {
-                    AddCommonNodes(baseItem, writer, LibraryManager, UserManager, UserDataManager, ConfigurationManager);
+                    AddCommonNodes(baseItem, writer, new CommonNodeParts(LibraryManager, UserManager, UserDataManager, ConfigurationManager));
                 }
 
                 WriteCustomElements(item, writer);
@@ -480,10 +480,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
         private void AddCommonNodes(
             BaseItem item,
             XmlWriter writer,
-            ILibraryManager libraryManager,
-            IUserManager userManager,
-            IUserDataManager userDataRepo,
-            IServerConfigurationManager config)
+            CommonNodeParts parts)
         {
             var writtenProviderIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -491,13 +488,13 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 .StripHtml()
                 .Replace("&quot;", "'", StringComparison.Ordinal);
 
-            var options = config.GetNfoConfiguration();
+            var options = parts.Config.GetNfoConfiguration();
 
             WriteOverviewElements(item, writer, overview);
 
             WriteLockAndTitleElements(item, writer);
 
-            var people = libraryManager.GetPeople(item);
+            var people = parts.LibraryManager.GetPeople(item);
 
             WriteDirectorAndWriterElements(people, writer);
 
@@ -517,14 +514,14 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             if (options.SaveImagePathsInNfo)
             {
-                AddImages(item, writer, libraryManager);
+                AddImages(item, writer, parts.LibraryManager);
             }
 
-            AddUserData(item, writer, userManager, userDataRepo, options);
+            AddUserData(item, writer, new UserDataParts(parts.UserManager, parts.UserDataRepo), options);
 
             if (item is not MusicAlbum && item is not MusicArtist)
             {
-                AddActors(people, writer, libraryManager, options.SaveImagePathsInNfo);
+                AddActors(people, writer, parts.LibraryManager, options.SaveImagePathsInNfo);
             }
 
             if (item is BoxSet folder)
@@ -962,7 +959,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
             writer.WriteEndElement();
         }
 
-        private void AddUserData(BaseItem item, XmlWriter writer, IUserManager userManager, IUserDataManager userDataRepo, XbmcMetadataOptions options)
+        private void AddUserData(BaseItem item, XmlWriter writer, UserDataParts parts, XbmcMetadataOptions options)
         {
             var userId = options.UserId;
             if (string.IsNullOrWhiteSpace(userId))
@@ -970,7 +967,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 return;
             }
 
-            var user = userManager.GetUserById(Guid.Parse(userId));
+            var user = parts.UserManager.GetUserById(Guid.Parse(userId));
 
             if (user is null)
             {
@@ -982,7 +979,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 return;
             }
 
-            var userdata = userDataRepo.GetUserData(user, item);
+            var userdata = parts.UserDataRepo.GetUserData(user, item);
 
             WriteUserDataElements(item, writer, userdata);
 
@@ -1175,5 +1172,9 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             return (item.Name ?? string.Empty).Trim();
         }
+
+        private readonly record struct CommonNodeParts(ILibraryManager LibraryManager, IUserManager UserManager, IUserDataManager UserDataRepo, IServerConfigurationManager Config);
+
+        private readonly record struct UserDataParts(IUserManager UserManager, IUserDataManager UserDataRepo);
     }
 }
