@@ -143,22 +143,22 @@ public partial class StripCollageBuilder
             return bitmap;
         }
 
-        var realWidth = DrawText(null, 0, (height / 2f) + (textFont.Metrics.XHeight / 2), libraryName, textPaint, textFont);
+        var realWidth = DrawText(null, new TextPosition(0, (height / 2f) + (textFont.Metrics.XHeight / 2)), new TextSpan(libraryName, textPaint, textFont));
         if (realWidth > width * 0.95)
         {
             textFont.Size = 0.9f * width * textFont.Size / realWidth;
-            realWidth = DrawText(null, 0, (height / 2f) + (textFont.Metrics.XHeight / 2), libraryName, textPaint, textFont);
+            realWidth = DrawText(null, new TextPosition(0, (height / 2f) + (textFont.Metrics.XHeight / 2)), new TextSpan(libraryName, textPaint, textFont));
         }
 
         var padding = (width - realWidth) / 2;
 
         if (IsRtlTextRegex().IsMatch(libraryName))
         {
-            DrawText(canvas, width - padding, (height / 2f) + (textFont.Metrics.XHeight / 2), libraryName, textPaint, textFont, true);
+            DrawText(canvas, new TextPosition(width - padding, (height / 2f) + (textFont.Metrics.XHeight / 2)), new TextSpan(libraryName, textPaint, textFont), true);
         }
         else
         {
-            DrawText(canvas, padding, (height / 2f) + (textFont.Metrics.XHeight / 2), libraryName, textPaint, textFont);
+            DrawText(canvas, new TextPosition(padding, (height / 2f) + (textFont.Metrics.XHeight / 2)), new TextSpan(libraryName, textPaint, textFont));
         }
 
         return bitmap;
@@ -203,17 +203,14 @@ public partial class StripCollageBuilder
     /// Draw shaped text with given SKPaint.
     /// </summary>
     /// <param name="canvas">If not null, draw text to this canvas, otherwise only measure the text width.</param>
-    /// <param name="x">x position of the canvas to draw text.</param>
-    /// <param name="y">y position of the canvas to draw text.</param>
-    /// <param name="text">The text to draw.</param>
-    /// <param name="textPaint">The SKPaint to style the text.</param>
-    /// <param name="textFont">The SKFont to style the text.</param>
+    /// <param name="position">The x and y position of the canvas to draw text.</param>
+    /// <param name="span">The text to draw, with the SKPaint and SKFont to style it.</param>
     /// <param name="alignment">The alignment of the text. Default aligns to left.</param>
     /// <returns>The width of the text.</returns>
-    private static float MeasureAndDrawText(SKCanvas? canvas, float x, float y, string text, SKPaint textPaint, SKFont textFont, SKTextAlign alignment = SKTextAlign.Left)
+    private static float MeasureAndDrawText(SKCanvas? canvas, TextPosition position, TextSpan span, SKTextAlign alignment = SKTextAlign.Left)
     {
-        var width = textFont.MeasureText(text);
-        canvas?.DrawShapedText(text, x, y, alignment, textFont, textPaint);
+        var width = span.TextFont.MeasureText(span.Text);
+        canvas?.DrawShapedText(span.Text, position.X, position.Y, alignment, span.TextFont, span.TextPaint);
         return width;
     }
 
@@ -221,22 +218,19 @@ public partial class StripCollageBuilder
     /// Draw shaped text with given SKPaint, search defined type faces to render as many texts as possible.
     /// </summary>
     /// <param name="canvas">If not null, draw text to this canvas, otherwise only measure the text width.</param>
-    /// <param name="x">x position of the canvas to draw text.</param>
-    /// <param name="y">y position of the canvas to draw text.</param>
-    /// <param name="text">The text to draw.</param>
-    /// <param name="textPaint">The SKPaint to style the text.</param>
-    /// <param name="textFont">The SKFont to style the text.</param>
+    /// <param name="position">The x and y position of the canvas to draw text.</param>
+    /// <param name="span">The text to draw, with the SKPaint and SKFont to style it.</param>
     /// <param name="isRtl">If true, render from right to left.</param>
     /// <returns>The width of the text.</returns>
-    private static float DrawText(SKCanvas? canvas, float x, float y, string text, SKPaint textPaint, SKFont textFont, bool isRtl = false)
+    private static float DrawText(SKCanvas? canvas, TextPosition position, TextSpan span, bool isRtl = false)
     {
         float width = 0;
         var alignment = isRtl ? SKTextAlign.Right : SKTextAlign.Left;
 
-        if (textFont.ContainsGlyphs(text))
+        if (span.TextFont.ContainsGlyphs(span.Text))
         {
             // Current font can render all characters in text
-            return MeasureAndDrawText(canvas, x, y, text, textPaint, textFont, alignment);
+            return MeasureAndDrawText(canvas, position, span, alignment);
         }
 
         // Iterate over all text elements using TextElementEnumerator
@@ -244,27 +238,46 @@ public partial class StripCollageBuilder
         // We cannot render character by character because glyphs do not always have same width
         // And the result will look very unnatural due to the width difference and missing natural spacing
         var start = 0;
-        var enumerator = StringInfo.GetTextElementEnumerator(text);
+        var enumerator = StringInfo.GetTextElementEnumerator(span.Text);
+        var textContext = new TextContext(canvas, position, span, isRtl, alignment);
         while (enumerator.MoveNext())
         {
+            var progress = DrawTextElement(textContext, enumerator, new TextProgress(width, start));
+            width = progress.Width;
+            start = progress.Start;
+        }
+
+        // Render the remaining text that current fonts can render
+        if (start < span.Text.Length)
+        {
+            width += MeasureAndDrawText(canvas, new TextPosition(MoveX(position.X, width), position.Y), new TextSpan(span.Text[start..], span.TextPaint, span.TextFont), alignment);
+        }
+
+        return width;
+        float MoveX(float currentX, float dWidth) => isRtl ? currentX - dWidth : currentX + dWidth;
+
+        TextProgress DrawTextElement(TextContext context, TextElementEnumerator enumerator, TextProgress current)
+        {
+            var width = current.Width;
+            var start = current.Start;
             bool notAtEnd;
             var textElement = enumerator.GetTextElement();
-            if (textFont.ContainsGlyphs(textElement))
+            if (context.Span.TextFont.ContainsGlyphs(textElement))
             {
-                continue;
+                return new TextProgress(width, start);
             }
 
             // If we get here, we have a text element which cannot be rendered with current font
             // Draw previous characters which can be rendered with current font
             if (start != enumerator.ElementIndex)
             {
-                var regularText = text.Substring(start, enumerator.ElementIndex - start);
-                width += MeasureAndDrawText(canvas, MoveX(x, width), y, regularText, textPaint, textFont, alignment);
+                var regularText = context.Span.Text.Substring(start, enumerator.ElementIndex - start);
+                width += MeasureAndDrawText(context.Canvas, new TextPosition(MoveX(context.Position.X, width), context.Position.Y), new TextSpan(regularText, context.Span.TextPaint, context.Span.TextFont), context.Alignment);
                 start = enumerator.ElementIndex;
             }
 
             // Search for next point where current font can render the character there
-            while ((notAtEnd = enumerator.MoveNext()) && !textFont.ContainsGlyphs(enumerator.GetTextElement()))
+            while ((notAtEnd = enumerator.MoveNext()) && !context.Span.TextFont.ContainsGlyphs(enumerator.GetTextElement()))
             {
                 // Do nothing, just move enumerator to the point where current font can render the character
             }
@@ -272,40 +285,49 @@ public partial class StripCollageBuilder
             // Now we have a substring that should pick another font
             // The enumerator may or may not be already at the end of the string
             var subtext = notAtEnd
-                ? text.Substring(start, enumerator.ElementIndex - start)
-                : text[start..];
+                ? context.Span.Text.Substring(start, enumerator.ElementIndex - start)
+                : context.Span.Text[start..];
 
+            var fallbackContext = new FallbackContext(context.Canvas, context.Position, context.Span, context.IsRtl, context.Alignment, start);
+            width += DrawFallbackOrCurrentFont(fallbackContext, textElement, subtext, width);
+
+            start = notAtEnd ? enumerator.ElementIndex : context.Span.Text.Length;
+
+            return new TextProgress(width, start);
+        }
+
+        float DrawFallbackOrCurrentFont(FallbackContext context, string textElement, string subtext, float width)
+        {
             var fallback = SkiaEncoder.GetFontForCharacter(textElement);
 
             if (fallback is not null)
             {
                 using var fallbackTextFont = new SKFont();
-                fallbackTextFont.Size = textFont.Size;
+                fallbackTextFont.Size = context.Span.TextFont.Size;
                 fallbackTextFont.Typeface = fallback;
                 using var fallbackTextPaint = new SKPaint();
-                fallbackTextPaint.Color = textPaint.Color;
-                fallbackTextPaint.Style = textPaint.Style;
-                fallbackTextPaint.IsAntialias = textPaint.IsAntialias;
+                fallbackTextPaint.Color = context.Span.TextPaint.Color;
+                fallbackTextPaint.Style = context.Span.TextPaint.Style;
+                fallbackTextPaint.IsAntialias = context.Span.TextPaint.IsAntialias;
 
                 // Do the search recursively to select all possible fonts
-                width += DrawText(canvas, MoveX(x, width), y, subtext, fallbackTextPaint, fallbackTextFont, isRtl);
+                return DrawText(context.Canvas, new TextPosition(MoveX(context.Position.X, width), context.Position.Y), new TextSpan(subtext, fallbackTextPaint, fallbackTextFont), context.IsRtl);
             }
             else
             {
                 // Used up all fonts and no fonts can be found, just use current font
-                width += MeasureAndDrawText(canvas, MoveX(x, width), y, text[start..], textPaint, textFont, alignment);
+                return MeasureAndDrawText(context.Canvas, new TextPosition(MoveX(context.Position.X, width), context.Position.Y), new TextSpan(context.Span.Text[context.Start..], context.Span.TextPaint, context.Span.TextFont), context.Alignment);
             }
-
-            start = notAtEnd ? enumerator.ElementIndex : text.Length;
         }
-
-        // Render the remaining text that current fonts can render
-        if (start < text.Length)
-        {
-            width += MeasureAndDrawText(canvas, MoveX(x, width), y, text[start..], textPaint, textFont, alignment);
-        }
-
-        return width;
-        float MoveX(float currentX, float dWidth) => isRtl ? currentX - dWidth : currentX + dWidth;
     }
+
+    private readonly record struct TextPosition(float X, float Y);
+
+    private readonly record struct TextSpan(string Text, SKPaint TextPaint, SKFont TextFont);
+
+    private readonly record struct TextContext(SKCanvas? Canvas, TextPosition Position, TextSpan Span, bool IsRtl, SKTextAlign Alignment);
+
+    private readonly record struct TextProgress(float Width, int Start);
+
+    private readonly record struct FallbackContext(SKCanvas? Canvas, TextPosition Position, TextSpan Span, bool IsRtl, SKTextAlign Alignment, int Start);
 }
