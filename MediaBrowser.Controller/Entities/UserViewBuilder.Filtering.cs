@@ -61,24 +61,7 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            // Apply official rating filter
-            if (IsOutsideOfficialRatings(item, query))
-            {
-                return false;
-            }
-
-            if (IsOutsideItemIds(item, query))
-            {
-                return false;
-            }
-
-            // Apply tag filter
-            if (IsOutsideTags(item, query))
-            {
-                return false;
-            }
-
-            if (IsBelowMinCommunityRating(item, query))
+            if (IsOutsideRatingIdOrTagFilters(item, query))
             {
                 return false;
             }

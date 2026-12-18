@@ -156,5 +156,32 @@ namespace MediaBrowser.Controller.Entities
 
             return false;
         }
+
+        private static bool IsOutsideRatingIdOrTagFilters(BaseItem item, InternalItemsQuery query)
+        {
+            // Apply official rating filter
+            if (IsOutsideOfficialRatings(item, query))
+            {
+                return true;
+            }
+
+            if (IsOutsideItemIds(item, query))
+            {
+                return true;
+            }
+
+            // Apply tag filter
+            if (IsOutsideTags(item, query))
+            {
+                return true;
+            }
+
+            if (IsBelowMinCommunityRating(item, query))
+            {
+                return true;
+            }
+
+            return false;
+        }
     }
 }
