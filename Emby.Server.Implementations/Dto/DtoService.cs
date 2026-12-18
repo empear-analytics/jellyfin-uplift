@@ -220,24 +220,12 @@ namespace Emby.Server.Implementations.Dto
             {
                 if (item is IHasArtist hasArtist)
                 {
-                    foreach (var name in hasArtist.Artists)
-                    {
-                        if (!string.IsNullOrWhiteSpace(name))
-                        {
-                            artistNames.Add(name);
-                        }
-                    }
+                    AddNonBlankArtistNames(hasArtist.Artists, artistNames);
                 }
 
                 if (item is IHasAlbumArtist hasAlbumArtist)
                 {
-                    foreach (var name in hasAlbumArtist.AlbumArtists)
-                    {
-                        if (!string.IsNullOrWhiteSpace(name))
-                        {
-                            artistNames.Add(name);
-                        }
-                    }
+                    AddNonBlankArtistNames(hasAlbumArtist.AlbumArtists, artistNames);
                 }
             }
 
@@ -334,6 +322,17 @@ namespace Emby.Server.Implementations.Dto
             }
 
             return dto;
+        }
+
+        private static void AddNonBlankArtistNames(IReadOnlyList<string> names, HashSet<string> artistNames)
+        {
+            foreach (var name in names)
+            {
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    artistNames.Add(name);
+                }
+            }
         }
 
         private BaseItemDto GetBaseItemDtoInternal(
