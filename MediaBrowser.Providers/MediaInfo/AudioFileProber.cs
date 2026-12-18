@@ -250,7 +250,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 return;
             }
 
-            if (!(TryGetSanitizedUFIDFields(track, out var owner, out var identifier) && !string.IsNullOrEmpty(owner) && !string.IsNullOrEmpty(identifier)))
+            if (!HasUfidOwnerAndIdentifier(track, out var owner, out var identifier))
             {
                 return;
             }
@@ -260,6 +260,13 @@ namespace MediaBrowser.Providers.MediaInfo
             {
                 audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, identifier);
             }
+        }
+
+        private bool HasUfidOwnerAndIdentifier(Track track, [NotNullWhen(true)] out string? owner, [NotNullWhen(true)] out string? identifier)
+        {
+            owner = default;
+            identifier = default;
+            return TryGetSanitizedUFIDFields(track, out owner, out identifier) && !string.IsNullOrEmpty(owner) && !string.IsNullOrEmpty(identifier);
         }
 
         private void SetMusicBrainzProviderId(MusicBrainzIdContext context, MetadataProvider provider, string key, string fallbackKey)
