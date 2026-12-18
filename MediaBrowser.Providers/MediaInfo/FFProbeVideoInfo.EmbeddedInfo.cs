@@ -75,60 +75,6 @@ namespace MediaBrowser.Providers.MediaInfo
             }
         }
 
-        private static void FillMusicVideoInfo(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
-        {
-            if (!video.IsLocked && video is MusicVideo musicVideo)
-            {
-                if (string.IsNullOrEmpty(musicVideo.Album) || replaceData)
-                {
-                    musicVideo.Album = data.Album;
-                }
-
-                if (musicVideo.Artists.Count == 0 || replaceData)
-                {
-                    musicVideo.Artists = data.Artists;
-                }
-            }
-        }
-
-        private static void FillContainerDates(Video video, Model.MediaInfo.MediaInfo data, bool useContainerDates, bool replaceData)
-        {
-            if (useContainerDates && data.ProductionYear is not null)
-            {
-                if (video.ProductionYear is null || replaceData)
-                {
-                    video.ProductionYear = data.ProductionYear;
-                }
-            }
-
-            if (useContainerDates && data.PremiereDate is not null)
-            {
-                if (video.PremiereDate is null || replaceData)
-                {
-                    video.PremiereDate = data.PremiereDate;
-                }
-            }
-        }
-
-        private static void FillIndexNumbers(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
-        {
-            if (data.IndexNumber.HasValue)
-            {
-                if (!video.IndexNumber.HasValue || replaceData)
-                {
-                    video.IndexNumber = data.IndexNumber;
-                }
-            }
-
-            if (data.ParentIndexNumber.HasValue)
-            {
-                if (!video.ParentIndexNumber.HasValue || replaceData)
-                {
-                    video.ParentIndexNumber = data.ParentIndexNumber;
-                }
-            }
-        }
-
         private static void FillEmbeddedName(Video video, Model.MediaInfo.MediaInfo data, LibraryOptions libraryOptions)
         {
             if (IsFieldUnlocked(video, MetadataField.Name))
@@ -163,11 +109,6 @@ namespace MediaBrowser.Providers.MediaInfo
         private static bool IsFieldUnlocked(Video video, MetadataField field)
         {
             return !video.IsLocked && !video.LockedFields.Contains(field);
-        }
-
-        private static bool IsProductionYearMissingWithPremiereDate([NotNullWhen(true)] DateTime? premiereDate, int? productionYear)
-        {
-            return premiereDate is not null && productionYear is null;
         }
 
         private static bool IsPeopleFetchSkipped(Video video, Model.MediaInfo.MediaInfo data)
