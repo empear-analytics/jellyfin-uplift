@@ -554,6 +554,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                     break;
+                default:
+                    FetchReleaseDateDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchReleaseDateDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            switch (reader.Name)
+            {
                 case "aired":
                 case "formed":
                 case "premiered":
