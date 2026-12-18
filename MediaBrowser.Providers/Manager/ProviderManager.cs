@@ -1255,6 +1255,11 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
 
+            ClearIgnoreRuleCacheUnlessDisposed(libraryManager);
+        }
+
+        private void ClearIgnoreRuleCacheUnlessDisposed(ILibraryManager libraryManager)
+        {
             if (!_disposed)
             {
                 libraryManager.ClearIgnoreRuleCache();
