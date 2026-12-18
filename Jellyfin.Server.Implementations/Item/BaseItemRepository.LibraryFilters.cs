@@ -173,18 +173,7 @@ public sealed partial class BaseItemRepository
                     || (e.IsFolder && foldersWithSubtitles.Contains(e.Id)));
         }
 
-        if (filter.AudioLanguages.Count > 0)
-        {
-            var criteria = new HasMediaStreamType(MediaStreamTypeEntity.Audio, filter.AudioLanguages);
-            var versionsWithAudio = DescendantQueryHelper.GetPrimaryVersionIdsMatching(context, criteria);
-            var foldersWithAudio = DescendantQueryHelper.GetFolderIdsMatching(context, criteria);
-            baseQuery = baseQuery
-                .Where(e =>
-                    (!e.IsFolder && (e.MediaStreams!.Any(f => f.StreamType == MediaStreamTypeEntity.Audio
-                        && (filter.AudioLanguages.Contains(f.Language) || (filter.AudioLanguages.Contains("und") && string.IsNullOrEmpty(f.Language))))
-                        || versionsWithAudio.Contains(e.Id)))
-                    || (e.IsFolder && foldersWithAudio.Contains(e.Id)));
-        }
+        baseQuery = ApplyAudioLanguageFilter(baseQuery, context, filter);
 
         return baseQuery;
     }
