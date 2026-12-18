@@ -373,7 +373,7 @@ public class SkiaEncoder : IImageEncoder
 
         var requiresTransparencyHack = _transparentImageTypes.Contains(Path.GetExtension(path));
 
-        if (requiresTransparencyHack || forceCleanBitmap)
+        if (RequiresCleanDecode(requiresTransparencyHack, forceCleanBitmap))
         {
             using SKCodec codec = SKCodec.Create(NormalizePath(path), out SKCodecResult res);
             if (res != SKCodecResult.Success)
@@ -435,6 +435,11 @@ public class SkiaEncoder : IImageEncoder
             resultBitmap?.Dispose();
             throw;
         }
+    }
+
+    private static bool RequiresCleanDecode(bool requiresTransparencyHack, bool forceCleanBitmap)
+    {
+        return requiresTransparencyHack || forceCleanBitmap;
     }
 
     private SKBitmap? GetBitmap(string path, bool autoOrient, ImageOrientation? orientation)
