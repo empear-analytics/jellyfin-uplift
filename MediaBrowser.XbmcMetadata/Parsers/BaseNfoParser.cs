@@ -939,36 +939,46 @@ namespace MediaBrowser.XbmcMetadata.Parsers
         {
             if (uri.IsFile)
             {
-                // only allow one item of each type
-                if (itemResult.Images.Any(x => x.Type == imageType))
-                {
-                    return;
-                }
-
-                var fileSystemMetadata = _directoryService.GetFile(val);
-                // nonexistent file returns null
-                if (fileSystemMetadata is null || !fileSystemMetadata.Exists)
-                {
-                    Logger.LogWarning("Artwork file {Path} specified in nfo file for {ItemName} does not exist.", uri, itemResult.Item.Name);
-                    return;
-                }
-
-                itemResult.Images.Add(new LocalImageInfo()
-                {
-                    FileInfo = fileSystemMetadata,
-                    Type = imageType
-                });
+                AddLocalImageFromNfo(itemResult, val, uri, imageType);
             }
             else
             {
-                // only allow one item of each type
-                if (itemResult.RemoteImages.Any(x => x.Type == imageType))
-                {
-                    return;
-                }
-
-                itemResult.RemoteImages.Add((uri.ToString(), imageType));
+                AddRemoteImageFromNfo(itemResult, uri, imageType);
             }
+        }
+
+        private void AddLocalImageFromNfo(MetadataResult<T> itemResult, string val, Uri uri, ImageType imageType)
+        {
+            // only allow one item of each type
+            if (itemResult.Images.Any(x => x.Type == imageType))
+            {
+                return;
+            }
+
+            var fileSystemMetadata = _directoryService.GetFile(val);
+            // nonexistent file returns null
+            if (fileSystemMetadata is null || !fileSystemMetadata.Exists)
+            {
+                Logger.LogWarning("Artwork file {Path} specified in nfo file for {ItemName} does not exist.", uri, itemResult.Item.Name);
+                return;
+            }
+
+            itemResult.Images.Add(new LocalImageInfo()
+            {
+                FileInfo = fileSystemMetadata,
+                Type = imageType
+            });
+        }
+
+        private static void AddRemoteImageFromNfo(MetadataResult<T> itemResult, Uri uri, ImageType imageType)
+        {
+            // only allow one item of each type
+            if (itemResult.RemoteImages.Any(x => x.Type == imageType))
+            {
+                return;
+            }
+
+            itemResult.RemoteImages.Add((uri.ToString(), imageType));
         }
 
         private void FetchFromRatingsNode(XmlReader parentReader, T item)
