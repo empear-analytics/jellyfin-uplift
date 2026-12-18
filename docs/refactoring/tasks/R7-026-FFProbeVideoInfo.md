@@ -182,3 +182,17 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, run r2)
+
+```
+Task: R7-026 (MediaBrowser.Providers/MediaInfo/FFProbeVideoInfo.cs)
+Baseline score: 5.73
+Final score:    9.24 (FFProbeVideoInfo.cs); EmbeddedInfo 10.00, EmbeddedDates 10.00, EmbeddedOverview 10.00, EmbeddedPeople 10.00
+Steps completed: 5 of 6 (step 6, constructor over-injection, has no recipe)
+Smells left: ProbeVideo Bumpy Road (2 bumps, no recipe: the block assigns two locals and returns on two paths; E, EH, XR, XL, P-with-NotNullWhen measured FLAT or not applicable); Fetch 5 args (protected, frozen); constructor over-injection (13, no recipe)
+Recipes used: E, P, S, CX
+Build: PASS (project, 0 warnings). Tests: Jellyfin.Providers.Tests 513 pass; the ten acceptance classes pass.
+Commits: 5e9e16eb94 35fc89e452 0bf707be38 afe92cab19 1cc7b2bff2 59efdcf900 260a5adcb2 ce92b77e45 172202a7dc 665d674d15 1a8ec7e648 2765f450e8 a7f03eba69 220a546654 b3ccbe818c ae996ac1c4 
+Candidate recipes: EH/XR combination (a block that assigns locals read later AND returns early on some paths), ProbeVideo; Recipe D for same-shape guarded field blocks that differ in field, property and value (Fill* blocks: CodeScene reports duplication when they are split into methods of one file, so they stayed together or went to separate files).
+```
