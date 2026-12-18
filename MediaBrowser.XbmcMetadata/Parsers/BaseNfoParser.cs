@@ -604,6 +604,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 case "fileinfo":
                     FetchFromFileInfoNode(reader, item);
                     break;
+                default:
+                    FetchUniqueIdDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchUniqueIdDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "uniqueid":
                     if (reader.IsEmptyElement)
                     {
