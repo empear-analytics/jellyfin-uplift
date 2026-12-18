@@ -1247,6 +1247,25 @@ namespace MediaBrowser.Controller.Entities
                 return resolved;
             }
 
+            var idsToBatch = CollectBatchableItemIds(linkedChildren);
+
+            var byId = LoadBatchedLinkedItems(idsToBatch, options);
+
+            foreach (var info in linkedChildren)
+            {
+                var item = ResolveLinkedChildItem(info, byId);
+
+                if (item is not null)
+                {
+                    resolved.Add((info, item));
+                }
+            }
+
+            return resolved;
+        }
+
+        private static HashSet<Guid> CollectBatchableItemIds(IReadOnlyList<LinkedChild> linkedChildren)
+        {
             var idsToBatch = new HashSet<Guid>();
             foreach (var info in linkedChildren)
             {
@@ -1256,6 +1275,11 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
+            return idsToBatch;
+        }
+
+        private static Dictionary<Guid, BaseItem> LoadBatchedLinkedItems(HashSet<Guid> idsToBatch, DtoOptions options)
+        {
             Dictionary<Guid, BaseItem> byId = null;
             if (idsToBatch.Count > 0)
             {
@@ -1271,28 +1295,25 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
-            foreach (var info in linkedChildren)
-            {
-                BaseItem item = null;
-                if (byId is not null && info.ItemId.HasValue && byId.TryGetValue(info.ItemId.Value, out var batchedItem))
-                {
-                    item = batchedItem;
-                }
-                else
-                {
-                    // ItemId is missing/empty or the batched query couldn't return the item
-                    // (e.g. it has been removed). Fall back to per-entry resolution, which also
-                    // handles legacy path-based linked children.
-                    item = GetLinkedChild(info);
-                }
+            return byId;
+        }
 
-                if (item is not null)
-                {
-                    resolved.Add((info, item));
-                }
+        private BaseItem ResolveLinkedChildItem(LinkedChild info, Dictionary<Guid, BaseItem> byId)
+        {
+            BaseItem item = null;
+            if (byId is not null && info.ItemId.HasValue && byId.TryGetValue(info.ItemId.Value, out var batchedItem))
+            {
+                item = batchedItem;
+            }
+            else
+            {
+                // ItemId is missing/empty or the batched query couldn't return the item
+                // (e.g. it has been removed). Fall back to per-entry resolution, which also
+                // handles legacy path-based linked children.
+                item = GetLinkedChild(info);
             }
 
-            return resolved;
+            return item;
         }
 
         protected override async Task<bool> RefreshedOwnedItems(MetadataRefreshOptions options, IReadOnlyList<FileSystemMetadata> fileSystemChildren, CancellationToken cancellationToken)
