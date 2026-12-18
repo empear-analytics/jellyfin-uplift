@@ -1067,12 +1067,14 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
-            if (includeLinkedChildren)
+            if (!includeLinkedChildren)
             {
-                foreach (var child in GetLinkedChildren())
-                {
-                    AddIfMatchesFilter(result, child, filter);
-                }
+                return;
+            }
+
+            foreach (var child in GetLinkedChildren())
+            {
+                AddIfMatchesFilter(result, child, filter);
             }
         }
 
