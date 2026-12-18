@@ -191,24 +191,7 @@ public sealed partial class BaseItemRepository
 
     private static IQueryable<BaseItemEntity> ApplyMissingTrackLanguageFilters(IQueryable<BaseItemEntity> baseQuery, JellyfinDbContext context, InternalItemsQuery filter)
     {
-        if (!string.IsNullOrWhiteSpace(filter.HasNoAudioTrackWithLanguage))
-        {
-            var lang = NormalizeLanguage(filter.HasNoAudioTrackWithLanguage);
-            var undetermined = string.Equals(lang, "und", StringComparison.Ordinal);
-            var criteria = new HasMediaStreamType(MediaStreamTypeEntity.Audio, lang);
-            // A track only an alternate version carries still belongs to the item a caller sees, so the
-            // item's own streams alone do not decide this. Same for every stream filter below.
-            var versionsWithAudio = DescendantQueryHelper.GetPrimaryVersionIdsMatching(context, criteria);
-            var foldersWithAudio = DescendantQueryHelper.GetFolderIdsMatching(context, criteria);
-
-            baseQuery = baseQuery
-                .Where(e =>
-                    (!e.IsFolder
-                        && !e.MediaStreams!.Any(ms => ms.StreamType == MediaStreamTypeEntity.Audio
-                            && (ms.Language == lang || (undetermined && string.IsNullOrEmpty(ms.Language))))
-                        && !versionsWithAudio.Contains(e.Id))
-                    || (e.IsFolder && !foldersWithAudio.Contains(e.Id)));
-        }
+        baseQuery = ApplyNoAudioTrackLanguageFilter(baseQuery, context, filter);
 
         baseQuery = ApplyNoInternalSubtitleTrackLanguageFilter(baseQuery, context, filter);
 
