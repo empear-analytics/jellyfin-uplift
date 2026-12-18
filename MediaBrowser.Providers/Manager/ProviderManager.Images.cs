@@ -295,12 +295,12 @@ namespace MediaBrowser.Providers.Manager
                 return false;
             }
 
-            if (includeDisabled || provider is ILocalImageProvider)
+            if (IsDisabledAllowedOrLocal(provider, includeDisabled))
             {
                 return true;
             }
 
-            if (item.IsLocked && refreshOptions.ImageRefreshMode != MetadataRefreshMode.FullRefresh)
+            if (IsLockedWithoutFullRefresh(item, refreshOptions))
             {
                 return false;
             }
@@ -308,12 +308,27 @@ namespace MediaBrowser.Providers.Manager
             // Extras have no identity of their own in an online database, so remote artwork for them
             // is always some other item's. Local and dynamic providers still apply, so an extra can
             // keep an embedded thumbnail or an extracted frame.
-            if (item.ExtraType.HasValue && provider is IRemoteImageProvider)
+            if (IsExtraWithRemoteImageProvider(item, provider))
             {
                 return false;
             }
 
             return _baseItemManager.IsImageFetcherEnabled(item, libraryTypeOptions, provider.Name);
+        }
+
+        private static bool IsDisabledAllowedOrLocal(IImageProvider provider, bool includeDisabled)
+        {
+            return includeDisabled || provider is ILocalImageProvider;
+        }
+
+        private static bool IsLockedWithoutFullRefresh(BaseItem item, ImageRefreshOptions refreshOptions)
+        {
+            return item.IsLocked && refreshOptions.ImageRefreshMode != MetadataRefreshMode.FullRefresh;
+        }
+
+        private static bool IsExtraWithRemoteImageProvider(BaseItem item, IImageProvider provider)
+        {
+            return item.ExtraType.HasValue && provider is IRemoteImageProvider;
         }
     }
 }
