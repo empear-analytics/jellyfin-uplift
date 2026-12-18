@@ -452,30 +452,34 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     break;
                 case "credits":
                     {
-                        var val = reader.ReadElementContentAsString();
-
-                        if (!string.IsNullOrWhiteSpace(val))
-                        {
-                            var parts = val.Split('/').Select(i => i.Trim())
-                                .Where(i => !string.IsNullOrEmpty(i));
-
-                            foreach (var p in parts.Select(v => new PersonInfo { Name = v.Trim(), Type = PersonKind.Writer }))
-                            {
-                                if (string.IsNullOrWhiteSpace(p.Name))
-                                {
-                                    continue;
-                                }
-
-                                itemResult.AddPerson(p);
-                            }
-                        }
-
+                        ReadCreditsFromXmlNode(reader, itemResult);
                         break;
                     }
 
                 default:
                     FetchWriterAndActorDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
                     break;
+            }
+        }
+
+        private static void ReadCreditsFromXmlNode(XmlReader reader, MetadataResult<T> itemResult)
+        {
+            var val = reader.ReadElementContentAsString();
+
+            if (!string.IsNullOrWhiteSpace(val))
+            {
+                var parts = val.Split('/').Select(i => i.Trim())
+                    .Where(i => !string.IsNullOrEmpty(i));
+
+                foreach (var p in parts.Select(v => new PersonInfo { Name = v.Trim(), Type = PersonKind.Writer }))
+                {
+                    if (string.IsNullOrWhiteSpace(p.Name))
+                    {
+                        continue;
+                    }
+
+                    itemResult.AddPerson(p);
+                }
             }
         }
 
