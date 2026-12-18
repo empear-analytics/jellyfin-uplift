@@ -227,22 +227,7 @@ public sealed partial class BaseItemRepository
                     || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id)));
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.HasNoExternalSubtitleTrackWithLanguage))
-        {
-            var lang = NormalizeLanguage(filter.HasNoExternalSubtitleTrackWithLanguage);
-            var undetermined = string.Equals(lang, "und", StringComparison.Ordinal);
-            var criteria = new HasMediaStreamType(MediaStreamTypeEntity.Subtitle, lang, IsExternal: true);
-            var versionsWithSubtitles = DescendantQueryHelper.GetPrimaryVersionIdsMatching(context, criteria);
-            var foldersWithSubtitles = DescendantQueryHelper.GetFolderIdsMatching(context, criteria);
-
-            baseQuery = baseQuery
-                .Where(e =>
-                    (!e.IsFolder
-                        && !e.MediaStreams!.Any(ms => ms.StreamType == MediaStreamTypeEntity.Subtitle && ms.IsExternal
-                            && (ms.Language == lang || (undetermined && string.IsNullOrEmpty(ms.Language))))
-                        && !versionsWithSubtitles.Contains(e.Id))
-                    || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id)));
-        }
+        baseQuery = ApplyNoExternalSubtitleTrackLanguageFilter(baseQuery, context, filter);
 
         baseQuery = ApplyNoSubtitleTrackLanguageFilter(baseQuery, context, filter);
 
