@@ -996,16 +996,7 @@ namespace MediaBrowser.Controller.Entities
                 .ToArray();
 
             var childCount = realChildren.Length;
-            if (result.Count < limit)
-            {
-                var remainingCount = (int)(limit - result.Count);
-                foreach (var child in realChildren
-                    .Skip(query.StartIndex ?? 0)
-                    .Take(remainingCount))
-                {
-                    result[child.Id] = child;
-                }
-            }
+            AddChildrenUpToLimit(result, realChildren, limit, query);
 
             if (recursive)
             {
@@ -1018,6 +1009,20 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return childCount;
+        }
+
+        private static void AddChildrenUpToLimit(Dictionary<Guid, BaseItem> result, BaseItem[] realChildren, int? limit, InternalItemsQuery query)
+        {
+            if (result.Count < limit)
+            {
+                var remainingCount = (int)(limit - result.Count);
+                foreach (var child in realChildren
+                    .Skip(query.StartIndex ?? 0)
+                    .Take(remainingCount))
+                {
+                    result[child.Id] = child;
+                }
+            }
         }
 
         public virtual IReadOnlyList<BaseItem> GetRecursiveChildren(User user, InternalItemsQuery query, out int totalCount)
