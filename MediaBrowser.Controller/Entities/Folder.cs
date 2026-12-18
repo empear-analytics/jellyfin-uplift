@@ -594,7 +594,7 @@ namespace MediaBrowser.Controller.Entities
             bool collapseMovies = config.EnableGroupingMoviesIntoCollections;
             bool collapseSeries = config.EnableGroupingShowsIntoCollections;
 
-            if (user is null || (collapseMovies && collapseSeries))
+            if (CollapsesAllItemTypes(user, collapseMovies, collapseSeries))
             {
                 return collectionManager.CollapseItemsWithinBoxSets(items, user);
             }
@@ -609,7 +609,7 @@ namespace MediaBrowser.Controller.Entities
 
             foreach (var item in items)
             {
-                if ((collapseMovies && item is Movie) || (collapseSeries && item is Series))
+                if (IsCollapsibleItem(item, collapseMovies, collapseSeries))
                 {
                     collapsibleItems.Add(item);
                 }
@@ -627,6 +627,16 @@ namespace MediaBrowser.Controller.Entities
             var collapsedItems = collectionManager.CollapseItemsWithinBoxSets(collapsibleItems, user);
 
             return collapsedItems.Concat(remainingItems);
+        }
+
+        private static bool CollapsesAllItemTypes(User user, bool collapseMovies, bool collapseSeries)
+        {
+            return user is null || (collapseMovies && collapseSeries);
+        }
+
+        private static bool IsCollapsibleItem(BaseItem item, bool collapseMovies, bool collapseSeries)
+        {
+            return (collapseMovies && item is Movie) || (collapseSeries && item is Series);
         }
 
         private static bool CollapseBoxSetItems(
