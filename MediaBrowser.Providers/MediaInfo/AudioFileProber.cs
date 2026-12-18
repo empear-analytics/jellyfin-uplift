@@ -244,7 +244,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
             UpdateAlbumNormalizationGain(audio, track);
 
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzArtist, out _))
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzArtist))
             {
                 if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_ARTISTID", "MusicBrainz Artist Id", out var musicBrainzArtistTag))
                 {
@@ -253,7 +253,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzAlbumArtist, out _))
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzAlbumArtist))
             {
                 if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_ALBUMARTISTID", "MusicBrainz Album Artist Id", out var musicBrainzReleaseArtistIdTag))
                 {
@@ -262,7 +262,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzAlbum, out _))
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzAlbum))
             {
                 if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_ALBUMID", "MusicBrainz Album Id", out var musicBrainzReleaseIdTag))
                 {
@@ -271,7 +271,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzReleaseGroup, out _))
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzReleaseGroup))
             {
                 if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_RELEASEGROUPID", "MusicBrainz Release Group Id", out var musicBrainzReleaseGroupIdTag))
                 {
@@ -280,7 +280,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzTrack, out _))
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzTrack))
             {
                 if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_RELEASETRACKID", "MusicBrainz Release Track Id", out var trackMbId))
                 {
@@ -289,7 +289,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            if (options.ReplaceAllMetadata || !audio.TryGetProviderId(MetadataProvider.MusicBrainzRecording, out _))
+            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzRecording))
             {
                 if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_TRACKID", "MusicBrainz Track Id", out var recordingMbId))
                 {
@@ -620,6 +620,11 @@ namespace MediaBrowser.Providers.MediaInfo
 
                 UpdateArtistFields(audio, context.Options, performers, albumArtists);
             }
+        }
+
+        private static bool ShouldSetProviderId(Audio audio, MetadataRefreshOptions options, MetadataProvider provider)
+        {
+            return options.ReplaceAllMetadata || !audio.TryGetProviderId(provider, out _);
         }
 
         private void AddExternalLyrics(
