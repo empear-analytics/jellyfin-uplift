@@ -849,23 +849,7 @@ namespace Emby.Server.Implementations.Plugins
                 var entry = versions[x];
                 if (!string.Equals(lastName, entry.Name, StringComparison.OrdinalIgnoreCase))
                 {
-                    lastName = string.Empty;
-
-                    if (!TryGetPluginDlls(entry, out var allowedDlls))
-                    {
-                        _logger.LogError("One or more assembly paths was invalid. Marking plugin {Plugin} as \"Malfunctioned\".", entry.Name);
-                        ChangePluginState(entry, PluginStatus.Malfunctioned);
-                        continue;
-                    }
-
-                    entry.DllFiles = allowedDlls;
-
-                    // Only clean up older versions when this version will actually be loaded.
-                    if (entry.IsEnabledAndSupported)
-                    {
-                        lastName = entry.Name;
-                    }
-
+                    lastName = RegisterLatestVersion(entry);
                     continue;
                 }
 
@@ -875,21 +859,7 @@ namespace Emby.Server.Implementations.Plugins
                     continue;
                 }
 
-                var cleaned = false;
-                var path = entry.Path;
-                // Attempt a cleanup of old folders.
-                try
-                {
-                    _logger.LogDebug("Deleting {Path}", path);
-                    Directory.Delete(path, true);
-                    cleaned = true;
-                }
-#pragma warning disable CA1031 // Do not catch general exception types
-                catch (Exception e)
-#pragma warning restore CA1031 // Do not catch general exception types
-                {
-                    _logger.LogWarning(e, "Unable to delete {Path}", path);
-                }
+                var cleaned = TryDeleteOldVersion(entry.Path);
 
                 if (cleaned)
                 {
@@ -903,6 +873,48 @@ namespace Emby.Server.Implementations.Plugins
 
             // Only want plugin folders which have files.
             return versions.Where(p => p.DllFiles.Count != 0);
+        }
+
+        private string RegisterLatestVersion(LocalPlugin entry)
+        {
+            var lastName = string.Empty;
+
+            if (!TryGetPluginDlls(entry, out var allowedDlls))
+            {
+                _logger.LogError("One or more assembly paths was invalid. Marking plugin {Plugin} as \"Malfunctioned\".", entry.Name);
+                ChangePluginState(entry, PluginStatus.Malfunctioned);
+                return lastName;
+            }
+
+            entry.DllFiles = allowedDlls;
+
+            // Only clean up older versions when this version will actually be loaded.
+            if (entry.IsEnabledAndSupported)
+            {
+                lastName = entry.Name;
+            }
+
+            return lastName;
+        }
+
+        private bool TryDeleteOldVersion(string path)
+        {
+            var cleaned = false;
+            // Attempt a cleanup of old folders.
+            try
+            {
+                _logger.LogDebug("Deleting {Path}", path);
+                Directory.Delete(path, true);
+                cleaned = true;
+            }
+#pragma warning disable CA1031 // Do not catch general exception types
+            catch (Exception e)
+#pragma warning restore CA1031 // Do not catch general exception types
+            {
+                _logger.LogWarning(e, "Unable to delete {Path}", path);
+            }
+
+            return cleaned;
         }
 
         /// <summary>
