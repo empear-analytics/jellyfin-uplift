@@ -369,6 +369,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                     break;
+                default:
+                    FetchCountryCodeAndLockedFieldsDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchCountryCodeAndLockedFieldsDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            switch (reader.Name)
+            {
                 case "countrycode":
                     item.PreferredMetadataCountryCode = reader.ReadNormalizedString();
                     break;
