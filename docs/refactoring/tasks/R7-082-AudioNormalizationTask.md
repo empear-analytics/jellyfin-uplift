@@ -153,3 +153,28 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (filled in)
+
+```
+Task: R7-082 (Emby.Server.Implementations/ScheduledTasks/Tasks/AudioNormalizationTask.cs)
+Baseline score: 7.95
+Final score:    9.68 (AudioNormalizationTask.cs); 10.00 (new AudioNormalizationTask.Lufs.cs)
+Steps completed: 6 commits (3 of 3 task steps; Step 3, the constructor, has no recipe)
+Steps reverted:  2 trial steps, both DOWN on Overall Code Complexity before the split
+                 (CalculateTrackLufsAsync extraction 8.95 -> 8.54; ReadLufsAsync extraction 8.95 -> 8.41);
+                 both were retried after the split and kept
+Smells left without a recipe: Constructor Over-Injection (6 arguments, frozen public constructor)
+Build: PASS (Emby.Server.Implementations and tests/Jellyfin.Server.Integration.Tests, 0 warnings)
+Tests: PASS (Jellyfin.Server.Implementations.Tests 1102 passed; acceptance classes AudioNormalization
+       and XmlTvSource 1/1 each; full integration suite not run, as instructed)
+Commits: 73abd3b985 ad7b4a6261 cf0577f315 9dba5f2322 1d142a6908 a2c27ead27
+Recipes used: E (interval save, album, track and LUFS reading extractions), D (the interval block, twice,
+              guard --dedup), S (split, FLAT, enables the track extraction; --together), P (IsTrackWithoutLufs)
+Candidate new recipes: none
+Unsure about: nothing. Guard with --base start --dedup --together over both files passes (one copy of
+              literal 1 fewer, every value present).
+```
+
+Scores: 7.95 -> 8.02 (interval save) -> 8.95 (album) -> split FLAT 8.95 -> 9.68 (track, main file; Lufs file 9.38)
+-> Lufs file 9.68 (predicate) -> 10.00 (ReadLufsAsync). ExecuteAsync is now below every threshold.
