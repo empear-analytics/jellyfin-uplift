@@ -160,18 +160,7 @@ public sealed partial class BaseItemRepository
             }
         }
 
-        if (filter.SubtitleLanguages.Count > 0)
-        {
-            var criteria = new HasMediaStreamType(MediaStreamTypeEntity.Subtitle, filter.SubtitleLanguages);
-            var versionsWithSubtitles = DescendantQueryHelper.GetPrimaryVersionIdsMatching(context, criteria);
-            var foldersWithSubtitles = DescendantQueryHelper.GetFolderIdsMatching(context, criteria);
-            baseQuery = baseQuery
-                .Where(e =>
-                    (!e.IsFolder && (e.MediaStreams!.Any(f => f.StreamType == MediaStreamTypeEntity.Subtitle
-                        && (filter.SubtitleLanguages.Contains(f.Language) || (filter.SubtitleLanguages.Contains("und") && string.IsNullOrEmpty(f.Language))))
-                        || versionsWithSubtitles.Contains(e.Id)))
-                    || (e.IsFolder && foldersWithSubtitles.Contains(e.Id)));
-        }
+        baseQuery = ApplySubtitleLanguageFilter(baseQuery, context, filter);
 
         baseQuery = ApplyAudioLanguageFilter(baseQuery, context, filter);
 
