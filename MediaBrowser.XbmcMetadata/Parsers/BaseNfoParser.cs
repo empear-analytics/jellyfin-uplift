@@ -310,20 +310,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     var played = reader.ReadElementContentAsBoolean();
                     if (Guid.TryParse(nfoConfiguration.UserId, out var userId))
                     {
-                        var user = _userManager.GetUserById(userId);
-                        if (user is not null)
-                        {
-                            userData = _userDataManager.GetUserData(user, item);
-                            if (userData is not null)
-                            {
-                                userData.Played = played;
-
-                                if (!item.Id.IsEmpty())
-                                {
-                                    _userDataManager.SaveUserData(user, item, userData, UserDataSaveReason.Import, CancellationToken.None);
-                                }
-                            }
-                        }
+                        ImportWatchedUserData(item, userId, played);
                     }
 
                     break;
@@ -372,6 +359,24 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 default:
                     FetchCountryCodeAndLockedFieldsDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
                     break;
+            }
+        }
+
+        private void ImportWatchedUserData(T item, Guid userId, bool played)
+        {
+            var user = _userManager.GetUserById(userId);
+            if (user is not null)
+            {
+                UserItemData? userData = _userDataManager.GetUserData(user, item);
+                if (userData is not null)
+                {
+                    userData.Played = played;
+
+                    if (!item.Id.IsEmpty())
+                    {
+                        _userDataManager.SaveUserData(user, item, userData, UserDataSaveReason.Import, CancellationToken.None);
+                    }
+                }
             }
         }
 
