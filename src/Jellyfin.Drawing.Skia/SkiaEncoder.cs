@@ -711,7 +711,7 @@ public class SkiaEncoder : IImageEncoder
         using var resizedBitmap = SKBitmap.FromImage(resizedImage);
 
         // If all we're doing is resizing then we can stop now
-        if (!hasBackgroundColor && !hasForegroundColor && blur == 0 && !hasIndicator)
+        if (IsResizeOnly(hasBackgroundColor, hasForegroundColor, blur, hasIndicator))
         {
             var outputDirectory = Path.GetDirectoryName(outputPath) ?? throw new ArgumentException($"Provided path ({outputPath}) is not valid.", nameof(outputPath));
             Directory.CreateDirectory(outputDirectory);
@@ -763,6 +763,11 @@ public class SkiaEncoder : IImageEncoder
         }
 
         return outputPath;
+    }
+
+    private static bool IsResizeOnly(bool hasBackgroundColor, bool hasForegroundColor, int blur, bool hasIndicator)
+    {
+        return !hasBackgroundColor && !hasForegroundColor && blur == 0 && !hasIndicator;
     }
 
     /// <inheritdoc/>
