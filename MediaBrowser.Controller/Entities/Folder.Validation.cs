@@ -244,14 +244,21 @@ namespace MediaBrowser.Controller.Entities
                 }
                 else
                 {
-                    if (context.ValidChildrenNeedGeneration)
-                    {
-                        Children = null; // invalidate cached children.
-                        validChildren = Children.ToList();
-                    }
+                    validChildren = RegenerateValidChildren(context.ValidChildrenNeedGeneration, validChildren);
 
                     await RefreshMetadataRecursive(context.AccessibleChildren, context.RefreshOptions, context.Recursive, innerProgress, cancellationToken).ConfigureAwait(false);
                 }
+            }
+
+            return validChildren;
+        }
+
+        private List<BaseItem> RegenerateValidChildren(bool validChildrenNeedGeneration, List<BaseItem> validChildren)
+        {
+            if (validChildrenNeedGeneration)
+            {
+                Children = null; // invalidate cached children.
+                validChildren = Children.ToList();
             }
 
             return validChildren;
