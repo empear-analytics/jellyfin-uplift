@@ -1241,17 +1241,7 @@ namespace MediaBrowser.Providers.Manager
 
                 try
                 {
-                    var item = libraryManager.GetItemById(refreshItem.ItemId);
-                    if (item is null)
-                    {
-                        continue;
-                    }
-
-                    var task = item is MusicArtist artist
-                        ? RefreshArtist(artist, refreshItem.RefreshOptions, cancellationToken)
-                        : RefreshItem(item, refreshItem.RefreshOptions, cancellationToken);
-
-                    await task.ConfigureAwait(false);
+                    await RefreshQueuedItem(libraryManager, refreshItem, cancellationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -1270,6 +1260,21 @@ namespace MediaBrowser.Providers.Manager
             {
                 libraryManager.ClearIgnoreRuleCache();
             }
+        }
+
+        private async Task RefreshQueuedItem(ILibraryManager libraryManager, (Guid ItemId, MetadataRefreshOptions RefreshOptions) refreshItem, CancellationToken cancellationToken)
+        {
+            var item = libraryManager.GetItemById(refreshItem.ItemId);
+            if (item is null)
+            {
+                return;
+            }
+
+            var task = item is MusicArtist artist
+                ? RefreshArtist(artist, refreshItem.RefreshOptions, cancellationToken)
+                : RefreshItem(item, refreshItem.RefreshOptions, cancellationToken);
+
+            await task.ConfigureAwait(false);
         }
 
         private async Task RefreshItem(BaseItem item, MetadataRefreshOptions options, CancellationToken cancellationToken)
