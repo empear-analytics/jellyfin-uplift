@@ -269,26 +269,8 @@ public partial class StripCollageBuilder
                 ? span.Text.Substring(start, enumerator.ElementIndex - start)
                 : span.Text[start..];
 
-            var fallback = SkiaEncoder.GetFontForCharacter(textElement);
-
-            if (fallback is not null)
-            {
-                using var fallbackTextFont = new SKFont();
-                fallbackTextFont.Size = span.TextFont.Size;
-                fallbackTextFont.Typeface = fallback;
-                using var fallbackTextPaint = new SKPaint();
-                fallbackTextPaint.Color = span.TextPaint.Color;
-                fallbackTextPaint.Style = span.TextPaint.Style;
-                fallbackTextPaint.IsAntialias = span.TextPaint.IsAntialias;
-
-                // Do the search recursively to select all possible fonts
-                width += DrawText(canvas, new TextPosition(MoveX(position.X, width), position.Y), new TextSpan(subtext, fallbackTextPaint, fallbackTextFont), isRtl);
-            }
-            else
-            {
-                // Used up all fonts and no fonts can be found, just use current font
-                width += MeasureAndDrawText(canvas, new TextPosition(MoveX(position.X, width), position.Y), new TextSpan(span.Text[start..], span.TextPaint, span.TextFont), alignment);
-            }
+            var fallbackContext = new FallbackContext(canvas, position, span, isRtl, alignment, start);
+            width += DrawFallbackOrCurrentFont(fallbackContext, textElement, subtext, width);
 
             start = notAtEnd ? enumerator.ElementIndex : span.Text.Length;
         }
@@ -301,9 +283,35 @@ public partial class StripCollageBuilder
 
         return width;
         float MoveX(float currentX, float dWidth) => isRtl ? currentX - dWidth : currentX + dWidth;
+
+        float DrawFallbackOrCurrentFont(FallbackContext context, string textElement, string subtext, float width)
+        {
+            var fallback = SkiaEncoder.GetFontForCharacter(textElement);
+
+            if (fallback is not null)
+            {
+                using var fallbackTextFont = new SKFont();
+                fallbackTextFont.Size = context.Span.TextFont.Size;
+                fallbackTextFont.Typeface = fallback;
+                using var fallbackTextPaint = new SKPaint();
+                fallbackTextPaint.Color = context.Span.TextPaint.Color;
+                fallbackTextPaint.Style = context.Span.TextPaint.Style;
+                fallbackTextPaint.IsAntialias = context.Span.TextPaint.IsAntialias;
+
+                // Do the search recursively to select all possible fonts
+                return DrawText(context.Canvas, new TextPosition(MoveX(context.Position.X, width), context.Position.Y), new TextSpan(subtext, fallbackTextPaint, fallbackTextFont), context.IsRtl);
+            }
+            else
+            {
+                // Used up all fonts and no fonts can be found, just use current font
+                return MeasureAndDrawText(context.Canvas, new TextPosition(MoveX(context.Position.X, width), context.Position.Y), new TextSpan(context.Span.Text[context.Start..], context.Span.TextPaint, context.Span.TextFont), context.Alignment);
+            }
+        }
     }
 
     private readonly record struct TextPosition(float X, float Y);
 
     private readonly record struct TextSpan(string Text, SKPaint TextPaint, SKFont TextFont);
+
+    private readonly record struct FallbackContext(SKCanvas? Canvas, TextPosition Position, TextSpan Span, bool IsRtl, SKTextAlign Alignment, int Start);
 }
