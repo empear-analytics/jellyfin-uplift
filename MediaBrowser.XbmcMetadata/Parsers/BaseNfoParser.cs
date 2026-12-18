@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Xml;
 using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Extensions;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Providers;
@@ -326,10 +327,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                             {
                                 userData.PlayCount = count;
 
-                                if (!item.Id.IsEmpty())
-                                {
-                                    _userDataManager.SaveUserData(user, item, userData, UserDataSaveReason.Import, CancellationToken.None);
-                                }
+                                SaveImportedUserData(user, item, userData);
                             }
                         }
                     }
@@ -347,10 +345,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                             {
                                 userData.LastPlayedDate = lastPlayed;
 
-                                if (!item.Id.IsEmpty())
-                                {
-                                    _userDataManager.SaveUserData(user, item, userData, UserDataSaveReason.Import, CancellationToken.None);
-                                }
+                                SaveImportedUserData(user, item, userData);
                             }
                         }
                     }
@@ -372,10 +367,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 {
                     userData.Played = played;
 
-                    if (!item.Id.IsEmpty())
-                    {
-                        _userDataManager.SaveUserData(user, item, userData, UserDataSaveReason.Import, CancellationToken.None);
-                    }
+                    SaveImportedUserData(user, item, userData);
                 }
             }
         }
@@ -827,6 +819,14 @@ namespace MediaBrowser.XbmcMetadata.Parsers
         {
             return float.TryParse(communityRatingText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out communityRatingValue)
             && communityRatingValue >= 0 && communityRatingValue <= 10;
+        }
+
+        private void SaveImportedUserData(User user, T item, UserItemData userData)
+        {
+            if (!item.Id.IsEmpty())
+            {
+                _userDataManager.SaveUserData(user, item, userData, UserDataSaveReason.Import, CancellationToken.None);
+            }
         }
 
         private void FetchThumbNode(XmlReader reader, MetadataResult<T> itemResult, string parentNode)
