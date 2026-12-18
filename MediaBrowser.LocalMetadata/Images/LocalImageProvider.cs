@@ -184,13 +184,7 @@ namespace MediaBrowser.LocalMetadata.Images
 
         private void PopulateImages(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, bool supportParentSeriesFiles, IDirectoryService directoryService)
         {
-            if (supportParentSeriesFiles)
-            {
-                if (item is Season season)
-                {
-                    PopulateSeasonImagesFromSeriesFolder(season, images, directoryService);
-                }
-            }
+            PopulateSeasonImagesIfSupported(item, images, supportParentSeriesFiles, directoryService);
 
             var imagePrefix = item.FileNameWithoutExtension + "-";
             var isInMixedFolder = item.IsInMixedFolder;
@@ -233,6 +227,17 @@ namespace MediaBrowser.LocalMetadata.Images
             if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
                 PopulateBackdrops(item, images, files, imagePrefix, isInMixedFolder);
+            }
+        }
+
+        private void PopulateSeasonImagesIfSupported(BaseItem item, List<LocalImageInfo> images, bool supportParentSeriesFiles, IDirectoryService directoryService)
+        {
+            if (supportParentSeriesFiles)
+            {
+                if (item is Season season)
+                {
+                    PopulateSeasonImagesFromSeriesFolder(season, images, directoryService);
+                }
             }
         }
 
