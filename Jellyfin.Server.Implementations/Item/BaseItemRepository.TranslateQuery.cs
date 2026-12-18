@@ -456,38 +456,7 @@ public sealed partial class BaseItemRepository
 
         baseQuery = ApplyTopParentFiltering(context, baseQuery, filter);
 
-        if (filter.AncestorIds.Length > 0)
-        {
-            var ancestorFilter = filter.AncestorIds.OneOrManyExpressionBuilder<AncestorId, Guid>(f => f.ParentItemId);
-            baseQuery = baseQuery.Where(e => e.Parents!.AsQueryable().Any(ancestorFilter));
-        }
-
-        if (filter.DescendantOfId.HasValue)
-        {
-            var descendantIds = DescendantQueryHelper.GetAllDescendantIds(context, filter.DescendantOfId.Value);
-            baseQuery = baseQuery.Where(e => descendantIds.Contains(e.Id));
-        }
-
-        if (filter.LinkedChildAncestorIds.Length > 0)
-        {
-            // Keep folder-like items (BoxSets, Playlists) whose linked children descend from any of the requested ancestor ids.
-            var linkedChildAncestorIds = filter.LinkedChildAncestorIds;
-            baseQuery = baseQuery.Where(e => context.LinkedChildren.Any(lc =>
-                lc.ParentId == e.Id
-                && lc.Child!.Parents!.Any(a => linkedChildAncestorIds.Contains(a.ParentItemId))));
-        }
-
-        if (!string.IsNullOrWhiteSpace(filter.AncestorWithPresentationUniqueKey))
-        {
-            baseQuery = baseQuery
-                .Where(e => context.BaseItems.Where(e => e.Id != EF.Constant(PlaceholderId)).Where(f => f.PresentationUniqueKey == filter.AncestorWithPresentationUniqueKey).Any(f => f.Children!.Any(w => w.ItemId == e.Id)));
-        }
-
-        if (!string.IsNullOrWhiteSpace(filter.SeriesPresentationUniqueKey))
-        {
-            baseQuery = baseQuery
-                .Where(e => e.SeriesPresentationUniqueKey == filter.SeriesPresentationUniqueKey);
-        }
+        baseQuery = ApplyAncestryFilters(baseQuery, context, filter);
 
         baseQuery = ApplyInheritedTagFilters(baseQuery, context, filter, includeTypes);
 
