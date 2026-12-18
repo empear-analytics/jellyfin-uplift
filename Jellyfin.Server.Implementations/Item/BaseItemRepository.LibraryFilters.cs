@@ -244,22 +244,7 @@ public sealed partial class BaseItemRepository
                     || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id)));
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.HasNoSubtitleTrackWithLanguage))
-        {
-            var lang = NormalizeLanguage(filter.HasNoSubtitleTrackWithLanguage);
-            var undetermined = string.Equals(lang, "und", StringComparison.Ordinal);
-            var criteria = new HasMediaStreamType(MediaStreamTypeEntity.Subtitle, lang);
-            var versionsWithSubtitles = DescendantQueryHelper.GetPrimaryVersionIdsMatching(context, criteria);
-            var foldersWithSubtitles = DescendantQueryHelper.GetFolderIdsMatching(context, criteria);
-
-            baseQuery = baseQuery
-                .Where(e =>
-                    (!e.IsFolder
-                        && !e.MediaStreams!.Any(ms => ms.StreamType == MediaStreamTypeEntity.Subtitle
-                            && (ms.Language == lang || (undetermined && string.IsNullOrEmpty(ms.Language))))
-                        && !versionsWithSubtitles.Contains(e.Id))
-                    || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id)));
-        }
+        baseQuery = ApplyNoSubtitleTrackLanguageFilter(baseQuery, context, filter);
 
         return baseQuery;
     }
