@@ -131,32 +131,42 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
-            if (query.IsFavoriteOrLiked.HasValue)
+            return IsFavoriteOrLikedMismatch(new UserDataContext(item, user, query, userDataManager), userData);
+        }
+
+        private static bool IsFavoriteOrLikedMismatch(UserDataContext context, UserItemData userData)
+        {
+            if (context.Query.IsFavoriteOrLiked.HasValue)
             {
-                userData ??= userDataManager.GetUserData(user, item);
+                userData ??= context.UserDataManager.GetUserData(context.User, context.Item);
                 var isFavoriteOrLiked = userData.IsFavorite || (userData.Likes ?? false);
 
-                if (isFavoriteOrLiked != query.IsFavoriteOrLiked.Value)
+                if (isFavoriteOrLiked != context.Query.IsFavoriteOrLiked.Value)
                 {
                     return true;
                 }
             }
 
-            if (query.IsFavorite.HasValue)
+            return IsFavoriteOrResumableMismatch(context, userData);
+        }
+
+        private static bool IsFavoriteOrResumableMismatch(UserDataContext context, UserItemData userData)
+        {
+            if (context.Query.IsFavorite.HasValue)
             {
-                userData ??= userDataManager.GetUserData(user, item);
-                if (userData.IsFavorite != query.IsFavorite.Value)
+                userData ??= context.UserDataManager.GetUserData(context.User, context.Item);
+                if (userData.IsFavorite != context.Query.IsFavorite.Value)
                 {
                     return true;
                 }
             }
 
-            if (query.IsResumable.HasValue)
+            if (context.Query.IsResumable.HasValue)
             {
-                userData ??= userDataManager.GetUserData(user, item);
+                userData ??= context.UserDataManager.GetUserData(context.User, context.Item);
                 var isResumable = userData.PlaybackPositionTicks > 0;
 
-                if (isResumable != query.IsResumable.Value)
+                if (isResumable != context.Query.IsResumable.Value)
                 {
                     return true;
                 }
@@ -166,5 +176,7 @@ namespace MediaBrowser.Controller.Entities
         }
 
         private readonly record struct FilterServices(IUserDataManager UserDataManager, ILibraryManager LibraryManager);
+
+        private readonly record struct UserDataContext(BaseItem Item, User User, InternalItemsQuery Query, IUserDataManager UserDataManager);
     }
 }
