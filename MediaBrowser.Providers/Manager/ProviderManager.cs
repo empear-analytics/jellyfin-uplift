@@ -1011,16 +1011,21 @@ namespace MediaBrowser.Providers.Manager
                 }
                 else
                 {
-                    foreach (var providerId in result.ProviderIds)
-                    {
-                        existingMatch.ProviderIds.TryAdd(providerId.Key, providerId.Value);
-                    }
-
-                    if (string.IsNullOrWhiteSpace(existingMatch.ImageUrl))
-                    {
-                        existingMatch.ImageUrl = result.ImageUrl;
-                    }
+                    MergeIntoExistingMatch(existingMatch, result);
                 }
+            }
+        }
+
+        private static void MergeIntoExistingMatch(RemoteSearchResult existingMatch, RemoteSearchResult result)
+        {
+            foreach (var providerId in result.ProviderIds)
+            {
+                existingMatch.ProviderIds.TryAdd(providerId.Key, providerId.Value);
+            }
+
+            if (string.IsNullOrWhiteSpace(existingMatch.ImageUrl))
+            {
+                existingMatch.ImageUrl = result.ImageUrl;
             }
         }
 
