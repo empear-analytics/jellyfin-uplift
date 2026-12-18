@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -917,10 +918,8 @@ namespace Emby.Server.Implementations.Dto
 
             // A view over a single library proxies that library, whatever the view type.
             var parentId = view.DisplayParentId.IsEmpty() ? view.ParentId : view.DisplayParentId;
-            if (!parentId.IsEmpty()
-                && !parentId.Equals(view.Id)
-                && _libraryManager.GetItemById(parentId) is Folder parent
-                && parent is not UserView)
+            if (IsDistinctParentId(parentId, view)
+                && IsNonViewFolder(_libraryManager.GetItemById(parentId), out var parent))
             {
                 return GetChildCountSourceIds(parent, user);
             }
@@ -940,6 +939,17 @@ namespace Emby.Server.Implementations.Dto
             }
 
             return [];
+        }
+
+        private static bool IsDistinctParentId(Guid parentId, UserView view)
+        {
+            return !parentId.IsEmpty() && !parentId.Equals(view.Id);
+        }
+
+        private static bool IsNonViewFolder(BaseItem? item, [NotNullWhen(true)] out Folder? parent)
+        {
+            parent = item as Folder;
+            return parent is not null && parent is not UserView;
         }
 
         private int GetChildCount(Folder folder, User user, Dictionary<Guid, int>? childCountBatch)
