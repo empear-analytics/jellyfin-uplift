@@ -250,50 +250,11 @@ namespace MediaBrowser.Providers.MediaInfo
                     // For audiobooks: AlbumArtists/Performers = Author, NARRATOR tag = Narrator,
                     // ILLUSTRATOR tag = Illustrator, Composer = fallback Narrator, other performers = Cast.
                     // If album_artist is missing, fall back to artist/performers for the author role.
-                    var authorSource = albumArtists.Length > 0 ? albumArtists : performers;
-                    var authorNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var authorNames = AddAuthors(people, albumArtists, performers);
 
-                    foreach (var author in authorSource)
-                    {
-                        if (!string.IsNullOrWhiteSpace(author))
-                        {
-                            authorNames.Add(author.Trim());
-                            PeopleHelper.AddPerson(people, new PersonInfo
-                            {
-                                Name = author.Trim(),
-                                Type = PersonKind.Author
-                            });
-                        }
-                    }
+                    AddNarrators(people, trackComposer);
 
-                    // Composer tag = Narrator (Audiobookshelf and other tools use Composer for narrator)
-                    if (!string.IsNullOrWhiteSpace(trackComposer))
-                    {
-                        foreach (var composer in trackComposer.Split(InternalValueSeparator))
-                        {
-                            if (!string.IsNullOrWhiteSpace(composer))
-                            {
-                                PeopleHelper.AddPerson(people, new PersonInfo
-                                {
-                                    Name = composer.Trim(),
-                                    Type = PersonKind.Narrator
-                                });
-                            }
-                        }
-                    }
-
-                    // Any performers not already listed as authors get added as cast
-                    foreach (var performer in performers)
-                    {
-                        if (!string.IsNullOrWhiteSpace(performer) && !authorNames.Contains(performer.Trim()))
-                        {
-                            PeopleHelper.AddPerson(people, new PersonInfo
-                            {
-                                Name = performer.Trim(),
-                                Type = PersonKind.Actor
-                            });
-                        }
-                    }
+                    AddCastPerformers(people, performers, authorNames);
                 }
                 else
                 {
@@ -563,6 +524,62 @@ namespace MediaBrowser.Providers.MediaInfo
                     {
                         Name = name,
                         Type = kind
+                    });
+                }
+            }
+        }
+
+        private static HashSet<string> AddAuthors(List<PersonInfo> people, string[] albumArtists, string[] performers)
+        {
+            var authorSource = albumArtists.Length > 0 ? albumArtists : performers;
+            var authorNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var author in authorSource)
+            {
+                if (!string.IsNullOrWhiteSpace(author))
+                {
+                    authorNames.Add(author.Trim());
+                    PeopleHelper.AddPerson(people, new PersonInfo
+                    {
+                        Name = author.Trim(),
+                        Type = PersonKind.Author
+                    });
+                }
+            }
+
+            return authorNames;
+        }
+
+        private static void AddNarrators(List<PersonInfo> people, string? trackComposer)
+        {
+            // Composer tag = Narrator (Audiobookshelf and other tools use Composer for narrator)
+            if (!string.IsNullOrWhiteSpace(trackComposer))
+            {
+                foreach (var composer in trackComposer.Split(InternalValueSeparator))
+                {
+                    if (!string.IsNullOrWhiteSpace(composer))
+                    {
+                        PeopleHelper.AddPerson(people, new PersonInfo
+                        {
+                            Name = composer.Trim(),
+                            Type = PersonKind.Narrator
+                        });
+                    }
+                }
+            }
+        }
+
+        private static void AddCastPerformers(List<PersonInfo> people, string[] performers, HashSet<string> authorNames)
+        {
+            // Any performers not already listed as authors get added as cast
+            foreach (var performer in performers)
+            {
+                if (!string.IsNullOrWhiteSpace(performer) && !authorNames.Contains(performer.Trim()))
+                {
+                    PeopleHelper.AddPerson(people, new PersonInfo
+                    {
+                        Name = performer.Trim(),
+                        Type = PersonKind.Actor
                     });
                 }
             }
