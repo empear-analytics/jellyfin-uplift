@@ -769,21 +769,7 @@ namespace Emby.Server.Implementations.Plugins
             var metafile = Path.Combine(dir, MetafileName);
             if (File.Exists(metafile))
             {
-                // Only path where this stays null is when File.ReadAllBytes throws an IOException
-                byte[] data = null!;
-                try
-                {
-                    data = File.ReadAllBytes(metafile);
-                    manifest = JsonSerializer.Deserialize<PluginManifest>(data, _jsonOptions);
-                }
-                catch (IOException ex)
-                {
-                    _logger.LogError(ex, "Error reading file {Path}.", dir);
-                }
-                catch (JsonException ex)
-                {
-                    _logger.LogError(ex, "Error deserializing {Json}.", Encoding.UTF8.GetString(data));
-                }
+                manifest = ReadManifestFile(metafile, dir);
 
                 if (manifest is not null)
                 {
@@ -829,6 +815,28 @@ namespace Emby.Server.Implementations.Plugins
             };
 
             return new LocalPlugin(dir, true, manifest);
+        }
+
+        private PluginManifest? ReadManifestFile(string metafile, string dir)
+        {
+            PluginManifest? manifest = null;
+            // Only path where this stays null is when File.ReadAllBytes throws an IOException
+            byte[] data = null!;
+            try
+            {
+                data = File.ReadAllBytes(metafile);
+                manifest = JsonSerializer.Deserialize<PluginManifest>(data, _jsonOptions);
+            }
+            catch (IOException ex)
+            {
+                _logger.LogError(ex, "Error reading file {Path}.", dir);
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogError(ex, "Error deserializing {Json}.", Encoding.UTF8.GetString(data));
+            }
+
+            return manifest;
         }
 
         /// <summary>
