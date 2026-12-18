@@ -19,7 +19,7 @@ public partial class AudioNormalizationTask
 {
     private async Task CalculateTrackLufsAsync(BaseItem t, List<BaseItem> toSaveDbItems, CancellationToken cancellationToken)
     {
-        if (!t.NormalizationGain.HasValue && !t.LUFS.HasValue && t.IsFileProtocol)
+        if (IsTrackWithoutLufs(t))
         {
             t.LUFS = await CalculateLUFSAsync(
                 string.Format(CultureInfo.InvariantCulture, "-i \"{0}\"", t.Path.EscapeProcessArgument()),
@@ -151,5 +151,10 @@ public partial class AudioNormalizationTask
 
             return lufs;
         }
+    }
+
+    private static bool IsTrackWithoutLufs(BaseItem t)
+    {
+        return !t.NormalizationGain.HasValue && !t.LUFS.HasValue && t.IsFileProtocol;
     }
 }
