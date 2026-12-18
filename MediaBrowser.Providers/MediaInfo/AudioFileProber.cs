@@ -15,6 +15,7 @@ using MediaBrowser.Controller.Lyrics;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Persistence;
 using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.Dlna;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
@@ -203,45 +204,9 @@ namespace MediaBrowser.Providers.MediaInfo
             if (audio.SupportsPeople && !audio.LockedFields.Contains(MetadataField.Cast))
             {
                 var people = new List<PersonInfo>();
-                string[]? albumArtists = null;
-                if (libraryOptions.PreferNonstandardArtistsTag)
-                {
-                    TryGetSanitizedAdditionalFields(track, "ALBUMARTISTS", out var albumArtistsTagString);
-                    if (albumArtistsTagString is not null)
-                    {
-                        albumArtists = albumArtistsTagString.Split(InternalValueSeparator);
-                    }
-                }
+                string[]? albumArtists = GetArtistNames(track, libraryOptions, "ALBUMARTISTS", trackAlbumArtist);
 
-                if (albumArtists is null || albumArtists.Length == 0)
-                {
-                    albumArtists = string.IsNullOrEmpty(trackAlbumArtist) ? [] : trackAlbumArtist.Split(InternalValueSeparator);
-                }
-
-                if (libraryOptions.UseCustomTagDelimiters)
-                {
-                    albumArtists = albumArtists.SelectMany(a => SplitWithCustomDelimiter(a, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist)).ToArray();
-                }
-
-                string[]? performers = null;
-                if (libraryOptions.PreferNonstandardArtistsTag)
-                {
-                    TryGetSanitizedAdditionalFields(track, "ARTISTS", out var artistsTagString);
-                    if (artistsTagString is not null)
-                    {
-                        performers = artistsTagString.Split(InternalValueSeparator);
-                    }
-                }
-
-                if (performers is null || performers.Length == 0)
-                {
-                    performers = string.IsNullOrEmpty(trackArist) ? [] : trackArist.Split(InternalValueSeparator);
-                }
-
-                if (libraryOptions.UseCustomTagDelimiters)
-                {
-                    performers = performers.SelectMany(p => SplitWithCustomDelimiter(p, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist)).ToArray();
-                }
+                string[]? performers = GetArtistNames(track, libraryOptions, "ARTISTS", trackArist);
 
                 var isAudioBook = audio is AudioBook;
 
@@ -583,6 +548,31 @@ namespace MediaBrowser.Providers.MediaInfo
                     });
                 }
             }
+        }
+
+        private string[] GetArtistNames(Track track, LibraryOptions libraryOptions, string tagName, string? trackArtist)
+        {
+            string[]? names = null;
+            if (libraryOptions.PreferNonstandardArtistsTag)
+            {
+                TryGetSanitizedAdditionalFields(track, tagName, out var tagString);
+                if (tagString is not null)
+                {
+                    names = tagString.Split(InternalValueSeparator);
+                }
+            }
+
+            if (names is null || names.Length == 0)
+            {
+                names = string.IsNullOrEmpty(trackArtist) ? [] : trackArtist.Split(InternalValueSeparator);
+            }
+
+            if (libraryOptions.UseCustomTagDelimiters)
+            {
+                names = names.SelectMany(a => SplitWithCustomDelimiter(a, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist)).ToArray();
+            }
+
+            return names;
         }
 
         private void AddExternalLyrics(
