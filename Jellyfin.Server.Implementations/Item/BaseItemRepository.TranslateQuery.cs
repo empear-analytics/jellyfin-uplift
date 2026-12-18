@@ -367,19 +367,7 @@ public sealed partial class BaseItemRepository
 
         baseQuery = ApplyArtistAndGenreFilters(baseQuery, context, filter);
 
-        if (tags.Count > 0)
-        {
-            var cleanValues = tags.Select(e => e.GetCleanValue()).ToArray().OneOrManyExpressionBuilder<ItemValueMap, string>(f => f.ItemValue.CleanValue);
-            baseQuery = baseQuery
-                    .Where(e => e.ItemValues!.AsQueryable().Where(f => f.ItemValue.Type == ItemValueType.Tags).Any(cleanValues));
-        }
-
-        if (excludeTags.Count > 0)
-        {
-            var cleanValues = excludeTags.Select(e => e.GetCleanValue()).ToArray().OneOrManyExpressionBuilder<ItemValueMap, string>(f => f.ItemValue.CleanValue);
-            baseQuery = baseQuery
-                    .Where(e => !e.ItemValues!.AsQueryable().Where(f => f.ItemValue.Type == ItemValueType.Tags).Any(cleanValues));
-        }
+        baseQuery = ApplyTagFilters(baseQuery, tags, excludeTags);
 
         baseQuery = ApplyStudioAndRatingFilters(baseQuery, context, filter);
 
