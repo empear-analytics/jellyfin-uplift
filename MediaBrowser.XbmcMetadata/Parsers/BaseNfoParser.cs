@@ -862,6 +862,11 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 return;
             }
 
+            AddImageFromNfo(itemResult, val, uri, imageType);
+        }
+
+        private void AddImageFromNfo(MetadataResult<T> itemResult, string val, Uri uri, ImageType imageType)
+        {
             if (uri.IsFile)
             {
                 // only allow one item of each type
