@@ -232,13 +232,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
             UpdateGenres(audio, options, libraryOptions, trackGenre);
 
-            // Audiobook-specific metadata: Overview, Publisher, Series
-            if (audio is AudioBook audioBook)
-            {
-                UpdateOverview(audio, track, options);
-
-                UpdateStudios(audio, track, options);
-            }
+            UpdateAudioBookMetadata(audio, track, options);
 
             UpdateTrackNormalizationGain(audio, track);
 
@@ -635,6 +629,17 @@ namespace MediaBrowser.Providers.MediaInfo
         {
             return !options.ReplaceAllMetadata
                    && (audio.AlbumArtists is null || audio.AlbumArtists.Count == 0);
+        }
+
+        private void UpdateAudioBookMetadata(Audio audio, Track track, MetadataRefreshOptions options)
+        {
+            // Audiobook-specific metadata: Overview, Publisher, Series
+            if (audio is AudioBook audioBook)
+            {
+                UpdateOverview(audio, track, options);
+
+                UpdateStudios(audio, track, options);
+            }
         }
 
         private void AddExternalLyrics(
