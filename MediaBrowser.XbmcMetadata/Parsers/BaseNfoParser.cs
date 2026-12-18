@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -1133,9 +1134,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                             if (float.TryParse(val, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var ratingValue))
                             {
                                 // if ratingName contains tomato --> assume critic rating
-                                if (ratingName is not null
-                                    && ratingName.Contains("tomato", StringComparison.OrdinalIgnoreCase)
-                                    && !ratingName.Contains("audience", StringComparison.OrdinalIgnoreCase))
+                                if (IsTomatoCriticRatingName(ratingName))
                                 {
                                     if (!ratingName.Contains("avg", StringComparison.OrdinalIgnoreCase))
                                     {
@@ -1159,6 +1158,13 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     reader.Read();
                 }
             }
+        }
+
+        private static bool IsTomatoCriticRatingName([NotNullWhen(true)] string? ratingName)
+        {
+            return ratingName is not null
+                && ratingName.Contains("tomato", StringComparison.OrdinalIgnoreCase)
+                && !ratingName.Contains("audience", StringComparison.OrdinalIgnoreCase);
         }
 
         internal XmlReaderSettings GetXmlReaderSettings()
