@@ -797,77 +797,8 @@ namespace MediaBrowser.Providers.Manager
             temp.Item.PreferredMetadataCountryCode = item.PreferredMetadataCountryCode;
             temp.Item.PreferredMetadataLanguage = item.PreferredMetadataLanguage;
 
-            var foundImageTypes = new List<ImageType>();
-
-            // Do not execute local providers if we are identifying or replacing with local metadata saving enabled
-            if (options.SearchResult is null && !(isSavingMetadata && options.ReplaceAllMetadata))
-            {
-                foreach (var provider in providers.OfType<ILocalMetadataProvider<TItemType>>())
-                {
-                    var providerName = provider.GetType().Name;
-                    Logger.LogDebug("Running {Provider} for {Item}", providerName, logName);
-
-                    var itemInfo = new ItemInfo(item);
-
-                    try
-                    {
-                        var localItem = await provider.GetMetadata(itemInfo, options.DirectoryService, cancellationToken).ConfigureAwait(false);
-
-                        if (localItem.HasMetadata)
-                        {
-                            foreach (var remoteImage in localItem.RemoteImages)
-                            {
-                                try
-                                {
-                                    if (item.ImageInfos.Any(x => x.Type == remoteImage.Type)
-                                        && !options.IsReplacingImage(remoteImage.Type))
-                                    {
-                                        continue;
-                                    }
-
-                                    await ProviderManager.SaveImage(item, remoteImage.Url, remoteImage.Type, null, cancellationToken).ConfigureAwait(false);
-                                    refreshResult.UpdateType |= ItemUpdateType.ImageUpdate;
-
-                                    // remember imagetype that has just been downloaded
-                                    foundImageTypes.Add(remoteImage.Type);
-                                }
-                                catch (HttpRequestException ex)
-                                {
-                                    Logger.LogError(ex, "Could not save {ImageType} image: {Url}", Enum.GetName(remoteImage.Type), remoteImage.Url);
-                                }
-                            }
-
-                            if (foundImageTypes.Count > 0)
-                            {
-                                imageService.UpdateReplaceImages(options, foundImageTypes);
-                            }
-
-                            if (imageService.MergeImages(item, localItem.Images, options))
-                            {
-                                refreshResult.UpdateType |= ItemUpdateType.ImageUpdate;
-                            }
-
-                            MergeData(localItem, temp, [], false, true);
-                            refreshResult.UpdateType |= ItemUpdateType.MetadataImport;
-
-                            break;
-                        }
-
-                        Logger.LogDebug("{Provider} returned no metadata for {Item}", providerName, logName);
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        throw;
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.LogError(ex, "Error in {Provider} for {Item}", provider.Name, logName);
-
-                        // If a local provider fails, consider that a failure
-                        refreshResult.ErrorMessage = ex.Message;
-                    }
-                }
-            }
+            var context = new ProviderRefreshContext(item, logName, options, imageService, refreshResult, temp, cancellationToken);
+            await RunLocalProviders(context, providers, isSavingMetadata).ConfigureAwait(false);
 
             var hasRemoteMetadata = false;
             var isLocalLocked = temp.Item.IsLocked;
@@ -925,6 +856,86 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return refreshResult;
+        }
+
+        private async Task RunLocalProviders(ProviderRefreshContext context, ICollection<IMetadataProvider> providers, bool isSavingMetadata)
+        {
+            var foundImageTypes = new List<ImageType>();
+
+            // Do not execute local providers if we are identifying or replacing with local metadata saving enabled
+            if (context.Options.SearchResult is null && !(isSavingMetadata && context.Options.ReplaceAllMetadata))
+            {
+                foreach (var provider in providers.OfType<ILocalMetadataProvider<TItemType>>())
+                {
+                    var providerName = provider.GetType().Name;
+                    Logger.LogDebug("Running {Provider} for {Item}", providerName, context.LogName);
+
+                    var itemInfo = new ItemInfo(context.Item);
+
+                    try
+                    {
+                        var localItem = await provider.GetMetadata(itemInfo, context.Options.DirectoryService, context.CancellationToken).ConfigureAwait(false);
+
+                        if (localItem.HasMetadata)
+                        {
+                            await ApplyLocalMetadata(context, localItem, foundImageTypes).ConfigureAwait(false);
+
+                            break;
+                        }
+
+                        Logger.LogDebug("{Provider} returned no metadata for {Item}", providerName, context.LogName);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogError(ex, "Error in {Provider} for {Item}", provider.Name, context.LogName);
+
+                        // If a local provider fails, consider that a failure
+                        context.RefreshResult.ErrorMessage = ex.Message;
+                    }
+                }
+            }
+        }
+
+        private async Task ApplyLocalMetadata(ProviderRefreshContext context, MetadataResult<TItemType> localItem, List<ImageType> foundImageTypes)
+        {
+            foreach (var remoteImage in localItem.RemoteImages)
+            {
+                try
+                {
+                    if (context.Item.ImageInfos.Any(x => x.Type == remoteImage.Type)
+                        && !context.Options.IsReplacingImage(remoteImage.Type))
+                    {
+                        continue;
+                    }
+
+                    await ProviderManager.SaveImage(context.Item, remoteImage.Url, remoteImage.Type, null, context.CancellationToken).ConfigureAwait(false);
+                    context.RefreshResult.UpdateType |= ItemUpdateType.ImageUpdate;
+
+                    // remember imagetype that has just been downloaded
+                    foundImageTypes.Add(remoteImage.Type);
+                }
+                catch (HttpRequestException ex)
+                {
+                    Logger.LogError(ex, "Could not save {ImageType} image: {Url}", Enum.GetName(remoteImage.Type), remoteImage.Url);
+                }
+            }
+
+            if (foundImageTypes.Count > 0)
+            {
+                context.ImageService.UpdateReplaceImages(context.Options, foundImageTypes);
+            }
+
+            if (context.ImageService.MergeImages(context.Item, localItem.Images, context.Options))
+            {
+                context.RefreshResult.UpdateType |= ItemUpdateType.ImageUpdate;
+            }
+
+            MergeData(localItem, context.Temp, [], false, true);
+            context.RefreshResult.UpdateType |= ItemUpdateType.MetadataImport;
         }
 
         private async Task RunCustomProvider(ICustomMetadataProvider<TItemType> provider, TItemType item, string logName, MetadataRefreshOptions options, RefreshResult refreshResult, CancellationToken cancellationToken)
@@ -1511,5 +1522,7 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
         }
+
+        private readonly record struct ProviderRefreshContext(TItemType Item, string LogName, MetadataRefreshOptions Options, ItemImageProvider ImageService, RefreshResult RefreshResult, MetadataResult<TItemType> Temp, CancellationToken CancellationToken);
     }
 }
