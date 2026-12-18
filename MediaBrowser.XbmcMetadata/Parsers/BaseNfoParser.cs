@@ -592,6 +592,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                         break;
                     }
 
+                default:
+                    FetchTagAndFileInfoDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchTagAndFileInfoDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "style":
                 case "tag":
                     var tag = reader.ReadNormalizedString();
