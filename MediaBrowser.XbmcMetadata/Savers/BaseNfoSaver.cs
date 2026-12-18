@@ -1047,45 +1047,50 @@ namespace MediaBrowser.XbmcMetadata.Savers
                     continue;
                 }
 
-                writer.WriteStartElement("actor");
+                WriteActorElement(person, writer, libraryManager, saveImagePath);
+            }
+        }
 
-                if (!string.IsNullOrWhiteSpace(person.Name))
-                {
-                    writer.WriteElementString("name", person.Name);
-                }
+        private void WriteActorElement(PersonInfo person, XmlWriter writer, ILibraryManager libraryManager, bool saveImagePath)
+        {
+            writer.WriteStartElement("actor");
 
-                if (!string.IsNullOrWhiteSpace(person.Role))
-                {
-                    writer.WriteElementString("role", person.Role);
-                }
+            if (!string.IsNullOrWhiteSpace(person.Name))
+            {
+                writer.WriteElementString("name", person.Name);
+            }
 
-                if (person.Type != PersonKind.Unknown)
-                {
-                    writer.WriteElementString("type", person.Type.ToString());
-                }
+            if (!string.IsNullOrWhiteSpace(person.Role))
+            {
+                writer.WriteElementString("role", person.Role);
+            }
 
-                if (person.SortOrder.HasValue)
+            if (person.Type != PersonKind.Unknown)
+            {
+                writer.WriteElementString("type", person.Type.ToString());
+            }
+
+            if (person.SortOrder.HasValue)
+            {
+                writer.WriteElementString(
+                    "sortorder",
+                    person.SortOrder.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (saveImagePath)
+            {
+                var personEntity = libraryManager.GetPerson(person.Name);
+                var image = personEntity?.GetImageInfo(ImageType.Primary, 0);
+
+                if (image is not null)
                 {
                     writer.WriteElementString(
-                        "sortorder",
-                        person.SortOrder.Value.ToString(CultureInfo.InvariantCulture));
+                        "thumb",
+                        GetImagePathToSave(image, libraryManager));
                 }
-
-                if (saveImagePath)
-                {
-                    var personEntity = libraryManager.GetPerson(person.Name);
-                    var image = personEntity?.GetImageInfo(ImageType.Primary, 0);
-
-                    if (image is not null)
-                    {
-                        writer.WriteElementString(
-                            "thumb",
-                            GetImagePathToSave(image, libraryManager));
-                    }
-                }
-
-                writer.WriteEndElement();
             }
+
+            writer.WriteEndElement();
         }
 
         private string GetImagePathToSave(ItemImageInfo image, ILibraryManager libraryManager)
