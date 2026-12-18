@@ -492,6 +492,16 @@ namespace MediaBrowser.Controller.Entities.TV
             return LibraryManager.Sort(episodes, user, new[] { sortBy }, SortOrder.Ascending).ToList();
         }
 
+        private static bool IsSameSeasonNumber(int? currentSeasonNumber, int? seasonNumber)
+        {
+            return currentSeasonNumber.HasValue && seasonNumber.HasValue && currentSeasonNumber.Value == seasonNumber.Value;
+        }
+
+        private static bool IsUnnumberedVirtualSeason(int? currentSeasonNumber, int? seasonNumber, Season parentSeason)
+        {
+            return !currentSeasonNumber.HasValue && !seasonNumber.HasValue && parentSeason.LocationType == LocationType.Virtual;
+        }
+
         /// <summary>
         /// Filters the episodes by season.
         /// </summary>
@@ -511,12 +521,12 @@ namespace MediaBrowser.Controller.Entities.TV
                 var episodeItem = (Episode)episode;
 
                 var currentSeasonNumber = supportSpecialsInSeason ? episodeItem.AiredSeasonNumber : episode.ParentIndexNumber;
-                if (currentSeasonNumber.HasValue && seasonNumber.HasValue && currentSeasonNumber.Value == seasonNumber.Value)
+                if (IsSameSeasonNumber(currentSeasonNumber, seasonNumber))
                 {
                     return true;
                 }
 
-                if (!currentSeasonNumber.HasValue && !seasonNumber.HasValue && parentSeason.LocationType == LocationType.Virtual)
+                if (IsUnnumberedVirtualSeason(currentSeasonNumber, seasonNumber, parentSeason))
                 {
                     return episodeItem.Season is null or { LocationType: LocationType.Virtual };
                 }
