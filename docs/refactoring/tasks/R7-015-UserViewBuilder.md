@@ -206,3 +206,40 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## Report, third pass (r3, 2026-12-18)
+
+```
+Task: R7-015 (UserViewBuilder.cs + .Filtering.cs + .FilterPredicates.cs + new .FilterMismatches.cs and .FilterGroups.cs)
+Score before / after:
+  UserViewBuilder.cs                   8.42 -> 8.81
+  UserViewBuilder.Filtering.cs         7.38 -> 9.16
+  UserViewBuilder.FilterPredicates.cs  10.00 -> 10.00
+  UserViewBuilder.FilterMismatches.cs  (new, the five small mismatch helpers) 10.00
+  UserViewBuilder.FilterGroups.cs      (new, grouped exit helpers) 10.00
+Commits: 14 refactor commits plus this report commit (git log --oneline campaign/round7..HEAD).
+Recipes used: S (two splits, the first FLAT and kept as a pair with EH), EH (seven grouped exit helpers
+  out of Filter), G + EH (IsParentalRatingMismatch, 9.84 to 10.00, each FLAT alone), SS rule 8
+  (GetUserItems, two commits, cc 16 to below 9), PO (private Filter, FilterServices), ET + CX
+  (IsUserDataMismatch chain with a UserDataContext struct, 8.65 to 9.02, then ET again to 9.16).
+Remaining smells:
+  UserViewBuilder.cs, Excess Number of Function Arguments, public static Filter (5 args): frozen signature, not ours.
+  UserViewBuilder.cs, Code Duplication (GetMovieFolders/GetTvView; GetMovieLatest/GetTvLatest/GetResumeItems):
+    the copies differ in more than three values or in an extra statement. Recipe D on the two Resume methods
+    (one value, BaseItemKind) was FLAT (8.81), because the helper then clusters with the Latest methods; reverted.
+  UserViewBuilder.Filtering.cs, Filter: Complex Method (cc 25), Bumpy Road (4), Large Method. The four inline blocks
+    (MinCriticRating, MinIndexNumber, MinPremiereDate, MaxPremiereDate) are each `if (q.HasValue) { var val; if (!(...)) return false; }`.
+    Extracting them as EH helpers (one each, one chain of ET tails, a G-flattened chain, one combined helper) was tried in
+    Filtering, FilterMismatches and FilterGroups: Filtering goes UP (up to 8.86 from 8.38, and DOWN to 7.90 from 9.16 in
+    the final state), but the four near-identical helpers are reported as Code Duplication wherever they land, and the
+    combined helper has four bumps. No recipe merges them (they differ in the query property, the item property, `.Value`
+    and the operator). Candidate: a Recipe D form for copies that differ in a member path and an operator, or an exemption
+    for "range check" guards.
+Candidate new recipes: none added. A measured observation for the playbook: CodeScene flags two or more near-identical
+  `if (x.HasValue) {...return true;}` helpers in one file as duplicates, so Recipe EH on such blocks scores DOWN on the file
+  that receives the helpers; spreading them over files (Recipe S) only helps up to a few per file.
+Checks: build and tests/Jellyfin.Controller.Tests (1411) green after every commit; guard OK (--dedup --together over all
+  five files against campaign/round7). Acceptance classes (UserView, ItemFilter, FolderViewFilters, LibraryServices, Session,
+  SavedListFiles, Collection) green at commit 11. At the end six of seven were green; CollectionAcceptanceTests.Collections_MatchRecording failed 4 of 7 runs with an HTTP 400 in its CountAsync setup call (CollectionAcceptanceTests.cs line 96) and passed 3 of 7 on the same binary, so it is intermittent (load from parallel agents is the likely cause), not proven unrelated: not checked against the start commit.
+  Full integration suite and Stryker not run, as instructed.
+```
