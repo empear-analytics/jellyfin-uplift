@@ -575,12 +575,17 @@ namespace Emby.Server.Implementations.Plugins
             manifest.Changelog = string.IsNullOrEmpty(localManifest.Changelog) ? manifest.Changelog : localManifest.Changelog;
             manifest.Description = string.IsNullOrEmpty(localManifest.Description) ? manifest.Description : localManifest.Description;
             manifest.Name = string.IsNullOrEmpty(localManifest.Name) ? manifest.Name : localManifest.Name;
+            MergeLocalManifestDetails(manifest, localManifest);
+            manifest.Assemblies = localManifest.Assemblies;
+        }
+
+        private static void MergeLocalManifestDetails(PluginManifest manifest, PluginManifest localManifest)
+        {
             manifest.Overview = string.IsNullOrEmpty(localManifest.Overview) ? manifest.Overview : localManifest.Overview;
             manifest.Owner = string.IsNullOrEmpty(localManifest.Owner) ? manifest.Owner : localManifest.Owner;
             manifest.TargetAbi = string.IsNullOrEmpty(localManifest.TargetAbi) ? manifest.TargetAbi : localManifest.TargetAbi;
             manifest.Timestamp = localManifest.Timestamp.Equals(default) ? manifest.Timestamp : localManifest.Timestamp;
             manifest.ImagePath = string.IsNullOrEmpty(localManifest.ImagePath) ? manifest.ImagePath : localManifest.ImagePath;
-            manifest.Assemblies = localManifest.Assemblies;
         }
 
         /// <summary>
