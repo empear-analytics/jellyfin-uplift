@@ -348,20 +348,7 @@ public sealed partial class BaseItemRepository
             baseQuery = ApplyNameFilters(baseQuery, filter);
         }
 
-        if (filter.ImageTypes.Length > 0)
-        {
-            var imgTypes = filter.ImageTypes.Select(e => (ImageInfoImageType)e).ToArray();
-            baseQuery = baseQuery.Where(e => e.Images!.Any(w => imgTypes.Contains(w.ImageType)));
-        }
-
-        baseQuery = ApplyLikedAndFavoriteFilters(baseQuery, context, filter);
-
-        if (filter.IsPlayed.HasValue)
-        {
-            var isPlayedFilter = BuildIsPlayedFilter(context, filter.User!);
-
-            baseQuery = baseQuery.Where(filter.IsPlayed.Value ? isPlayedFilter : isPlayedFilter.Not());
-        }
+        baseQuery = ApplyImageAndPlayedFilters(baseQuery, context, filter);
 
         baseQuery = ApplyResumableFilter(baseQuery, context, filter);
 
