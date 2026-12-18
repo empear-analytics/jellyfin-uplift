@@ -492,7 +492,7 @@ namespace MediaBrowser.Providers.Manager
         /// <inheritdoc />
         public IEnumerable<IMetadataSaver> GetMetadataSavers(BaseItem item, LibraryOptions libraryOptions)
         {
-            return _savers.Where(i => IsSaverEnabledForItem(i, item, libraryOptions, ItemUpdateType.MetadataEdit, false));
+            return _savers.Where(i => IsSaverEnabledForItem(new SaverItem(i, item), libraryOptions, ItemUpdateType.MetadataEdit, false));
         }
 
         private IEnumerable<IMetadataProvider<T>> GetMetadataProvidersInternal<T>(BaseItem item, LibraryOptions libraryOptions, MetadataOptions globalMetadataOptions, bool includeDisabled, bool forceEnableInternetMetadata, string libraryPath)
@@ -757,7 +757,7 @@ namespace MediaBrowser.Providers.Manager
             }));
 
             // Savers
-            list.AddRange(_savers.Where(i => IsSaverEnabledForItem(i, item, libraryOptions, ItemUpdateType.MetadataEdit, true)).OrderBy(i => i.Name).Select(i => new MetadataPlugin
+            list.AddRange(_savers.Where(i => IsSaverEnabledForItem(new SaverItem(i, item), libraryOptions, ItemUpdateType.MetadataEdit, true)).OrderBy(i => i.Name).Select(i => new MetadataPlugin
             {
                 Name = i.Name,
                 Type = MetadataPluginType.MetadataSaver
@@ -802,7 +802,7 @@ namespace MediaBrowser.Providers.Manager
         private async Task SaveMetadataAsync(BaseItem item, ItemUpdateType updateType, IEnumerable<IMetadataSaver> savers)
         {
             var libraryOptions = _libraryManager.GetLibraryOptions(item);
-            var applicableSavers = savers.Where(i => IsSaverEnabledForItem(i, item, libraryOptions, updateType, false)).ToList();
+            var applicableSavers = savers.Where(i => IsSaverEnabledForItem(new SaverItem(i, item), libraryOptions, updateType, false)).ToList();
             if (applicableSavers.Count == 0)
             {
                 return;
@@ -859,42 +859,39 @@ namespace MediaBrowser.Providers.Manager
         /// <summary>
         /// Determines whether [is saver enabled for item] [the specified saver].
         /// </summary>
-        private bool IsSaverEnabledForItem(IMetadataSaver saver, BaseItem item, LibraryOptions libraryOptions, ItemUpdateType updateType, bool includeDisabled)
+        private bool IsSaverEnabledForItem(SaverItem saverItem, LibraryOptions libraryOptions, ItemUpdateType updateType, bool includeDisabled)
         {
-            var options = GetMetadataOptions(item);
+            var options = GetMetadataOptions(saverItem.Item);
 
             try
             {
-                if (!saver.IsEnabledFor(item, updateType))
+                if (!saverItem.Saver.IsEnabledFor(saverItem.Item, updateType))
                 {
                     return false;
                 }
 
-                if (!includeDisabled)
+                if (!includeDisabled && IsSaverBlockedByOptions(saverItem, libraryOptions, options, updateType))
                 {
-                    if (libraryOptions.MetadataSavers is null)
-                    {
-                        if (IsSaverBlockedByLocalSettings(saver, item, options, updateType))
-                        {
-                            return false;
-                        }
-                    }
-                    else
-                    {
-                        if (!libraryOptions.MetadataSavers.Contains(saver.Name, StringComparison.OrdinalIgnoreCase))
-                        {
-                            return false;
-                        }
-                    }
+                    return false;
                 }
 
                 return true;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in {Saver}.IsEnabledFor", saver.Name);
+                _logger.LogError(ex, "Error in {Saver}.IsEnabledFor", saverItem.Saver.Name);
                 return false;
             }
+        }
+
+        private static bool IsSaverBlockedByOptions(SaverItem saverItem, LibraryOptions libraryOptions, MetadataOptions options, ItemUpdateType updateType)
+        {
+            if (libraryOptions.MetadataSavers is null)
+            {
+                return IsSaverBlockedByLocalSettings(saverItem.Saver, saverItem.Item, options, updateType);
+            }
+
+            return !libraryOptions.MetadataSavers.Contains(saverItem.Saver.Name, StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsSaverBlockedByLocalSettings(IMetadataSaver saver, BaseItem item, MetadataOptions options, ItemUpdateType updateType)
@@ -1387,5 +1384,7 @@ namespace MediaBrowser.Providers.Manager
             string ItemTypeName,
             bool IncludeDisabled,
             bool ForceEnableInternetMetadata);
+
+        private readonly record struct SaverItem(IMetadataSaver Saver, BaseItem Item);
     }
 }
