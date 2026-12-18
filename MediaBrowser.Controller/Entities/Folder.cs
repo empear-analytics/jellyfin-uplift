@@ -873,15 +873,20 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            if (request.OrderBy.Any(o =>
-                o.OrderBy == ItemSortBy.CommunityRating ||
-                o.OrderBy == ItemSortBy.CriticRating ||
-                o.OrderBy == ItemSortBy.Runtime))
+            if (IsSortedByRatingOrRuntime(request))
             {
                 return false;
             }
 
             return true;
+        }
+
+        private static bool IsSortedByRatingOrRuntime(InternalItemsQuery request)
+        {
+            return request.OrderBy.Any(o =>
+                o.OrderBy == ItemSortBy.CommunityRating ||
+                o.OrderBy == ItemSortBy.CriticRating ||
+                o.OrderBy == ItemSortBy.Runtime);
         }
 
         public virtual IReadOnlyList<BaseItem> GetChildren(User user, bool includeLinkedChildren, out int totalItemCount, InternalItemsQuery query = null)
