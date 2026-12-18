@@ -989,27 +989,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 switch (reader.Name)
                 {
                     case "format3d":
-                        var format = reader.ReadElementContentAsString();
-                        if (string.Equals("HSBS", format, StringComparison.OrdinalIgnoreCase))
-                        {
-                            video.Video3DFormat = Video3DFormat.HalfSideBySide;
-                        }
-                        else if (string.Equals("HTAB", format, StringComparison.OrdinalIgnoreCase))
-                        {
-                            video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
-                        }
-                        else if (string.Equals("FTAB", format, StringComparison.OrdinalIgnoreCase))
-                        {
-                            video.Video3DFormat = Video3DFormat.FullTopAndBottom;
-                        }
-                        else if (string.Equals("FSBS", format, StringComparison.OrdinalIgnoreCase))
-                        {
-                            video.Video3DFormat = Video3DFormat.FullSideBySide;
-                        }
-                        else if (string.Equals("MVC", format, StringComparison.OrdinalIgnoreCase))
-                        {
-                            video.Video3DFormat = Video3DFormat.MVC;
-                        }
+                        ReadVideo3DFormat(reader, video);
 
                         break;
                     case "aspect":
@@ -1028,6 +1008,31 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                         reader.Skip();
                         break;
                 }
+            }
+        }
+
+        private static void ReadVideo3DFormat(XmlReader reader, Video video)
+        {
+            var format = reader.ReadElementContentAsString();
+            if (string.Equals("HSBS", format, StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfSideBySide;
+            }
+            else if (string.Equals("HTAB", format, StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
+            }
+            else if (string.Equals("FTAB", format, StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.FullTopAndBottom;
+            }
+            else if (string.Equals("FSBS", format, StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.FullSideBySide;
+            }
+            else if (string.Equals("MVC", format, StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.MVC;
             }
         }
 
