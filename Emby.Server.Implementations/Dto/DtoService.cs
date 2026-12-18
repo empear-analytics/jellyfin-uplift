@@ -674,6 +674,11 @@ namespace Emby.Server.Implementations.Dto
             }
         }
 
+        private static bool IsChildCountAssumedType(BaseItem item)
+        {
+            return item is MusicAlbum || item is Season || item is Playlist;
+        }
+
         private void AttachItemUserData(UserDataContext context, UserItemData? userData, VersionResumeData? resumeData)
         {
             if (context.Options.EnableUserData)
@@ -698,7 +703,7 @@ namespace Emby.Server.Implementations.Dto
         private static void AttachAssumedChildCount(BaseItemDto dto, BaseItem item, Folder folder)
         {
             // For these types we can try to optimize and assume these values will be equal
-            if (item is MusicAlbum || item is Season || item is Playlist)
+            if (IsChildCountAssumedType(item))
             {
                 if (dto.RecursiveItemCount > 0)
                 {
