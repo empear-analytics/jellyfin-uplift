@@ -719,48 +719,7 @@ public sealed partial class BaseItemRepository
                 || (isPlaylistOnlyQuery && e.Data!.Contains($"OwnerUserId\":\"{filter.User!.Id:N}\"")));
         }
 
-        if (filter.SeriesStatuses.Length > 0)
-        {
-            var seriesStatus = filter.SeriesStatuses.Select(e => e.ToString()).ToArray();
-            baseQuery = baseQuery
-                .Where(e => seriesStatus.Any(f => e.Data!.Contains(f)));
-        }
-
-        if (filter.BoxSetLibraryFolders.Length > 0)
-        {
-            var boxsetFolders = filter.BoxSetLibraryFolders.Select(e => e.ToString("N", CultureInfo.InvariantCulture)).ToArray();
-            baseQuery = baseQuery
-                .Where(e => boxsetFolders.Any(f => e.Data!.Contains(f)));
-        }
-
-        if (filter.VideoTypes.Length > 0)
-        {
-            // Dvds and Blu-rays can either be stored in a folder structure or as an iso file
-            // => to find all matches we need to check both: VideoType and IsoType
-            // alternatively, we could provide specific IsoType filters
-            var videoTypeBs = filter.VideoTypes.Select(vt => $"\"VideoType\":\"{vt}\"").ToArray();
-            var isoTypeBs = filter.VideoTypes.Select(vt => $"\"IsoType\":\"{vt}\"").ToArray();
-            Expression<Func<BaseItemEntity, bool>> hasVideoType = e => videoTypeBs.Any(f => e.Data!.Contains(f)) || isoTypeBs.Any(f => e.Data!.Contains(f));
-            baseQuery = baseQuery.WhereItemOrDescendantMatches(context, hasVideoType);
-        }
-
-        if (filter.Is3D.HasValue)
-        {
-            Expression<Func<BaseItemEntity, bool>> is3D = e => e.Data!.Contains("Video3DFormat");
-
-            baseQuery = filter.Is3D.Value
-                ? baseQuery.WhereItemOrDescendantMatches(context, is3D)
-                : baseQuery.WhereNeitherItemNorDescendantMatches(context, is3D);
-        }
-
-        if (filter.IsPlaceHolder.HasValue)
-        {
-            Expression<Func<BaseItemEntity, bool>> isPlaceHolder = e => e.Data!.Contains("IsPlaceHolder\":true");
-
-            baseQuery = filter.IsPlaceHolder.Value
-                ? baseQuery.WhereItemOrDescendantMatches(context, isPlaceHolder)
-                : baseQuery.WhereNeitherItemNorDescendantMatches(context, isPlaceHolder);
-        }
+        baseQuery = ApplyItemDataFilters(baseQuery, context, filter);
 
         // An extra is owned by the single version of an item it is named after, so an extra on any
         // version counts for the item itself
