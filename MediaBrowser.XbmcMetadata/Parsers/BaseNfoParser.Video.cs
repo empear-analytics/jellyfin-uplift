@@ -30,26 +30,21 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     continue;
                 }
 
-                switch (reader.Name)
-                {
-                    case "format3d":
-                        ReadVideo3DFormat(reader, video);
-
-                        break;
-                    case "aspect":
-                        video.AspectRatio = reader.ReadNormalizedString();
-                        break;
-                    default:
-                        ReadVideoSizeElement(reader, video);
-                        break;
-                }
+                ReadVideoElement(reader, video);
             }
         }
 
-        private static void ReadVideoSizeElement(XmlReader reader, Video video)
+        private static void ReadVideoElement(XmlReader reader, Video video)
         {
             switch (reader.Name)
             {
+                case "format3d":
+                    ReadVideo3DFormat(reader, video);
+
+                    break;
+                case "aspect":
+                    video.AspectRatio = reader.ReadNormalizedString();
+                    break;
                 case "width":
                     video.Width = reader.ReadElementContentAsInt();
                     break;
