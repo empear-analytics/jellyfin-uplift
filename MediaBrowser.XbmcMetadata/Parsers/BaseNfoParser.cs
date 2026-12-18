@@ -473,6 +473,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                         break;
                     }
 
+                default:
+                    FetchWriterAndActorDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchWriterAndActorDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            switch (reader.Name)
+            {
                 case "writer":
                     foreach (var writer in reader.GetPersonArray(PersonKind.Writer))
                     {
