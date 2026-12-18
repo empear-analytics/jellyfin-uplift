@@ -69,28 +69,8 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                 case "set":
-                    {
-                        var movie = item as Movie;
-
-                        var tmdbcolid = reader.GetAttribute("tmdbcolid");
-                        movie?.TrySetProviderId(MetadataProvider.TmdbCollection, tmdbcolid);
-
-                        var val = reader.ReadInnerXml();
-
-                        if (!string.IsNullOrWhiteSpace(val) && movie is not null)
-                        {
-                            try
-                            {
-                                ParseSetXml(val, movie);
-                            }
-                            catch (Exception ex)
-                            {
-                                Logger.LogError(ex, "Error parsing set node");
-                            }
-                        }
-
-                        break;
-                    }
+                    ReadSetElementContent(reader, item);
+                    break;
 
                 case "artist":
                     var artist = reader.ReadNormalizedString();
@@ -111,6 +91,28 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 default:
                     base.FetchDataFromXmlNode(reader, itemResult);
                     break;
+            }
+        }
+
+        private void ReadSetElementContent(XmlReader reader, Video item)
+        {
+            var movie = item as Movie;
+
+            var tmdbcolid = reader.GetAttribute("tmdbcolid");
+            movie?.TrySetProviderId(MetadataProvider.TmdbCollection, tmdbcolid);
+
+            var val = reader.ReadInnerXml();
+
+            if (!string.IsNullOrWhiteSpace(val) && movie is not null)
+            {
+                try
+                {
+                    ParseSetXml(val, movie);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "Error parsing set node");
+                }
             }
         }
 
