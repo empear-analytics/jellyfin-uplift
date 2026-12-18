@@ -144,3 +144,24 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## Report (filled in 2026-12-18)
+
+```
+Task: R7-143 (MediaBrowser.Controller/Providers/DirectoryService.cs)
+Baseline score: 8.81
+Final score:    9.38
+Steps completed: 1 of 2 (GetDirectories and GetFiles merged in one Recipe D commit)
+Steps reverted:  1 (Recipe PO on the new helper: struct EntryQuery(Path, IsDirectory), FLAT 9.38 -> 9.38)
+Smells left without a recipe: Primitive Obsession, String Heavy Function Arguments
+  (every remaining string/bool parameter is on a frozen public method or the only
+  one-parameter private Forget; no private method with two or more parameters is left,
+  so PO has nothing to group). Floor reached under the frozen-signature rule.
+Build: PASS (MediaBrowser.Controller project, 0 warnings; Jellyfin.sln not built)
+Tests: PASS (Jellyfin.Controller.Tests 1411/1411); integration acceptance classes NOT run
+Commits: 033d8240a5 (plus this report commit)
+Unsure about: the D merge differs by a negation (`item.IsDirectory` vs `!item.IsDirectory`),
+  so the helper uses `item.IsDirectory == isDirectory`. Equivalent for bool, but not
+  character-for-character; candidate amendment to Recipe D: "copies that differ by the
+  negation of one boolean term".
+```
