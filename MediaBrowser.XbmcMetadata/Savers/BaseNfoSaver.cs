@@ -511,81 +511,9 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             WriteCountryGenreStudioAndTagElements(item, writer);
 
-            if (item.TryGetProviderId(MetadataProvider.AudioDbArtist, out var externalId))
-            {
-                writer.WriteElementString("audiodbartistid", externalId);
-                writtenProviderIds.Add(MetadataProvider.AudioDbArtist.ToString());
-            }
+            WriteExternalProviderIdElements(item, writer, writtenProviderIds);
 
-            if (item.TryGetProviderId(MetadataProvider.AudioDbAlbum, out externalId))
-            {
-                writer.WriteElementString("audiodbalbumid", externalId);
-                writtenProviderIds.Add(MetadataProvider.AudioDbAlbum.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.Zap2It, out externalId))
-            {
-                writer.WriteElementString("zap2itid", externalId);
-                writtenProviderIds.Add(MetadataProvider.Zap2It.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzAlbum, out externalId))
-            {
-                writer.WriteElementString("musicbrainzalbumid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzAlbum.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzAlbumArtist, out externalId))
-            {
-                writer.WriteElementString("musicbrainzalbumartistid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzAlbumArtist.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzArtist, out externalId))
-            {
-                writer.WriteElementString("musicbrainzartistid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzArtist.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzReleaseGroup, out externalId))
-            {
-                writer.WriteElementString("musicbrainzreleasegroupid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzReleaseGroup.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.TvRage, out externalId))
-            {
-                writer.WriteElementString("tvrageid", externalId);
-                writtenProviderIds.Add(MetadataProvider.TvRage.ToString());
-            }
-
-            if (item.ProviderIds is not null)
-            {
-                foreach (var providerKey in item.ProviderIds.Keys.OrderBy(providerKey => providerKey))
-                {
-                    var providerId = item.ProviderIds[providerKey];
-                    if (!string.IsNullOrEmpty(providerId) && !writtenProviderIds.Contains(providerKey))
-                    {
-                        try
-                        {
-                            var tagName = GetTagForProviderKey(providerKey);
-                            Logger.LogDebug("Verifying custom provider tagname {0}", tagName);
-                            XmlConvert.VerifyName(tagName);
-                            Logger.LogDebug("Saving custom provider tagname {0}", tagName);
-
-                            writer.WriteElementString(tagName, providerId);
-                        }
-                        catch (ArgumentException)
-                        {
-                            // catch invalid names without failing the entire operation
-                        }
-                        catch (XmlException)
-                        {
-                            // catch invalid names without failing the entire operation
-                        }
-                    }
-                }
-            }
+            WriteCustomProviderIdElements(item, writer, writtenProviderIds);
 
             if (options.SaveImagePathsInNfo)
             {
@@ -868,6 +796,88 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 else
                 {
                     writer.WriteElementString("tag", tag);
+                }
+            }
+        }
+
+        private static void WriteExternalProviderIdElements(BaseItem item, XmlWriter writer, HashSet<string> writtenProviderIds)
+        {
+            if (item.TryGetProviderId(MetadataProvider.AudioDbArtist, out var externalId))
+            {
+                writer.WriteElementString("audiodbartistid", externalId);
+                writtenProviderIds.Add(MetadataProvider.AudioDbArtist.ToString());
+            }
+
+            if (item.TryGetProviderId(MetadataProvider.AudioDbAlbum, out externalId))
+            {
+                writer.WriteElementString("audiodbalbumid", externalId);
+                writtenProviderIds.Add(MetadataProvider.AudioDbAlbum.ToString());
+            }
+
+            if (item.TryGetProviderId(MetadataProvider.Zap2It, out externalId))
+            {
+                writer.WriteElementString("zap2itid", externalId);
+                writtenProviderIds.Add(MetadataProvider.Zap2It.ToString());
+            }
+
+            if (item.TryGetProviderId(MetadataProvider.MusicBrainzAlbum, out externalId))
+            {
+                writer.WriteElementString("musicbrainzalbumid", externalId);
+                writtenProviderIds.Add(MetadataProvider.MusicBrainzAlbum.ToString());
+            }
+
+            if (item.TryGetProviderId(MetadataProvider.MusicBrainzAlbumArtist, out externalId))
+            {
+                writer.WriteElementString("musicbrainzalbumartistid", externalId);
+                writtenProviderIds.Add(MetadataProvider.MusicBrainzAlbumArtist.ToString());
+            }
+
+            if (item.TryGetProviderId(MetadataProvider.MusicBrainzArtist, out externalId))
+            {
+                writer.WriteElementString("musicbrainzartistid", externalId);
+                writtenProviderIds.Add(MetadataProvider.MusicBrainzArtist.ToString());
+            }
+
+            if (item.TryGetProviderId(MetadataProvider.MusicBrainzReleaseGroup, out externalId))
+            {
+                writer.WriteElementString("musicbrainzreleasegroupid", externalId);
+                writtenProviderIds.Add(MetadataProvider.MusicBrainzReleaseGroup.ToString());
+            }
+
+            if (item.TryGetProviderId(MetadataProvider.TvRage, out externalId))
+            {
+                writer.WriteElementString("tvrageid", externalId);
+                writtenProviderIds.Add(MetadataProvider.TvRage.ToString());
+            }
+        }
+
+        private void WriteCustomProviderIdElements(BaseItem item, XmlWriter writer, HashSet<string> writtenProviderIds)
+        {
+            if (item.ProviderIds is not null)
+            {
+                foreach (var providerKey in item.ProviderIds.Keys.OrderBy(providerKey => providerKey))
+                {
+                    var providerId = item.ProviderIds[providerKey];
+                    if (!string.IsNullOrEmpty(providerId) && !writtenProviderIds.Contains(providerKey))
+                    {
+                        try
+                        {
+                            var tagName = GetTagForProviderKey(providerKey);
+                            Logger.LogDebug("Verifying custom provider tagname {0}", tagName);
+                            XmlConvert.VerifyName(tagName);
+                            Logger.LogDebug("Saving custom provider tagname {0}", tagName);
+
+                            writer.WriteElementString(tagName, providerId);
+                        }
+                        catch (ArgumentException)
+                        {
+                            // catch invalid names without failing the entire operation
+                        }
+                        catch (XmlException)
+                        {
+                            // catch invalid names without failing the entire operation
+                        }
+                    }
                 }
             }
         }
