@@ -406,26 +406,31 @@ namespace MediaBrowser.Providers.Manager
                     var person = targetPeople[i];
                     var personInSource = i < sourcePeople.Length ? sourcePeople[i] : sourcePeople[0];
 
-                    foreach (var providerId in personInSource.ProviderIds)
-                    {
-                        person.ProviderIds.TryAdd(providerId.Key, providerId.Value);
-                    }
-
-                    if (string.IsNullOrWhiteSpace(person.ImageUrl))
-                    {
-                        person.ImageUrl = personInSource.ImageUrl;
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(personInSource.Role) && string.IsNullOrWhiteSpace(person.Role))
-                    {
-                        person.Role = personInSource.Role;
-                    }
-
-                    if (personInSource.SortOrder.HasValue && !person.SortOrder.HasValue)
-                    {
-                        person.SortOrder = personInSource.SortOrder;
-                    }
+                    MergePersonData(person, personInSource);
                 }
+            }
+        }
+
+        private static void MergePersonData(PersonInfo person, PersonInfo personInSource)
+        {
+            foreach (var providerId in personInSource.ProviderIds)
+            {
+                person.ProviderIds.TryAdd(providerId.Key, providerId.Value);
+            }
+
+            if (string.IsNullOrWhiteSpace(person.ImageUrl))
+            {
+                person.ImageUrl = personInSource.ImageUrl;
+            }
+
+            if (!string.IsNullOrWhiteSpace(personInSource.Role) && string.IsNullOrWhiteSpace(person.Role))
+            {
+                person.Role = personInSource.Role;
+            }
+
+            if (personInSource.SortOrder.HasValue && !person.SortOrder.HasValue)
+            {
+                person.SortOrder = personInSource.SortOrder;
             }
         }
 
