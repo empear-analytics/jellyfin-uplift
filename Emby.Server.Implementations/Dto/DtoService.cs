@@ -180,82 +180,26 @@ namespace Emby.Server.Implementations.Dto
             }
 
             // Pre-compute collection folders once to avoid N+1 queries in CanDelete
-            List<Folder>? allCollectionFolders = null;
-            if (user is not null && options.ContainsField(ItemFields.CanDelete))
-            {
-                allCollectionFolders = _libraryManager.GetUserRootFolder().Children.OfType<Folder>().ToList();
-            }
+            List<Folder>? allCollectionFolders = GetCollectionFoldersForCanDelete(user, options);
 
             // Batch-fetch by-name item counts to avoid N+1 queries
-            Dictionary<Guid, ItemCounts>? itemCountsBatch = null;
-            if (options.ContainsField(ItemFields.ItemCounts))
-            {
-                itemCountsBatch = GetItemCountsBatch(accessibleItems, user);
-            }
+            Dictionary<Guid, ItemCounts>? itemCountsBatch = GetRequestedItemCountsBatch(accessibleItems, user, options);
 
             // Batch-fetch child counts for all folders to avoid N+1 queries.
-            Dictionary<Guid, int>? childCountBatch = null;
-            if (user is not null && options.ContainsField(ItemFields.ChildCount))
-            {
-                childCountBatch = GetChildCountBatch(accessibleItems, user);
-            }
+            Dictionary<Guid, int>? childCountBatch = GetRequestedChildCountBatch(accessibleItems, user, options);
 
             // Batch-fetch played/total counts for all folders to avoid N+1 queries
-            Dictionary<Guid, (int Played, int Total)>? playedCountBatch = null;
-            if (user is not null && options.EnableUserData)
-            {
-                var folderIds = accessibleItems.OfType<Folder>()
-                    .Where(f => f.SupportsUserDataFromChildren && (f.SupportsPlayedStatus || options.ContainsField(ItemFields.RecursiveItemCount)))
-                    .Select(f => f.Id).ToList();
-                if (folderIds.Count > 0)
-                {
-                    playedCountBatch = _libraryManager.GetPlayedAndTotalCountBatch(folderIds, user);
-                }
-            }
+            Dictionary<Guid, (int Played, int Total)>? playedCountBatch = GetPlayedCountBatch(accessibleItems, user, options);
 
             // Batch-fetch MusicArtist lookups across all items to avoid N+1 queries.
-            IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch = null;
-            var artistNames = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var item in accessibleItems)
-            {
-                if (item is IHasArtist hasArtist)
-                {
-                    AddNonBlankArtistNames(hasArtist.Artists, artistNames);
-                }
-
-                if (item is IHasAlbumArtist hasAlbumArtist)
-                {
-                    AddNonBlankArtistNames(hasAlbumArtist.AlbumArtists, artistNames);
-                }
-            }
-
-            if (artistNames.Count > 0)
-            {
-                artistsBatch = _libraryManager.GetArtists(artistNames.ToArray());
-            }
+            IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch = GetArtistsBatch(accessibleItems);
 
             // Batch-fetch people across all items to avoid one GetPeople query per item.
-            IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>>? peopleBatch = null;
-            if (options.ContainsField(ItemFields.People))
-            {
-                var peopleItemIds = accessibleItems.Where(i => i.SupportsPeople).Select(i => i.Id).ToList();
-                if (peopleItemIds.Count > 0)
-                {
-                    peopleBatch = _libraryManager.GetPeopleByItems(peopleItemIds);
-                }
-            }
+            IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>>? peopleBatch = GetPeopleBatch(accessibleItems, options);
 
             // Batch-detect which videos own alternate versions to avoid the per-item alternate-version
             // queries in MediaSourceCount. Videos absent from this set have a single media source.
-            IReadOnlySet<Guid>? alternateVersionItemIds = null;
-            if (options.ContainsField(ItemFields.MediaSourceCount))
-            {
-                var versionItemIds = accessibleItems.OfType<Video>().Select(i => i.Id).ToList();
-                if (versionItemIds.Count > 0)
-                {
-                    alternateVersionItemIds = _libraryManager.GetItemIdsWithAlternateVersions(versionItemIds);
-                }
-            }
+            IReadOnlySet<Guid>? alternateVersionItemIds = GetAlternateVersionItemIds(accessibleItems, options);
 
             for (int index = 0; index < accessibleItems.Count; index++)
             {
@@ -322,6 +266,111 @@ namespace Emby.Server.Implementations.Dto
             }
 
             return dto;
+        }
+
+        private List<Folder>? GetCollectionFoldersForCanDelete(User? user, DtoOptions options)
+        {
+            List<Folder>? allCollectionFolders = null;
+            if (user is not null && options.ContainsField(ItemFields.CanDelete))
+            {
+                allCollectionFolders = _libraryManager.GetUserRootFolder().Children.OfType<Folder>().ToList();
+            }
+
+            return allCollectionFolders;
+        }
+
+        private Dictionary<Guid, ItemCounts>? GetRequestedItemCountsBatch(IReadOnlyList<BaseItem> accessibleItems, User? user, DtoOptions options)
+        {
+            Dictionary<Guid, ItemCounts>? itemCountsBatch = null;
+            if (options.ContainsField(ItemFields.ItemCounts))
+            {
+                itemCountsBatch = GetItemCountsBatch(accessibleItems, user);
+            }
+
+            return itemCountsBatch;
+        }
+
+        private Dictionary<Guid, int>? GetRequestedChildCountBatch(IReadOnlyList<BaseItem> accessibleItems, User? user, DtoOptions options)
+        {
+            Dictionary<Guid, int>? childCountBatch = null;
+            if (user is not null && options.ContainsField(ItemFields.ChildCount))
+            {
+                childCountBatch = GetChildCountBatch(accessibleItems, user);
+            }
+
+            return childCountBatch;
+        }
+
+        private Dictionary<Guid, (int Played, int Total)>? GetPlayedCountBatch(IReadOnlyList<BaseItem> accessibleItems, User? user, DtoOptions options)
+        {
+            Dictionary<Guid, (int Played, int Total)>? playedCountBatch = null;
+            if (user is not null && options.EnableUserData)
+            {
+                var folderIds = accessibleItems.OfType<Folder>()
+                    .Where(f => f.SupportsUserDataFromChildren && (f.SupportsPlayedStatus || options.ContainsField(ItemFields.RecursiveItemCount)))
+                    .Select(f => f.Id).ToList();
+                if (folderIds.Count > 0)
+                {
+                    playedCountBatch = _libraryManager.GetPlayedAndTotalCountBatch(folderIds, user);
+                }
+            }
+
+            return playedCountBatch;
+        }
+
+        private IReadOnlyDictionary<string, MusicArtist[]>? GetArtistsBatch(IReadOnlyList<BaseItem> accessibleItems)
+        {
+            IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch = null;
+            var artistNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var item in accessibleItems)
+            {
+                if (item is IHasArtist hasArtist)
+                {
+                    AddNonBlankArtistNames(hasArtist.Artists, artistNames);
+                }
+
+                if (item is IHasAlbumArtist hasAlbumArtist)
+                {
+                    AddNonBlankArtistNames(hasAlbumArtist.AlbumArtists, artistNames);
+                }
+            }
+
+            if (artistNames.Count > 0)
+            {
+                artistsBatch = _libraryManager.GetArtists(artistNames.ToArray());
+            }
+
+            return artistsBatch;
+        }
+
+        private IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>>? GetPeopleBatch(IReadOnlyList<BaseItem> accessibleItems, DtoOptions options)
+        {
+            IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>>? peopleBatch = null;
+            if (options.ContainsField(ItemFields.People))
+            {
+                var peopleItemIds = accessibleItems.Where(i => i.SupportsPeople).Select(i => i.Id).ToList();
+                if (peopleItemIds.Count > 0)
+                {
+                    peopleBatch = _libraryManager.GetPeopleByItems(peopleItemIds);
+                }
+            }
+
+            return peopleBatch;
+        }
+
+        private IReadOnlySet<Guid>? GetAlternateVersionItemIds(IReadOnlyList<BaseItem> accessibleItems, DtoOptions options)
+        {
+            IReadOnlySet<Guid>? alternateVersionItemIds = null;
+            if (options.ContainsField(ItemFields.MediaSourceCount))
+            {
+                var versionItemIds = accessibleItems.OfType<Video>().Select(i => i.Id).ToList();
+                if (versionItemIds.Count > 0)
+                {
+                    alternateVersionItemIds = _libraryManager.GetItemIdsWithAlternateVersions(versionItemIds);
+                }
+            }
+
+            return alternateVersionItemIds;
         }
 
         private static void AddNonBlankArtistNames(IReadOnlyList<string> names, HashSet<string> artistNames)
