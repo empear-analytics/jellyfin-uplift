@@ -1301,7 +1301,7 @@ namespace MediaBrowser.Controller.Entities
         private BaseItem ResolveLinkedChildItem(LinkedChild info, Dictionary<Guid, BaseItem> byId)
         {
             BaseItem item = null;
-            if (byId is not null && info.ItemId.HasValue && byId.TryGetValue(info.ItemId.Value, out var batchedItem))
+            if (TryGetBatchedItem(info, byId, out var batchedItem))
             {
                 item = batchedItem;
             }
@@ -1314,6 +1314,12 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return item;
+        }
+
+        private static bool TryGetBatchedItem(LinkedChild info, Dictionary<Guid, BaseItem> byId, out BaseItem batchedItem)
+        {
+            batchedItem = default;
+            return byId is not null && info.ItemId.HasValue && byId.TryGetValue(info.ItemId.Value, out batchedItem);
         }
 
         protected override async Task<bool> RefreshedOwnedItems(MetadataRefreshOptions options, IReadOnlyList<FileSystemMetadata> fileSystemChildren, CancellationToken cancellationToken)
