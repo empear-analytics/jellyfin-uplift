@@ -984,6 +984,13 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             var userdata = userDataRepo.GetUserData(user, item);
 
+            WriteUserDataElements(item, writer, userdata);
+
+            writer.WriteEndElement();
+        }
+
+        private static void WriteUserDataElements(BaseItem item, XmlWriter writer, UserItemData? userdata)
+        {
             if (userdata is not null)
             {
                 writer.WriteElementString(
@@ -1025,8 +1032,6 @@ namespace MediaBrowser.XbmcMetadata.Savers
                         TimeSpan.FromTicks(runTimeTicks).TotalSeconds.ToString(CultureInfo.InvariantCulture));
                 }
             }
-
-            writer.WriteEndElement();
         }
 
         private void AddActors(IReadOnlyList<PersonInfo> people, XmlWriter writer, ILibraryManager libraryManager, bool saveImagePath)
