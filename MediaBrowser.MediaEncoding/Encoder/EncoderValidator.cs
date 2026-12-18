@@ -218,24 +218,11 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
         public bool ValidateVersion()
         {
-            string output;
-            try
+            var output = GetVersionOutput();
+            if (output is null)
             {
-                output = GetProcessOutput(_encoderPath, "-version", false, null);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error validating encoder");
                 return false;
             }
-
-            if (string.IsNullOrWhiteSpace(output))
-            {
-                _logger.LogError("FFmpeg validation: The process returned no result");
-                return false;
-            }
-
-            _logger.LogDebug("ffmpeg output: {Output}", output);
 
             return ValidateVersionInternal(output);
         }
@@ -305,6 +292,17 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
         public Version? GetFFmpegVersion()
         {
+            var output = GetVersionOutput();
+            if (output is null)
+            {
+                return null;
+            }
+
+            return GetFFmpegVersionInternal(output);
+        }
+
+        private string? GetVersionOutput()
+        {
             string output;
             try
             {
@@ -324,7 +322,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
             _logger.LogDebug("ffmpeg output: {Output}", output);
 
-            return GetFFmpegVersionInternal(output);
+            return output;
         }
 
         /// <summary>
