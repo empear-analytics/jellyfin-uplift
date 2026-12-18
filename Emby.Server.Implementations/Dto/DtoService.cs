@@ -410,29 +410,12 @@ namespace Emby.Server.Implementations.Dto
 
             if (options.ContainsField(ItemFields.People))
             {
-                IReadOnlyList<PersonInfo>? prefetchedPeople = null;
-                if (peopleBatch is not null)
-                {
-                    // The batch omits items with no people, so a miss means "no people",
-                    // not "not fetched". Use an empty list to skip the per-item query.
-                    prefetchedPeople = peopleBatch.GetValueOrDefault(item.Id) ?? [];
-                }
+                IReadOnlyList<PersonInfo>? prefetchedPeople = GetPrefetchedPeople(peopleBatch, item);
 
                 AttachPeople(dto, item, user, prefetchedPeople);
             }
 
-            if (options.ContainsField(ItemFields.PrimaryImageAspectRatio))
-            {
-                try
-                {
-                    AttachPrimaryImageAspectRatio(dto, item);
-                }
-                catch (Exception ex)
-                {
-                    // Have to use a catch-all unfortunately because some .net image methods throw plain Exceptions
-                    _logger.LogError(ex, "Error generating PrimaryImageAspectRatio for {ItemName}", item.Name);
-                }
-            }
+            AttachRequestedPrimaryImageAspectRatio(dto, item, options);
 
             if (options.ContainsField(ItemFields.DisplayPreferencesId))
             {
@@ -452,13 +435,7 @@ namespace Emby.Server.Implementations.Dto
                     resumeData);
             }
 
-            if (item is IHasMediaSources
-                && options.ContainsField(ItemFields.MediaSources))
-            {
-                dto.MediaSources = _mediaSourceManager.GetStaticMediaSources(item, true, user).ToArray();
-
-                NormalizeMediaSourceContainers(dto);
-            }
+            AttachMediaSources(dto, item, options, user);
 
             if (options.ContainsField(ItemFields.Studios))
             {
@@ -469,25 +446,84 @@ namespace Emby.Server.Implementations.Dto
 
             if (options.ContainsField(ItemFields.CanDelete))
             {
-                dto.CanDelete = user is null
-                    ? item.CanDelete()
-                    : allCollectionFolders is not null
-                        ? item.CanDelete(user, allCollectionFolders)
-                        : item.CanDelete(user);
+                AttachCanDelete(dto, item, user, allCollectionFolders);
             }
 
-            if (options.ContainsField(ItemFields.CanDownload))
-            {
-                dto.CanDownload = user is null
-                    ? item.CanDownload()
-                    : item.CanDownload(user);
-            }
+            AttachCanDownload(dto, item, options, user);
 
             if (options.ContainsField(ItemFields.Etag))
             {
                 dto.Etag = item.GetEtag(user);
             }
 
+            AttachActiveRecordingInfo(dto, item, user);
+
+            AttachHasLyrics(dto, item);
+
+            return dto;
+        }
+
+        private static IReadOnlyList<PersonInfo>? GetPrefetchedPeople(IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>>? peopleBatch, BaseItem item)
+        {
+            IReadOnlyList<PersonInfo>? prefetchedPeople = null;
+            if (peopleBatch is not null)
+            {
+                // The batch omits items with no people, so a miss means "no people",
+                // not "not fetched". Use an empty list to skip the per-item query.
+                prefetchedPeople = peopleBatch.GetValueOrDefault(item.Id) ?? [];
+            }
+
+            return prefetchedPeople;
+        }
+
+        private void AttachRequestedPrimaryImageAspectRatio(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
+            if (options.ContainsField(ItemFields.PrimaryImageAspectRatio))
+            {
+                try
+                {
+                    AttachPrimaryImageAspectRatio(dto, item);
+                }
+                catch (Exception ex)
+                {
+                    // Have to use a catch-all unfortunately because some .net image methods throw plain Exceptions
+                    _logger.LogError(ex, "Error generating PrimaryImageAspectRatio for {ItemName}", item.Name);
+                }
+            }
+        }
+
+        private void AttachMediaSources(BaseItemDto dto, BaseItem item, DtoOptions options, User? user)
+        {
+            if (item is IHasMediaSources
+                && options.ContainsField(ItemFields.MediaSources))
+            {
+                dto.MediaSources = _mediaSourceManager.GetStaticMediaSources(item, true, user).ToArray();
+
+                NormalizeMediaSourceContainers(dto);
+            }
+        }
+
+        private static void AttachCanDelete(BaseItemDto dto, BaseItem item, User? user, List<Folder>? allCollectionFolders)
+        {
+            dto.CanDelete = user is null
+                ? item.CanDelete()
+                : allCollectionFolders is not null
+                    ? item.CanDelete(user, allCollectionFolders)
+                    : item.CanDelete(user);
+        }
+
+        private static void AttachCanDownload(BaseItemDto dto, BaseItem item, DtoOptions options, User? user)
+        {
+            if (options.ContainsField(ItemFields.CanDownload))
+            {
+                dto.CanDownload = user is null
+                    ? item.CanDownload()
+                    : item.CanDownload(user);
+            }
+        }
+
+        private void AttachActiveRecordingInfo(BaseItemDto dto, BaseItem item, User? user)
+        {
             var activeRecording = _recordingsManager.GetActiveRecordingInfo(item.Path);
             if (activeRecording is not null)
             {
@@ -503,13 +539,14 @@ namespace Emby.Server.Implementations.Dto
 
                 LivetvManager.AddInfoToRecordingDto(item, dto, activeRecording, user);
             }
+        }
 
+        private static void AttachHasLyrics(BaseItemDto dto, BaseItem item)
+        {
             if (item is Audio audio)
             {
                 dto.HasLyrics = audio.GetMediaStreams().Any(s => s.Type == MediaStreamType.Lyric);
             }
-
-            return dto;
         }
 
         private static void NormalizeMediaSourceContainers(BaseItemDto dto)
