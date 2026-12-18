@@ -130,7 +130,7 @@ namespace MediaBrowser.Providers.Manager
                 Item = itemOfType
             };
 
-            var beforeSaveResult = await BeforeSave(itemOfType, isFirstRefresh || refreshOptions.ReplaceAllMetadata || refreshOptions.MetadataRefreshMode == MetadataRefreshMode.FullRefresh || requiresRefresh || refreshOptions.ForceSave, updateType)
+            var beforeSaveResult = await BeforeSave(itemOfType, IsFullRefresh(isFirstRefresh, refreshOptions, requiresRefresh), updateType)
                 .ConfigureAwait(false);
             updateType |= beforeSaveResult;
 
@@ -285,6 +285,11 @@ namespace MediaBrowser.Providers.Manager
             var hasMetadataSavers = ProviderManager.GetMetadataSavers(context.Item, context.LibraryOptions).Any();
             var result = await RefreshWithProviders(context.MetadataResult, id, context.RefreshOptions, providers, ImageProvider, hasMetadataSavers, context.CancellationToken).ConfigureAwait(false);
             return result;
+        }
+
+        private static bool IsFullRefresh(bool isFirstRefresh, MetadataRefreshOptions refreshOptions, bool requiresRefresh)
+        {
+            return isFirstRefresh || refreshOptions.ReplaceAllMetadata || refreshOptions.MetadataRefreshMode == MetadataRefreshMode.FullRefresh || requiresRefresh || refreshOptions.ForceSave;
         }
 
         private bool IsRefreshRequired(BaseItem item, LibraryOptions libraryOptions, MetadataRefreshOptions refreshOptions)
