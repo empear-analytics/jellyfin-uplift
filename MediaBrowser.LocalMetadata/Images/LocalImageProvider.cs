@@ -92,6 +92,11 @@ namespace MediaBrowser.LocalMetadata.Images
                 return true;
             }
 
+            return SupportsVirtualSeason(item);
+        }
+
+        private static bool SupportsVirtualSeason(BaseItem item)
+        {
             if (item.LocationType == LocationType.Virtual)
             {
                 var season = item as Season;
