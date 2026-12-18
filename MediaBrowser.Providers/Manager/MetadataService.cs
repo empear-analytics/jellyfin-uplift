@@ -526,13 +526,13 @@ namespace MediaBrowser.Providers.Manager
                     updateType |= UpdateDateLastMediaAdded(item, children);
                 }
 
-                if ((isFullRefresh || currentUpdateType > ItemUpdateType.None) && folder.SupportsCumulativeRunTimeTicks)
+                if (IsFullOrChangedRefresh(isFullRefresh, currentUpdateType) && folder.SupportsCumulativeRunTimeTicks)
                 {
                     updateType |= UpdateCumulativeRunTimeTicks(item, children);
                 }
             }
 
-            if (!(isFullRefresh || currentUpdateType > ItemUpdateType.None) || item.IsLocked)
+            if (!IsFullOrChangedRefresh(isFullRefresh, currentUpdateType) || item.IsLocked)
             {
                 return updateType;
             }
