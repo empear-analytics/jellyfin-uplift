@@ -104,20 +104,7 @@ public sealed partial class BaseItemRepository
             baseQuery = baseQuery.Where(e => e.Height >= minHeight || versionsTallEnough.Contains(e.Id));
         }
 
-        // An upper bound inverts that: it is met only if no version breaches it, since the item's
-        // resolution is the best its version group offers.
-        if (maxWidth.HasValue)
-        {
-            var versionsTooWide = VersionsMatchingDimension(context, v => v.Width > maxWidth);
-            baseQuery = baseQuery.Where(e => e.Width <= maxWidth && !versionsTooWide.Contains(e.Id));
-        }
-
-        if (filter.MaxHeight.HasValue)
-        {
-            var maxHeight = filter.MaxHeight;
-            var versionsTooTall = VersionsMatchingDimension(context, v => v.Height > maxHeight);
-            baseQuery = baseQuery.Where(e => e.Height <= maxHeight && !versionsTooTall.Contains(e.Id));
-        }
+        baseQuery = ApplyMaxDimensionFilters(baseQuery, context, filter, maxWidth);
 
         if (filter.IsLocked.HasValue)
         {
