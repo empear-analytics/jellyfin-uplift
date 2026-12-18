@@ -1136,179 +1136,21 @@ namespace Emby.Server.Implementations.Dto
         /// <param name="alternateVersionItemIds">Optional pre-fetched set of item IDs that own alternate versions, shared across a batch of items.</param>
         private void AttachBasicFields(BaseItemDto dto, BaseItem item, BaseItem? owner, DtoOptions options, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch = null, User? user = null, IReadOnlySet<Guid>? alternateVersionItemIds = null)
         {
-            if (options.ContainsField(ItemFields.DateCreated))
-            {
-                dto.DateCreated = item.DateCreated;
-            }
+            AttachSettingsAndTagFields(dto, item, options);
 
-            if (options.ContainsField(ItemFields.Settings))
-            {
-                dto.LockedFields = item.LockedFields;
-                dto.LockData = item.IsLocked;
-                dto.ForcedSortName = item.ForcedSortName;
-            }
+            AttachImageFields(dto, item, options);
 
-            dto.Container = item.Container;
-            dto.EndDate = item.EndDate;
+            AttachIdentityFields(dto, item, options);
 
-            if (options.ContainsField(ItemFields.ExternalUrls))
-            {
-                dto.ExternalUrls = _providerManager.GetExternalUrls(item).ToArray();
-            }
-
-            if (options.ContainsField(ItemFields.Tags))
-            {
-                dto.Tags = item.Tags;
-            }
-
-            if (item is IHasAspectRatio hasAspectRatio)
-            {
-                dto.AspectRatio = hasAspectRatio.AspectRatio;
-            }
-
-            dto.ImageBlurHashes = [];
-
-            var backdropLimit = options.GetImageLimit(ImageType.Backdrop);
-            if (backdropLimit > 0)
-            {
-                dto.BackdropImageTags = GetTagsAndFillBlurhashes(dto, item, ImageType.Backdrop, backdropLimit);
-            }
-
-            if (options.ContainsField(ItemFields.Genres))
-            {
-                dto.Genres = item.Genres;
-                AttachGenreItems(dto, item);
-            }
-
-            AttachImageTags(dto, item, options);
-
-            dto.Id = item.Id;
-            dto.IndexNumber = item.IndexNumber;
-            dto.ParentIndexNumber = item.ParentIndexNumber;
-
-            if (item.IsFolder)
-            {
-                dto.IsFolder = true;
-            }
-            else if (item is IHasMediaSources)
-            {
-                dto.IsFolder = false;
-            }
-
-            dto.MediaType = item.MediaType;
-
-            if (item is not LiveTvProgram)
-            {
-                dto.LocationType = item.LocationType;
-            }
-
-            dto.Audio = item.Audio;
-
-            if (options.ContainsField(ItemFields.Settings))
-            {
-                dto.PreferredMetadataCountryCode = item.PreferredMetadataCountryCode;
-                dto.PreferredMetadataLanguage = item.PreferredMetadataLanguage;
-            }
-
-            dto.CriticRating = item.CriticRating;
-
-            if (item is IHasDisplayOrder hasDisplayOrder)
-            {
-                dto.DisplayOrder = hasDisplayOrder.DisplayOrder;
-            }
-
-            if (item is IHasCollectionType hasCollectionType)
-            {
-                dto.CollectionType = hasCollectionType.CollectionType;
-            }
-
-            if (options.ContainsField(ItemFields.RemoteTrailers))
-            {
-                dto.RemoteTrailers = item.RemoteTrailers;
-            }
-
-            dto.Name = item.Name;
-            dto.OfficialRating = item.OfficialRating;
-
-            if (options.ContainsField(ItemFields.Overview))
-            {
-                dto.Overview = item.Overview;
-            }
-
-            if (options.ContainsField(ItemFields.OriginalTitle))
-            {
-                dto.OriginalTitle = item.OriginalTitle;
-            }
-
-            dto.OriginalLanguage = item.OriginalLanguage;
-
-            if (options.ContainsField(ItemFields.ParentId))
-            {
-                dto.ParentId = item.DisplayParentId;
-            }
+            AttachTitleFields(dto, item, options);
 
             AddInheritedImages(dto, item, options, owner, artistsBatch);
 
-            if (options.ContainsField(ItemFields.Path))
-            {
-                dto.Path = GetMappedPath(item, owner);
-            }
+            AttachPathAndSortFields(dto, item, owner, options);
 
-            if (options.ContainsField(ItemFields.EnableMediaSourceDisplay))
-            {
-                dto.EnableMediaSourceDisplay = item.EnableMediaSourceDisplay;
-            }
+            AttachTaglines(dto, item, options);
 
-            dto.PremiereDate = item.PremiereDate;
-            dto.ProductionYear = item.ProductionYear;
-
-            if (options.ContainsField(ItemFields.ProviderIds))
-            {
-                dto.ProviderIds = item.ProviderIds;
-            }
-
-            dto.RunTimeTicks = item.RunTimeTicks;
-
-            if (options.ContainsField(ItemFields.SortName))
-            {
-                dto.SortName = item.SortName;
-            }
-
-            if (options.ContainsField(ItemFields.CustomRating))
-            {
-                dto.CustomRating = item.CustomRating;
-            }
-
-            if (options.ContainsField(ItemFields.Taglines))
-            {
-                if (!string.IsNullOrEmpty(item.Tagline))
-                {
-                    dto.Taglines = new string[] { item.Tagline };
-                }
-
-                dto.Taglines ??= Array.Empty<string>();
-            }
-
-            dto.Type = item.GetBaseItemKind();
-            if ((item.CommunityRating ?? 0) > 0)
-            {
-                dto.CommunityRating = item.CommunityRating;
-            }
-
-            if (item is ISupportsPlaceHolders supportsPlaceHolders && supportsPlaceHolders.IsPlaceHolder)
-            {
-                dto.IsPlaceHolder = supportsPlaceHolders.IsPlaceHolder;
-            }
-
-            if (item.LUFS.HasValue)
-            {
-                // -18 LUFS reference, same as ReplayGain 2.0, compatible with ReplayGain 1.0
-                dto.NormalizationGain = -18f - item.LUFS;
-            }
-            else if (item.NormalizationGain.HasValue)
-            {
-                dto.NormalizationGain = item.NormalizationGain;
-            }
+            AttachTypeAndRatingFields(dto, item);
 
             // Add audio info
             AttachAudioInfo(dto, item);
@@ -1390,6 +1232,210 @@ namespace Emby.Server.Implementations.Dto
                 SetBookProperties(dto, book);
             }
 
+            AttachProductionLocations(dto, item, options);
+
+            AttachSize(dto, item, options);
+
+            AttachIsHD(dto, item, options);
+
+            AttachPhotoAndChannelFields(dto, item);
+        }
+
+        private void AttachSettingsAndTagFields(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
+            if (options.ContainsField(ItemFields.DateCreated))
+            {
+                dto.DateCreated = item.DateCreated;
+            }
+
+            if (options.ContainsField(ItemFields.Settings))
+            {
+                dto.LockedFields = item.LockedFields;
+                dto.LockData = item.IsLocked;
+                dto.ForcedSortName = item.ForcedSortName;
+            }
+
+            dto.Container = item.Container;
+            dto.EndDate = item.EndDate;
+
+            if (options.ContainsField(ItemFields.ExternalUrls))
+            {
+                dto.ExternalUrls = _providerManager.GetExternalUrls(item).ToArray();
+            }
+
+            if (options.ContainsField(ItemFields.Tags))
+            {
+                dto.Tags = item.Tags;
+            }
+
+            if (item is IHasAspectRatio hasAspectRatio)
+            {
+                dto.AspectRatio = hasAspectRatio.AspectRatio;
+            }
+        }
+
+        private void AttachImageFields(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
+            dto.ImageBlurHashes = [];
+
+            var backdropLimit = options.GetImageLimit(ImageType.Backdrop);
+            if (backdropLimit > 0)
+            {
+                dto.BackdropImageTags = GetTagsAndFillBlurhashes(dto, item, ImageType.Backdrop, backdropLimit);
+            }
+
+            if (options.ContainsField(ItemFields.Genres))
+            {
+                dto.Genres = item.Genres;
+                AttachGenreItems(dto, item);
+            }
+
+            AttachImageTags(dto, item, options);
+        }
+
+        private static void AttachIdentityFields(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
+            dto.Id = item.Id;
+            dto.IndexNumber = item.IndexNumber;
+            dto.ParentIndexNumber = item.ParentIndexNumber;
+
+            if (item.IsFolder)
+            {
+                dto.IsFolder = true;
+            }
+            else if (item is IHasMediaSources)
+            {
+                dto.IsFolder = false;
+            }
+
+            dto.MediaType = item.MediaType;
+
+            if (item is not LiveTvProgram)
+            {
+                dto.LocationType = item.LocationType;
+            }
+
+            dto.Audio = item.Audio;
+
+            if (options.ContainsField(ItemFields.Settings))
+            {
+                dto.PreferredMetadataCountryCode = item.PreferredMetadataCountryCode;
+                dto.PreferredMetadataLanguage = item.PreferredMetadataLanguage;
+            }
+
+            dto.CriticRating = item.CriticRating;
+
+            if (item is IHasDisplayOrder hasDisplayOrder)
+            {
+                dto.DisplayOrder = hasDisplayOrder.DisplayOrder;
+            }
+
+            if (item is IHasCollectionType hasCollectionType)
+            {
+                dto.CollectionType = hasCollectionType.CollectionType;
+            }
+        }
+
+        private static void AttachTitleFields(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
+            if (options.ContainsField(ItemFields.RemoteTrailers))
+            {
+                dto.RemoteTrailers = item.RemoteTrailers;
+            }
+
+            dto.Name = item.Name;
+            dto.OfficialRating = item.OfficialRating;
+
+            if (options.ContainsField(ItemFields.Overview))
+            {
+                dto.Overview = item.Overview;
+            }
+
+            if (options.ContainsField(ItemFields.OriginalTitle))
+            {
+                dto.OriginalTitle = item.OriginalTitle;
+            }
+
+            dto.OriginalLanguage = item.OriginalLanguage;
+
+            if (options.ContainsField(ItemFields.ParentId))
+            {
+                dto.ParentId = item.DisplayParentId;
+            }
+        }
+
+        private void AttachPathAndSortFields(BaseItemDto dto, BaseItem item, BaseItem? owner, DtoOptions options)
+        {
+            if (options.ContainsField(ItemFields.Path))
+            {
+                dto.Path = GetMappedPath(item, owner);
+            }
+
+            if (options.ContainsField(ItemFields.EnableMediaSourceDisplay))
+            {
+                dto.EnableMediaSourceDisplay = item.EnableMediaSourceDisplay;
+            }
+
+            dto.PremiereDate = item.PremiereDate;
+            dto.ProductionYear = item.ProductionYear;
+
+            if (options.ContainsField(ItemFields.ProviderIds))
+            {
+                dto.ProviderIds = item.ProviderIds;
+            }
+
+            dto.RunTimeTicks = item.RunTimeTicks;
+
+            if (options.ContainsField(ItemFields.SortName))
+            {
+                dto.SortName = item.SortName;
+            }
+
+            if (options.ContainsField(ItemFields.CustomRating))
+            {
+                dto.CustomRating = item.CustomRating;
+            }
+        }
+
+        private static void AttachTaglines(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
+            if (options.ContainsField(ItemFields.Taglines))
+            {
+                if (!string.IsNullOrEmpty(item.Tagline))
+                {
+                    dto.Taglines = new string[] { item.Tagline };
+                }
+
+                dto.Taglines ??= Array.Empty<string>();
+            }
+        }
+
+        private static void AttachTypeAndRatingFields(BaseItemDto dto, BaseItem item)
+        {
+            dto.Type = item.GetBaseItemKind();
+            if ((item.CommunityRating ?? 0) > 0)
+            {
+                dto.CommunityRating = item.CommunityRating;
+            }
+
+            if (item is ISupportsPlaceHolders supportsPlaceHolders && supportsPlaceHolders.IsPlaceHolder)
+            {
+                dto.IsPlaceHolder = supportsPlaceHolders.IsPlaceHolder;
+            }
+
+            if (item.LUFS.HasValue)
+            {
+                // -18 LUFS reference, same as ReplayGain 2.0, compatible with ReplayGain 1.0
+                dto.NormalizationGain = -18f - item.LUFS;
+            }
+            else if (item.NormalizationGain.HasValue)
+            {
+                dto.NormalizationGain = item.NormalizationGain;
+            }
+        }
+
+        private static void AttachProductionLocations(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
             if (options.ContainsField(ItemFields.ProductionLocations))
             {
                 if (item.ProductionLocations.Length > 0 || item is Movie)
@@ -1397,7 +1443,10 @@ namespace Emby.Server.Implementations.Dto
                     dto.ProductionLocations = item.ProductionLocations;
                 }
             }
+        }
 
+        private static void AttachSize(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
             if (options.ContainsField(ItemFields.Width))
             {
                 var width = item.Width;
@@ -1415,7 +1464,10 @@ namespace Emby.Server.Implementations.Dto
                     dto.Height = height;
                 }
             }
+        }
 
+        private static void AttachIsHD(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
             if (options.ContainsField(ItemFields.IsHD))
             {
                 // Compatibility
@@ -1424,7 +1476,10 @@ namespace Emby.Server.Implementations.Dto
                     dto.IsHD = true;
                 }
             }
+        }
 
+        private void AttachPhotoAndChannelFields(BaseItemDto dto, BaseItem item)
+        {
             if (item is Photo photo)
             {
                 SetPhotoProperties(dto, photo);
