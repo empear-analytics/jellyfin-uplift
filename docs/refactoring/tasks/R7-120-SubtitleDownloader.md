@@ -148,7 +148,7 @@ Steps reverted:  6 (see below)
 Smells left without a recipe: NONE
 Build: PASS (Providers project, 0 warnings; Integration.Tests project builds)
 Tests: PASS (Jellyfin.Providers.Tests 513/513; SubtitleSkips and RemoteSubtitle acceptance classes pass)
-Commits: bdd4aa59bb (P), second commit on the branch (PO)
+Commits: bdd4aa59bb (P), 22374bf8d5 (PO), f780e0e0b4 (report)
 ```
 
 Remaining smells:
