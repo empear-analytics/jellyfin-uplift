@@ -204,11 +204,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 video.TotalBitrate = mediaInfo.Bitrate;
                 video.RunTimeTicks = mediaInfo.RunTimeTicks;
                 video.Container = mediaInfo.Container;
-                var videoType = video.VideoType;
-                if (videoType == VideoType.BluRay || videoType == VideoType.Dvd)
-                {
-                    video.Size = mediaInfo.Size;
-                }
+                ApplyDiscSize(video, mediaInfo);
 
                 chapters = mediaInfo.Chapters ?? [];
                 if (blurayInfo is not null)
@@ -218,13 +214,7 @@ namespace MediaBrowser.Providers.MediaInfo
             }
             else
             {
-                foreach (var mediaStream in video.GetMediaStreams())
-                {
-                    if (!mediaStream.IsExternal)
-                    {
-                        mediaStreams.Add(mediaStream);
-                    }
-                }
+                AddNonExternalStreams(video, mediaStreams);
 
                 mediaAttachments = [];
                 chapters = [];
@@ -271,6 +261,26 @@ namespace MediaBrowser.Providers.MediaInfo
                 await _chapterManager.RefreshChapterImages(context.Video, context.Options.DirectoryService, chapters, extractDuringScan, false, cancellationToken).ConfigureAwait(false);
 
                 _chapterManager.SaveChapters(context.Video, chapters);
+            }
+        }
+
+        private static void ApplyDiscSize(Video video, Model.MediaInfo.MediaInfo mediaInfo)
+        {
+            var videoType = video.VideoType;
+            if (videoType == VideoType.BluRay || videoType == VideoType.Dvd)
+            {
+                video.Size = mediaInfo.Size;
+            }
+        }
+
+        private static void AddNonExternalStreams(Video video, List<MediaStream> mediaStreams)
+        {
+            foreach (var mediaStream in video.GetMediaStreams())
+            {
+                if (!mediaStream.IsExternal)
+                {
+                    mediaStreams.Add(mediaStream);
+                }
             }
         }
 
