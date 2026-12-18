@@ -1160,52 +1160,8 @@ namespace Emby.Server.Implementations.Dto
             AttachAlbumArtistItems(dto, item, artistsBatch);
 
             // Add video info
-            if (item is Video video)
-            {
-                dto.VideoType = video.VideoType;
-                dto.Video3DFormat = video.Video3DFormat;
-                dto.IsoType = video.IsoType;
-
-                if (video.HasSubtitles)
-                {
-                    dto.HasSubtitles = video.HasSubtitles;
-                }
-
-                if (video.AdditionalParts.Length != 0)
-                {
-                    dto.PartCount = video.AdditionalParts.Length + 1;
-                }
-
-                if (options.ContainsField(ItemFields.MediaSourceCount))
-                {
-                    // A video with no primary version and no alternate versions always has a single
-                    // media source. Only compute the count for videos that might have more: a primary
-                    // version, or membership in the batch's set of items that own alternate versions.
-                    // Without the batch we can't rule it out, so fall back to computing (the single-item
-                    // path). Everything else is the common case and keeps the default count of one.
-                    var mayHaveAlternateVersions = alternateVersionItemIds is null
-                        || video.PrimaryVersionId.HasValue
-                        || alternateVersionItemIds.Contains(video.Id);
-
-                    if (mayHaveAlternateVersions)
-                    {
-                        // Match the per-user filtering of the media sources: versions the user cannot
-                        // access are not selectable, so they must not count towards the badge either.
-                        var mediaSourceCount = user is null
-                            || (!video.PrimaryVersionId.HasValue && video.LinkedAlternateVersions.Length == 0 && !video.HasLocalAlternateVersions)
-                                ? video.MediaSourceCount
-                                : video.GetAllVersions().Count(v => v.Id.Equals(video.Id) || v.IsVisibleStandalone(user));
-                        if (mediaSourceCount != 1)
-                        {
-                            dto.MediaSourceCount = mediaSourceCount;
-                        }
-                    }
-                }
-
-                AttachTrickplay(dto, item, options);
-
-                dto.ExtraType = video.ExtraType;
-            }
+            var videoFieldsContext = new VideoFieldsContext(dto, options, user, alternateVersionItemIds);
+            AttachVideoInfo(videoFieldsContext, item);
 
             if (options.ContainsField(ItemFields.Chapters))
             {
@@ -1629,6 +1585,61 @@ namespace Emby.Server.Implementations.Dto
             }
         }
 
+        private void AttachVideoInfo(VideoFieldsContext context, BaseItem item)
+        {
+            if (item is Video video)
+            {
+                context.Dto.VideoType = video.VideoType;
+                context.Dto.Video3DFormat = video.Video3DFormat;
+                context.Dto.IsoType = video.IsoType;
+
+                if (video.HasSubtitles)
+                {
+                    context.Dto.HasSubtitles = video.HasSubtitles;
+                }
+
+                if (video.AdditionalParts.Length != 0)
+                {
+                    context.Dto.PartCount = video.AdditionalParts.Length + 1;
+                }
+
+                AttachMediaSourceCount(context, video);
+
+                AttachTrickplay(context.Dto, item, context.Options);
+
+                context.Dto.ExtraType = video.ExtraType;
+            }
+        }
+
+        private static void AttachMediaSourceCount(VideoFieldsContext context, Video video)
+        {
+            if (context.Options.ContainsField(ItemFields.MediaSourceCount))
+            {
+                // A video with no primary version and no alternate versions always has a single
+                // media source. Only compute the count for videos that might have more: a primary
+                // version, or membership in the batch's set of items that own alternate versions.
+                // Without the batch we can't rule it out, so fall back to computing (the single-item
+                // path). Everything else is the common case and keeps the default count of one.
+                var mayHaveAlternateVersions = context.AlternateVersionItemIds is null
+                    || video.PrimaryVersionId.HasValue
+                    || context.AlternateVersionItemIds.Contains(video.Id);
+
+                if (mayHaveAlternateVersions)
+                {
+                    // Match the per-user filtering of the media sources: versions the user cannot
+                    // access are not selectable, so they must not count towards the badge either.
+                    var mediaSourceCount = context.User is null
+                        || (!video.PrimaryVersionId.HasValue && video.LinkedAlternateVersions.Length == 0 && !video.HasLocalAlternateVersions)
+                            ? video.MediaSourceCount
+                            : video.GetAllVersions().Count(v => v.Id.Equals(video.Id) || v.IsVisibleStandalone(context.User));
+                    if (mediaSourceCount != 1)
+                    {
+                        context.Dto.MediaSourceCount = mediaSourceCount;
+                    }
+                }
+            }
+        }
+
         private void AttachTrickplay(BaseItemDto dto, BaseItem item, DtoOptions options)
         {
             if (options.ContainsField(ItemFields.Trickplay))
@@ -2045,5 +2056,7 @@ namespace Emby.Server.Implementations.Dto
         }
 
         private readonly record struct UserDataContext(BaseItemDto Dto, BaseItem Item, User User, DtoOptions Options);
+
+        private readonly record struct VideoFieldsContext(BaseItemDto Dto, DtoOptions Options, User? User, IReadOnlySet<Guid>? AlternateVersionItemIds);
     }
 }
