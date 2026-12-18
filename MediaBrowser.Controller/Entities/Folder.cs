@@ -1126,7 +1126,7 @@ namespace MediaBrowser.Controller.Entities
 
         public List<BaseItem> GetLinkedChildren(User user)
         {
-            if (!FilterLinkedChildrenPerUser || user is null)
+            if (IsUnfilteredLinkedChildrenRequest(user))
             {
                 return GetLinkedChildren();
             }
@@ -1166,6 +1166,11 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return list;
+        }
+
+        private bool IsUnfilteredLinkedChildrenRequest(User user)
+        {
+            return !FilterLinkedChildrenPerUser || user is null;
         }
 
         private static bool IsLinkedChildHiddenFromUser(BaseItem child, User user, List<Folder> allUserRootChildren, List<Guid> collectionFolderIds)
