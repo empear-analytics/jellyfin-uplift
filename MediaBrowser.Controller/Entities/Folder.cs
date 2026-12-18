@@ -680,6 +680,11 @@ namespace MediaBrowser.Controller.Entities
                 return param.Value && AllowBoxSetCollapsing(query);
             }
 
+            return IsCollapsingEnabledForQueryTypes(query, user, configurationManager);
+        }
+
+        private static bool IsCollapsingEnabledForQueryTypes(InternalItemsQuery query, User user, IServerConfigurationManager configurationManager)
+        {
             var config = configurationManager.Configuration;
 
             bool queryHasMovies = query.IncludeItemTypes.Length == 0 || query.IncludeItemTypes.Contains(BaseItemKind.Movie);
