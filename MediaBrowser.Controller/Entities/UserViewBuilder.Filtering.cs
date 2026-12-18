@@ -24,32 +24,7 @@ namespace MediaBrowser.Controller.Entities
             IUserDataManager userDataManager,
             ILibraryManager libraryManager)
         {
-            if (DoesNotStartWithName(item, query))
-            {
-                return false;
-            }
-
-            if (IsBeforeNameStartsWithOrGreater(item, query))
-            {
-                return false;
-            }
-
-            if (IsNotAfterNameLessThan(item, query))
-            {
-                return false;
-            }
-
-            if (IsOutsideMediaTypes(item, query))
-            {
-                return false;
-            }
-
-            if (IsOutsideIncludeItemTypes(item, query))
-            {
-                return false;
-            }
-
-            if (IsInExcludeItemTypes(item, query))
+            if (IsOutsideNameOrTypeFilters(item, query))
             {
                 return false;
             }
@@ -225,6 +200,41 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return true;
+        }
+
+        private static bool IsOutsideNameOrTypeFilters(BaseItem item, InternalItemsQuery query)
+        {
+            if (DoesNotStartWithName(item, query))
+            {
+                return true;
+            }
+
+            if (IsBeforeNameStartsWithOrGreater(item, query))
+            {
+                return true;
+            }
+
+            if (IsNotAfterNameLessThan(item, query))
+            {
+                return true;
+            }
+
+            if (IsOutsideMediaTypes(item, query))
+            {
+                return true;
+            }
+
+            if (IsOutsideIncludeItemTypes(item, query))
+            {
+                return true;
+            }
+
+            if (IsInExcludeItemTypes(item, query))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         private static bool IsUserDataMismatch(BaseItem item, User user, InternalItemsQuery query, IUserDataManager userDataManager)
