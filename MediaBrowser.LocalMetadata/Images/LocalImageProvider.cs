@@ -278,6 +278,59 @@ namespace MediaBrowser.LocalMetadata.Images
 
         private void PopulatePrimaryImages(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, string imagePrefix, bool isInMixedFolder)
         {
+            var imageFileNames = GetPrimaryImageFileNames(item);
+
+            if (AddFileNamePrimaryImage(item, files, images))
+            {
+                return;
+            }
+
+            if (AddPrefixedPrimaryImage(imageFileNames, files, images, imagePrefix))
+            {
+                return;
+            }
+
+            if (!isInMixedFolder)
+            {
+                foreach (var name in imageFileNames)
+                {
+                    if (AddImage(files, images, name, ImageType.Primary))
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+
+        private static bool AddFileNamePrimaryImage(BaseItem item, List<FileSystemMetadata> files, List<LocalImageInfo> images)
+        {
+            var fileNameWithoutExtension = item.FileNameWithoutExtension;
+            if (!string.IsNullOrEmpty(fileNameWithoutExtension))
+            {
+                if (AddImage(files, images, fileNameWithoutExtension, ImageType.Primary))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool AddPrefixedPrimaryImage(string[] imageFileNames, List<FileSystemMetadata> files, List<LocalImageInfo> images, string imagePrefix)
+        {
+            foreach (var name in imageFileNames)
+            {
+                if (AddImage(files, images, name, ImageType.Primary, imagePrefix))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string[] GetPrimaryImageFileNames(BaseItem item)
+        {
             string[] imageFileNames;
 
             if (item is MusicAlbum || item is MusicArtist || item is PhotoAlbum)
@@ -303,33 +356,7 @@ namespace MediaBrowser.LocalMetadata.Images
                 imageFileNames = _commonImageFileNames;
             }
 
-            var fileNameWithoutExtension = item.FileNameWithoutExtension;
-            if (!string.IsNullOrEmpty(fileNameWithoutExtension))
-            {
-                if (AddImage(files, images, fileNameWithoutExtension, ImageType.Primary))
-                {
-                    return;
-                }
-            }
-
-            foreach (var name in imageFileNames)
-            {
-                if (AddImage(files, images, name, ImageType.Primary, imagePrefix))
-                {
-                    return;
-                }
-            }
-
-            if (!isInMixedFolder)
-            {
-                foreach (var name in imageFileNames)
-                {
-                    if (AddImage(files, images, name, ImageType.Primary))
-                    {
-                        return;
-                    }
-                }
-            }
+            return imageFileNames;
         }
 
         private void PopulateBackdrops(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, string imagePrefix, bool isInMixedFolder)
