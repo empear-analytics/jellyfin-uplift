@@ -831,15 +831,7 @@ namespace Emby.Server.Implementations.Dto
 
         private Dictionary<Guid, int>? GetChildCountBatch(IReadOnlyList<BaseItem> items, User user)
         {
-            Dictionary<Guid, IReadOnlyList<Guid>>? sources = null;
-            foreach (var folder in items.OfType<Folder>())
-            {
-                var sourceIds = GetChildCountSourceIds(folder, user);
-                if (sourceIds.Count > 0)
-                {
-                    (sources ??= new Dictionary<Guid, IReadOnlyList<Guid>>())[folder.Id] = sourceIds;
-                }
-            }
+            Dictionary<Guid, IReadOnlyList<Guid>>? sources = GetChildCountSources(items, user);
 
             if (sources is null)
             {
@@ -853,16 +845,38 @@ namespace Emby.Server.Implementations.Dto
             var result = new Dictionary<Guid, int>(sources.Count);
             foreach (var (folderId, sourceIds) in sources)
             {
-                var total = 0;
-                foreach (var sourceId in sourceIds)
-                {
-                    total += counts.GetValueOrDefault(sourceId);
-                }
+                var total = SumChildCounts(sourceIds, counts);
 
                 result[folderId] = total;
             }
 
             return result;
+        }
+
+        private Dictionary<Guid, IReadOnlyList<Guid>>? GetChildCountSources(IReadOnlyList<BaseItem> items, User user)
+        {
+            Dictionary<Guid, IReadOnlyList<Guid>>? sources = null;
+            foreach (var folder in items.OfType<Folder>())
+            {
+                var sourceIds = GetChildCountSourceIds(folder, user);
+                if (sourceIds.Count > 0)
+                {
+                    (sources ??= new Dictionary<Guid, IReadOnlyList<Guid>>())[folder.Id] = sourceIds;
+                }
+            }
+
+            return sources;
+        }
+
+        private static int SumChildCounts(IReadOnlyList<Guid> sourceIds, Dictionary<Guid, int> counts)
+        {
+            var total = 0;
+            foreach (var sourceId in sourceIds)
+            {
+                total += counts.GetValueOrDefault(sourceId);
+            }
+
+            return total;
         }
 
         private IReadOnlyList<Guid> GetChildCountSourceIds(Folder folder, User user)
