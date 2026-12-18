@@ -335,20 +335,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            TryGetSanitizedAdditionalFields(track, "REPLAYGAIN_TRACK_GAIN", out var trackGainTag);
-
-            if (trackGainTag is not null)
-            {
-                if (trackGainTag.EndsWith("db", StringComparison.OrdinalIgnoreCase))
-                {
-                    trackGainTag = trackGainTag[..^2].Trim();
-                }
-
-                if (float.TryParse(trackGainTag, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && float.IsFinite(value))
-                {
-                    audio.NormalizationGain = value;
-                }
-            }
+            UpdateTrackNormalizationGain(audio, track);
 
             if (audio.AlbumEntity is not null && !audio.AlbumEntity.NormalizationGain.HasValue)
             {
@@ -578,6 +565,24 @@ namespace MediaBrowser.Providers.MediaInfo
         {
             audio.AlbumArtists = albumArtists;
         }
+        }
+
+        private void UpdateTrackNormalizationGain(Audio audio, Track track)
+        {
+            TryGetSanitizedAdditionalFields(track, "REPLAYGAIN_TRACK_GAIN", out var trackGainTag);
+
+            if (trackGainTag is not null)
+            {
+                if (trackGainTag.EndsWith("db", StringComparison.OrdinalIgnoreCase))
+                {
+                    trackGainTag = trackGainTag[..^2].Trim();
+                }
+
+                if (float.TryParse(trackGainTag, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && float.IsFinite(value))
+                {
+                    audio.NormalizationGain = value;
+                }
+            }
         }
 
         private void AddExternalLyrics(
