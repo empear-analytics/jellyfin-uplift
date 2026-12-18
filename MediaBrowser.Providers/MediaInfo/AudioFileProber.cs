@@ -275,22 +275,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
             UpdateProductionYear(audio, trackYear);
 
-            if (!audio.LockedFields.Contains(MetadataField.Genres))
-            {
-                var genres = string.IsNullOrEmpty(trackGenre) ? [] : trackGenre.Split(InternalValueSeparator).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-
-                if (libraryOptions.UseCustomTagDelimiters)
-                {
-                    genres = genres.SelectMany(g => SplitWithCustomDelimiter(g, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist)).ToArray();
-                }
-
-                genres = genres.Trimmed().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-
-                if (options.ReplaceAllMetadata || audio.Genres is null || audio.Genres.Length == 0 || audio.Genres.All(string.IsNullOrWhiteSpace))
-                {
-                    audio.Genres = genres;
-                }
-            }
+            UpdateGenres(audio, options, libraryOptions, trackGenre);
 
             // Audiobook-specific metadata: Overview, Publisher, Series
             if (audio is AudioBook audioBook)
@@ -592,6 +577,26 @@ namespace MediaBrowser.Providers.MediaInfo
                     {
                         _logger.LogError(ex, "Error parsing YEAR tag in {File}. '{TagValue}' is an invalid year", audio.Path, trackYear);
                     }
+                }
+            }
+        }
+
+        private void UpdateGenres(Audio audio, MetadataRefreshOptions options, LibraryOptions libraryOptions, string? trackGenre)
+        {
+            if (!audio.LockedFields.Contains(MetadataField.Genres))
+            {
+                var genres = string.IsNullOrEmpty(trackGenre) ? [] : trackGenre.Split(InternalValueSeparator).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+                if (libraryOptions.UseCustomTagDelimiters)
+                {
+                    genres = genres.SelectMany(g => SplitWithCustomDelimiter(g, libraryOptions.GetCustomTagDelimiters(), libraryOptions.DelimiterWhitelist)).ToArray();
+                }
+
+                genres = genres.Trimmed().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+                if (options.ReplaceAllMetadata || audio.Genres is null || audio.Genres.Length == 0 || audio.Genres.All(string.IsNullOrWhiteSpace))
+                {
+                    audio.Genres = genres;
                 }
             }
         }
