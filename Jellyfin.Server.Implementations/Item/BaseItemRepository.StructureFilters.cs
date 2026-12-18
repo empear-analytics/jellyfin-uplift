@@ -62,4 +62,27 @@ public sealed partial class BaseItemRepository
 
         return baseQuery;
     }
+
+    private static IQueryable<BaseItemEntity> ApplyAiredDuringSeasonFilter(IQueryable<BaseItemEntity> baseQuery, InternalItemsQuery filter)
+    {
+        if (filter.AiredDuringSeason.HasValue)
+        {
+            var seasonNumber = filter.AiredDuringSeason.Value;
+            if (seasonNumber < 1)
+            {
+                baseQuery = baseQuery.Where(e => e.ParentIndexNumber == seasonNumber);
+            }
+            else
+            {
+                var seasonStr = seasonNumber.ToString(CultureInfo.InvariantCulture);
+                baseQuery = baseQuery.Where(e =>
+                    e.ParentIndexNumber == seasonNumber
+                    || (e.Data != null && (
+                        e.Data.Contains("\"AirsAfterSeasonNumber\":" + seasonStr)
+                        || e.Data.Contains("\"AirsBeforeSeasonNumber\":" + seasonStr))));
+            }
+        }
+
+        return baseQuery;
+    }
 }

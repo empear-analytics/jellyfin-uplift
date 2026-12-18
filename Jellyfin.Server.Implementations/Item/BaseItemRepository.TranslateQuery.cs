@@ -464,23 +464,7 @@ public sealed partial class BaseItemRepository
 
         baseQuery = ApplyExtrasFilters(baseQuery, context, filter);
 
-        if (filter.AiredDuringSeason.HasValue)
-        {
-            var seasonNumber = filter.AiredDuringSeason.Value;
-            if (seasonNumber < 1)
-            {
-                baseQuery = baseQuery.Where(e => e.ParentIndexNumber == seasonNumber);
-            }
-            else
-            {
-                var seasonStr = seasonNumber.ToString(CultureInfo.InvariantCulture);
-                baseQuery = baseQuery.Where(e =>
-                    e.ParentIndexNumber == seasonNumber
-                    || (e.Data != null && (
-                        e.Data.Contains("\"AirsAfterSeasonNumber\":" + seasonStr)
-                        || e.Data.Contains("\"AirsBeforeSeasonNumber\":" + seasonStr))));
-            }
-        }
+        baseQuery = ApplyAiredDuringSeasonFilter(baseQuery, filter);
 
         return baseQuery;
     }
