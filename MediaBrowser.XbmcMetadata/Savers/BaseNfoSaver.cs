@@ -425,6 +425,12 @@ namespace MediaBrowser.XbmcMetadata.Savers
                     Math.Floor(timespan.TotalSeconds).ToString(CultureInfo.InvariantCulture));
             }
 
+            WriteFormat3DElement(item, writer);
+        }
+
+        private static void WriteFormat3DElement<T>(T item, XmlWriter writer)
+            where T : IHasMediaSources
+        {
             if (item is Video video)
             {
                 // AddChapters(video, builder, itemRepository);
