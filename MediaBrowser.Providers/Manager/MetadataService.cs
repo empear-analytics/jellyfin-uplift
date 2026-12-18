@@ -96,26 +96,9 @@ namespace MediaBrowser.Providers.Manager
             var hasRefreshedMetadata = true;
             var hasRefreshedImages = true;
 
-            var requiresRefresh = libraryOptions.AutomaticRefreshIntervalDays > 0 && (DateTime.UtcNow - item.DateLastRefreshed).TotalDays >= libraryOptions.AutomaticRefreshIntervalDays;
+            var requiresRefresh = IsRefreshRequired(item, libraryOptions, refreshOptions);
 
-            if (!requiresRefresh && refreshOptions.MetadataRefreshMode != MetadataRefreshMode.None)
-            {
-                // TODO: If this returns true, should we instead just change metadata refresh mode to Full?
-                requiresRefresh = item.RequiresRefresh();
-
-                if (requiresRefresh)
-                {
-                    Logger.LogDebug("Refreshing {Type} {Item} because item.RequiresRefresh() returned true", typeof(TItemType).Name, item.Path ?? item.Name);
-                }
-            }
-
-            if (refreshOptions.RemoveOldMetadata && refreshOptions.ReplaceAllImages)
-            {
-                if (ImageProvider.RemoveImages(item))
-                {
-                    updateType |= ItemUpdateType.ImageUpdate;
-                }
-            }
+            updateType = RemoveOldImages(item, refreshOptions, updateType);
 
             var localImagesFailed = false;
             var allImageProviders = ProviderManager.GetImageProviders(item, refreshOptions).ToList();
@@ -267,6 +250,37 @@ namespace MediaBrowser.Providers.Manager
 
                 return updateType;
             }
+        }
+
+        private bool IsRefreshRequired(BaseItem item, LibraryOptions libraryOptions, MetadataRefreshOptions refreshOptions)
+        {
+            var requiresRefresh = libraryOptions.AutomaticRefreshIntervalDays > 0 && (DateTime.UtcNow - item.DateLastRefreshed).TotalDays >= libraryOptions.AutomaticRefreshIntervalDays;
+
+            if (!requiresRefresh && refreshOptions.MetadataRefreshMode != MetadataRefreshMode.None)
+            {
+                // TODO: If this returns true, should we instead just change metadata refresh mode to Full?
+                requiresRefresh = item.RequiresRefresh();
+
+                if (requiresRefresh)
+                {
+                    Logger.LogDebug("Refreshing {Type} {Item} because item.RequiresRefresh() returned true", typeof(TItemType).Name, item.Path ?? item.Name);
+                }
+            }
+
+            return requiresRefresh;
+        }
+
+        private ItemUpdateType RemoveOldImages(BaseItem item, MetadataRefreshOptions refreshOptions, ItemUpdateType updateType)
+        {
+            if (refreshOptions.RemoveOldMetadata && refreshOptions.ReplaceAllImages)
+            {
+                if (ImageProvider.RemoveImages(item))
+                {
+                    updateType |= ItemUpdateType.ImageUpdate;
+                }
+            }
+
+            return updateType;
         }
 
         private void ApplySearchResult(ItemLookupInfo lookupInfo, RemoteSearchResult result)
