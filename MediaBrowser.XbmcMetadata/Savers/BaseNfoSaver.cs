@@ -711,6 +711,13 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 writer.WriteElementString("countrycode", item.PreferredMetadataCountryCode);
             }
 
+            WritePremiereDateElements(item, writer, options);
+
+            WriteEndDateElement(item, writer, options);
+        }
+
+        private static void WritePremiereDateElements(BaseItem item, XmlWriter writer, XbmcMetadataOptions options)
+        {
             if (item.PremiereDate.HasValue && item is not Episode)
             {
                 var formatString = options.ReleaseDateFormat;
@@ -731,7 +738,10 @@ namespace MediaBrowser.XbmcMetadata.Savers
                         item.PremiereDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
                 }
             }
+        }
 
+        private static void WriteEndDateElement(BaseItem item, XmlWriter writer, XbmcMetadataOptions options)
+        {
             if (item.EndDate.HasValue)
             {
                 if (item is not Episode)
