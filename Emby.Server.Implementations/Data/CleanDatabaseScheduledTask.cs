@@ -67,31 +67,7 @@ public class CleanDatabaseScheduledTask : ILibraryPostScanTask
             {
                 _logger.LogInformation("Cleaning item {Item} type: {Type} path: {Path}", item.Name, item.GetType().Name, item.Path ?? string.Empty);
 
-                foreach (var mediaSource in item.GetMediaSources(false))
-                {
-                    // Delete extracted data
-                    var mediaSourceItem = _libraryManager.GetItemById(mediaSource.Id);
-                    if (mediaSourceItem is null)
-                    {
-                        continue;
-                    }
-
-                    var extractedDataFolders = _pathManager.GetExtractedDataPaths(mediaSourceItem);
-                    foreach (var folder in extractedDataFolders)
-                    {
-                        if (Directory.Exists(folder))
-                        {
-                            try
-                            {
-                                Directory.Delete(folder, true);
-                            }
-                            catch (Exception e)
-                            {
-                                _logger.LogWarning("Failed to remove {Folder}: {Exception}", folder, e.Message);
-                            }
-                        }
-                    }
-                }
+                DeleteExtractedData(item);
 
                 // Delete item
                 _libraryManager.DeleteItem(item, new DeleteOptions
@@ -121,6 +97,35 @@ public class CleanDatabaseScheduledTask : ILibraryPostScanTask
         }
 
         progress.Report(100);
+    }
+
+    private void DeleteExtractedData(BaseItem item)
+    {
+        foreach (var mediaSource in item.GetMediaSources(false))
+        {
+            // Delete extracted data
+            var mediaSourceItem = _libraryManager.GetItemById(mediaSource.Id);
+            if (mediaSourceItem is null)
+            {
+                continue;
+            }
+
+            var extractedDataFolders = _pathManager.GetExtractedDataPaths(mediaSourceItem);
+            foreach (var folder in extractedDataFolders)
+            {
+                if (Directory.Exists(folder))
+                {
+                    try
+                    {
+                        Directory.Delete(folder, true);
+                    }
+                    catch (Exception e)
+                    {
+                        _logger.LogWarning("Failed to remove {Folder}: {Exception}", folder, e.Message);
+                    }
+                }
+            }
+        }
     }
 
     private async Task CleanOrphanedFilePlaylistsAsync(CancellationToken cancellationToken, IProgress<double> progress)
