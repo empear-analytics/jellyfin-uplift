@@ -266,9 +266,14 @@ namespace MediaBrowser.Controller.Entities
 
         private QueryResult<BaseItem> GetMovieGenres(Folder parent, User user, InternalItemsQuery query)
         {
+            return GetResult(GetGenreViews(parent, user, BaseItemKind.Movie, CollectionType.moviegenre), query);
+        }
+
+        private IEnumerable<UserView> GetGenreViews(Folder parent, User user, BaseItemKind itemKind, CollectionType viewType)
+        {
             var genres = parent.QueryRecursive(new InternalItemsQuery(user)
             {
-                IncludeItemTypes = [BaseItemKind.Movie],
+                IncludeItemTypes = [itemKind],
                 Recursive = true,
                 EnableTotalRecordCount = false
             }).Items
@@ -287,9 +292,9 @@ namespace MediaBrowser.Controller.Entities
                     }
                 })
                 .Where(i => i is not null)
-                .Select(i => GetUserViewWithName(CollectionType.moviegenre, i.SortName, parent));
+                .Select(i => GetUserViewWithName(viewType, i.SortName, parent));
 
-            return GetResult(genres, query);
+            return genres;
         }
 
         private QueryResult<BaseItem> GetMovieGenreItems(Folder queryParent, Folder displayParent, User user, InternalItemsQuery query)
@@ -394,30 +399,7 @@ namespace MediaBrowser.Controller.Entities
 
         private QueryResult<BaseItem> GetTvGenres(Folder parent, User user, InternalItemsQuery query)
         {
-            var genres = parent.QueryRecursive(new InternalItemsQuery(user)
-            {
-                IncludeItemTypes = [BaseItemKind.Series],
-                Recursive = true,
-                EnableTotalRecordCount = false
-            }).Items
-                .SelectMany(i => i.Genres)
-                .DistinctNames()
-                .Select(i =>
-                {
-                    try
-                    {
-                        return _libraryManager.GetGenre(i);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error getting genre");
-                        return null;
-                    }
-                })
-                .Where(i => i is not null)
-                .Select(i => GetUserViewWithName(CollectionType.tvgenre, i.SortName, parent));
-
-            return GetResult(genres, query);
+            return GetResult(GetGenreViews(parent, user, BaseItemKind.Series, CollectionType.tvgenre), query);
         }
 
         private QueryResult<BaseItem> GetTvGenreItems(Folder queryParent, Folder displayParent, User user, InternalItemsQuery query)
