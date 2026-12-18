@@ -390,6 +390,30 @@ namespace MediaBrowser.Providers.MediaInfo
         {
             var replaceData = refreshOptions.ReplaceAllMetadata;
 
+            FillRatingGenresAndStudios(video, data, replaceData);
+
+            FillMusicVideoInfo(video, data, replaceData);
+
+            // Extras have no release date of their own, they inherit it from the item they belong to.
+            var useContainerDates = video.ExtraType is null;
+
+            FillContainerDates(video, data, useContainerDates, replaceData);
+
+            FillIndexNumbers(video, data, replaceData);
+
+            FillEmbeddedName(video, data, libraryOptions);
+
+            // If we don't have a ProductionYear try and get it from PremiereDate
+            if (useContainerDates && video.PremiereDate is not null && video.ProductionYear is null)
+            {
+                video.ProductionYear = video.PremiereDate.Value.ToLocalTime().Year;
+            }
+
+            FillOverview(video, data, replaceData);
+        }
+
+        private static void FillRatingGenresAndStudios(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
+        {
             if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.OfficialRating))
             {
                 if (string.IsNullOrWhiteSpace(video.OfficialRating) || replaceData)
@@ -418,7 +442,10 @@ namespace MediaBrowser.Providers.MediaInfo
                     video.SetStudios(data.Studios);
                 }
             }
+        }
 
+        private static void FillMusicVideoInfo(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
+        {
             if (!video.IsLocked && video is MusicVideo musicVideo)
             {
                 if (string.IsNullOrEmpty(musicVideo.Album) || replaceData)
@@ -431,9 +458,10 @@ namespace MediaBrowser.Providers.MediaInfo
                     musicVideo.Artists = data.Artists;
                 }
             }
+        }
 
-            // Extras have no release date of their own, they inherit it from the item they belong to.
-            var useContainerDates = video.ExtraType is null;
+        private static void FillContainerDates(Video video, Model.MediaInfo.MediaInfo data, bool useContainerDates, bool replaceData)
+        {
             if (useContainerDates && data.ProductionYear is not null)
             {
                 if (video.ProductionYear is null || replaceData)
@@ -449,7 +477,10 @@ namespace MediaBrowser.Providers.MediaInfo
                     video.PremiereDate = data.PremiereDate;
                 }
             }
+        }
 
+        private static void FillIndexNumbers(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
+        {
             if (data.IndexNumber.HasValue)
             {
                 if (!video.IndexNumber.HasValue || replaceData)
@@ -465,7 +496,10 @@ namespace MediaBrowser.Providers.MediaInfo
                     video.ParentIndexNumber = data.ParentIndexNumber;
                 }
             }
+        }
 
+        private static void FillEmbeddedName(Video video, Model.MediaInfo.MediaInfo data, LibraryOptions libraryOptions)
+        {
             if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.Name))
             {
                 if (!string.IsNullOrWhiteSpace(data.Name) && libraryOptions.EnableEmbeddedTitles)
@@ -482,13 +516,10 @@ namespace MediaBrowser.Providers.MediaInfo
                     video.ForcedSortName = data.ForcedSortName;
                 }
             }
+        }
 
-            // If we don't have a ProductionYear try and get it from PremiereDate
-            if (useContainerDates && video.PremiereDate is not null && video.ProductionYear is null)
-            {
-                video.ProductionYear = video.PremiereDate.Value.ToLocalTime().Year;
-            }
-
+        private static void FillOverview(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
+        {
             if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.Overview))
             {
                 if (string.IsNullOrWhiteSpace(video.Overview) || replaceData)
