@@ -39,19 +39,29 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     case "aspect":
                         video.AspectRatio = reader.ReadNormalizedString();
                         break;
-                    case "width":
-                        video.Width = reader.ReadElementContentAsInt();
-                        break;
-                    case "height":
-                        video.Height = reader.ReadElementContentAsInt();
-                        break;
-                    case "durationinseconds":
-                        video.RunTimeTicks = new TimeSpan(0, 0, reader.ReadElementContentAsInt()).Ticks;
-                        break;
                     default:
-                        reader.Skip();
+                        ReadVideoSizeElement(reader, video);
                         break;
                 }
+            }
+        }
+
+        private static void ReadVideoSizeElement(XmlReader reader, Video video)
+        {
+            switch (reader.Name)
+            {
+                case "width":
+                    video.Width = reader.ReadElementContentAsInt();
+                    break;
+                case "height":
+                    video.Height = reader.ReadElementContentAsInt();
+                    break;
+                case "durationinseconds":
+                    video.RunTimeTicks = new TimeSpan(0, 0, reader.ReadElementContentAsInt()).Ticks;
+                    break;
+                default:
+                    reader.Skip();
+                    break;
             }
         }
 
