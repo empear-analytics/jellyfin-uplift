@@ -115,22 +115,22 @@ public class EpisodeMetadataService : MetadataService<Episode, EpisodeInfo>
         var sourceItem = source.Item;
         var targetItem = target.Item;
 
-        if (replaceData || !targetItem.AirsBeforeSeasonNumber.HasValue)
+        if (IsReplaceableOrMissing(replaceData, targetItem.AirsBeforeSeasonNumber))
         {
             targetItem.AirsBeforeSeasonNumber = sourceItem.AirsBeforeSeasonNumber;
         }
 
-        if (replaceData || !targetItem.AirsAfterSeasonNumber.HasValue)
+        if (IsReplaceableOrMissing(replaceData, targetItem.AirsAfterSeasonNumber))
         {
             targetItem.AirsAfterSeasonNumber = sourceItem.AirsAfterSeasonNumber;
         }
 
-        if (replaceData || !targetItem.AirsBeforeEpisodeNumber.HasValue)
+        if (IsReplaceableOrMissing(replaceData, targetItem.AirsBeforeEpisodeNumber))
         {
             targetItem.AirsBeforeEpisodeNumber = sourceItem.AirsBeforeEpisodeNumber;
         }
 
-        if (replaceData || !targetItem.IndexNumberEnd.HasValue)
+        if (IsReplaceableOrMissing(replaceData, targetItem.IndexNumberEnd))
         {
             targetItem.IndexNumberEnd = sourceItem.IndexNumberEnd;
         }
@@ -138,11 +138,21 @@ public class EpisodeMetadataService : MetadataService<Episode, EpisodeInfo>
         // Episode season numbers can be set from path parsing before local metadata is merged.
         // When a provider supplies an explicit season, prefer it during provider->temp and temp->item merges,
         // but avoid clobbering provider data when existing metadata is backfilled into temp.
-        if (mergeMetadataSettings
-            && sourceItem.ParentIndexNumber.HasValue
-            && targetItem.ParentIndexNumber != sourceItem.ParentIndexNumber)
+        if (IsExplicitSeasonOverride(mergeMetadataSettings, sourceItem, targetItem))
         {
             targetItem.ParentIndexNumber = sourceItem.ParentIndexNumber;
         }
+    }
+
+    private static bool IsReplaceableOrMissing(bool replaceData, int? targetValue)
+    {
+        return replaceData || !targetValue.HasValue;
+    }
+
+    private static bool IsExplicitSeasonOverride(bool mergeMetadataSettings, Episode sourceItem, Episode targetItem)
+    {
+        return mergeMetadataSettings
+            && sourceItem.ParentIndexNumber.HasValue
+            && targetItem.ParentIndexNumber != sourceItem.ParentIndexNumber;
     }
 }
