@@ -63,18 +63,23 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     continue;
                 }
 
-                switch (reader.Name)
-                {
-                    case "video":
-                        FetchFromVideoNode(reader, item);
-                        break;
-                    case "subtitle":
-                        FetchFromSubtitleNode(reader, item);
-                        break;
-                    default:
-                        reader.Skip();
-                        break;
-                }
+                ReadStreamDetailsElement(reader, item);
+            }
+        }
+
+        private void ReadStreamDetailsElement(XmlReader reader, T item)
+        {
+            switch (reader.Name)
+            {
+                case "video":
+                    FetchFromVideoNode(reader, item);
+                    break;
+                case "subtitle":
+                    FetchFromSubtitleNode(reader, item);
+                    break;
+                default:
+                    reader.Skip();
+                    break;
             }
         }
 
