@@ -501,175 +501,15 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             WriteDirectorAndWriterElements(people, writer);
 
-            foreach (var trailer in item.RemoteTrailers.OrderBy(t => t.Url?.Trim()))
-            {
-                writer.WriteElementString("trailer", GetOutputTrailerUrl(trailer.Url));
-            }
+            WriteTrailerAndRatingElements(item, writer);
 
-            if (item.CommunityRating.HasValue)
-            {
-                writer.WriteElementString("rating", item.CommunityRating.Value.ToString(CultureInfo.InvariantCulture));
-            }
+            WriteMainProviderIdElements(item, writer, writtenProviderIds);
 
-            if (item.ProductionYear is not null)
-            {
-                writer.WriteElementString("year", item.ProductionYear.Value.ToString(CultureInfo.InvariantCulture));
-            }
+            WriteLanguageAndDateElements(item, writer, options);
 
-            var forcedSortName = item.ForcedSortName;
-            if (!string.IsNullOrEmpty(forcedSortName))
-            {
-                writer.WriteElementString("sorttitle", forcedSortName);
-            }
+            WriteCriticRatingAndRuntimeElements(item, writer);
 
-            if (!string.IsNullOrEmpty(item.OfficialRating))
-            {
-                writer.WriteElementString("mpaa", item.OfficialRating);
-            }
-
-            if (item is IHasAspectRatio hasAspectRatio
-                && !string.IsNullOrEmpty(hasAspectRatio.AspectRatio))
-            {
-                writer.WriteElementString("aspectratio", hasAspectRatio.AspectRatio);
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.TmdbCollection, out var tmdbCollection))
-            {
-                writer.WriteElementString("collectionnumber", tmdbCollection);
-                writtenProviderIds.Add(MetadataProvider.TmdbCollection.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.Imdb, out var imdb))
-            {
-                if (item is Series)
-                {
-                    writer.WriteElementString("imdb_id", imdb);
-                }
-                else
-                {
-                    writer.WriteElementString("imdbid", imdb);
-                }
-
-                writtenProviderIds.Add(MetadataProvider.Imdb.ToString());
-            }
-
-            // Series xml saver already saves this
-            if (item is not Series)
-            {
-                if (item.TryGetProviderId(MetadataProvider.Tvdb, out var tvdb))
-                {
-                    writer.WriteElementString("tvdbid", tvdb);
-                    writtenProviderIds.Add(MetadataProvider.Tvdb.ToString());
-                }
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.Tmdb, out var tmdb))
-            {
-                writer.WriteElementString("tmdbid", tmdb);
-                writtenProviderIds.Add(MetadataProvider.Tmdb.ToString());
-            }
-
-            if (!string.IsNullOrEmpty(item.PreferredMetadataLanguage))
-            {
-                writer.WriteElementString("language", item.PreferredMetadataLanguage);
-            }
-
-            if (!string.IsNullOrEmpty(item.PreferredMetadataCountryCode))
-            {
-                writer.WriteElementString("countrycode", item.PreferredMetadataCountryCode);
-            }
-
-            if (item.PremiereDate.HasValue && item is not Episode)
-            {
-                var formatString = options.ReleaseDateFormat;
-
-                if (item is MusicArtist)
-                {
-                    writer.WriteElementString(
-                        "formed",
-                        item.PremiereDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
-                }
-                else
-                {
-                    writer.WriteElementString(
-                        "premiered",
-                        item.PremiereDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
-                    writer.WriteElementString(
-                        "releasedate",
-                        item.PremiereDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
-                }
-            }
-
-            if (item.EndDate.HasValue)
-            {
-                if (item is not Episode)
-                {
-                    var formatString = options.ReleaseDateFormat;
-
-                    writer.WriteElementString(
-                        "enddate",
-                        item.EndDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
-                }
-            }
-
-            if (item.CriticRating.HasValue)
-            {
-                writer.WriteElementString(
-                    "criticrating",
-                    item.CriticRating.Value.ToString(CultureInfo.InvariantCulture));
-            }
-
-            if (item is IHasDisplayOrder hasDisplayOrder)
-            {
-                if (!string.IsNullOrEmpty(hasDisplayOrder.DisplayOrder))
-                {
-                    writer.WriteElementString("displayorder", hasDisplayOrder.DisplayOrder);
-                }
-            }
-
-            // Use original runtime here, actual file runtime later in MediaInfo
-            var runTimeTicks = item.RunTimeTicks;
-
-            if (runTimeTicks.HasValue)
-            {
-                var timespan = TimeSpan.FromTicks(runTimeTicks.Value);
-
-                writer.WriteElementString(
-                    "runtime",
-                    Convert.ToInt64(timespan.TotalMinutes).ToString(CultureInfo.InvariantCulture));
-            }
-
-            if (!string.IsNullOrWhiteSpace(item.Tagline))
-            {
-                writer.WriteElementString("tagline", item.Tagline);
-            }
-
-            foreach (var country in item.ProductionLocations.Trimmed().OrderBy(country => country))
-            {
-                writer.WriteElementString("country", country);
-            }
-
-            foreach (var genre in item.Genres.Trimmed().OrderBy(genre => genre))
-            {
-                writer.WriteElementString("genre", genre);
-            }
-
-            foreach (var studio in item.Studios.Trimmed().OrderBy(studio => studio))
-            {
-                writer.WriteElementString("studio", studio);
-            }
-
-            foreach (var tag in item.Tags.Trimmed().OrderBy(tag => tag))
-            {
-                if (item is MusicAlbum || item is MusicArtist)
-                {
-                    writer.WriteElementString("style", tag);
-                }
-                else
-                {
-                    writer.WriteElementString("tag", tag);
-                }
-            }
+            WriteCountryGenreStudioAndTagElements(item, writer);
 
             if (item.TryGetProviderId(MetadataProvider.AudioDbArtist, out var externalId))
             {
@@ -844,6 +684,191 @@ namespace MediaBrowser.XbmcMetadata.Savers
             foreach (var person in writers)
             {
                 writer.WriteElementString("credits", person);
+            }
+        }
+
+        private void WriteTrailerAndRatingElements(BaseItem item, XmlWriter writer)
+        {
+            foreach (var trailer in item.RemoteTrailers.OrderBy(t => t.Url?.Trim()))
+            {
+                writer.WriteElementString("trailer", GetOutputTrailerUrl(trailer.Url));
+            }
+
+            if (item.CommunityRating.HasValue)
+            {
+                writer.WriteElementString("rating", item.CommunityRating.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (item.ProductionYear is not null)
+            {
+                writer.WriteElementString("year", item.ProductionYear.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            var forcedSortName = item.ForcedSortName;
+            if (!string.IsNullOrEmpty(forcedSortName))
+            {
+                writer.WriteElementString("sorttitle", forcedSortName);
+            }
+
+            if (!string.IsNullOrEmpty(item.OfficialRating))
+            {
+                writer.WriteElementString("mpaa", item.OfficialRating);
+            }
+
+            if (item is IHasAspectRatio hasAspectRatio
+                && !string.IsNullOrEmpty(hasAspectRatio.AspectRatio))
+            {
+                writer.WriteElementString("aspectratio", hasAspectRatio.AspectRatio);
+            }
+        }
+
+        private static void WriteMainProviderIdElements(BaseItem item, XmlWriter writer, HashSet<string> writtenProviderIds)
+        {
+            if (item.TryGetProviderId(MetadataProvider.TmdbCollection, out var tmdbCollection))
+            {
+                writer.WriteElementString("collectionnumber", tmdbCollection);
+                writtenProviderIds.Add(MetadataProvider.TmdbCollection.ToString());
+            }
+
+            if (item.TryGetProviderId(MetadataProvider.Imdb, out var imdb))
+            {
+                if (item is Series)
+                {
+                    writer.WriteElementString("imdb_id", imdb);
+                }
+                else
+                {
+                    writer.WriteElementString("imdbid", imdb);
+                }
+
+                writtenProviderIds.Add(MetadataProvider.Imdb.ToString());
+            }
+
+            // Series xml saver already saves this
+            if (item is not Series)
+            {
+                if (item.TryGetProviderId(MetadataProvider.Tvdb, out var tvdb))
+                {
+                    writer.WriteElementString("tvdbid", tvdb);
+                    writtenProviderIds.Add(MetadataProvider.Tvdb.ToString());
+                }
+            }
+
+            if (item.TryGetProviderId(MetadataProvider.Tmdb, out var tmdb))
+            {
+                writer.WriteElementString("tmdbid", tmdb);
+                writtenProviderIds.Add(MetadataProvider.Tmdb.ToString());
+            }
+        }
+
+        private static void WriteLanguageAndDateElements(BaseItem item, XmlWriter writer, XbmcMetadataOptions options)
+        {
+            if (!string.IsNullOrEmpty(item.PreferredMetadataLanguage))
+            {
+                writer.WriteElementString("language", item.PreferredMetadataLanguage);
+            }
+
+            if (!string.IsNullOrEmpty(item.PreferredMetadataCountryCode))
+            {
+                writer.WriteElementString("countrycode", item.PreferredMetadataCountryCode);
+            }
+
+            if (item.PremiereDate.HasValue && item is not Episode)
+            {
+                var formatString = options.ReleaseDateFormat;
+
+                if (item is MusicArtist)
+                {
+                    writer.WriteElementString(
+                        "formed",
+                        item.PremiereDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
+                }
+                else
+                {
+                    writer.WriteElementString(
+                        "premiered",
+                        item.PremiereDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
+                    writer.WriteElementString(
+                        "releasedate",
+                        item.PremiereDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
+                }
+            }
+
+            if (item.EndDate.HasValue)
+            {
+                if (item is not Episode)
+                {
+                    var formatString = options.ReleaseDateFormat;
+
+                    writer.WriteElementString(
+                        "enddate",
+                        item.EndDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
+                }
+            }
+        }
+
+        private static void WriteCriticRatingAndRuntimeElements(BaseItem item, XmlWriter writer)
+        {
+            if (item.CriticRating.HasValue)
+            {
+                writer.WriteElementString(
+                    "criticrating",
+                    item.CriticRating.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (item is IHasDisplayOrder hasDisplayOrder)
+            {
+                if (!string.IsNullOrEmpty(hasDisplayOrder.DisplayOrder))
+                {
+                    writer.WriteElementString("displayorder", hasDisplayOrder.DisplayOrder);
+                }
+            }
+
+            // Use original runtime here, actual file runtime later in MediaInfo
+            var runTimeTicks = item.RunTimeTicks;
+
+            if (runTimeTicks.HasValue)
+            {
+                var timespan = TimeSpan.FromTicks(runTimeTicks.Value);
+
+                writer.WriteElementString(
+                    "runtime",
+                    Convert.ToInt64(timespan.TotalMinutes).ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (!string.IsNullOrWhiteSpace(item.Tagline))
+            {
+                writer.WriteElementString("tagline", item.Tagline);
+            }
+        }
+
+        private static void WriteCountryGenreStudioAndTagElements(BaseItem item, XmlWriter writer)
+        {
+            foreach (var country in item.ProductionLocations.Trimmed().OrderBy(country => country))
+            {
+                writer.WriteElementString("country", country);
+            }
+
+            foreach (var genre in item.Genres.Trimmed().OrderBy(genre => genre))
+            {
+                writer.WriteElementString("genre", genre);
+            }
+
+            foreach (var studio in item.Studios.Trimmed().OrderBy(studio => studio))
+            {
+                writer.WriteElementString("studio", studio);
+            }
+
+            foreach (var tag in item.Tags.Trimmed().OrderBy(tag => tag))
+            {
+                if (item is MusicAlbum || item is MusicArtist)
+                {
+                    writer.WriteElementString("style", tag);
+                }
+                else
+                {
+                    writer.WriteElementString("tag", tag);
+                }
             }
         }
 
