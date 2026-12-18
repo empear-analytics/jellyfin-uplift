@@ -275,7 +275,7 @@ namespace MediaBrowser.Providers.Manager
 
         private static ItemUpdateType ApplyBeforeMetadataRefresh(MetadataRefreshContext context, List<IMetadataProvider> providers, ItemUpdateType updateType)
         {
-            if (providers.Count > 0 || context.IsFirstRefresh || context.RequiresRefresh)
+            if (HasProvidersOrNeedsRefresh(context, providers))
             {
                 if (context.Item.BeforeMetadataRefresh(context.RefreshOptions.ReplaceAllMetadata))
                 {
@@ -284,6 +284,11 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return updateType;
+        }
+
+        private static bool HasProvidersOrNeedsRefresh(MetadataRefreshContext context, List<IMetadataProvider> providers)
+        {
+            return providers.Count > 0 || context.IsFirstRefresh || context.RequiresRefresh;
         }
 
         private async Task<RefreshResult> RunMetadataProvidersAsync(MetadataRefreshContext context, List<IMetadataProvider> providers)
