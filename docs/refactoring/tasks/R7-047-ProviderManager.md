@@ -237,3 +237,28 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, Claude Sonnet 5.5)
+
+```
+Task: R7-047 (MediaBrowser.Providers/Manager/ProviderManager.cs)
+Baseline score: 6.84
+Final score:    ProviderManager.cs 9.38; ProviderManager.Images.cs (new) 9.68
+Steps completed: 14 commits (13 refactor commits + the split), see below
+Steps reverted:  SaveMetadataAsync extraction before the split (DOWN 8.64 -> 8.28, Lines of Code in a Single File; retried after the split, UP 8.81 -> 9.09);
+                 StandDownWhenDisposed EH in StartProcessingRefreshQueue (FLAT); PO group over the private metadata-provider methods
+                 (MetadataProviderFilter, MetadataProviderOptions: FLAT, 9.38); first PO attempt on the image methods with ImageProviderItem/ImageProviderOptions (FLAT)
+Smells left without a recipe:
+  - Constructor Over-Injection (ProviderManager ctor, 13 args): public constructor frozen.
+  - Excess Number of Function Arguments, AddParts (6): public IProviderManager member, frozen.
+  - Excess Number of Function Arguments, SaveImage x3 (5, 6, 7) in ProviderManager.Images.cs: public IProviderManager members, frozen.
+Build: PASS (project build per step; tests/Jellyfin.Server.Integration.Tests builds with 0 warnings; solution build not run)
+Tests: PASS (Jellyfin.Providers.Tests 513/513 per step; all 15 acceptance classes of the mutation-table row green at HEAD)
+Commits: see git log campaign/round7..HEAD
+Unsure about: the IsSaverEnabledForItem commit carries EH and PO trailers but its helper also uses a guard return (G form) in place of the copied if/else; measured 7.91 -> 8.04 as a pair (each of the PO and EH alone, and the nested form, FLAT).
+```
+
+Recipes used: E, EH, PO, P, S (G-style guard return inside an EH helper).
+Choice of steps: after the split, measured the PO group by itself first (FLAT with ImageProviderItem/ImageProviderOptions, UP 9.38 -> 9.68 with RemoteImageSource and ImageRefreshRequest, the structs that carry primitives).
+Candidate new recipes: none. Note for the playbook: a file near the *Lines of Code in a Single File* limit makes extractions DOWN (SaveMetadataAsync); Recipe S first would have saved one revert here.
+The final PO group on `GetMetadataProvidersInternal` / `GetOrCreateOrderedProviders` / `CanRefreshMetadata` clears their argument findings but scores FLAT because the public AddParts and the constructor keep the category, so it was not kept.
