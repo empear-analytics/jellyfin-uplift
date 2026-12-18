@@ -524,6 +524,16 @@ private static bool Compare<T>(ProfileCondition condition, ProfileConditionType 
     where T : IEquatable<T>, IComparisonOperators<T, T, bool>
 ```
 
+**Copies that differ in a type and in the one method they call** (six `TryGet*` readers: the same
+`IsDBNull` guard, then `result = reader.GetInt32(index)` against `reader.GetInt64(index)`). One generic
+`private` helper takes the reader, the index, the `out` result and a `static` lambda that makes the one call:
+`private static bool TryReadValue<T>(SqliteDataReader reader, int index, out T result, Func<SqliteDataReader, int, T> read)`.
+The helper keeps the guard character for character (`result = default!;` for the generic type, where each copy had
+`default` of its own type, the same value), and each copy becomes `=> TryReadValue(reader, index, out result, static (r, i) => r.GetInt32(i));`.
+Only when the copies are identical apart from the type and that one call, each lambda makes exactly the call its copy
+made (same member, same overload, same arguments, nothing captured, so `static`), the helper has at most four
+parameters, and each public signature stays as it was. The guard runs with `--dedup`.
+
 Removing a copy removes its literals, so check this recipe with
 `python tools/refactor_guard.py --dedup <file>`: a literal may occur fewer times, as long as
 it still occurs, and no value new to the file may appear.
@@ -1840,3 +1850,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-18 | Recipe SS (rule 8): in a `switch` statement on constant labels, any whole sections may move to the helper, not only a suffix; the helper takes the original's `default:`. | Blocked in R7-006 `BaseNfoParser.FetchDataFromXmlNode`: the leading sections (`dateadded` to `sorttitle`) were a prefix and could not move, and the remaining watched, playcount and lastplayed blocks kept Bumpy Road (7.10). For constant labels the order of the sections decides nothing, so moving a prefix equals moving a suffix of a reordered switch. Compiled under warnings as errors and compared with the original on 30,000 random inputs, with stacked labels, a `break` inside a section and an unhandled label: 0 failures. Added by the campaign owner's session on 2026-12-18 (Claude Code, Claude Sonnet 5.5); not yet measured on the real file, so its first use is reported for review. |
 | 2026-12-18 | Wording from the round-7 second pass: Recipe D's context struct and merge may be one commit (D and CX trailers); a group of PO steps over several methods of one file may be one commit when the *Excess Number of Function Arguments* smell only clears after all of them (measured as a group, as rule 14 already allows for Primitive Obsession). | `AudioFileProber` (D + CX, 6.78 to 7.21), `BaseNfoSaver` (D + CX 8.81 to 9.09; PO over two methods FLAT alone, 8.81 together), `LocalImageProvider` (PO over four methods, 9.38 to 9.68, then 10.00). A struct with no user of its own would be pointless as a separate commit. Wording only, no new transformation shape. Made under the campaign owner's mandate, not individually reviewed. |
 | 2026-12-18 | Recipe XF (new): extract a block that writes locals read later and returns early from the method; result struct with a `Skipped` flag, `async` when the block awaits. | R7-026 `FFProbeVideoInfo.ProbeVideo`: Bumpy Road of 2 bumps that E, EH, XR, XL and P each left FLAT (the block assigns two locals and returns on two paths, with `await`). Compiled under warnings as errors and compared with the original on 30,000 random inputs (DVD, Blu-ray and plain branches, `await`, logged side effects, an exception at a random call): 0 failures. Measured 9.24 to 9.38. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-18 | Recipe D (amendment): copies that differ in a type and in the one method they call may merge into a generic helper that takes a `static` lambda for that call. | R7-142 `SqliteExtensions` (`TryGetBoolean`, `TryGetInt32`, `TryGetInt64`, `TryGetSingle`, `TryGetDouble`): 8.81 to 9.68 on a trial. Compared with the originals on 25,000 random database values (NULL, integers, reals, text, blobs) times the five methods, 125,000 comparisons of result, `out` value and exception type and message: 0 failures. Added by Claude Sonnet 5.5 (Claude Code task agent). |

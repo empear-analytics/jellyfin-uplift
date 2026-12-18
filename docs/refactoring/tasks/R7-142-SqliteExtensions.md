@@ -171,3 +171,23 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## Report (filled in by the task agent)
+
+```
+Task: R7-142 (Emby.Server.Implementations/Data/SqliteExtensions.cs)
+Baseline score: 8.81
+Final score:    9.68
+Steps completed: 1 of 6 (steps 1-5, the five TryGet* readers, as one Recipe D commit; TryGetString cannot join)
+Steps reverted:  0
+Smells left without a recipe: Primitive Obsession (indication 2); public signatures are frozen and nothing private carries the primitives
+Build: PASS (project build 0 warnings; integration test project builds)
+Tests: PASS (Jellyfin.Server.Implementations.Tests 1102 passed, 17 skipped; LibraryDbMigrationAcceptanceTests and ActivityLogMigrationAcceptanceTests 1/1 each)
+Commits: playbook amendment, then the D step (see git log campaign/round7..HEAD), then this report
+Unsure about: the D step needed a playbook amendment (new recipe text: copies differing in a type and the one method called merge into a generic helper taking a static lambda); evidence 125,000 comparisons, 0 failures; first use is for owner review.
+```
+
+- Remaining smells: Primitive Obsession (not tried: all primitive parameters sit in public extension methods, frozen). `TryGetString` kept as is: its copy sets `result = string.Empty` before the guard, so it is not identical to the others (a shared helper would yield null).
+- Recipes used: D (with the amendment added in this task).
+- Candidate new recipes: none beyond the amendment.
+- Not run: full integration suite, Stryker (as instructed); Jellyfin.sln full build not run, only the two projects.
