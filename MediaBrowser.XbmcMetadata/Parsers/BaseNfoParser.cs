@@ -1084,36 +1084,46 @@ namespace MediaBrowser.XbmcMetadata.Parsers
             // Loop through each element
             while (!reader.EOF && reader.ReadState == ReadState.Interactive)
             {
-                if (reader.NodeType == XmlNodeType.Element)
+                if (ReadRatingElement(reader, item))
                 {
-                    switch (reader.Name)
-                    {
-                        case "rating":
-                            {
-                                if (reader.IsEmptyElement)
-                                {
-                                    reader.Read();
-                                    continue;
-                                }
-
-                                var ratingName = reader.GetAttribute("name");
-
-                                using var subtree = reader.ReadSubtree();
-                                FetchFromRatingNode(subtree, item, ratingName);
-
-                                break;
-                            }
-
-                        default:
-                            reader.Skip();
-                            break;
-                    }
-                }
-                else
-                {
-                    reader.Read();
+                    continue;
                 }
             }
+        }
+
+        private bool ReadRatingElement(XmlReader reader, T item)
+        {
+            if (reader.NodeType == XmlNodeType.Element)
+            {
+                switch (reader.Name)
+                {
+                    case "rating":
+                        {
+                            if (reader.IsEmptyElement)
+                            {
+                                reader.Read();
+                                return true;
+                            }
+
+                            var ratingName = reader.GetAttribute("name");
+
+                            using var subtree = reader.ReadSubtree();
+                            FetchFromRatingNode(subtree, item, ratingName);
+
+                            break;
+                        }
+
+                    default:
+                        reader.Skip();
+                        break;
+                }
+            }
+            else
+            {
+                reader.Read();
+            }
+
+            return false;
         }
 
         private void FetchFromRatingNode(XmlReader reader, T item, string? ratingName)
