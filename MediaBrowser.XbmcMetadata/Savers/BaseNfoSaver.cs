@@ -407,45 +407,47 @@ namespace MediaBrowser.XbmcMetadata.Savers
         private static void WriteVideoStreamElements<T>(T item, MediaStream stream, XmlWriter writer)
             where T : IHasMediaSources
         {
-            if (stream.Type == MediaStreamType.Video)
+            if (stream.Type != MediaStreamType.Video)
             {
-                var runtimeTicks = item.RunTimeTicks;
-                if (runtimeTicks.HasValue)
+                return;
+            }
+
+            var runtimeTicks = item.RunTimeTicks;
+            if (runtimeTicks.HasValue)
+            {
+                var timespan = TimeSpan.FromTicks(runtimeTicks.Value);
+
+                writer.WriteElementString(
+                    "duration",
+                    Math.Floor(timespan.TotalMinutes).ToString(CultureInfo.InvariantCulture));
+                writer.WriteElementString(
+                    "durationinseconds",
+                    Math.Floor(timespan.TotalSeconds).ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (item is Video video)
+            {
+                // AddChapters(video, builder, itemRepository);
+
+                if (video.Video3DFormat.HasValue)
                 {
-                    var timespan = TimeSpan.FromTicks(runtimeTicks.Value);
-
-                    writer.WriteElementString(
-                        "duration",
-                        Math.Floor(timespan.TotalMinutes).ToString(CultureInfo.InvariantCulture));
-                    writer.WriteElementString(
-                        "durationinseconds",
-                        Math.Floor(timespan.TotalSeconds).ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (item is Video video)
-                {
-                    // AddChapters(video, builder, itemRepository);
-
-                    if (video.Video3DFormat.HasValue)
+                    switch (video.Video3DFormat.Value)
                     {
-                        switch (video.Video3DFormat.Value)
-                        {
-                            case Video3DFormat.FullSideBySide:
-                                writer.WriteElementString("format3d", "FSBS");
-                                break;
-                            case Video3DFormat.FullTopAndBottom:
-                                writer.WriteElementString("format3d", "FTAB");
-                                break;
-                            case Video3DFormat.HalfSideBySide:
-                                writer.WriteElementString("format3d", "HSBS");
-                                break;
-                            case Video3DFormat.HalfTopAndBottom:
-                                writer.WriteElementString("format3d", "HTAB");
-                                break;
-                            case Video3DFormat.MVC:
-                                writer.WriteElementString("format3d", "MVC");
-                                break;
-                        }
+                        case Video3DFormat.FullSideBySide:
+                            writer.WriteElementString("format3d", "FSBS");
+                            break;
+                        case Video3DFormat.FullTopAndBottom:
+                            writer.WriteElementString("format3d", "FTAB");
+                            break;
+                        case Video3DFormat.HalfSideBySide:
+                            writer.WriteElementString("format3d", "HSBS");
+                            break;
+                        case Video3DFormat.HalfTopAndBottom:
+                            writer.WriteElementString("format3d", "HTAB");
+                            break;
+                        case Video3DFormat.MVC:
+                            writer.WriteElementString("format3d", "MVC");
+                            break;
                     }
                 }
             }
