@@ -213,6 +213,11 @@ public class SkiaEncoder : IImageEncoder
             }
         }
 
+        return GetRasterImageSize(path);
+    }
+
+    private ImageDimensions GetRasterImageSize(string path)
+    {
         var safePath = NormalizePath(path);
         if (new FileInfo(safePath).Length == 0)
         {
