@@ -383,13 +383,7 @@ namespace MediaBrowser.Controller.Entities.TV
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                bool skipItem = item is Episode episode
-                    && refreshOptions.MetadataRefreshMode != MetadataRefreshMode.FullRefresh
-                    && !refreshOptions.ReplaceAllMetadata
-                    && episode.IsMissingEpisode
-                    && episode.LocationType == LocationType.Virtual
-                    && episode.PremiereDate.HasValue
-                    && (DateTime.UtcNow - episode.PremiereDate.Value).TotalDays > 30;
+                bool skipItem = IsStaleMissingEpisode(item, refreshOptions);
 
                 if (!skipItem)
                 {
@@ -407,6 +401,17 @@ namespace MediaBrowser.Controller.Entities.TV
 
             refreshOptions = new MetadataRefreshOptions(refreshOptions);
             await ProviderManager.RefreshSingleItem(this, refreshOptions, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static bool IsStaleMissingEpisode(BaseItem item, MetadataRefreshOptions refreshOptions)
+        {
+            return item is Episode episode
+                && refreshOptions.MetadataRefreshMode != MetadataRefreshMode.FullRefresh
+                && !refreshOptions.ReplaceAllMetadata
+                && episode.IsMissingEpisode
+                && episode.LocationType == LocationType.Virtual
+                && episode.PremiereDate.HasValue
+                && (DateTime.UtcNow - episode.PremiereDate.Value).TotalDays > 30;
         }
 
         public List<BaseItem> GetSeasonEpisodes(Season parentSeason, User user, DtoOptions options, bool shouldIncludeMissingEpisodes)
