@@ -203,18 +203,8 @@ namespace MediaBrowser.Providers.MediaInfo
 
             UpdateName(audio, trackTitle);
 
-            if (options.ReplaceAllMetadata)
-            {
-                audio.Album = trackAlbum;
-                audio.IndexNumber = trackTrackNumber;
-                audio.ParentIndexNumber = trackDiscNumber;
-            }
-            else
-            {
-                audio.Album ??= trackAlbum;
-                audio.IndexNumber ??= trackTrackNumber;
-                audio.ParentIndexNumber ??= trackDiscNumber;
-            }
+            var albumContext = new AlbumFieldsContext(options, trackAlbum, trackTrackNumber, trackDiscNumber);
+            UpdateAlbumFields(audio, albumContext);
 
             if (track.Date.HasValue)
             {
@@ -652,6 +642,22 @@ namespace MediaBrowser.Providers.MediaInfo
             }
         }
 
+        private static void UpdateAlbumFields(Audio audio, AlbumFieldsContext context)
+        {
+            if (context.Options.ReplaceAllMetadata)
+            {
+                audio.Album = context.TrackAlbum;
+                audio.IndexNumber = context.TrackTrackNumber;
+                audio.ParentIndexNumber = context.TrackDiscNumber;
+            }
+            else
+            {
+                audio.Album ??= context.TrackAlbum;
+                audio.IndexNumber ??= context.TrackTrackNumber;
+                audio.ParentIndexNumber ??= context.TrackDiscNumber;
+            }
+        }
+
         private void AddExternalLyrics(
             Audio audio,
             List<MediaStream> currentStreams,
@@ -781,5 +787,7 @@ namespace MediaBrowser.Providers.MediaInfo
         }
 
         private readonly record struct PeopleTagContext(Track Track, MetadataRefreshOptions Options, LibraryOptions LibraryOptions, string? TrackAlbumArtist, string? TrackArist, string? TrackComposer);
+
+        private readonly record struct AlbumFieldsContext(MetadataRefreshOptions Options, string? TrackAlbum, int? TrackTrackNumber, int? TrackDiscNumber);
     }
 }
