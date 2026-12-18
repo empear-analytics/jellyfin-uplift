@@ -468,14 +468,7 @@ namespace MediaBrowser.Controller.Entities
                 var actuallyRemoved = new List<BaseItem>();
 
                 // Build a reverse path→item lookup for detecting type changes
-                var currentChildrenByPath = new Dictionary<string, BaseItem>(StringComparer.OrdinalIgnoreCase);
-                foreach (var kvp in currentChildren)
-                {
-                    if (!string.IsNullOrEmpty(kvp.Value.Path))
-                    {
-                        currentChildrenByPath.TryAdd(kvp.Value.Path, kvp.Value);
-                    }
-                }
+                var currentChildrenByPath = BuildChildrenByPath(currentChildren);
 
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -511,22 +504,7 @@ namespace MediaBrowser.Controller.Entities
                     }
 
                     // Check if an existing item occupies the same path with different type/ID
-                    if (!string.IsNullOrEmpty(child.Path)
-                        && currentChildrenByPath.TryGetValue(child.Path, out var staleItem)
-                        && !staleItem.Id.Equals(child.Id))
-                    {
-                        Logger.LogInformation(
-                            "Item type changed at {Path}: {OldType} -> {NewType}, removing stale entry",
-                            child.Path,
-                            staleItem.GetType().Name,
-                            child.GetType().Name);
-
-                        currentChildren.Remove(staleItem.Id);
-                        currentChildrenByPath.Remove(child.Path);
-                        staleItem.SetParent(null);
-                        LibraryManager.DeleteItem(staleItem, new DeleteOptions { DeleteFileLocation = false }, this, false);
-                        actuallyRemoved.Add(staleItem);
-                    }
+                    RemoveStaleItemAtPath(child, currentChildren, currentChildrenByPath, actuallyRemoved);
 
                     // Brand new item - needs to be added
                     child.SetParent(this);
@@ -612,44 +590,7 @@ namespace MediaBrowser.Controller.Entities
 
                 // Process deferred replaced-primary deletions now that new primaries exist in DB/cache.
                 // This avoids the premature promotion that would occur if DeleteItem ran before CreateItems.
-                foreach (var (oldPrimary, newPrimary) in replacedPrimaries)
-                {
-                    Logger.LogInformation(
-                        "Processing deferred deletion of replaced primary {OldName} ({OldId}), new primary {NewName} ({NewId})",
-                        oldPrimary.Name,
-                        oldPrimary.Id,
-                        newPrimary.Name,
-                        newPrimary.Id);
-
-                    await PromoteToPrimaryVersionAsync(newPrimary, cancellationToken).ConfigureAwait(false);
-
-                    // Reroute collection/playlist references from old primary to new primary
-                    await LibraryManager.RerouteLinkedChildReferencesAsync(oldPrimary.Id, newPrimary.Id).ConfigureAwait(false);
-
-                    // Transfer alternates from old primary to new primary
-                    var localAlternateIds = LibraryManager.GetLocalAlternateVersionIds(oldPrimary).ToHashSet();
-                    var allAlternateIds = localAlternateIds
-                        .Concat(LibraryManager.GetLinkedAlternateVersions(oldPrimary).Select(v => v.Id))
-                        .Distinct()
-                        .ToList();
-
-                    foreach (var altId in allAlternateIds)
-                    {
-                        if (LibraryManager.GetItemById(altId) is Video altVideo && !altVideo.Id.Equals(newPrimary.Id))
-                        {
-                            altVideo.SetPrimaryVersionId(newPrimary.Id);
-                            altVideo.OwnerId = localAlternateIds.Contains(altVideo.Id) ? newPrimary.Id : Guid.Empty;
-                            await altVideo.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-                        }
-                    }
-
-                    // Clear alternate arrays so DeleteItem won't trigger promotion
-                    oldPrimary.LocalAlternateVersions = [];
-                    oldPrimary.LinkedAlternateVersions = [];
-
-                    // Safe to delete now — no promotion will happen
-                    LibraryManager.DeleteItem(oldPrimary, new DeleteOptions { DeleteFileLocation = false }, this, false);
-                }
+                await DeleteReplacedPrimariesAsync(replacedPrimaries, cancellationToken).ConfigureAwait(false);
 
                 // Demote old primaries that are now alternate versions of another primary.
                 // This handles the case where a new file is added that becomes the new primary
@@ -658,82 +599,13 @@ namespace MediaBrowser.Controller.Entities
                 // places with this one — so the new primary is looked up among all valid children
                 // rather than only the newly created ones.
                 // Items in replacedPrimaries are excluded (already in actuallyRemoved).
-                var oldPrimariesToDemote = new List<(Video OldPrimary, Video NewPrimary)>();
-                foreach (var item in itemsRemoved.Except(actuallyRemoved))
-                {
-                    if (item is Video video
-                        && video.OwnerId.IsEmpty()
-                        && !string.IsNullOrEmpty(item.Path)
-                        && alternateVersionPaths.Contains(item.Path))
-                    {
-                        var newPrimary = validChildren
-                            .OfType<Video>()
-                            .FirstOrDefault(v => (v.LocalAlternateVersions ?? [])
-                                .Any(p => string.Equals(p, item.Path, StringComparison.OrdinalIgnoreCase)));
-                        if (newPrimary is not null)
-                        {
-                            oldPrimariesToDemote.Add((video, newPrimary));
-                        }
-                    }
-                }
+                var oldPrimariesToDemote = FindOldPrimariesToDemote(itemsRemoved, actuallyRemoved, alternateVersionPaths, validChildren);
 
-                foreach (var (oldPrimary, newPrimary) in oldPrimariesToDemote)
-                {
-                    Logger.LogInformation(
-                        "Demoting old primary {OldName} ({OldId}) to alternate of new primary {NewName} ({NewId})",
-                        oldPrimary.Name,
-                        oldPrimary.Id,
-                        newPrimary.Name,
-                        newPrimary.Id);
-
-                    await PromoteToPrimaryVersionAsync(newPrimary, cancellationToken).ConfigureAwait(false);
-
-                    // First: update old primary's alternate items to point to new primary.
-                    // Order matters — update alternates FIRST so they don't get orphan-deleted
-                    // when old primary's arrays are cleared.
-                    var oldLocalAlternateIds = LibraryManager.GetLocalAlternateVersionIds(oldPrimary).ToHashSet();
-                    var oldAlternateIds = oldLocalAlternateIds
-                        .Concat(LibraryManager.GetLinkedAlternateVersions(oldPrimary).Select(v => v.Id))
-                        .Distinct()
-                        .ToList();
-
-                    foreach (var altId in oldAlternateIds)
-                    {
-                        if (LibraryManager.GetItemById(altId) is Video altVideo && !altVideo.Id.Equals(newPrimary.Id))
-                        {
-                            altVideo.SetPrimaryVersionId(newPrimary.Id);
-
-                            // Only a version stored next to the new primary is owned by it; one that
-                            // was merged in by hand keeps its own row and must stay unowned.
-                            altVideo.OwnerId = oldLocalAlternateIds.Contains(altVideo.Id) ? newPrimary.Id : Guid.Empty;
-                            await altVideo.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-                        }
-                    }
-
-                    // Then: demote old primary — clear its arrays and set it as alternate of new primary
-                    oldPrimary.LocalAlternateVersions = [];
-                    oldPrimary.LinkedAlternateVersions = [];
-                    oldPrimary.SetPrimaryVersionId(newPrimary.Id);
-                    oldPrimary.OwnerId = newPrimary.Id;
-                    await oldPrimary.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-
-                    // Re-route playlist/collection references from old primary to new primary
-                    await LibraryManager.RerouteLinkedChildReferencesAsync(oldPrimary.Id, newPrimary.Id).ConfigureAwait(false);
-                }
+                await DemoteOldPrimariesAsync(oldPrimariesToDemote, cancellationToken).ConfigureAwait(false);
 
                 // After removing items, reattach any detached user data to remaining children
                 // that share the same user data keys (eg. same episode replaced with a new file).
-                if (actuallyRemoved.Count > 0)
-                {
-                    var removedKeys = actuallyRemoved.SelectMany(i => i.GetUserDataKeys()).ToHashSet();
-                    foreach (var child in validChildren)
-                    {
-                        if (child.GetUserDataKeys().Any(removedKeys.Contains))
-                        {
-                            await child.ReattachUserDataAsync(cancellationToken).ConfigureAwait(false);
-                        }
-                    }
-                }
+                await ReattachRemovedUserDataAsync(actuallyRemoved, validChildren, cancellationToken).ConfigureAwait(false);
             }
             else
             {
@@ -807,6 +679,168 @@ namespace MediaBrowser.Controller.Entities
                     }
 
                     await RefreshMetadataRecursive(accessibleChildren, refreshOptions, recursive, innerProgress, cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+
+        private static Dictionary<string, BaseItem> BuildChildrenByPath(Dictionary<Guid, BaseItem> currentChildren)
+        {
+            var currentChildrenByPath = new Dictionary<string, BaseItem>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kvp in currentChildren)
+            {
+                if (!string.IsNullOrEmpty(kvp.Value.Path))
+                {
+                    currentChildrenByPath.TryAdd(kvp.Value.Path, kvp.Value);
+                }
+            }
+
+            return currentChildrenByPath;
+        }
+
+        private void RemoveStaleItemAtPath(BaseItem child, Dictionary<Guid, BaseItem> currentChildren, Dictionary<string, BaseItem> currentChildrenByPath, List<BaseItem> actuallyRemoved)
+        {
+            if (!string.IsNullOrEmpty(child.Path)
+                && currentChildrenByPath.TryGetValue(child.Path, out var staleItem)
+                && !staleItem.Id.Equals(child.Id))
+            {
+                Logger.LogInformation(
+                    "Item type changed at {Path}: {OldType} -> {NewType}, removing stale entry",
+                    child.Path,
+                    staleItem.GetType().Name,
+                    child.GetType().Name);
+
+                currentChildren.Remove(staleItem.Id);
+                currentChildrenByPath.Remove(child.Path);
+                staleItem.SetParent(null);
+                LibraryManager.DeleteItem(staleItem, new DeleteOptions { DeleteFileLocation = false }, this, false);
+                actuallyRemoved.Add(staleItem);
+            }
+        }
+
+        private async Task DeleteReplacedPrimariesAsync(List<(Video OldPrimary, Video NewPrimary)> replacedPrimaries, CancellationToken cancellationToken)
+        {
+            foreach (var (oldPrimary, newPrimary) in replacedPrimaries)
+            {
+                Logger.LogInformation(
+                    "Processing deferred deletion of replaced primary {OldName} ({OldId}), new primary {NewName} ({NewId})",
+                    oldPrimary.Name,
+                    oldPrimary.Id,
+                    newPrimary.Name,
+                    newPrimary.Id);
+
+                await PromoteToPrimaryVersionAsync(newPrimary, cancellationToken).ConfigureAwait(false);
+
+                // Reroute collection/playlist references from old primary to new primary
+                await LibraryManager.RerouteLinkedChildReferencesAsync(oldPrimary.Id, newPrimary.Id).ConfigureAwait(false);
+
+                // Transfer alternates from old primary to new primary
+                var localAlternateIds = LibraryManager.GetLocalAlternateVersionIds(oldPrimary).ToHashSet();
+                var allAlternateIds = localAlternateIds
+                    .Concat(LibraryManager.GetLinkedAlternateVersions(oldPrimary).Select(v => v.Id))
+                    .Distinct()
+                    .ToList();
+
+                foreach (var altId in allAlternateIds)
+                {
+                    if (LibraryManager.GetItemById(altId) is Video altVideo && !altVideo.Id.Equals(newPrimary.Id))
+                    {
+                        altVideo.SetPrimaryVersionId(newPrimary.Id);
+                        altVideo.OwnerId = localAlternateIds.Contains(altVideo.Id) ? newPrimary.Id : Guid.Empty;
+                        await altVideo.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+
+                // Clear alternate arrays so DeleteItem won't trigger promotion
+                oldPrimary.LocalAlternateVersions = [];
+                oldPrimary.LinkedAlternateVersions = [];
+
+                // Safe to delete now — no promotion will happen
+                LibraryManager.DeleteItem(oldPrimary, new DeleteOptions { DeleteFileLocation = false }, this, false);
+            }
+        }
+
+        private static List<(Video OldPrimary, Video NewPrimary)> FindOldPrimariesToDemote(List<BaseItem> itemsRemoved, List<BaseItem> actuallyRemoved, HashSet<string> alternateVersionPaths, List<BaseItem> validChildren)
+        {
+            var oldPrimariesToDemote = new List<(Video OldPrimary, Video NewPrimary)>();
+            foreach (var item in itemsRemoved.Except(actuallyRemoved))
+            {
+                if (item is Video video
+                    && video.OwnerId.IsEmpty()
+                    && !string.IsNullOrEmpty(item.Path)
+                    && alternateVersionPaths.Contains(item.Path))
+                {
+                    var newPrimary = validChildren
+                        .OfType<Video>()
+                        .FirstOrDefault(v => (v.LocalAlternateVersions ?? [])
+                            .Any(p => string.Equals(p, item.Path, StringComparison.OrdinalIgnoreCase)));
+                    if (newPrimary is not null)
+                    {
+                        oldPrimariesToDemote.Add((video, newPrimary));
+                    }
+                }
+            }
+
+            return oldPrimariesToDemote;
+        }
+
+        private async Task DemoteOldPrimariesAsync(List<(Video OldPrimary, Video NewPrimary)> oldPrimariesToDemote, CancellationToken cancellationToken)
+        {
+            foreach (var (oldPrimary, newPrimary) in oldPrimariesToDemote)
+            {
+                Logger.LogInformation(
+                    "Demoting old primary {OldName} ({OldId}) to alternate of new primary {NewName} ({NewId})",
+                    oldPrimary.Name,
+                    oldPrimary.Id,
+                    newPrimary.Name,
+                    newPrimary.Id);
+
+                await PromoteToPrimaryVersionAsync(newPrimary, cancellationToken).ConfigureAwait(false);
+
+                // First: update old primary's alternate items to point to new primary.
+                // Order matters — update alternates FIRST so they don't get orphan-deleted
+                // when old primary's arrays are cleared.
+                var oldLocalAlternateIds = LibraryManager.GetLocalAlternateVersionIds(oldPrimary).ToHashSet();
+                var oldAlternateIds = oldLocalAlternateIds
+                    .Concat(LibraryManager.GetLinkedAlternateVersions(oldPrimary).Select(v => v.Id))
+                    .Distinct()
+                    .ToList();
+
+                foreach (var altId in oldAlternateIds)
+                {
+                    if (LibraryManager.GetItemById(altId) is Video altVideo && !altVideo.Id.Equals(newPrimary.Id))
+                    {
+                        altVideo.SetPrimaryVersionId(newPrimary.Id);
+
+                        // Only a version stored next to the new primary is owned by it; one that
+                        // was merged in by hand keeps its own row and must stay unowned.
+                        altVideo.OwnerId = oldLocalAlternateIds.Contains(altVideo.Id) ? newPrimary.Id : Guid.Empty;
+                        await altVideo.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+
+                // Then: demote old primary — clear its arrays and set it as alternate of new primary
+                oldPrimary.LocalAlternateVersions = [];
+                oldPrimary.LinkedAlternateVersions = [];
+                oldPrimary.SetPrimaryVersionId(newPrimary.Id);
+                oldPrimary.OwnerId = newPrimary.Id;
+                await oldPrimary.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
+
+                // Re-route playlist/collection references from old primary to new primary
+                await LibraryManager.RerouteLinkedChildReferencesAsync(oldPrimary.Id, newPrimary.Id).ConfigureAwait(false);
+            }
+        }
+
+        private static async Task ReattachRemovedUserDataAsync(List<BaseItem> actuallyRemoved, List<BaseItem> validChildren, CancellationToken cancellationToken)
+        {
+            if (actuallyRemoved.Count > 0)
+            {
+                var removedKeys = actuallyRemoved.SelectMany(i => i.GetUserDataKeys()).ToHashSet();
+                foreach (var child in validChildren)
+                {
+                    if (child.GetUserDataKeys().Any(removedKeys.Contains))
+                    {
+                        await child.ReattachUserDataAsync(cancellationToken).ConfigureAwait(false);
+                    }
                 }
             }
         }
