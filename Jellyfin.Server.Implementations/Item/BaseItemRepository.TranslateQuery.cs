@@ -381,42 +381,7 @@ public sealed partial class BaseItemRepository
                     .Where(e => !e.ItemValues!.AsQueryable().Where(f => f.ItemValue.Type == ItemValueType.Tags).Any(cleanValues));
         }
 
-        if (filter.StudioIds.Length > 0)
-        {
-            baseQuery = baseQuery.WhereReferencedItem(context, ItemValueType.Studios, filter.StudioIds);
-        }
-
-        if (filter.OfficialRatings.Length > 0)
-        {
-            var ratings = filter.OfficialRatings;
-            baseQuery = baseQuery.WhereItemOrDescendantMatches(context, e => ratings.Contains(e.OfficialRating));
-        }
-
-        baseQuery = ApplyParentalRatingFilters(baseQuery, context, filter);
-
-        if (filter.HasOfficialRating.HasValue)
-        {
-            Expression<Func<BaseItemEntity, bool>> hasRating =
-                e => e.OfficialRating != null && e.OfficialRating != string.Empty;
-
-            baseQuery = filter.HasOfficialRating.Value
-                ? baseQuery.WhereItemOrDescendantMatches(context, hasRating)
-                : baseQuery.WhereNeitherItemNorDescendantMatches(context, hasRating);
-        }
-
-        if (filter.HasOverview.HasValue)
-        {
-            if (filter.HasOverview.Value)
-            {
-                baseQuery = baseQuery
-                    .Where(e => e.Overview != null && e.Overview != string.Empty);
-            }
-            else
-            {
-                baseQuery = baseQuery
-                    .Where(e => e.Overview == null || e.Overview == string.Empty);
-            }
-        }
+        baseQuery = ApplyStudioAndRatingFilters(baseQuery, context, filter);
 
         baseQuery = ApplyOwnershipFilters(baseQuery, context, filter);
 
