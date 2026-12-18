@@ -477,12 +477,12 @@ namespace MediaBrowser.Providers.Manager
                 return folder.SupportsDateLastMediaAdded;
             }
 
-            if (!(isFullRefresh || currentUpdateType > ItemUpdateType.None))
+            if (!IsFullOrChangedRefresh(isFullRefresh, currentUpdateType))
             {
                 return false;
             }
 
-            if (EnableUpdatingPremiereDateFromChildren || EnableUpdatingGenresFromChildren || EnableUpdatingStudiosFromChildren || EnableUpdatingOfficialRatingFromChildren)
+            if (IsUpdatingAnyFieldFromChildren())
             {
                 return true;
             }
@@ -493,6 +493,16 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return false;
+        }
+
+        private static bool IsFullOrChangedRefresh(bool isFullRefresh, ItemUpdateType currentUpdateType)
+        {
+            return isFullRefresh || currentUpdateType > ItemUpdateType.None;
+        }
+
+        private bool IsUpdatingAnyFieldFromChildren()
+        {
+            return EnableUpdatingPremiereDateFromChildren || EnableUpdatingGenresFromChildren || EnableUpdatingStudiosFromChildren || EnableUpdatingOfficialRatingFromChildren;
         }
 
         protected virtual IReadOnlyList<BaseItem> GetChildrenForMetadataUpdates(TItemType item)
