@@ -673,13 +673,18 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
 
-            if ((originalPremiereDate ?? DateTime.MinValue) != (item.PremiereDate ?? DateTime.MinValue)
-                || (originalProductionYear ?? -1) != (item.ProductionYear ?? -1))
+            if (HasPremiereDateOrYearChanged(item, originalPremiereDate, originalProductionYear))
             {
                 updateType |= ItemUpdateType.MetadataEdit;
             }
 
             return updateType;
+        }
+
+        private static bool HasPremiereDateOrYearChanged(TItemType item, DateTime? originalPremiereDate, int? originalProductionYear)
+        {
+            return (originalPremiereDate ?? DateTime.MinValue) != (item.PremiereDate ?? DateTime.MinValue)
+                || (originalProductionYear ?? -1) != (item.ProductionYear ?? -1);
         }
 
         private ItemUpdateType UpdateGenres(TItemType item, IReadOnlyList<BaseItem> children)
