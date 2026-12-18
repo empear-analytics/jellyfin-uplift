@@ -35,6 +35,11 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
+            FillPremiereDate(video, data, useContainerDates, replaceData);
+        }
+
+        private static void FillPremiereDate(Video video, Model.MediaInfo.MediaInfo data, bool useContainerDates, bool replaceData)
+        {
             if (useContainerDates && data.PremiereDate is not null)
             {
                 if (video.PremiereDate is null || replaceData)
@@ -54,6 +59,11 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
+            FillParentIndexNumber(video, data, replaceData);
+        }
+
+        private static void FillParentIndexNumber(Video video, Model.MediaInfo.MediaInfo data, bool replaceData)
+        {
             if (data.ParentIndexNumber.HasValue)
             {
                 if (!video.ParentIndexNumber.HasValue || replaceData)
