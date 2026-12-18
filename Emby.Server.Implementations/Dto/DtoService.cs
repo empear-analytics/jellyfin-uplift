@@ -618,15 +618,7 @@ namespace Emby.Server.Implementations.Dto
 
                 AttachFolderUserData(userDataContext, userData, playedCountBatch);
 
-                if (!dto.ChildCount.HasValue && item.SourceType == SourceType.Library)
-                {
-                    AttachAssumedChildCount(dto, item, folder);
-
-                    if (options.ContainsField(ItemFields.ChildCount))
-                    {
-                        dto.ChildCount ??= GetChildCount(folder, user, childCountBatch);
-                    }
-                }
+                AttachFolderChildCount(userDataContext, folder, childCountBatch);
 
                 if (options.ContainsField(ItemFields.CumulativeRunTimeTicks))
                 {
@@ -665,6 +657,19 @@ namespace Emby.Server.Implementations.Dto
                 {
                     // Fall back to individual fetch
                     context.Dto.UserData = _userDataRepository.GetUserDataDto(context.Item, context.Dto, context.User, context.Options);
+                }
+            }
+        }
+
+        private void AttachFolderChildCount(UserDataContext context, Folder folder, Dictionary<Guid, int>? childCountBatch)
+        {
+            if (!context.Dto.ChildCount.HasValue && context.Item.SourceType == SourceType.Library)
+            {
+                AttachAssumedChildCount(context.Dto, context.Item, folder);
+
+                if (context.Options.ContainsField(ItemFields.ChildCount))
+                {
+                    context.Dto.ChildCount ??= GetChildCount(folder, context.User, childCountBatch);
                 }
             }
         }
