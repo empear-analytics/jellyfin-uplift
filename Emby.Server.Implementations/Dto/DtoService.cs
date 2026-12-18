@@ -1815,16 +1815,7 @@ namespace Emby.Server.Implementations.Dto
                     }
                 }
 
-                if (backdropLimit > 0 && !((dto.BackdropImageTags is not null && dto.BackdropImageTags.Length > 0) || (dto.ParentBackdropImageTags is not null && dto.ParentBackdropImageTags.Length > 0)))
-                {
-                    var images = allImages.Where(i => i.Type == ImageType.Backdrop).Take(backdropLimit).ToList();
-
-                    if (images.Count > 0)
-                    {
-                        dto.ParentBackdropItemId = parent.Id;
-                        dto.ParentBackdropImageTags = GetTagsAndFillBlurhashes(dto, parent, ImageType.Backdrop, images);
-                    }
-                }
+                AddParentBackdropImages(dto, parent, allImages, backdropLimit);
 
                 isFirst = false;
 
@@ -1834,6 +1825,20 @@ namespace Emby.Server.Implementations.Dto
                 }
 
                 parent = GetImageDisplayParent(parent, item, artistsBatch);
+            }
+        }
+
+        private void AddParentBackdropImages(BaseItemDto dto, BaseItem parent, ItemImageInfo[] allImages, int backdropLimit)
+        {
+            if (backdropLimit > 0 && !((dto.BackdropImageTags is not null && dto.BackdropImageTags.Length > 0) || (dto.ParentBackdropImageTags is not null && dto.ParentBackdropImageTags.Length > 0)))
+            {
+                var images = allImages.Where(i => i.Type == ImageType.Backdrop).Take(backdropLimit).ToList();
+
+                if (images.Count > 0)
+                {
+                    dto.ParentBackdropItemId = parent.Id;
+                    dto.ParentBackdropImageTags = GetTagsAndFillBlurhashes(dto, parent, ImageType.Backdrop, images);
+                }
             }
         }
 
