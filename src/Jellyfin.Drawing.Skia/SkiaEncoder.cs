@@ -713,8 +713,7 @@ public class SkiaEncoder : IImageEncoder
         // If all we're doing is resizing then we can stop now
         if (IsResizeOnly(hasBackgroundColor, hasForegroundColor, blur, hasIndicator))
         {
-            var outputDirectory = Path.GetDirectoryName(outputPath) ?? throw new ArgumentException($"Provided path ({outputPath}) is not valid.", nameof(outputPath));
-            Directory.CreateDirectory(outputDirectory);
+            CreateOutputDirectory(outputPath);
             using var outputStream = new SKFileWStream(outputPath);
             using var pixmap = new SKPixmap(new SKImageInfo(width, height), resizedBitmap.GetPixels());
             resizedBitmap.Encode(outputStream, skiaOutputFormat, quality);
@@ -754,8 +753,7 @@ public class SkiaEncoder : IImageEncoder
             DrawIndicator(canvas, width, height, options);
         }
 
-        var directory = Path.GetDirectoryName(outputPath) ?? throw new ArgumentException($"Provided path ({outputPath}) is not valid.", nameof(outputPath));
-        Directory.CreateDirectory(directory);
+        CreateOutputDirectory(outputPath);
         using (var outputStream = new SKFileWStream(outputPath))
         {
             using var pixmap = new SKPixmap(new SKImageInfo(width, height), saveBitmap.GetPixels());
@@ -763,6 +761,12 @@ public class SkiaEncoder : IImageEncoder
         }
 
         return outputPath;
+    }
+
+    private static void CreateOutputDirectory(string outputPath)
+    {
+        var directory = Path.GetDirectoryName(outputPath) ?? throw new ArgumentException($"Provided path ({outputPath}) is not valid.", nameof(outputPath));
+        Directory.CreateDirectory(directory);
     }
 
     private static bool IsResizeOnly(bool hasBackgroundColor, bool hasForegroundColor, int blur, bool hasIndicator)
