@@ -820,22 +820,27 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     var provider = reader.GetAttribute("type");
                     var providerId = reader.ReadElementContentAsString();
 
-                    if (!string.IsNullOrEmpty(provider))
-                    {
-                        if (_validProviderIds.TryGetValue(provider, out string? normalizedProvider))
-                        {
-                            item.TrySetProviderId(normalizedProvider, providerId);
-                        }
-                        else
-                        {
-                            item.TrySetProviderId(provider, providerId);
-                        }
-                    }
+                    SetUniqueProviderId(item, provider, providerId);
 
                     break;
                 default:
                     FetchImageDataFromXmlNode(reader, itemResult, item);
                     break;
+            }
+        }
+
+        private void SetUniqueProviderId(T item, string? provider, string providerId)
+        {
+            if (!string.IsNullOrEmpty(provider))
+            {
+                if (_validProviderIds.TryGetValue(provider, out string? normalizedProvider))
+                {
+                    item.TrySetProviderId(normalizedProvider, providerId);
+                }
+                else
+                {
+                    item.TrySetProviderId(provider, providerId);
+                }
             }
         }
 
