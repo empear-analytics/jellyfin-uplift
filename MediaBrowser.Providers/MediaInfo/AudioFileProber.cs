@@ -224,25 +224,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
                 else
                 {
-                    // Standard music track handling
-                    AddNamedPeople(people, albumArtists, PersonKind.AlbumArtist);
-
-                    AddNamedPeople(people, performers, PersonKind.Artist);
-
-                    if (!string.IsNullOrWhiteSpace(trackComposer))
-                    {
-                        foreach (var composer in trackComposer.Split(InternalValueSeparator))
-                        {
-                            if (!string.IsNullOrWhiteSpace(composer))
-                            {
-                                PeopleHelper.AddPerson(people, new PersonInfo
-                                {
-                                    Name = composer,
-                                    Type = PersonKind.Composer
-                                });
-                            }
-                        }
-                    }
+                    AddMusicTrackPeople(people, albumArtists, performers, trackComposer);
                 }
 
                 _libraryManager.UpdatePeople(audio, people);
@@ -606,6 +588,29 @@ namespace MediaBrowser.Providers.MediaInfo
                     if (options.ReplaceAllMetadata || string.IsNullOrEmpty(audio.Overview))
                     {
                         audio.Overview = overview;
+                    }
+                }
+            }
+        }
+
+        private static void AddMusicTrackPeople(List<PersonInfo> people, string[] albumArtists, string[] performers, string? trackComposer)
+        {
+            // Standard music track handling
+            AddNamedPeople(people, albumArtists, PersonKind.AlbumArtist);
+
+            AddNamedPeople(people, performers, PersonKind.Artist);
+
+            if (!string.IsNullOrWhiteSpace(trackComposer))
+            {
+                foreach (var composer in trackComposer.Split(InternalValueSeparator))
+                {
+                    if (!string.IsNullOrWhiteSpace(composer))
+                    {
+                        PeopleHelper.AddPerson(people, new PersonInfo
+                        {
+                            Name = composer,
+                            Type = PersonKind.Composer
+                        });
                     }
                 }
             }
