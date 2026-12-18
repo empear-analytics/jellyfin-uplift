@@ -746,36 +746,42 @@ public class SkiaEncoder : IImageEncoder
             return outputPath;
         }
 
+        var composeContext = new ComposeContext(resizedBitmap, width, height, hasBackgroundColor, hasForegroundColor, blur, hasIndicator, options, outputPath, skiaOutputFormat, quality);
+        return EncodeComposedImage(composeContext);
+    }
+
+    private string EncodeComposedImage(ComposeContext context)
+    {
         // create bitmap to use for canvas drawing used to draw into bitmap
-        using var saveBitmap = new SKBitmap(width, height);
+        using var saveBitmap = new SKBitmap(context.Width, context.Height);
         using var canvas = new SKCanvas(saveBitmap);
         // set background color if present
-        ClearBackground(canvas, hasBackgroundColor, options);
+        ClearBackground(canvas, context.HasBackgroundColor, context.Options);
 
         using var paint = new SKPaint();
         // Add blur if option is present
-        using var filter = blur > 0 ? SKImageFilter.CreateBlur(blur, blur) : null;
+        using var filter = context.Blur > 0 ? SKImageFilter.CreateBlur(context.Blur, context.Blur) : null;
         paint.ImageFilter = filter;
 
         // create image from resized bitmap to apply blur
-        canvas.DrawBitmap(resizedBitmap, SKRect.Create(width, height), DefaultSamplingOptions, paint);
+        canvas.DrawBitmap(context.ResizedBitmap, SKRect.Create(context.Width, context.Height), DefaultSamplingOptions, paint);
 
         // If foreground layer present then draw
-        DrawForegroundLayer(canvas, hasForegroundColor, options);
+        DrawForegroundLayer(canvas, context.HasForegroundColor, context.Options);
 
-        if (hasIndicator)
+        if (context.HasIndicator)
         {
-            DrawIndicator(canvas, width, height, options);
+            DrawIndicator(canvas, context.Width, context.Height, context.Options);
         }
 
-        CreateOutputDirectory(outputPath);
-        using (var outputStream = new SKFileWStream(outputPath))
+        CreateOutputDirectory(context.OutputPath);
+        using (var outputStream = new SKFileWStream(context.OutputPath))
         {
-            using var pixmap = new SKPixmap(new SKImageInfo(width, height), saveBitmap.GetPixels());
-            pixmap.Encode(outputStream, skiaOutputFormat, quality);
+            using var pixmap = new SKPixmap(new SKImageInfo(context.Width, context.Height), saveBitmap.GetPixels());
+            pixmap.Encode(outputStream, context.SkiaOutputFormat, context.Quality);
         }
 
-        return outputPath;
+        return context.OutputPath;
     }
 
     private static void ClearBackground(SKCanvas canvas, bool hasBackgroundColor, ImageProcessingOptions options)
@@ -973,4 +979,6 @@ public class SkiaEncoder : IImageEncoder
     }
 
     private readonly record struct SharpenContext(byte[] Source, byte[] Result, int Width, int Height, int Stride);
+
+    private readonly record struct ComposeContext(SKBitmap ResizedBitmap, int Width, int Height, bool HasBackgroundColor, bool HasForegroundColor, int Blur, bool HasIndicator, ImageProcessingOptions Options, string OutputPath, SKEncodedImageFormat SkiaOutputFormat, int Quality);
 }
