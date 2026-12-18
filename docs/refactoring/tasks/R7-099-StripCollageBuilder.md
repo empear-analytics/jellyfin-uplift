@@ -154,3 +154,30 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (filled in 2026-12-18)
+
+```
+Task: R7-099 (src/Jellyfin.Drawing.Skia/StripCollageBuilder.cs)
+Baseline score: 8.21
+Final score:    9.38
+Steps completed: 3 of 3 (3 commits)
+Steps reverted:  1 group (PO over BuildThumbCollageBitmap, BuildSquareCollageBitmap, DrawFallbackOrCurrentFont and DrawText's target: FLAT at 9.38, no enabling step; see below)
+Smells left without a recipe: Primitive Obsession (needs a PO amendment, see below)
+Build: PASS (Jellyfin.Drawing.Skia, Jellyfin.Server.Integration.Tests projects; Jellyfin.sln not built here)
+Tests: PASS (Jellyfin.Drawing.Skia.Tests 28/28; LibraryCoverAcceptanceTests and VideoImagesAcceptanceTests pass; full integration suite not run, per the batch rules)
+Commits: aa1890b8ae (PO), 42fae74e86 (CX, E), 706013fce5 (XR, CX)
+```
+
+Scores: 8.21 -> 8.47 (PO: position and text span structs shared by MeasureAndDrawText and DrawText) -> 9.04 (CX + E: fallback-font block into a local function with a context struct) -> 9.38 (XR + CX: whole loop body into a local function returning width and start).
+
+Remaining smells:
+
+- *Excess Number of Function Arguments*, `BuildThumbCollage` (5 arguments): public, frozen signature. Not tried.
+- *Primitive Obsession*: 11 primitive arguments in the file (8 on the frozen public methods, `isRtl` of `DrawText`, and the two floats of the local function `MoveX`); the smell clears at 10. A PO group (a `TextTarget(Canvas, Position, Span)` run so that `DrawText` has two parameters, a `CollageSize(Width, Height)` for the two bitmap builders, a `ThumbSpec`, a `FallbackText`) scored FLAT 9.38 -> 9.38 (it clears *Excess Number of Function Arguments* on `DrawText`, which counts the local function's two parameters, but not Primitive Obsession), so it was reverted. A measurement hack showed that removing any one more primitive (`isRtl` or the `MoveX` pair) gives 9.68, which would be the floor for this file because of `BuildThumbCollage`.
+- *Complex Method* and *Overall Code Complexity*: cleared.
+
+Candidate new recipes (not added):
+
+1. PO for a trailing parameter with a default value (`DrawText(target, bool isRtl = false)`): it may join the run when every call site that omits it passes the default explicitly. Would reach 9.68 together with the group above.
+2. A local function with primitive parameters (`MoveX` in `DrawText`) counts toward Primitive Obsession and *Excess Number of Function Arguments* of its host; Recipe PO names private methods only.
