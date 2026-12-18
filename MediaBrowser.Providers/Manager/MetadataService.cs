@@ -439,27 +439,34 @@ namespace MediaBrowser.Providers.Manager
             if (!string.IsNullOrEmpty(itemPath))
             {
                 var info = FileSystem.GetFileSystemInfo(itemPath);
-                if (info.Exists && item.HasChanged(info.LastWriteTimeUtc))
+                updateType = ApplySourceFileChange(item, info, itemPath, updateType);
+            }
+
+            return updateType;
+        }
+
+        private ItemUpdateType ApplySourceFileChange(TItemType item, FileSystemMetadata info, string itemPath, ItemUpdateType updateType)
+        {
+            if (info.Exists && item.HasChanged(info.LastWriteTimeUtc))
+            {
+                Logger.LogDebug("File modification time changed from {Then} to {Now}: {Path}", item.DateModified, info.LastWriteTimeUtc, itemPath);
+
+                item.DateModified = info.LastWriteTimeUtc;
+                if (ServerConfigurationManager.GetMetadataConfiguration().UseFileCreationTimeForDateAdded)
                 {
-                    Logger.LogDebug("File modification time changed from {Then} to {Now}: {Path}", item.DateModified, info.LastWriteTimeUtc, itemPath);
-
-                    item.DateModified = info.LastWriteTimeUtc;
-                    if (ServerConfigurationManager.GetMetadataConfiguration().UseFileCreationTimeForDateAdded)
+                    if (info.CreationTimeUtc > DateTime.MinValue)
                     {
-                        if (info.CreationTimeUtc > DateTime.MinValue)
-                        {
-                            item.DateCreated = info.CreationTimeUtc;
-                        }
+                        item.DateCreated = info.CreationTimeUtc;
                     }
-
-                    if (item is Video video)
-                    {
-                        Logger.LogInformation("File changed, pruning extracted data: {Path}", item.Path);
-                        ExternalDataManager.DeleteExternalItemDataAsync(video, CancellationToken.None).GetAwaiter().GetResult();
-                    }
-
-                    updateType |= ItemUpdateType.MetadataImport;
                 }
+
+                if (item is Video video)
+                {
+                    Logger.LogInformation("File changed, pruning extracted data: {Path}", item.Path);
+                    ExternalDataManager.DeleteExternalItemDataAsync(video, CancellationToken.None).GetAwaiter().GetResult();
+                }
+
+                updateType |= ItemUpdateType.MetadataImport;
             }
 
             return updateType;
