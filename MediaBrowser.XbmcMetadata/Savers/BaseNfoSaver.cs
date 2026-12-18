@@ -321,59 +321,11 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
                 WriteCodecElements(stream, writer);
 
-                if (stream.BitRate.HasValue)
-                {
-                    writer.WriteElementString("bitrate", stream.BitRate.Value.ToString(CultureInfo.InvariantCulture));
-                }
+                WriteBitRateAndSizeElements(stream, writer);
 
-                if (stream.Width.HasValue)
-                {
-                    writer.WriteElementString("width", stream.Width.Value.ToString(CultureInfo.InvariantCulture));
-                }
+                WriteAspectRateLanguageElements(stream, writer);
 
-                if (stream.Height.HasValue)
-                {
-                    writer.WriteElementString("height", stream.Height.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (!string.IsNullOrEmpty(stream.AspectRatio))
-                {
-                    writer.WriteElementString("aspect", stream.AspectRatio);
-                    writer.WriteElementString("aspectratio", stream.AspectRatio);
-                }
-
-                var framerate = stream.ReferenceFrameRate;
-
-                if (framerate.HasValue)
-                {
-                    writer.WriteElementString("framerate", framerate.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (!string.IsNullOrEmpty(stream.Language))
-                {
-                    writer.WriteElementString("language", InvalidXMLCharsRegexRegex().Replace(stream.Language, string.Empty));
-                }
-
-                var scanType = stream.IsInterlaced ? "interlaced" : "progressive";
-                writer.WriteElementString("scantype", scanType);
-
-                if (stream.Channels.HasValue)
-                {
-                    writer.WriteElementString("channels", stream.Channels.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (stream.SampleRate.HasValue)
-                {
-                    writer.WriteElementString("samplingrate", stream.SampleRate.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                writer.WriteElementString("default", stream.IsDefault.ToString(CultureInfo.InvariantCulture));
-                writer.WriteElementString("forced", stream.IsForced.ToString(CultureInfo.InvariantCulture));
-
-                if (stream.IsOriginal)
-                {
-                    writer.WriteElementString("original", stream.IsOriginal.ToString(CultureInfo.InvariantCulture));
-                }
+                WriteChannelAndFlagElements(stream, writer);
 
                 WriteVideoStreamElements(item, stream, writer);
 
@@ -382,6 +334,69 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             writer.WriteEndElement();
             writer.WriteEndElement();
+        }
+
+        private static void WriteBitRateAndSizeElements(MediaStream stream, XmlWriter writer)
+        {
+            if (stream.BitRate.HasValue)
+            {
+                writer.WriteElementString("bitrate", stream.BitRate.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (stream.Width.HasValue)
+            {
+                writer.WriteElementString("width", stream.Width.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (stream.Height.HasValue)
+            {
+                writer.WriteElementString("height", stream.Height.Value.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        private static void WriteAspectRateLanguageElements(MediaStream stream, XmlWriter writer)
+        {
+            if (!string.IsNullOrEmpty(stream.AspectRatio))
+            {
+                writer.WriteElementString("aspect", stream.AspectRatio);
+                writer.WriteElementString("aspectratio", stream.AspectRatio);
+            }
+
+            var framerate = stream.ReferenceFrameRate;
+
+            if (framerate.HasValue)
+            {
+                writer.WriteElementString("framerate", framerate.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (!string.IsNullOrEmpty(stream.Language))
+            {
+                writer.WriteElementString("language", InvalidXMLCharsRegexRegex().Replace(stream.Language, string.Empty));
+            }
+
+            var scanType = stream.IsInterlaced ? "interlaced" : "progressive";
+            writer.WriteElementString("scantype", scanType);
+        }
+
+        private static void WriteChannelAndFlagElements(MediaStream stream, XmlWriter writer)
+        {
+            if (stream.Channels.HasValue)
+            {
+                writer.WriteElementString("channels", stream.Channels.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (stream.SampleRate.HasValue)
+            {
+                writer.WriteElementString("samplingrate", stream.SampleRate.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            writer.WriteElementString("default", stream.IsDefault.ToString(CultureInfo.InvariantCulture));
+            writer.WriteElementString("forced", stream.IsForced.ToString(CultureInfo.InvariantCulture));
+
+            if (stream.IsOriginal)
+            {
+                writer.WriteElementString("original", stream.IsOriginal.ToString(CultureInfo.InvariantCulture));
+            }
         }
 
         private static void WriteCodecElements(MediaStream stream, XmlWriter writer)
