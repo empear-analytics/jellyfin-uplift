@@ -196,3 +196,21 @@ Build: PASS (project, 0 warnings). Tests: Jellyfin.Providers.Tests 513 pass; the
 Commits: 5e9e16eb94 35fc89e452 0bf707be38 afe92cab19 1cc7b2bff2 59efdcf900 260a5adcb2 ce92b77e45 172202a7dc 665d674d15 1a8ec7e648 2765f450e8 a7f03eba69 220a546654 b3ccbe818c ae996ac1c4 
 Candidate recipes: EH/XR combination (a block that assigns locals read later AND returns early on some paths), ProbeVideo; Recipe D for same-shape guarded field blocks that differ in field, property and value (Fill* blocks: CodeScene reports duplication when they are split into methods of one file, so they stayed together or went to separate files).
 ```
+
+## 11. Report (round 7, run r3)
+
+```
+Task: R7-026 (MediaBrowser.Providers/MediaInfo/FFProbeVideoInfo.cs)
+Score before / after: FFProbeVideoInfo.cs 9.24 -> 9.38; EmbeddedInfo 10.00 -> 10.00, EmbeddedDates 10.00 -> 10.00, EmbeddedOverview 10.00 -> 10.00, EmbeddedPeople 10.00 -> 10.00
+Commits: 3905c77f51 (playbook: add Recipe XF), b314e16f95 (refactor ProbeVideo, Recipe XF)
+Smells left:
+ - Fetch, Excess Number of Function Arguments (5): protected, frozen; PO/CX do not apply to a protected signature. Not tried.
+ - FFProbeVideoInfo constructor, Over-Injection (13 arguments): frozen, no recipe.
+ - ProbeVideo Bumpy Road: GONE (Recipe XF).
+ - Same-shape guarded Fill* blocks: no smell left to remove (all four Embedded* partials are at 10.00); not touched.
+Recipes used: XF (new). Earlier runs: E, P, S, CX.
+Candidate recipes: none new beyond XF. XF's first use is reported for review: the only shape tried is an `if` whose body is a DVD / Blu-ray / plain chain, split into one async helper per branch.
+Build: PASS (project, 0 warnings; Integration.Tests project builds, 0 warnings). Tests: Jellyfin.Providers.Tests 513 pass.
+Acceptance classes: see the final report of the agent (listed there).
+Floor: 9.38; only frozen-signature smells remain.
+```

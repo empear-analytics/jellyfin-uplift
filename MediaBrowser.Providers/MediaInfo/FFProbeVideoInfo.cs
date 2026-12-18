@@ -80,65 +80,86 @@ namespace MediaBrowser.Providers.MediaInfo
             CancellationToken cancellationToken)
             where T : Video
         {
-            BlurayDiscInfo? blurayDiscInfo = null;
-
-            Model.MediaInfo.MediaInfo? mediaInfoResult = null;
+            var probed = new ProbedSource(null, null, false);
 
             if (!item.IsShortcut || options.EnableRemoteContentProbe)
             {
-                if (item.VideoType == VideoType.Dvd)
+                probed = await ProbeSourceAsync(item, cancellationToken).ConfigureAwait(false);
+
+                if (probed.Skipped)
                 {
-                    // Get list of playable .vob files
-                    var vobs = _mediaEncoder.GetPrimaryPlaylistVobFiles(item.Path, null);
-
-                    // Return if no playable .vob files are found
-                    if (vobs.Count == 0)
-                    {
-                        _logger.LogError("No playable .vob files found in DVD structure, skipping FFprobe.");
-                        return ItemUpdateType.MetadataImport;
-                    }
-
-                    // Fetch metadata of first .vob file
-                    mediaInfoResult = await GetMediaInfo(
-                        new Video
-                        {
-                            Path = vobs[0]
-                        },
-                        cancellationToken).ConfigureAwait(false);
-
-                    await AddRemainingVobRuntimesAsync(vobs, mediaInfoResult, cancellationToken).ConfigureAwait(false);
-                }
-                else if (item.VideoType == VideoType.BluRay)
-                {
-                    // Get BD disc information
-                    blurayDiscInfo = GetBDInfo(item.Path);
-
-                    // Return if no playable .m2ts files are found
-                    if (blurayDiscInfo is null || blurayDiscInfo.Files.Length == 0)
-                    {
-                        _logger.LogError("No playable .m2ts files found in Blu-ray structure, skipping FFprobe.");
-                        return ItemUpdateType.MetadataImport;
-                    }
-
-                    // Fetch metadata of first .m2ts file
-                    mediaInfoResult = await GetMediaInfo(
-                        new Video
-                        {
-                            Path = blurayDiscInfo.Files[0]
-                        },
-                        cancellationToken).ConfigureAwait(false);
-                }
-                else
-                {
-                    mediaInfoResult = await GetMediaInfo(item, cancellationToken).ConfigureAwait(false);
+                    return ItemUpdateType.MetadataImport;
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
             }
 
-            await Fetch(item, cancellationToken, mediaInfoResult, blurayDiscInfo, options).ConfigureAwait(false);
+            await Fetch(item, cancellationToken, probed.MediaInfo, probed.BlurayDiscInfo, options).ConfigureAwait(false);
 
             return ItemUpdateType.MetadataImport;
+        }
+
+        private async Task<ProbedSource> ProbeSourceAsync(Video item, CancellationToken cancellationToken)
+        {
+            if (item.VideoType == VideoType.Dvd)
+            {
+                return await ProbeDvdAsync(item, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (item.VideoType == VideoType.BluRay)
+            {
+                return await ProbeBluRayAsync(item, cancellationToken).ConfigureAwait(false);
+            }
+
+            return new ProbedSource(await GetMediaInfo(item, cancellationToken).ConfigureAwait(false), null, false);
+        }
+
+        private async Task<ProbedSource> ProbeDvdAsync(Video item, CancellationToken cancellationToken)
+        {
+            // Get list of playable .vob files
+            var vobs = _mediaEncoder.GetPrimaryPlaylistVobFiles(item.Path, null);
+
+            // Return if no playable .vob files are found
+            if (vobs.Count == 0)
+            {
+                _logger.LogError("No playable .vob files found in DVD structure, skipping FFprobe.");
+                return new ProbedSource(null, null, true);
+            }
+
+            // Fetch metadata of first .vob file
+            var mediaInfoResult = await GetMediaInfo(
+                new Video
+                {
+                    Path = vobs[0]
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            await AddRemainingVobRuntimesAsync(vobs, mediaInfoResult, cancellationToken).ConfigureAwait(false);
+
+            return new ProbedSource(mediaInfoResult, null, false);
+        }
+
+        private async Task<ProbedSource> ProbeBluRayAsync(Video item, CancellationToken cancellationToken)
+        {
+            // Get BD disc information
+            var blurayDiscInfo = GetBDInfo(item.Path);
+
+            // Return if no playable .m2ts files are found
+            if (blurayDiscInfo is null || blurayDiscInfo.Files.Length == 0)
+            {
+                _logger.LogError("No playable .m2ts files found in Blu-ray structure, skipping FFprobe.");
+                return new ProbedSource(null, blurayDiscInfo, true);
+            }
+
+            // Fetch metadata of first .m2ts file
+            var mediaInfoResult = await GetMediaInfo(
+                new Video
+                {
+                    Path = blurayDiscInfo.Files[0]
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            return new ProbedSource(mediaInfoResult, blurayDiscInfo, false);
         }
 
         private async Task AddRemainingVobRuntimesAsync(IReadOnlyList<string> vobs, Model.MediaInfo.MediaInfo mediaInfoResult, CancellationToken cancellationToken)
@@ -571,6 +592,8 @@ namespace MediaBrowser.Providers.MediaInfo
 
             return chapters;
         }
+
+        private readonly record struct ProbedSource(Model.MediaInfo.MediaInfo? MediaInfo, BlurayDiscInfo? BlurayDiscInfo, bool Skipped);
 
         private readonly record struct ChapterRefreshContext(Video Video, MetadataRefreshOptions Options, LibraryOptions LibraryOptions, List<MediaStream> MediaStreams);
     }
