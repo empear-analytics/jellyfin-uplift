@@ -374,22 +374,32 @@ namespace MediaBrowser.Controller.Entities
                 SetCollapseBoxSetItemTypes(query);
             }
 
-            if (this is not UserRootFolder
-                && this is not AggregateFolder
-                && query.ParentId.IsEmpty())
+            if (IsUnparentedQueryOnOwnFolder(query))
             {
                 query.Parent = this;
             }
 
             // BoxSets and Playlists can have per-user visibility (shares/open access) that is stored in the
             // serialized item data and cannot be evaluated by the database query, so filter them in memory.
-            if (query.IncludeItemTypes.Length > 0
-                && query.IncludeItemTypes.All(t => t == BaseItemKind.BoxSet || t == BaseItemKind.Playlist))
+            if (IsBoxSetOrPlaylistOnlyQuery(query))
             {
                 return QueryWithPostFiltering(query);
             }
 
             return LibraryManager.GetItemsResult(query);
+        }
+
+        private bool IsUnparentedQueryOnOwnFolder(InternalItemsQuery query)
+        {
+            return this is not UserRootFolder
+                && this is not AggregateFolder
+                && query.ParentId.IsEmpty();
+        }
+
+        private static bool IsBoxSetOrPlaylistOnlyQuery(InternalItemsQuery query)
+        {
+            return query.IncludeItemTypes.Length > 0
+                && query.IncludeItemTypes.All(t => t == BaseItemKind.BoxSet || t == BaseItemKind.Playlist);
         }
 
         protected QueryResult<BaseItem> QueryWithPostFiltering(InternalItemsQuery query)
