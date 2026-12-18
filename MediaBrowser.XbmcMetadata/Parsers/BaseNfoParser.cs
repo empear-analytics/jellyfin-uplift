@@ -266,7 +266,6 @@ namespace MediaBrowser.XbmcMetadata.Parsers
         {
             var item = itemResult.Item;
             var nfoConfiguration = _config.GetNfoConfiguration();
-            UserItemData? userData;
 
             switch (reader.Name)
             {
@@ -278,6 +277,18 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                     break;
+                default:
+                    FetchPlayStateDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchPlayStateDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            UserItemData? userData;
+
+            switch (reader.Name)
+            {
                 case "playcount":
                     if (!reader.TryReadInt(out var count)
                         || !Guid.TryParse(nfoConfiguration.UserId, out var playCountUserId))
