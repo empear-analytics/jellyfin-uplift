@@ -201,10 +201,7 @@ namespace MediaBrowser.Providers.MediaInfo
             var peopleContext = new PeopleTagContext(track, options, libraryOptions, trackAlbumArtist, trackArist, trackComposer);
             UpdatePeople(audio, peopleContext);
 
-            if (!audio.LockedFields.Contains(MetadataField.Name) && !string.IsNullOrEmpty(trackTitle))
-            {
-                audio.Name = trackTitle;
-            }
+            UpdateName(audio, trackTitle);
 
             if (options.ReplaceAllMetadata)
             {
@@ -644,6 +641,14 @@ namespace MediaBrowser.Providers.MediaInfo
                 .All(mf => string.Equals(mf.ShortName, "ID3v1", StringComparison.OrdinalIgnoreCase)))
             {
                 _logger.LogWarning("File {File} only has ID3v1 tags, some fields may be truncated", audio.Path);
+            }
+        }
+
+        private static void UpdateName(Audio audio, string? trackTitle)
+        {
+            if (!audio.LockedFields.Contains(MetadataField.Name) && !string.IsNullOrEmpty(trackTitle))
+            {
+                audio.Name = trackTitle;
             }
         }
 
