@@ -486,9 +486,15 @@ namespace MediaBrowser.Controller.Entities
                 await ValidateSubFolders(accessibleChildren.OfType<Folder>().ToList(), directoryService, innerProgress, cancellationToken).ConfigureAwait(false);
             }
 
-            if (refreshChildMetadata)
+            var metadataContext = new ChildMetadataRefreshContext(refreshChildMetadata, progress, recursive, refreshOptions, validChildrenNeedGeneration, accessibleChildren);
+            validChildren = await RefreshChildrenMetadataAsync(metadataContext, validChildren, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task<List<BaseItem>> RefreshChildrenMetadataAsync(ChildMetadataRefreshContext context, List<BaseItem> validChildren, CancellationToken cancellationToken)
+        {
+            if (context.RefreshChildMetadata)
             {
-                ReportValidationProgress(progress, recursive, ProgressHelpers.ScannedSubfolders);
+                ReportValidationProgress(context.Progress, context.Recursive, ProgressHelpers.ScannedSubfolders);
 
                 var container = this as IMetadataContainer;
 
@@ -497,9 +503,9 @@ namespace MediaBrowser.Controller.Entities
                 {
                     var percent = ProgressHelpers.GetProgress(ProgressHelpers.ScannedSubfolders, ProgressHelpers.RefreshedMetadata, innerPercent);
 
-                    progress.Report(percent);
+                    context.Progress.Report(percent);
 
-                    if (recursive)
+                    if (context.Recursive)
                     {
                         ProviderManager.OnRefreshProgress(folder, percent);
                     }
@@ -507,19 +513,21 @@ namespace MediaBrowser.Controller.Entities
 
                 if (container is not null)
                 {
-                    await RefreshAllMetadataForContainer(container, refreshOptions, innerProgress, cancellationToken).ConfigureAwait(false);
+                    await RefreshAllMetadataForContainer(container, context.RefreshOptions, innerProgress, cancellationToken).ConfigureAwait(false);
                 }
                 else
                 {
-                    if (validChildrenNeedGeneration)
+                    if (context.ValidChildrenNeedGeneration)
                     {
                         Children = null; // invalidate cached children.
                         validChildren = Children.ToList();
                     }
 
-                    await RefreshMetadataRecursive(accessibleChildren, refreshOptions, recursive, innerProgress, cancellationToken).ConfigureAwait(false);
+                    await RefreshMetadataRecursive(context.AccessibleChildren, context.RefreshOptions, context.Recursive, innerProgress, cancellationToken).ConfigureAwait(false);
                 }
             }
+
+            return validChildren;
         }
 
         private async Task SyncFileSystemChildrenAsync(IEnumerable<BaseItem> nonCachedChildren, FileSystemChildrenContext context, CancellationToken cancellationToken)
@@ -2128,6 +2136,8 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
         }
+
+        private readonly record struct ChildMetadataRefreshContext(bool RefreshChildMetadata, IProgress<double> Progress, bool Recursive, MetadataRefreshOptions RefreshOptions, bool ValidChildrenNeedGeneration, List<BaseItem> AccessibleChildren);
 
         private readonly record struct FileSystemChildrenContext(IProgress<double> Progress, bool Recursive, IDirectoryService DirectoryService, bool AllowRemoveRoot, List<BaseItem> ValidChildren, List<BaseItem> AccessibleChildren);
 
