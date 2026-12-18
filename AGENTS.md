@@ -49,10 +49,12 @@ If you were given a task ID like `R26`, your instructions are in
 [`docs/refactoring/tasks/`](docs/refactoring/tasks/). Read, in order:
 
 1. Your task file, e.g. `docs/refactoring/tasks/R26-HlsHelpers.md`
-2. [`docs/refactoring/PLAYBOOK.md`](docs/refactoring/PLAYBOOK.md) - the closed catalogue of allowed changes
+2. [`docs/refactoring/PLAYBOOK.md`](docs/refactoring/PLAYBOOK.md) - the catalogue of allowed changes
 3. [`docs/refactoring/README.md`](docs/refactoring/README.md) - campaign rules
 
-You may apply **only** the five recipes in the playbook. Anything else is out of scope.
+You may apply **only** the recipes in the playbook. A change that no recipe covers is out of
+scope until it is added to the playbook as its *Growing the catalogue* says (phase 2, from
+2026-12-11): in its own `playbook:` commit, before the step that uses it.
 `docs/experiment/` is not part of the campaign: do not read it.
 
 ## Hard prohibitions
@@ -134,7 +136,8 @@ In the second case, stop and report.
 
 - One recipe, one method, one commit. One commit may apply the same recipe several times
   within one method; Recipe D across several methods is one commit (see the playbook).
-- Message format: `refactor(<File>): simplify <Method>`
+- Message format: `refactor(<File>): simplify <Method>`, ending with a `Recipe: <code>` trailer
+  (one line per recipe when a commit applies two; see the playbook's verification loop).
 - Never squash several methods into one commit. The campaign relies on being able to
   revert a single step.
 

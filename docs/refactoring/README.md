@@ -4,18 +4,33 @@ A structured, measurable campaign to bring one bounded part of Jellyfin to Code 
 10.00, designed so that the work can be distributed across many agents - including agents
 that are not capable enough to reason about the whole system.
 
-Every task is scoped to **one file**, bounded by a **closed catalogue of transformations**,
+Every task is scoped to **one file**, bounded by a **catalogue of transformations**,
 and judged by an **external metric** (CodeScene Code Health) rather than by taste.
 
 The campaign follows the one that founded the 3SX campaign (Street Fighter III, 3sx commit
 `fea568087`): the same five recipes, restated for C#, and the same general rules. Its
 playbook is meant to evolve from Jellyfin's own evidence.
 
+**Phases.** Phase 1 (2026-10-14 to 2026-10-22) ran under a closed catalogue: the five recipes,
+grown by numbered rules inside Recipe E that the campaign owner adopted. Phase 2 (from
+2026-12-11) starts from the same rules written as recipes (rules 7 and 10 to 17 of Recipe E
+became ET, CI, SS, CX, XL, PO, XR, EH and OR, unchanged) and opens the catalogue: agents may
+add recipes as the playbook's *Growing the catalogue* says, and every refactor commit names
+its recipe in a `Recipe:` trailer.
+
 ---
 
 ## Scope
 
-The scope is fixed in [`scope.json`](scope.json): the direct files of five folders and one
+> **Phase 2 (from 2026-12-11).** The scope is now every production C# file except tests, fuzz,
+> the generated EF migrations and the built-in plugins under `MediaBrowser.Providers/Plugins/`:
+> 1,858 files, 1,229 of them scored, LoC-weighted Code Health 8.18 at
+> [`scope-phase2-baseline.json`](scope-phase2-baseline.json). See [`scope.json`](scope.json) and
+> [`BACKLOG-round7.md`](BACKLOG-round7.md). Public and protected signatures stay frozen. The rest of
+> this section and the baseline below describe phase 1, whose scope is kept as
+> [`scope-audio-tracks.json`](scope-audio-tracks.json).
+
+The phase-1 scope: the direct files of five folders and one
 controller, about 32,000 lines.
 
 | Folder | Role |
@@ -124,7 +139,8 @@ All 33 files, worst first: R01 `EncodingHelper.cs`, R02 `StreamBuilder.cs`, R03
 
 ## Rules for every agent
 
-1. Apply **only** the recipes in [`PLAYBOOK.md`](PLAYBOOK.md). Nothing else.
+1. Apply **only** the recipes in [`PLAYBOOK.md`](PLAYBOOK.md), or add one first as its
+   *Growing the catalogue* says. Nothing else.
 2. **One recipe, one method, one commit.** (Recipe D across several methods: one commit.)
 3. Re-measure after every step, before committing it. Score did not improve, revert the step.
 4. Never change literals, arithmetic, comparisons, types, or the order of side effects.
@@ -170,7 +186,7 @@ reports. After a file lands, re-run the mutation measurement for its part
 | Path | Purpose |
 | --- | --- |
 | [`README.md`](README.md) | This charter |
-| [`PLAYBOOK.md`](PLAYBOOK.md) | The closed catalogue of allowed transformations |
+| [`PLAYBOOK.md`](PLAYBOOK.md) | The catalogue of allowed transformations (closed in phase 1, growing in phase 2) |
 | [`BACKLOG.md`](BACKLOG.md) | All 33 tasks, ranked, with baselines |
 | [`AGENT-SETUP.md`](AGENT-SETUP.md) | Harness setup, work routing, calibration protocol |
 | [`test-harness.md`](test-harness.md) | The safety net: suites, mutation scores, what the tests freeze |

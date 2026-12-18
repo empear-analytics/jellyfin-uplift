@@ -1,7 +1,11 @@
 # Refactoring Playbook
 
-This is a **closed catalogue**. If a change you want to make is not one of the recipes
-below, you are not allowed to make it as part of this campaign. Stop and report instead.
+This is a **catalogue that grows**. Apply only the recipes below. When a finding recurs that no
+recipe reaches, do not stretch an existing recipe silently: add a new recipe, or amend an existing
+one, in a `playbook:` commit directly before the step that needs it (see *Growing the catalogue*),
+or stop and report. Until 2026-12-11 (phase 1 of the campaign) the catalogue was closed; the
+recipes split out of Recipe E that day are the numbered rules of phase 1, unchanged (see *Changes
+to this playbook*).
 
 Every recipe here is *behaviour-preserving*: it moves code around without changing what
 the program computes. That property is what makes this campaign safe to run at scale.
@@ -70,7 +74,7 @@ blocks of nested logic). Each "bump" is a missing method.
    private members after public ones). Make it `static` if it uses no instance members.
 3. Pass in every variable it reads as a parameter. Return the single value it produces.
 4. If the block writes to more than one outer variable, **skip it** and move to the next
-   bump. Do not invent `out` parameters or tuples. The one exception is rule 15 below (a result
+   bump. Do not invent `out` parameters or tuples. The one exception is Recipe XR (a result
    struct), under its conditions.
 5. If the block contains `await`, the new method is `async` and the call is awaited where
    the block was. Keep every `.ConfigureAwait(false)` exactly as it was.
@@ -78,23 +82,9 @@ blocks of nested logic). Each "bump" is a missing method.
    produces a single value. Pass the flag in and return it:
    `changed = FillParentIndexNumber(episode, changed);`. The new method starts from the value
    passed in, so a path that does not set the flag returns it unchanged.
-7. **A tail of the method whose every path ends in `return` or `throw`** may be extracted as
-   one method, and the call becomes `return M(...);`. The tail is the last statements of the
-   method body: a loop followed by the final `return`, a chain of `if (...) { return X; }`
-   statements followed by a final `return` or `throw`, or a nested block that returns on every
-   path. Every statement of the tail moves unchanged, in the same order, so the checks are
-   made in the same order as before. Further conditions:
-   - the tail does not assign an `out` or `ref` parameter of the original method, and it
-     contains no `yield`;
-   - a variable the tail assigns before it reads it, and that nothing outside the tail reads
-     (nothing can: the tail ends the method), is declared inside the new method with its
-     original type, for example `string args = ...;` where the original had `args = ...;`. If
-     the tail reads the variable's earlier value, pass it in as for any other variable;
-   - a tail that moves only part of a chain moves the last statements of the chain, never a
-     middle part.
-8. If the block reads a nullable value that the code before it has checked, see
+7. If the block reads a nullable value that the code before it has checked, see
    [Nullable flow analysis](#nullable-flow-analysis-recipes-e-and-p).
-9. **The block need not be nested.** A run of consecutive statements that forms one step
+8. **The block need not be nested.** A run of consecutive statements that forms one step
    (a log call, building one string, computing one value) may be extracted under the rules
    above when it produces a single value or none. Keep the statements and their order as they
    were. This is allowed because a single complex statement can carry the complexity (for
@@ -102,217 +92,21 @@ blocks of nested logic). Each "bump" is a missing method.
    function of the method, the new method is itself a local function, declared next to the one it
    calls (a private method cannot reach a local function); it takes the values it reads as
    parameters, as a private method would.
-10. **A block that leaves a loop iteration with `continue`.** A block inside a loop body, in which
-    some paths end in `continue` and the others fall out of the block, moves to a method that
-    returns `bool`. Each `continue;` that targeted the enclosing loop becomes `return true;`, the
-    end of the block becomes `return false;`, and the call site is
-    `if (Helper(...)) { continue; }`. Every other statement moves unchanged, in the same order.
-    Only when the block contains no loop of its own, no `return` or `yield`, and no `break` that
-    leaves anything but a `switch` inside the block (a `switch` statement of its own is allowed:
-    its `break`s stay as they are, and each `continue;` inside it becomes `return true;`), and
-    assigns no local variable that is read after the block (it may change objects it is
-    passed, such as a list, as rule 9 allows). If the block contains `await`, the method is
-    `async Task<bool>`.
-11. **A large `switch` expression: a suffix of its arms.** The last arms of the switch, together
-    with its discard arm, move to a new method that returns the switch expression of those arms;
-    the original keeps its first arms and gets the discard arm `_ => Helper(x)`. The arms keep their
-    order, guards (`when`) and patterns, so the first matching arm is the same as before, and the
-    original's discard arm (including a `throw`) moves unchanged into the helper. Never take arms
-    from the middle. The same applies to a `switch` **statement** whose sections end in `return`
-    (or `throw`): the last sections, together with `default:`, move to a new method holding a
-    `switch` statement of those sections, and the original's `default:` becomes
-    `default: return Helper(x);`. Sections that fall through to each other (stacked `case` labels)
-    move together. Measure the split point: a helper with more than about five sections can stay
-    a Complex Method. The same applies to a `switch` **statement** whose sections end in `break`
-    (no `return`): the last sections, with `default:`, move to a helper holding a `switch`
-    statement of those sections, each section keeping its `break`, and the original's `default:`
-    becomes `default: Helper(x); break;`. Only whole sections move, and nothing after the switch
-    depends on a section that moved.
-    **Mixed sections.** When the switch statement is directly followed by `return v;` as the last
-    statement of the method (`v` a constant, or a local the switch does not assign), its sections may
-    end in `return` or in `break`: a suffix of whole sections, with `default:`, moves to a helper
-    holding a switch of those sections, each keeping its `return` or `break`, and the helper ends
-    with the same `return v;`; the original's `default:` becomes `default: return Helper(x);`. A
-    single section of that switch may also move on its own: `case X: return HelperX(...);`, the
-    helper holding the section's statements unchanged, its `break` becoming the helper's final
-    `return v;`. Only when nothing stands between the switch and `return v;`, and no section holds
-    `continue` or `goto`. Same conditions as above otherwise. When, after the move, every section
-    left in a method (its `default:` included) ends in `return`, the trailing `return v;` of that
-    method is unreachable and the compiler rejects it (CS0162 under warnings as errors): leave it out
-    there. It was never reached, so no behaviour changes.
-12. **Shared inputs (a context struct).** A block that needs more than four values from its method
-    may take them as one `private readonly record struct`, nested in the class at the end of the
-    file that holds the method. A method may have one such struct per family of blocks that need
-    different sets of values (for example the subtitle blocks, the software-decoder blocks and the
-    hardware-decoder blocks, the output blocks), at most four; each struct serves one family of blocks
-    and is constructed immediately before the first block that uses it.
-    Only when:
-    - the members are values the block only reads: locals that are not assigned between the
-      struct's construction and the end of the block, and references (a list, the `state` object)
-      whose contents the block may change, as before; never a local the block assigns;
-    - each struct is constructed once, with `new FooContext(...)`, immediately before the first
-      block that uses it, and later blocks of its family reuse it;
-    - inside the moved code, each local `x` that became a member is replaced by `context.X` (the
-      same name with an upper-case first letter), and nothing else changes;
-    - the new method has at most four parameters, the context included, and the struct at most
-      twelve members.
-    The struct is `private`, so no accessibility is widened. Move the whole statement that holds
-    the block (for example the whole `if (hasSubs) { ... }`, with the flag as a member of the
-    context and `state` as a plain parameter), not only its inside: leaving the guard at the call
-    site keeps the nesting and the bumps. A value used inside an interpolated string stays a plain
-    parameter when the guard reports the string as changed.
-    Three additions of 2026-10-21, all plumbing that changes no behaviour:
-    - A helper may take two structs of its method when its block needs values from both; it still
-      has at most four parameters, and each struct is still constructed once, in the original
-      method.
-    - When the whole statement needs more values than fit (twelve members and three plain
-      parameters beside the context, fifteen in all), the guard may stay at the call site and only
-      the inside moves. Measure it: this form is allowed only when the whole statement does not fit.
-    - Write the construction of a struct on one line: the score follows the method's line count, and
-      a construction split over fourteen lines scored 9.46 where the same one on a line scored 9.52.
-13. **The tail of an `if` / `else if` chain.** The last branches of a chain
-    (`if (a) { ... } else if (b) { ... } else if (c) { ... } else if (d) { ... }`) move, from some
-    `else if` onwards, to a new method; the original gets `else { x = Helper(...); }` (when the
-    branches assign a variable, which is then passed in and returned) or `else { return
-    Helper(...); }` (when every branch returns). The conditions and bodies keep their order and
-    their text, so the first matching condition is the same as before; a condition that is
-    already true on the way in (such as a repeated test of the same value) stays as written. Only
-    when the moved branches assign or return the same single variable, change no other local that
-    is read afterwards, and the new method has at most four parameters. It is a form of rules 7
-    and 9, written out because it is the most common blocker in `else if` dispatch code.
-    The tail may also be void: when the moved branches only add to or change objects passed in
-    (such as a list), and assign no local read afterwards, the new method returns nothing and the
-    original gets `else { Helper(...); }`.
-14. **A private method with too many parameters (a parameter object).** A contiguous run of a
-    `private` method's parameters, kept in their order, becomes one `private readonly record struct`
-    nested at the end of the file that holds the method; every call site passes `new FooParts(...)`
-    in place of that run, with the same argument expressions in the same order, so each argument is
-    still evaluated once, left to right. Inside the method each parameter `x` of the run is replaced
-    by `parts.X` (the same name with an upper-case first letter), and nothing else changes. Only when:
-    - the method is `private` (not `public`, `protected` or `internal`: those may be called by plugins
-      or tests), not `virtual`, `override`, `abstract` or part of an interface, and is never used as a
-      method group, a delegate or by name (`nameof`); other methods of the class may share its name
-      (overloads), because after the change only the call sites that build the new struct can bind
-      to it, but the build must pass with no new warning;
-    - every call site is in the same class, uses positional arguments for the run, and passes no
-      named argument inside it;
-    - no parameter of the run is `ref`, `out`, `in` or `params` or has a default value; a parameter of
-      the run that the method assigns is first copied into a local of the same name, as the first
-      statement of the method (`var a = parts.A;`), and the body keeps using `a`;
-    - a method may have at most two runs, each contiguous and in order, each with its own struct;
-    - the struct has at most twelve members, the method ends with at most four parameters, and each
-      construction is written on one line.
-    Two or more private methods of the class whose runs have the same names, types and order may share
-    one struct. Where a method that received the struct passes the same run, unchanged, to another method
-    that takes the same struct, it may pass the struct itself (`parts`) instead of building a new one:
-    a `readonly record struct` is copied by value, so the callee sees the same values.
-    The method keeps its name, return type and accessibility. Public and protected signatures stay
-    frozen; this rule never applies to them, with one exception: a `public` method of a class in an
-    assembly that is **not published as a plugin package** (`Jellyfin.Api`, `Emby.Server.Implementations`;
-    the packages are `Jellyfin.Controller`, `Jellyfin.Model`, `Jellyfin.Common`, `Jellyfin.Data` and
-    `Jellyfin.Naming`, see `<PackageId>` in the project files), when the method implements no interface
-    or base member from a package, is not a controller action (its parameters are the HTTP API), and
-    no file under `tests/` calls it (`git grep -n "Name(" -- tests` finds nothing). Then the conditions
-    above apply as for a private method, with "every call site is in the same class" replaced by
-    "every call site is in the solution", and the struct is `public readonly record struct`, nested in
-    the method's class. Plugins compile against the packages only, so they cannot see the change.
-    A public nested type trips CA1034 (an error in `Jellyfin.Api`, a warning elsewhere): wrap the struct
-    in `#pragma warning disable CA1034 // Parameter object of <Method>; nested to keep it with its only
-    user` / `#pragma warning restore CA1034`, as the codebase already does (`SubtitleEncoder.cs`,
-    `SplitStringExtensions.cs`, `OmdbProvider.cs`), and give it the XML documentation the project
-    requires (`<summary>` and one `<param>` per member where CS1591 or SA1600 is active).
-    **For Primitive Obsession and String Heavy Function Arguments.** When the file reports either
-    smell, this rule also applies to a private method with four or fewer parameters, for a run of two
-    or more parameters of which at least one is a primitive (`bool`, `string`, a number, or one of
-    these nullable or as an array): every other condition above holds. CodeScene flags *Primitive
-    Obsession* when a file has more than ten primitive arguments and they are more than 30 % of all its
-    function arguments (measured 2026-10-21: 26 of 89 passes, 27 of 89 is flagged; `Guid` counts as
-    primitive; enums, classes and structs do not, and the members of a `readonly record struct` are not
-    counted as function arguments; constructors appear not to be counted); *String Heavy Function
-    Arguments* works the same way for strings,
-    so one such step is usually `FLAT` and the smell clears only after several. These steps may be
-    applied as **one group in one commit**, measured together; keep the group when it scores `UP`, and
-    stop adding methods as soon as the smell clears. Prefer runs whose values belong together (a codec
-    and its bit depth, a width and a height) and name the struct after what they describe
-    (`VideoSize`, not `FooParts`), and prefer methods whose run is passed through from a caller that
-    already has the struct. The struct parameter may be named after the struct (`size.Width`) instead of
-    `parts`. A value used inside an interpolated string stays a plain parameter (the guard counts the
-    interpolated string as one literal), as in rule 12. A group may change the call sites of its methods
-    in other files of the same class. The file then sits just under the threshold: a later step that
-    adds a primitive parameter can bring the smell back, so measure every later step.
-15. **A block that writes two or three locals read later (a result struct).** The block moves to a
-    method that takes its inputs (plain parameters, or a rule 12 context) and the current values of
-    the locals it writes, as one `private readonly record struct` (`FooResult`); the method's first
-    statements copy them into locals of the same names (`var percent = current.Percent;`), the block
-    follows unchanged, and the method returns `new FooResult(percent, position)`. The call site is
-    `var result = Foo(..., new FooResult(percent, position));` followed by one assignment per local
-    (`percent = result.Percent;`), in the struct's order. Only when:
-    - the block contains no `return`, `break`, `continue`, `goto`, `yield` or `await`;
-    - each written local is definitely assigned before the block, and none is captured by a lambda
-      or local function anywhere in the method, or passed as `ref` or `out`;
-    - the struct has at most three members, the method at most four parameters, and each
-      construction is on one line.
-    Every other local the block writes must be declared inside it and not read after it.
-    **In a loop.** Two forms allow `continue` (and only `continue` that targets the enclosing loop):
-    - when the block is the **whole body** of the loop, each `continue;` becomes
-      `return new FooResult(...current values...);`, the end of the body returns the same, and the call
-      site is the assignment of each local from the result, with nothing after it in the body;
-    - otherwise the struct gets one more member, `bool Skipped` (so at most two written locals plus
-      `Skipped`, three members in all): each `continue;` becomes
-      `return new FooResult(...current values..., true);`, the end of the block returns
-      `new FooResult(..., false)`, and the call site assigns each local from the result and then
-      runs `if (result.Skipped) { continue; }`.
-      In this form a local declared inside the block and read after it (only on the paths where the
-      block does not continue) may also be a member: the block assigns it on every path that falls
-      through, each `continue;` returns `default` for it, and the call site declares it from the
-      result (`var closer = result.Closer;`) before the `if (result.Skipped) { continue; }`. The
-      `default` is never read, because the loop continues on those paths. The current value passed
-      in for it is `default`.
-    - **`break` (a Stopped flag):** the same two forms with `break` instead of `continue`: the member is
-      `bool Stopped`, each `break;` that targets the enclosing loop becomes
-      `return new FooResult(...current values..., true);`, and the call site assigns each local from the
-      result and then runs `if (result.Stopped) { break; }`. A block may not contain both `break` and
-      `continue`. The current values passed in carry `false` for `Stopped`.
-16. **A block that either leaves the method or falls through (an exit helper).** A block (an `if`,
-    an `if` / `else if` chain, or a nested block) whose every path ends either in a `return` or by
-    falling through to the statement after it moves to a new method; the call site decides whether to
-    return. Three forms:
-    - **void method, `return;`:** the helper returns `bool`; each `return;` becomes `return true;`, the
-      end of the helper is `return false;`, and the call site is `if (Helper(...)) { return; }`;
-    - **one constant:** every `return` in the block returns the same constant (`null`, a literal or a
-      `const`): as above, and the call site is `if (Helper(...)) { return <constant>; }`;
-    - **any expressions, as the last statement of a loop body:** here a `continue;` that targets the
-      enclosing loop counts as falling through. The helper returns a
-      `private readonly record struct FooExit(bool Returned, T Value)`, where `T` is the method's return
-      type; each `return e;` becomes `return new FooExit(true, e);`, each `continue;` and the end
-      become `return new FooExit(false, default);`, and the call site is
-      `var exit = Foo(...); if (exit.Returned) { return exit.Value; }`, with nothing after it in the body.
-    Only when the block contains no `break`, `goto`, `yield` or `await`, no `continue` other than in
-    the third form, and assigns no local that is read after it (then rule 15 or nothing applies); the
-    helper takes at most four parameters (or a rule 12 context), and the block's statements otherwise
-    move unchanged. A `return` inside the block keeps its expression exactly; only where it ends up
-    changes. The declarations directly before the block whose locals only the block reads may move
-    with it, in their order (as in rule 9), so that they still run at the same point.
-    The block's own nesting moves with it, so rule 16 removes a bump or a nesting level only where the
-    block sits inside a loop or a deeper `if`; on a block at the top of a void method it is often
-    `FLAT` (R6-15 `RegisterItem`). Measure it before relying on it. The `if` inside an `else` branch
-    (`else { if (c) { ... } }`, or the inner block of an `else if` branch) is a block of its own: replacing
-    it gives `else if (Helper(...)) { return; }`, which removed both bumps of `RegisterItem`.
-17. **Stacked case labels that do nothing (an `or` pattern).** A `switch` statement section with
-    several stacked `case` labels of constants (enum members, literals) whose body only leaves the
-    switch with `break;` (the switch then being followed by `return c;` with a constant `c`), or only
-    returns one constant `c`, is removed from the switch; before the switch the method gets
-    `if (IsFoo(x)) { return c; }`, where `x` is the switch expression (a local, a parameter or a member
-    access with no side effects) and `IsFoo` is a new `private static bool` that returns
-    `x is A or B or ...` with the labels in their original order. A comment in the section moves to the
-    predicate. Only when no label is `default`, none has a `when` clause or a pattern other than a
-    constant, and the switch statement keeps at least one section. When every section left in the
-    switch returns, the trailing `return c;` after it becomes unreachable (CS0162) and is left out, as
-    in rule 11. **In a switch expression**, adjacent arms whose patterns are constants (no `when`) and
-    whose result expressions are identical become one arm `A or B => r`, in their original order (run
-    the guard with `--dedup`). CodeScene does not count `or`
-    pattern alternatives toward cyclomatic complexity (it counts `||`), so this lowers it by the number
-    of labels.
+
+**Shapes these steps do not cover** have recipes of their own. Until 2026-12-11 they were
+numbered rules of this recipe; their text is unchanged:
+
+| Shape | Recipe | Phase 1 |
+| --- | --- | --- |
+| a tail of the method whose every path returns or throws | ET | rule 7 |
+| a block in a loop that ends some paths in `continue` | CI | rule 10 |
+| a suffix of the arms of a large `switch` | SS | rule 11 |
+| a block that needs more than four values (a context struct) | CX | rule 12 |
+| the tail of an `if` / `else if` chain | XL | rule 13 |
+| a private method with too many parameters (a parameter object) | PO | rule 14 |
+| a block that writes two or three locals read later (a result struct) | XR | rule 15 |
+| a block that either leaves the method or falls through (an exit helper) | EH | rule 16 |
+| stacked case labels that do nothing (an `or` pattern) | OR | rule 17 |
 
 **Before:**
 
@@ -541,6 +335,9 @@ private static bool IsParsableDate(string val, out DateTime dateTime)
 ---
 
 ## Nullable flow analysis (Recipes E and P)
+
+This section applies equally to the recipes split from Recipe E (ET, CI, SS, CX, XL, PO, XR, EH
+and OR), which move code the same way.
 
 The build treats nullable warnings as errors. Moving a null check into a predicate, or moving
 code away from the check that guards it, hides that check from the compiler: CS8629
@@ -785,6 +582,933 @@ sense that matters here: it changes what the rest of the program can reach.
 
 ---
 
+## Recipe ET - Extract a Tail That Ends the Method
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Large Method*, and the
+bumps or branches stand in the last statements of the method: a loop followed by the final
+`return`, a chain of `if (...) { return X; }` statements followed by a final `return` or `throw`,
+or a nested block that returns on every path.
+
+**Not covered by:** Recipe E, whose block falls through to the statement after it and returns at
+most the single value it produces; Recipe XL, which moves the last branches of one `if` / `else if`
+chain wherever the chain stands; Recipe EH, whose block falls through on some of its paths.
+
+**How:**
+
+1. Take the tail: the last statements of the method body, whose every path ends in `return` or
+   `throw`. A tail that moves only part of a chain moves the last statements of the chain, never a
+   middle part.
+2. Move it to a new `private` method, placed as in Recipe E step 2. Every statement of the tail
+   moves unchanged, in the same order, so the checks are made in the same order as before.
+3. Pass in every variable it reads (Recipe E step 3).
+4. A variable the tail assigns before it reads it, and that nothing outside the tail reads (nothing
+   can: the tail ends the method), is declared inside the new method with its original type, for
+   example `string args = ...;` where the original had `args = ...;`. If the tail reads the
+   variable's earlier value, pass it in as for any other variable.
+5. The call becomes `return M(...);`.
+
+**Only when:** the tail does not assign an `out` or `ref` parameter of the original method, and it
+contains no `yield`.
+
+**Before** (`EncodingHelper.VaapiFilters`, `GetVaapiVidFilterChain`):
+
+```csharp
+if (UseLegacyHwPipeline(isSwDecoder, isSwEncoder, isVaapiOclSupported))
+{
+    var swFilterChain = GetSwVidFilterChain(state, options, vidEncoder);
+
+    if (!isSwEncoder)
+    {
+        var newfilters = new List<string>();
+        // ...
+        return (mainFilters, swFilterChain.SubFilters, overlayFilters);
+    }
+
+    return swFilterChain;
+}
+```
+
+**After:**
+
+```csharp
+if (UseLegacyHwPipeline(isSwDecoder, isSwEncoder, isVaapiOclSupported))
+{
+    return GetVaapiLegacyVidFilterChain(state, options, vidEncoder, isSwEncoder);
+}
+
+private (List<string> MainFilters, List<string> SubFilters, List<string> OverlayFilters) GetVaapiLegacyVidFilterChain(EncodingJobInfo state, EncodingOptions options, string vidEncoder, bool isSwEncoder)
+{
+    var swFilterChain = GetSwVidFilterChain(state, options, vidEncoder);
+
+    if (!isSwEncoder)
+    {
+        var newfilters = new List<string>();
+        // ...
+        return (mainFilters, swFilterChain.SubFilters, overlayFilters);
+    }
+
+    return swFilterChain;
+}
+```
+
+**Careful:** Recipe E's steps on `await` (5) and on nullable values (7) apply here too.
+
+**Evidence:** build, tests, guard.
+
+**Provenance:** 2026-10-17, as rule 7 of Recipe E: first a trailing loop with its final `return`
+(R03 `SavePeopleMetadataAsync` and `FillMissingEpisodeNumbersFromPath`; R02
+`SelectMostEfficientSubtitleStreamIndex` and `SelectFirstSupportedContainer`, landed in part 3,
+#11), generalised the same day to any tail that returns on every path (R07
+`GetPlaylistAudioCodecs`, R2-05 `GetOutputFileExtension`, R2-08 `GetPathProtocol` and others).
+Adopted by the campaign owner. Made a recipe of its own on 2026-12-11, text unchanged (Claude Code,
+Claude Opus 5.5).
+
+---
+
+## Recipe CI - Extract Block Returning Whether It Continued
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Deep, Nested Complexity* or *Complex Method*
+on a method whose bump is a block inside a loop body, in which some paths end in `continue` and
+the others fall out of the block.
+
+**Not covered by:** Recipe E, which cannot move a `continue`; Recipe XR (its `Skipped` form),
+which is for a block that also writes locals read after it; Recipe EH, whose block leaves the
+method with `return`. A block that mixes `continue` with `return` is covered only by Recipe EH's
+third form, as the last statement of a loop body.
+
+**How:**
+
+1. Move the block to a method that returns `bool`.
+2. Each `continue;` that targeted the enclosing loop becomes `return true;`.
+3. The end of the block becomes `return false;`.
+4. The call site is `if (Helper(...)) { continue; }`.
+5. Every other statement moves unchanged, in the same order.
+6. A `switch` statement of the block's own is allowed: its `break`s stay as they are, and each
+   `continue;` inside it becomes `return true;`.
+7. If the block contains `await`, the method is `async Task<bool>`.
+
+**Only when:** the block contains no loop of its own, no `return` or `yield`, and no `break` that
+leaves anything but a `switch` inside the block, and it assigns no local variable that is read
+after the block (it may change objects it is passed, such as a list, as Recipe E step 8 allows).
+
+**Before** (`ProbeResultNormalizer.Itunes`, `ReadPlistRoot`):
+
+```csharp
+while (!reader.EOF && reader.ReadState == ReadState.Interactive)
+{
+    if (reader.NodeType == XmlNodeType.Element)
+    {
+        switch (reader.Name)
+        {
+            case "dict":
+                if (reader.IsEmptyElement)
+                {
+                    reader.Read();
+                    continue;
+                }
+
+                using (var subtree = reader.ReadSubtree())
+                {
+                    ReadFromDictNode(subtree, info);
+                }
+
+                break;
+            default:
+                reader.Skip();
+                break;
+        }
+    }
+    else
+    {
+        reader.Read();
+    }
+}
+```
+
+**After:**
+
+```csharp
+while (!reader.EOF && reader.ReadState == ReadState.Interactive)
+{
+    if (ReadPlistNode(reader, info))
+    {
+        continue;
+    }
+}
+
+private bool ReadPlistNode(XmlReader reader, MediaInfo info)
+{
+    if (reader.NodeType == XmlNodeType.Element)
+    {
+        switch (reader.Name)
+        {
+            case "dict":
+                if (reader.IsEmptyElement)
+                {
+                    reader.Read();
+                    return true;
+                }
+
+                // ... unchanged ...
+        }
+    }
+    else
+    {
+        reader.Read();
+    }
+
+    return false;
+}
+```
+
+**Careful:** Recipe E's step on nullable values (7) applies here too.
+
+**Evidence:** build, tests, guard. Adopted after compiling under warnings as errors and comparing
+with the original on 20,000 random inputs.
+
+**Provenance:** 2026-10-18, as rule 10 of Recipe E (blocked: `ApplyTranscodingConditions`, ten
+case guards; `ProbeResultNormalizer.Itunes`, R3-19); a `switch` inside the block added the same
+evening (`ReadFromDictNode`, `ReadPlistRoot`, `ReadValueArray`, R4-33; `ApplyTranscodingConditions`,
+R4-02). Adopted by the campaign owner. Made a recipe of its own on 2026-12-11, text unchanged
+(Claude Code, Claude Opus 5.5).
+
+---
+
+## Recipe SS - Split a Switch at a Suffix of Its Arms
+
+**Use when:** CodeScene reports *Complex Method* (or *Large Method*), and much of the complexity is
+one large `switch` expression or `switch` statement, such as a mapping switch.
+
+**Not covered by:** Recipe E, which moves a whole block, so a switch moved whole stays a *Complex
+Method* in its new method; Recipe OR, which removes stacked labels that do nothing instead of moving
+labels that do work.
+
+**How:**
+
+1. Choose the split point and measure it: a helper with more than about five sections can stay a
+   Complex Method.
+2. **A `switch` expression.** The last arms of the switch, together with its discard arm, move to a
+   new method that returns the switch expression of those arms; the original keeps its first arms
+   and gets the discard arm `_ => Helper(x)`. The arms keep their order, guards (`when`) and
+   patterns, so the first matching arm is the same as before, and the original's discard arm
+   (including a `throw`) moves unchanged into the helper.
+3. **A `switch` statement whose sections end in `return`** (or `throw`): the last sections, together
+   with `default:`, move to a new method holding a `switch` statement of those sections, and the
+   original's `default:` becomes `default: return Helper(x);`.
+4. **A `switch` statement whose sections end in `break`** (no `return`): the last sections, with
+   `default:`, move to a helper holding a `switch` statement of those sections, each section keeping
+   its `break`, and the original's `default:` becomes `default: Helper(x); break;`.
+5. **Mixed sections.** When the switch statement is directly followed by `return v;` as the last
+   statement of the method (`v` a constant, or a local the switch does not assign), its sections may
+   end in `return` or in `break`: a suffix of whole sections, with `default:`, moves to a helper
+   holding a switch of those sections, each keeping its `return` or `break`, and the helper ends
+   with the same `return v;`; the original's `default:` becomes `default: return Helper(x);`.
+6. A single section of that switch may also move on its own: `case X: return HelperX(...);`, the
+   helper holding the section's statements unchanged, its `break` becoming the helper's final
+   `return v;`.
+7. When, after the move, every section left in a method (its `default:` included) ends in `return`,
+   the trailing `return v;` of that method is unreachable and the compiler rejects it (CS0162 under
+   warnings as errors): leave it out there. It was never reached, so no behaviour changes.
+
+**Only when:** never arms from the middle. Sections that fall through to each other (stacked `case`
+labels) move together. Only whole sections move, and nothing after the switch depends on a section
+that moved. For mixed sections, only when nothing stands between the switch and `return v;`, and no
+section holds `continue` or `goto`.
+
+**Before** (`StreamBuilder.TranscodingCases`, `TranscodingCaseIsSkipped`, mixed sections):
+
+```csharp
+switch (context.Condition.Property)
+{
+    // ... first sections ...
+        return IsInterlacedCaseSkipped(context);
+
+    case ProfileConditionValue.AudioProfile:
+    case ProfileConditionValue.Has64BitOffsets:
+    // ... a section that breaks, then sections that return ...
+    case ProfileConditionValue.VideoBitDepth:
+        return IsVideoBitDepthCaseSkipped(context);
+    // ...
+}
+
+return false;
+```
+
+**After:**
+
+```csharp
+switch (context.Condition.Property)
+{
+    // ... first sections ...
+        return IsInterlacedCaseSkipped(context);
+
+    default:
+        return IsUnsupportedPropertyCaseSkipped(context);
+}
+
+private static bool IsUnsupportedPropertyCaseSkipped(TranscodingCaseContext context)
+{
+    switch (context.Condition.Property)
+    {
+        case ProfileConditionValue.AudioProfile:
+        case ProfileConditionValue.Has64BitOffsets:
+        // ...
+        default:
+            return IsVideoProfileFamilyCaseSkipped(context);
+    }
+
+    return false;
+}
+```
+
+The first method's trailing `return false;` is left out (step 7): every section left in it returns.
+
+**Careful:** measure the split point; `GetTranscodeReasonForFailedCondition` (R4-23) went DOWN, 8.94
+to 8.87, with both halves at cc 15-16.
+
+**Evidence:** build, tests, guard. Each form was adopted after compiling under warnings as errors
+and comparing with the original on 20,000 random inputs, including a `when` guard and a `throw` arm.
+
+**Provenance:** 2026-10-18, as rule 11 of Recipe E, for `switch` expressions
+(`DownMixAlgorithmsHelper.GuessLayoutFromChannelCount`, `GetTranscodeReasonForFailedCondition`,
+`GetExtraTypeNameKey`, the `HlsCodecStringHelpers` level and profile switches); for `switch`
+statements whose sections return the same evening (R4-23, R4-07, R4-02); for sections that end in
+`break` on 2026-10-19 (`ApplyParam`, R4-18); for mixed sections on 2026-10-21
+(`StreamBuilder.TranscodingCases.TranscodingCaseIsSkipped`, 9.41 to 9.68), with the unreachable
+`return v;` left out the same day (CS0162). Adopted by the campaign owner, the later forms under
+the owner's mandate. Made a recipe of its own on 2026-12-11, text unchanged (Claude Code, Claude
+Opus 5.5).
+
+---
+
+## Recipe CX - Extract Block Taking a Context Struct
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity*,
+and the block that would fix it needs more than four values from its method, so a Recipe E step
+creates a method with *Excess Number of Function Arguments* (verdict `WORSE`).
+
+**Not covered by:** Recipe E, whose new method takes each value as a parameter; Recipe PO, which
+changes the parameter list of an existing method instead of creating one; Recipe XR, for a block
+that writes locals read after it (it may take a context struct for its inputs).
+
+**How:**
+
+1. Declare a `private readonly record struct` (`FooContext`), nested in the class at the end of the
+   file that holds the method, holding the values the block reads.
+2. Construct it once, with `new FooContext(...)`, immediately before the first block that uses it;
+   later blocks of its family reuse it. Write the construction on one line: the score follows the
+   method's line count, and a construction split over fourteen lines scored 9.46 where the same one
+   on a line scored 9.52.
+3. Move the whole statement that holds the block (for example the whole `if (hasSubs) { ... }`, with
+   the flag as a member of the context and `state` as a plain parameter), not only its inside:
+   leaving the guard at the call site keeps the nesting and the bumps.
+4. Inside the moved code, each local `x` that became a member is replaced by `context.X` (the same
+   name with an upper-case first letter), and nothing else changes.
+5. A method may have one such struct per family of blocks that need different sets of values (for
+   example the subtitle blocks, the software-decoder blocks and the hardware-decoder blocks, the
+   output blocks), at most four; each struct serves one family of blocks.
+6. A helper may take two structs of its method when its block needs values from both; it still has
+   at most four parameters, and each struct is still constructed once, in the original method.
+7. When the whole statement needs more values than fit (twelve members and three plain parameters
+   beside the context, fifteen in all), the guard may stay at the call site and only the inside
+   moves. Measure it: this form is allowed only when the whole statement does not fit.
+8. A value used inside an interpolated string stays a plain parameter when the guard reports the
+   string as changed.
+
+**Only when:**
+
+- the members are values the block only reads: locals that are not assigned between the struct's
+  construction and the end of the block, and references (a list, the `state` object) whose contents
+  the block may change, as before; never a local the block assigns;
+- each struct is constructed once, immediately before the first block that uses it;
+- the new method has at most four parameters, the context included, and the struct at most twelve
+  members.
+
+The struct is `private`, so no accessibility is widened.
+
+**Before** (`EncodingHelper.VaapiFilters`, `GetAmdVaapiFullVidFiltersPrefered`):
+
+```csharp
+var subFilters = new List<string>();
+var overlayFilters = new List<string>();
+if (hasSubs)
+{
+    AddVaapiAmdSubtitleSourceFilters(context, subFilters);
+    // ...
+    if (isSwEncoder)
+    {
+        AddVulkanSwOverlayOutput(overlayFilters);
+    }
+    else if (isVaapiEncoder)
+    {
+        AddVaapiVulkanOverlayOutput(context, overlayFilters, doDeintH2645);
+    }
+}
+
+return (mainFilters, subFilters, overlayFilters);
+```
+
+**After:**
+
+```csharp
+var subFilters = new List<string>();
+var overlayFilters = new List<string>();
+var subtitleContext = new VaapiAmdSubtitleOutputContext(hasSubs, isSwEncoder, isVaapiEncoder, doDeintH2645);
+AddVaapiAmdSubtitleAndOverlayFilters(context, subtitleContext, subFilters, overlayFilters);
+
+return (mainFilters, subFilters, overlayFilters);
+
+private void AddVaapiAmdSubtitleAndOverlayFilters(VaapiAmdFullContext context, VaapiAmdSubtitleOutputContext subtitleContext, List<string> subFilters, List<string> overlayFilters)
+{
+    if (subtitleContext.HasSubs)
+    {
+        AddVaapiAmdSubtitleSourceFilters(context, subFilters);
+        // ...
+        if (subtitleContext.IsSwEncoder)
+        {
+            AddVulkanSwOverlayOutput(overlayFilters);
+        }
+        else if (subtitleContext.IsVaapiEncoder)
+        {
+            AddVaapiVulkanOverlayOutput(context, overlayFilters, subtitleContext.DoDeintH2645);
+        }
+    }
+}
+
+private readonly record struct VaapiAmdSubtitleOutputContext(bool HasSubs, bool IsSwEncoder, bool IsVaapiEncoder, bool DoDeintH2645);
+```
+
+**Careful:** Recipe E's steps apply to the moved code; the context struct is only how its inputs
+travel.
+
+**Evidence:** build, tests, guard. Adopted after compiling under warnings as errors and comparing
+with the original on random inputs; the later additions are parameter plumbing that changes no
+statement.
+
+**Provenance:** 2026-10-18, as rule 12 of Recipe E (the sw-decoder, hw-scale and subtitle blocks of
+`GetIntelQsvDx11VidFiltersPrefered`, `GetNvidiaVidFiltersPrefered`, `GetRkmppVidFiltersPrefered`
+and the Vaapi methods, 8 to 17 shared values each; R3-05, R3-06, R3-31, R3-37, R3-38, R3-40, R2-01);
+two structs per method and the whole statement the same evening (R4-09, R4-35, R4-36); two structs
+in one helper, the guard left at the call site and the one-line construction on 2026-10-21 (R4-05,
+R4-19); three and then four structs per method on 2026-10-21 (R6-41, R6-29, R6-42;
+`GetIntelQsvDx11VidFiltersPrefered`). Adopted by the campaign owner, the later forms under the
+owner's mandate. Made a recipe of its own on 2026-12-11, text unchanged (Claude Code, Claude Opus
+5.5).
+
+---
+
+## Recipe XL - Extract the Tail of an Else-If Chain
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* or *Complex Method* on `else if` dispatch code:
+a chain `if (a) { ... } else if (b) { ... } else if (c) { ... } else if (d) { ... }` whose branches
+carry the bumps or the complexity.
+
+**Not covered by:** Recipe ET, which moves the tail of the method, while the chain need not end the
+method; Recipe E, which cannot move one `else if` branch on its own.
+
+**How:**
+
+1. Choose the last branches of the chain, from some `else if` onwards.
+2. Move them to a new method. The conditions and bodies keep their order and their text, so the
+   first matching condition is the same as before; a condition that is already true on the way in
+   (such as a repeated test of the same value) stays as written.
+3. When the branches assign a variable, it is passed in and returned, and the original gets
+   `else { x = Helper(...); }`.
+4. When every branch returns, the original gets `else { return Helper(...); }`.
+5. The tail may also be void: when the moved branches only add to or change objects passed in (such
+   as a list), and assign no local read afterwards, the new method returns nothing and the original
+   gets `else { Helper(...); }`.
+
+**Only when:** the moved branches assign or return the same single variable, change no other local
+that is read afterwards, and the new method has at most four parameters.
+
+**Before** (`EncodingHelper.VaapiFilters`, `VaapiDecoderAmdFilters`, a void tail):
+
+```csharp
+    }
+}
+else if (decoder.IsVaapiDecoder)
+{
+    // INPUT vaapi surface(vram)
+    // ...
+}
+```
+
+**After:**
+
+```csharp
+    }
+}
+else
+{
+    VaapiDecoderAmdHwFilters(context, decoder, mainFilters);
+}
+
+private void VaapiDecoderAmdHwFilters(VaapiAmdFullContext context, VaapiDecoderAmdContext decoder, List<string> mainFilters)
+{
+    if (decoder.IsVaapiDecoder)
+    {
+        // INPUT vaapi surface(vram)
+        // ...
+    }
+}
+```
+
+**Careful:** it is a form of Recipe ET and Recipe E step 8, written out because it is the most
+common blocker in `else if` dispatch code.
+
+**Evidence:** build, tests, guard. Adopted after compiling under warnings as errors and comparing
+with the original on 20,000 random inputs, for the value-returning and the void forms.
+
+**Provenance:** 2026-10-18, as rule 13 of Recipe E (used already by R4-03 under rules 7 and 9 on
+`GetEncoderParam`, `AppendLevelParam` and `NormalizeTranscodingLevel`, 6.85 to 8.03; the shape of
+`GetHwDeviceAndDecoderArgs`, R4-06); the void tail on 2026-10-19 (the Amd vaapi branch of
+`EncodingHelper.VaapiFilters`, R4-05). Adopted by the campaign owner, the void tail under the
+owner's mandate. Made a recipe of its own on 2026-12-11, text unchanged (Claude Code, Claude Opus
+5.5).
+
+---
+
+## Recipe PO - Parameter Object for a Private Method
+
+**Use when:** CodeScene reports *Excess Number of Function Arguments* on a `private` method (or on a
+`public` method outside the plugin packages, under the conditions below); or the file reports
+*Primitive Obsession* or *String Heavy Function Arguments* (see *For Primitive Obsession and String
+Heavy Function Arguments* below).
+
+**Not covered by:** Recipe CX, which creates a new method taking a context struct and leaves existing
+signatures alone; Recipe D, which merges code, not parameters.
+
+**How:**
+
+1. Choose a contiguous run of the method's parameters, kept in their order.
+2. It becomes one `private readonly record struct` nested at the end of the file that holds the
+   method.
+3. Every call site passes `new FooParts(...)` in place of that run, with the same argument
+   expressions in the same order, so each argument is still evaluated once, left to right. Each
+   construction is written on one line.
+4. Inside the method each parameter `x` of the run is replaced by `parts.X` (the same name with an
+   upper-case first letter), and nothing else changes.
+5. A parameter of the run that the method assigns is first copied into a local of the same name, as
+   the first statement of the method (`var a = parts.A;`), and the body keeps using `a`.
+6. Two or more private methods of the class whose runs have the same names, types and order may
+   share one struct. Where a method that received the struct passes the same run, unchanged, to
+   another method that takes the same struct, it may pass the struct itself (`parts`) instead of
+   building a new one: a `readonly record struct` is copied by value, so the callee sees the same
+   values.
+7. The method keeps its name, return type and accessibility.
+
+**Only when:**
+
+- the method is `private` (not `public`, `protected` or `internal`: those may be called by plugins
+  or tests), not `virtual`, `override`, `abstract` or part of an interface, and is never used as a
+  method group, a delegate or by name (`nameof`); other methods of the class may share its name
+  (overloads), because after the change only the call sites that build the new struct can bind to
+  it, but the build must pass with no new warning;
+- every call site is in the same class, uses positional arguments for the run, and passes no named
+  argument inside it;
+- no parameter of the run is `ref`, `out`, `in` or `params` or has a default value;
+- a method may have at most two runs, each contiguous and in order, each with its own struct;
+- the struct has at most twelve members, the method ends with at most four parameters, and each
+  construction is written on one line.
+
+**A public method outside the plugin packages.** Public and protected signatures stay frozen; this
+recipe never applies to them, with one exception: a `public` method of a class in an assembly that is
+**not published as a plugin package** (`Jellyfin.Api`, `Emby.Server.Implementations`; the packages
+are `Jellyfin.Controller`, `Jellyfin.Model`, `Jellyfin.Common`, `Jellyfin.Data` and `Jellyfin.Naming`,
+see `<PackageId>` in the project files), when the method implements no interface or base member from
+a package, is not a controller action (its parameters are the HTTP API), and no file under `tests/`
+calls it (`git grep -n "Name(" -- tests` finds nothing). Then the conditions above apply as for a
+private method, with "every call site is in the same class" replaced by "every call site is in the
+solution", and the struct is `public readonly record struct`, nested in the method's class. Plugins
+compile against the packages only, so they cannot see the change. A public nested type trips CA1034
+(an error in `Jellyfin.Api`, a warning elsewhere): wrap the struct in `#pragma warning disable CA1034
+// Parameter object of <Method>; nested to keep it with its only user` / `#pragma warning restore
+CA1034`, as the codebase already does (`SubtitleEncoder.cs`, `SplitStringExtensions.cs`,
+`OmdbProvider.cs`), and give it the XML documentation the project requires (`<summary>` and one
+`<param>` per member where CS1591 or SA1600 is active).
+
+**For Primitive Obsession and String Heavy Function Arguments.** When the file reports either smell,
+this recipe also applies to a private method with four or fewer parameters, for a run of two or more
+parameters of which at least one is a primitive (`bool`, `string`, a number, or one of these nullable
+or as an array): every other condition above holds. CodeScene flags *Primitive Obsession* when a file
+has more than ten primitive arguments and they are more than 30 % of all its function arguments
+(measured 2026-10-21: 26 of 89 passes, 27 of 89 is flagged; `Guid` counts as primitive; enums,
+classes and structs do not, and the members of a `readonly record struct` are not counted as function
+arguments; constructors appear not to be counted); *String Heavy Function Arguments* works the same
+way for strings, so one such step is usually `FLAT` and the smell clears only after several. These
+steps may be applied as **one group in one commit**, measured together; keep the group when it scores
+`UP`, and stop adding methods as soon as the smell clears. Prefer runs whose values belong together (a
+codec and its bit depth, a width and a height) and name the struct after what they describe
+(`VideoSize`, not `FooParts`), and prefer methods whose run is passed through from a caller that
+already has the struct. The struct parameter may be named after the struct (`size.Width`) instead of
+`parts`. A value used inside an interpolated string stays a plain parameter (the guard counts the
+interpolated string as one literal), as in Recipe CX. A group may change the call sites of its methods
+in other files of the same class. The file then sits just under the threshold: a later step that adds
+a primitive parameter can bring the smell back, so measure every later step.
+
+**Before** (`HlsCodecStringHelpers.Vp9`, `GetVp9String`, a public method outside the packages):
+
+```csharp
+public static string GetVp9String(int width, int height, string pixelFormat, float framerate, int bitDepth)
+{
+    // ...
+    var lumaPictureSize = width * height;
+```
+
+**After:**
+
+```csharp
+public static string GetVp9String(VideoSize size, string pixelFormat, float framerate, int bitDepth)
+{
+    // ...
+    var lumaPictureSize = size.Width * size.Height;
+
+#pragma warning disable CA1034 // Parameter object of GetVp9String; nested to keep it with its only user
+    /// <summary>
+    /// The width and height of a video.
+    /// </summary>
+    /// <param name="Width">Video width.</param>
+    /// <param name="Height">Video height.</param>
+    public readonly record struct VideoSize(int Width, int Height);
+#pragma warning restore CA1034
+
+// at the call site, in DynamicHlsHelper:
+return HlsCodecStringHelpers.GetVp9String(
+    new HlsCodecStringHelpers.VideoSize(width, height),
+    state.VideoStream.PixelFormat,
+    // ...
+```
+
+**Careful:** the finding is scored per file, so a single step is often `FLAT`; see the group rule
+above.
+
+**Evidence:** build, tests, guard. Adopted after compiling under warnings as errors and comparing
+with the original on 20,000 random inputs, including a trace of the order in which call-site
+arguments are evaluated, two runs, an assigned parameter and overloads of the same name.
+
+**Provenance:** 2026-10-21, as rule 14 of Recipe E (31 of the 61 scope files below 10.00 carried
+*Excess Number of Function Arguments*); overloads, assigned parameters and two runs the same day
+(`UserViewManager.GetUserView`, `StreamBuilder.VideoStream.BuildStreamVideoItem`); shared and
+forwarded structs the same day (`DynamicHlsHelper`, `StreamInfo`); the Primitive Obsession and
+String Heavy Function Arguments clause the same day, with the threshold measured on 20 scratch
+files; public methods outside the plugin packages on 2026-10-22 (`HlsCodecStringHelpers.Vp9`,
+`StreamingHelpers`, `FileStreamResponseHelpers`, `LiveStreamHelper`), with the CA1034 pragma the
+same day. Made under the campaign owner's mandate. Made a recipe of its own on 2026-12-11, text
+unchanged (Claude Code, Claude Opus 5.5).
+
+---
+
+## Recipe XR - Extract Block Returning a Result Struct
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity*,
+and the block that would fix it writes two or three locals that are read after it, so Recipe E
+step 4 skips it.
+
+**Not covered by:** Recipe E, which returns a single value and invents no `out` parameters or
+tuples; Recipe CI, for a block that writes no local read after it; Recipe EH, whose block leaves the
+method.
+
+**How:**
+
+1. Declare one `private readonly record struct` (`FooResult`) holding the locals the block writes.
+2. The block moves to a method that takes its inputs (plain parameters, or a Recipe CX context) and
+   the current values of the locals it writes, as one `FooResult`.
+3. The method's first statements copy them into locals of the same names
+   (`var percent = current.Percent;`), the block follows unchanged, and the method returns
+   `new FooResult(percent, position)`.
+4. The call site is `var result = Foo(..., new FooResult(percent, position));` followed by one
+   assignment per local (`percent = result.Percent;`), in the struct's order.
+5. Every other local the block writes must be declared inside it and not read after it.
+6. **In a loop, the whole body.** When the block is the **whole body** of the loop, each `continue;`
+   becomes `return new FooResult(...current values...);`, the end of the body returns the same, and
+   the call site is the assignment of each local from the result, with nothing after it in the body.
+7. **In a loop, a `Skipped` flag.** Otherwise the struct gets one more member, `bool Skipped` (so at
+   most two written locals plus `Skipped`, three members in all): each `continue;` becomes
+   `return new FooResult(...current values..., true);`, the end of the block returns
+   `new FooResult(..., false)`, and the call site assigns each local from the result and then runs
+   `if (result.Skipped) { continue; }`. In this form a local declared inside the block and read after
+   it (only on the paths where the block does not continue) may also be a member: the block assigns
+   it on every path that falls through, each `continue;` returns `default` for it, and the call site
+   declares it from the result (`var closer = result.Closer;`) before the
+   `if (result.Skipped) { continue; }`. The `default` is never read, because the loop continues on
+   those paths. The current value passed in for it is `default`.
+8. **`break` (a `Stopped` flag):** the same two forms with `break` instead of `continue`: the member
+   is `bool Stopped`, each `break;` that targets the enclosing loop becomes
+   `return new FooResult(...current values..., true);`, and the call site assigns each local from the
+   result and then runs `if (result.Stopped) { break; }`. A block may not contain both `break` and
+   `continue`. The current values passed in carry `false` for `Stopped`.
+
+**Only when:**
+
+- the block contains no `return`, `break`, `continue`, `goto`, `yield` or `await`, except the
+  `continue` of steps 6 and 7 and the `break` of step 8 (each only when it targets the enclosing
+  loop);
+- each written local is definitely assigned before the block, and none is captured by a lambda or
+  local function anywhere in the method, or passed as `ref` or `out`;
+- the struct has at most three members, the method at most four parameters, and each construction
+  is on one line.
+
+**Before** (`LibraryManager`, `GetCollectionFolders`, the `Stopped` form):
+
+```csharp
+while (item is not null)
+{
+    var parent = item.GetParent();
+
+    if (parent is AggregateFolder)
+    {
+        break;
+    }
+
+    if (parent is null)
+    {
+        var owner = item.GetOwner();
+
+        if (owner is null)
+        {
+            break;
+        }
+
+        item = owner;
+    }
+    else
+    {
+        item = parent;
+    }
+}
+```
+
+**After:**
+
+```csharp
+while (item is not null)
+{
+    var result = StepTowardCollectionRoot(new CollectionRootStep(item, false));
+    item = result.Item;
+    if (result.Stopped)
+    {
+        break;
+    }
+}
+
+private static CollectionRootStep StepTowardCollectionRoot(CollectionRootStep current)
+{
+    var item = current.Item;
+    var parent = item.GetParent();
+
+    if (parent is AggregateFolder)
+    {
+        return new CollectionRootStep(item, true);
+    }
+
+    // ... unchanged, each break becoming return new CollectionRootStep(item, true) ...
+
+    return new CollectionRootStep(item, false);
+}
+
+private readonly record struct CollectionRootStep(BaseItem Item, bool Stopped);
+```
+
+**Careful:** this is the one exception to Recipe E's "no result class": the result is returned by
+value, so the caller sees nothing half-done.
+
+**Evidence:** build, tests, guard. Each form was adopted after compiling under warnings as errors
+and comparing with the original on 20,000 random inputs.
+
+**Provenance:** 2026-10-21, as rule 15 of Recipe E (`JobLogger.ParseLogLine`, 10.00 in this form,
+9.68 DOWN with plain parameters; `UserDataManager.UpdatePlayState`;
+`PathExtensions.AttributeValueSearch`); the loop forms the same day
+(`ProbeResultNormalizer.Itunes.ReadFromDictNode`, `PathExtensions.AttributeValueSearch`), with a
+local declared inside the block as a member (`attributeCloser`), and the `Stopped` flag
+(`LibraryManager.GetCollectionFolders`). Made under the campaign owner's mandate. Made a recipe of
+its own on 2026-12-11, text unchanged (Claude Code, Claude Opus 5.5).
+
+---
+
+## Recipe EH - Extract an Exit Helper
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* or *Deep, Nested Complexity*, and the block that
+would fix it (an `if`, an `if` / `else if` chain, or a nested block) has every path ending either in
+a `return` or by falling through to the statement after it.
+
+**Not covered by:** Recipe E, which cannot move a `return` that leaves the method; Recipe ET, whose
+every path returns; Recipe CI, whose paths `continue`; Recipe XR, for a block that assigns locals read
+after it.
+
+**How:**
+
+1. Move the block to a new method; the call site decides whether to return. Choose the form by the
+   block's returns.
+2. **Void method, `return;`:** the helper returns `bool`; each `return;` becomes `return true;`, the
+   end of the helper is `return false;`, and the call site is `if (Helper(...)) { return; }`.
+3. **One constant:** every `return` in the block returns the same constant (`null`, a literal or a
+   `const`): as above, and the call site is `if (Helper(...)) { return <constant>; }`.
+4. **Any expressions, as the last statement of a loop body:** here a `continue;` that targets the
+   enclosing loop counts as falling through. The helper returns a
+   `private readonly record struct FooExit(bool Returned, T Value)`, where `T` is the method's return
+   type; each `return e;` becomes `return new FooExit(true, e);`, each `continue;` and the end become
+   `return new FooExit(false, default);`, and the call site is
+   `var exit = Foo(...); if (exit.Returned) { return exit.Value; }`, with nothing after it in the body.
+5. A `return` inside the block keeps its expression exactly; only where it ends up changes. The
+   block's statements otherwise move unchanged.
+6. The declarations directly before the block whose locals only the block reads may move with it, in
+   their order (as in Recipe E step 8), so that they still run at the same point.
+7. The `if` inside an `else` branch (`else { if (c) { ... } }`, or the inner block of an `else if`
+   branch) is a block of its own: replacing it gives `else if (Helper(...)) { return; }`.
+
+**Only when:** the block contains no `break`, `goto`, `yield` or `await`, no `continue` other than in
+the third form, and assigns no local that is read after it (then Recipe XR or nothing applies); the
+helper takes at most four parameters (or a Recipe CX context).
+
+**Before** (`LibraryManager`, `RegisterItem`, the inner block of an `else if` branch):
+
+```csharp
+else if (!item.IsFolder)
+{
+    if (item is not Video && item is not LiveTvChannel)
+    {
+        return;
+    }
+}
+
+_cache.AddOrUpdate(item.Id, item);
+```
+
+**After:**
+
+```csharp
+else if (IsUnsupportedNonFolder(item))
+{
+    return;
+}
+
+_cache.AddOrUpdate(item.Id, item);
+
+private static bool IsUnsupportedNonFolder(BaseItem item)
+{
+    if (!item.IsFolder)
+    {
+        if (item is not Video && item is not LiveTvChannel)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+```
+
+**Careful:** the block's own nesting moves with it, so this recipe removes a bump or a nesting level
+only where the block sits inside a loop or a deeper `if`; on a block at the top of a void method it
+is often `FLAT` (R6-15 `RegisterItem`). Measure it before relying on it. Step 7 is what removed both
+bumps of `RegisterItem`.
+
+**Evidence:** build, tests, guard. Each form was adopted after compiling under warnings as errors
+and comparing with the original on 20,000 random inputs, with side effects inside the block and a
+returned `null` in the third form.
+
+**Provenance:** 2026-10-21, as rule 16 of Recipe E, reported as the blocker by all three agents of
+the second Opus batch (`LibraryManager.RegisterItem`, `EncodingHelper.HwDecoders.GetHwaccelType`,
+`StreamBuilder.Subtitles.GetExternalSubtitleProfile`); moving declarations and the note on `FLAT`
+top-level blocks the same day; the inner `if` of an `else` branch on 2026-10-21
+(`LibraryManager.RegisterItem`, 8.81 to 9.38 in three steps). Made under the campaign owner's
+mandate. Made a recipe of its own on 2026-12-11, text unchanged (Claude Code, Claude Opus 5.5).
+
+---
+
+## Recipe OR - Replace Stacked Case Labels by an `or` Pattern
+
+**Use when:** CodeScene reports *Complex Method* on a method whose `switch` holds a section of
+several stacked `case` labels that do nothing (they only `break;` or return one constant), so the
+labels set a floor no split can lower; or a `switch` expression holds adjacent arms with identical
+results.
+
+**Not covered by:** Recipe SS, which moves labels that do work into a helper but keeps their count;
+Recipe P, which names an existing boolean expression and cannot remove a `case` label.
+
+**How:**
+
+1. Remove the section from the switch.
+2. Before the switch the method gets `if (IsFoo(x)) { return c; }`, where `x` is the switch
+   expression (a local, a parameter or a member access with no side effects) and `c` is the constant
+   the section produced (the constant it returned, or the `return c;` after the switch its `break;`
+   reached).
+3. `IsFoo` is a new `private static bool` that returns `x is A or B or ...` with the labels in their
+   original order. A comment in the section moves to the predicate.
+4. When every section left in the switch returns, the trailing `return c;` after it becomes
+   unreachable (CS0162) and is left out, as in Recipe SS.
+5. **In a switch expression**, adjacent arms whose patterns are constants (no `when`) and whose
+   result expressions are identical become one arm `A or B => r`, in their original order (run the
+   guard with `--dedup`).
+
+**Only when:** the section's labels are constants (enum members, literals); its body only leaves the
+switch with `break;` (the switch then being followed by `return c;` with a constant `c`), or only
+returns one constant `c`; no label is `default`, none has a `when` clause or a pattern other than a
+constant, and the switch statement keeps at least one section.
+
+**Before** (`StreamBuilder.TranscodingCases`, `IsUnsupportedPropertyCaseSkipped`):
+
+```csharp
+switch (context.Condition.Property)
+{
+    case ProfileConditionValue.AudioProfile:
+    case ProfileConditionValue.Has64BitOffsets:
+    // ... six more labels ...
+        {
+            // Not supported yet
+            break;
+        }
+
+    case ProfileConditionValue.RefFrames:
+        return IsRefFramesCaseSkipped(context);
+    // ...
+}
+
+return false;
+```
+
+**After:**
+
+```csharp
+if (IsNotSupportedYetProperty(context.Condition.Property))
+{
+    return false;
+}
+
+switch (context.Condition.Property)
+{
+    case ProfileConditionValue.RefFrames:
+        return IsRefFramesCaseSkipped(context);
+    // ...
+}
+
+private static bool IsNotSupportedYetProperty(ProfileConditionValue property)
+{
+    // Not supported yet
+    return property is ProfileConditionValue.AudioProfile
+        or ProfileConditionValue.Has64BitOffsets
+        // ...
+        or ProfileConditionValue.VideoTimestamp;
+}
+```
+
+**Careful:** CodeScene does not count `or` pattern alternatives toward cyclomatic complexity (it
+counts `||`), so this lowers it by the number of labels. Measured through the MCP server: an `is`
+pattern with nine `or` alternatives adds nothing, while ten `||` terms give cc 10.
+
+**Evidence:** build, tests, guard (`--dedup` for the switch-expression form). Adopted after
+compiling under warnings as errors and comparing with the original on 20,000 random inputs.
+
+**Provenance:** 2026-10-21, as rule 17 of Recipe E
+(`StreamBuilder.TranscodingCases.IsUnsupportedPropertyCaseSkipped`, cc 11, eight "not supported yet"
+labels); the unreachable `return c;` and the switch-expression arm merge the same day
+(`HlsCodecStringHelpers.Vp9.GetVp9ExtendedProfileString`, 9.38 to 9.68). Made under the campaign
+owner's mandate. Made a recipe of its own on 2026-12-11, text unchanged (Claude Code, Claude Opus
+5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -801,19 +1525,30 @@ by the usual rule. Do not retry it; report the method as blocked until its line 
 
 ## The verification loop
 
-After **every** step, before you commit it, run the four checks your task file lists. The
+The loop is **fast** from phase 2 on (owner, 2026-12-11): the checks are scaled to what a step
+can break, and nothing beyond them is run (no mutation analysis, no performance measurement).
+
+**After every step**, before you commit it, run the four checks your task file lists. The
 tools compare the working tree with `HEAD`, so they must run before the commit; to re-check a
 commit you already made, add `--base HEAD~1`.
 
 ```bash
-dotnet build Jellyfin.sln
-dotnet test tests/<the test projects in your task file> --no-build
+dotnet build <the project's .csproj, from your task file>
+dotnet test tests/<the project's unit-test project, from your task file>
 python tools/refactor_guard.py <file>
 python tools/codehealth_check.py <file>
 ```
 
-An incremental build of the solution takes about a minute; the test projects of one part
-take one to three minutes.
+A step that changes another file, or a non-private signature under Recipe PO's public-method
+exception, builds `Jellyfin.sln` instead of the project. A project with no unit-test project has
+only the build, the guard and the measurement per step.
+
+**At the end of a task**: `dotnet build Jellyfin.sln` with no new warning, and
+`dotnet test tests/Jellyfin.Server.Integration.Tests --no-build`.
+
+**Once per lane batch**, before its pull request: the full suite (`dotnet build Jellyfin.sln
+--no-incremental`, then `dotnet test Jellyfin.sln --no-build`) and, where it is set up, the
+acceptance suite. A failure there is traced to its commit and that commit is reverted.
 
 `refactor_guard.py` extracts every numeric, string, and character literal from the file
 before and after your change and compares them. A **removed** literal fails the check - it
@@ -841,12 +1576,61 @@ they do not remove it. That is why each task file gives the file's mutation scor
 the few files the tests barely cover are marked as such: there, the recipes are the only
 protection.
 
+**Name the recipe in a trailer.** Every refactor commit ends with a `Recipe: <code>` trailer
+(`Recipe: CX`); a commit that applies two recipes under rule 1 carries one trailer line for
+each. A playbook commit carries none. The campaign counts how often each recipe is used from
+these trailers, so the code must be exactly the one in this playbook.
+
+---
+
+## Growing the catalogue
+
+Phase 2 of the campaign (from 2026-12-11; campaign owner) opens the catalogue: any agent may add a
+recipe when it meets a finding, or a recurring blocker, that no recipe reaches. Phase 1 grew by
+numbered rules inside Recipe E, each adopted by the campaign owner; phase 2 grows by recipes.
+
+**New recipe or amendment?** A change to the catalogue is a **new recipe** if any of these holds:
+
+- (a) the code it applies to has a shape the existing recipe's *Before* does not show;
+- (b) it produces a different kind of result than the existing recipe's *After*;
+- (c) it targets a Code Health finding the existing recipe's *Use when* does not name;
+- (d) it needs its own verification argument.
+
+Otherwise it is an **amendment**: a relaxed precondition for the same transformation, a compiler or
+analyzer workaround, or wording. **When in doubt, it is a new recipe.** A recipe has at most eight
+numbered steps; a change that would need a ninth is a new recipe.
+
+**Every recipe added from phase 2 on has these fields:** a code and a name, both chosen by whoever
+adds the recipe (the code is one to three capital letters not used by another recipe here; the name
+says what the transformation does, not where it was first needed); *Use when*; *Not covered by* (each
+nearby recipe, and why it refuses this shape); *How* (at most eight steps); *Only when*, where the
+steps have preconditions; *Before* and *After* from this repository; *Careful*; *Evidence*;
+*Provenance* (date, the methods that motivated it, and who added it, with harness and model). The
+five founding recipes (E, G, P, D, S) have no *Not covered by*.
+
+**Adding a recipe.** Add it in its own commit (`playbook: add Recipe <code> - <name>`), before the
+refactor commits that use it, with a row in *Changes to this playbook*. A new recipe, and an
+amendment that changes what a recipe may move, is compiled under warnings as errors and compared
+with the original on at least 20,000 random inputs before its first use, as every rule adopted in
+phase 1 since 2026-10-18 was; the row gives the count and the failures (there must be none). A
+recipe that cannot be checked that way says so in its *Evidence*, and its first use is reported for
+review.
+
+**What stays the owner's.** The three rules, *Absolutely forbidden* and the verification loop are
+not changed by an agent: propose a change in your report. A recipe never relaxes a prohibition.
+
+**Recipes come from Jellyfin.** Do not look for recipes in other campaigns' playbooks or branches;
+a new recipe comes from what you find in this codebase.
+
 ---
 
 ## Changes to this playbook
 
 The founding version restated the five founding recipes of the 3SX campaign (3sx commit
-`fea568087`) for C#. Every change since is listed here with the evidence behind it.
+`fea568087`) for C#. Every change since is listed here with the evidence behind it. Rows up to
+2026-10-22 are phase 1 and name the numbered rules of Recipe E as they were then; the codes of the
+recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 12 CX, 13 XL,
+14 PO, 15 XR, 16 EH, 17 OR). "Rule 1" and "Rule 2" in those rows are the three rules at the top.
 
 | Date | Change | Evidence |
 | --- | --- | --- |
@@ -909,3 +1693,6 @@ The founding version restated the five founding recipes of the 3SX campaign (3sx
 | 2026-10-21 | Recipe S body: the up-to-four-files exception written into the recipe (it was only in the change log), with "no smell other than a frozen-API one" instead of "10.00", and the measured *Overall Code Complexity* threshold. | `EncodingHelper.cs` 7.78 to 9.68 with four new files at 10.00; only the public constructor's over-injection is left. Every single-group split was FLAT; the threshold (at least seven functions, mean cc above 4.0) was measured on synthetic files through the MCP server and decided the packing. Made under the campaign owner's mandate, not individually reviewed. |
 | 2026-10-22 | Recipe E rule 14 for public methods outside the plugin packages that implement no package member, are not controller actions and are not called from tests. | The campaign owner: skip only what would need plugin updates. The blocked list had treated every public signature as frozen; plugins compile against the five NuGet packages only. Four files are blocked by such methods only: `HlsCodecStringHelpers.Vp9` (`GetVp9String`), `StreamingHelpers` (`GetStreamingState`), `FileStreamResponseHelpers` (`GetTranscodedFile`), `LiveStreamHelper` (`AddMediaInfoWithProbe`). Residual risk: a plugin that references `Jellyfin.Api.dll` directly, which is not a supported surface. Made under the campaign owner's mandate, not individually reviewed. |
 | 2026-10-22 | Rule 14, non-package public methods: a `#pragma` for CA1034 around the public nested struct, and XML docs where the project requires them. | The first agent to use the exception found that a public nested struct fails the build in `Jellyfin.Api` (CA1034 is an error there) and adds a warning in `Emby.Server.Implementations`. Measured on uncommitted trials: `HlsCodecStringHelpers.Vp9` 9.68 to 10.00 and `LiveStreamHelper` 9.68 to 10.00, call-site files not down. The pragma follows three existing uses in the codebase. Made under the campaign owner's mandate, not individually reviewed. |
+| 2026-12-11 | Format: rules 7 and 10 to 17 of Recipe E became the recipes ET, CI, SS, CX, XL, PO, XR, EH and OR, each with *Use when*, *Not covered by*, *How*, *Only when*, *Before* and *After* from a landed commit, *Careful*, *Evidence* and *Provenance*; Recipe E keeps rules 1 to 6, 8 and 9 as its steps 1 to 8. No condition was added, dropped or relaxed: each rule's sentences moved into the new recipe, with references to other rules rewritten as recipe codes. | So that the catalogue reads in the same form as the campaign's two C counterparts and its use can be counted per recipe (the `Recipe:` trailer below). Phase-1 commits name the rules only in their subject lines, when at all. Converted by Claude Code (Claude Opus 5.5); decided by the campaign owner. |
+| 2026-12-11 | Phase 2: the catalogue grows. Any agent may add a recipe or an amendment (*Growing the catalogue*); every refactor commit carries a `Recipe:` trailer. The three rules, the prohibitions and the verification loop stay the owner's. | Decided by the campaign owner, at the start of phase 2. |
+| 2026-12-11 | Phase 2 scope and fast loop: the scope becomes every production C# file except tests, fuzz, the generated EF migrations and the built-in plugins under `MediaBrowser.Providers/Plugins/` (`scope.json`; the phase-1 scope is kept as `scope-audio-tracks.json`). Public and protected signatures stay frozen. *The verification loop* builds and tests the touched project per step, the solution and the integration tests per task, and the full suite once per lane batch. | Owner's decision: phase 2 compares with 3SX (whole codebase) and ImageMagick (MagickCore), and should iterate faster than the ImageMagick campaign, whose repeated mutation and performance runs slowed it. The guard and the per-step measurement are unchanged. Not run yet; the first lane batch is its test. |
