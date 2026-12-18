@@ -483,6 +483,15 @@ build. When the copies differ in a log template, share only the part without the
 example the GUID formatting and the path join) and keep each log call, with its own literal, in
 its copy.
 
+**Copies that differ in three values.** Copies identical character for character except for three
+values (a provider and two tag-name literals; a first name, a second name and an image type) may be merged
+into one `private` helper that takes those three values as parameters, when the helper has at most four
+parameters in all (the three values and one more variable that the copies share) and each call site passes
+the values its own copy used. A copy that needs more than one shared variable stays as it is, unless the
+shared variables first travel in a context struct (Recipe CX). The values move to the call sites, so the
+guard runs with `--dedup` and every value must still occur; the log-template rule of the two-value form
+applies. Four or more differing values stay as they are. *Added 2026-12-18: see the changes table.*
+
 **Branches that differ in one value.** When the two branches of one `if` / `else` are identical
 character for character except for one value (the needle searched for, a prefix, a limit), the
 value is chosen first and one copy of the body stays:
@@ -810,7 +819,16 @@ labels that do work.
    the trailing `return v;` of that method is unreachable and the compiler rejects it (CS0162 under
    warnings as errors): leave it out there. It was never reached, so no behaviour changes.
 
-**Only when:** never arms from the middle. Sections that fall through to each other (stacked `case`
+8. **A `switch` statement on constant labels** (strings, enum members, numbers; no `when` guard and no
+   pattern other than a constant, labels all distinct): the order of the sections does not decide which
+   one runs, so any whole sections may move, not only a suffix, including the leading ones. The sections
+   that stay are written first; the helper holds the moved sections and the original's `default:`, and the
+   original's `default:` becomes `default: Helper(x);` (with `break;` or `return` as the form of the switch
+   requires). The moved sections keep their statements and their order among themselves. Sections that
+   share a body through stacked labels move together, and no section may fall through into another.
+   *Added 2026-12-18: see the changes table.*
+
+**Only when:** never arms from the middle of a switch expression or of a switch statement with patterns or guards (rule 8 covers constant labels). Sections that fall through to each other (stacked `case`
 labels) move together. Only whole sections move, and nothing after the switch depends on a section
 that moved. For mixed sections, only when nothing stands between the switch and `return v;`, and no
 section holds `continue` or `goto`.
@@ -1696,3 +1714,5 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-11 | Format: rules 7 and 10 to 17 of Recipe E became the recipes ET, CI, SS, CX, XL, PO, XR, EH and OR, each with *Use when*, *Not covered by*, *How*, *Only when*, *Before* and *After* from a landed commit, *Careful*, *Evidence* and *Provenance*; Recipe E keeps rules 1 to 6, 8 and 9 as its steps 1 to 8. No condition was added, dropped or relaxed: each rule's sentences moved into the new recipe, with references to other rules rewritten as recipe codes. | So that the catalogue reads in the same form as the campaign's two C counterparts and its use can be counted per recipe (the `Recipe:` trailer below). Phase-1 commits name the rules only in their subject lines, when at all. Converted by Claude Code (Claude Opus 5.5); decided by the campaign owner. |
 | 2026-12-11 | Phase 2: the catalogue grows. Any agent may add a recipe or an amendment (*Growing the catalogue*); every refactor commit carries a `Recipe:` trailer. The three rules, the prohibitions and the verification loop stay the owner's. | Decided by the campaign owner, at the start of phase 2. |
 | 2026-12-11 | Phase 2 scope and fast loop: the scope becomes every production C# file except tests, fuzz, the generated EF migrations and the built-in plugins under `MediaBrowser.Providers/Plugins/` (`scope.json`; the phase-1 scope is kept as `scope-audio-tracks.json`). Public and protected signatures stay frozen. *The verification loop* builds and tests the touched project per step, the solution and the integration tests per task, and the full suite once per lane batch. | Owner's decision: phase 2 compares with 3SX (whole codebase) and ImageMagick (MagickCore), and should iterate faster than the ImageMagick campaign, whose repeated mutation and performance runs slowed it. The guard and the per-step measurement are unchanged. Not run yet; the first lane batch is its test. |
+| 2026-12-18 | Recipe D (amendment): copies that differ in three values may be merged into one helper of at most four parameters (the three values and one shared variable). | Blocked, independently, in the round-7 pilot: R7-010 `AudioFileProber.FetchDataFromTags` (five MusicBrainz id blocks differ in a provider and two tag-name literals; the agent expects the file to pass 8 with it) and R7-024 `LocalImageProvider` (`AddLogoImages` against `AddThumbImages`, differing in two names and an image type). Compiled under warnings as errors (a model of the three-value shape) and compared with the original on 30,000 random inputs: 0 failures. Added by the campaign owner's session on 2026-12-18 (Claude Code, Claude Sonnet 5.5); not yet measured on the real files, so its first uses are reported for review. |
+| 2026-12-18 | Recipe SS (rule 8): in a `switch` statement on constant labels, any whole sections may move to the helper, not only a suffix; the helper takes the original's `default:`. | Blocked in R7-006 `BaseNfoParser.FetchDataFromXmlNode`: the leading sections (`dateadded` to `sorttitle`) were a prefix and could not move, and the remaining watched, playcount and lastplayed blocks kept Bumpy Road (7.10). For constant labels the order of the sections decides nothing, so moving a prefix equals moving a suffix of a reordered switch. Compiled under warnings as errors and compared with the original on 30,000 random inputs, with stacked labels, a `break` inside a section and an unhandled label: 0 failures. Added by the campaign owner's session on 2026-12-18 (Claude Code, Claude Sonnet 5.5); not yet measured on the real file, so its first use is reported for review. |
