@@ -279,39 +279,51 @@ namespace MediaBrowser.XbmcMetadata.Parsers
 
                     break;
                 case "playcount":
-                    if (reader.TryReadInt(out var count)
-                        && Guid.TryParse(nfoConfiguration.UserId, out var playCountUserId))
+                    if (!reader.TryReadInt(out var count)
+                        || !Guid.TryParse(nfoConfiguration.UserId, out var playCountUserId))
                     {
-                        var user = _userManager.GetUserById(playCountUserId);
-                        if (user is not null)
-                        {
-                            userData = _userDataManager.GetUserData(user, item);
-                            if (userData is not null)
-                            {
-                                userData.PlayCount = count;
-
-                                SaveImportedUserData(user, item, userData);
-                            }
-                        }
+                        break;
                     }
+
+                    var user = _userManager.GetUserById(playCountUserId);
+                    if (user is null)
+                    {
+                        break;
+                    }
+
+                    userData = _userDataManager.GetUserData(user, item);
+                    if (userData is null)
+                    {
+                        break;
+                    }
+
+                    userData.PlayCount = count;
+
+                    SaveImportedUserData(user, item, userData);
 
                     break;
                 case "lastplayed":
-                    if (reader.TryReadDateTime(out var lastPlayed)
-                        && Guid.TryParse(nfoConfiguration.UserId, out var lastPlayedUserId))
+                    if (!reader.TryReadDateTime(out var lastPlayed)
+                        || !Guid.TryParse(nfoConfiguration.UserId, out var lastPlayedUserId))
                     {
-                        var user = _userManager.GetUserById(lastPlayedUserId);
-                        if (user is not null)
-                        {
-                            userData = _userDataManager.GetUserData(user, item);
-                            if (userData is not null)
-                            {
-                                userData.LastPlayedDate = lastPlayed;
-
-                                SaveImportedUserData(user, item, userData);
-                            }
-                        }
+                        break;
                     }
+
+                    var lastPlayedUser = _userManager.GetUserById(lastPlayedUserId);
+                    if (lastPlayedUser is null)
+                    {
+                        break;
+                    }
+
+                    userData = _userDataManager.GetUserData(lastPlayedUser, item);
+                    if (userData is null)
+                    {
+                        break;
+                    }
+
+                    userData.LastPlayedDate = lastPlayed;
+
+                    SaveImportedUserData(lastPlayedUser, item, userData);
 
                     break;
                 default:
