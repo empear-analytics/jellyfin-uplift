@@ -105,16 +105,7 @@ namespace Emby.Server.Implementations.Plugins
         /// <returns>An IEnumerable{Assembly}.</returns>
         public IEnumerable<Assembly> LoadAssemblies()
         {
-            // Attempt to remove any deleted plugins and change any successors to be active.
-            for (int i = _plugins.Count - 1; i >= 0; i--)
-            {
-                var plugin = _plugins[i];
-                if (plugin.Manifest.Status == PluginStatus.Deleted && DeletePlugin(plugin))
-                {
-                    // See if there is another version, and if so make that active.
-                    ProcessAlternative(plugin);
-                }
-            }
+            RemoveDeletedPlugins();
 
             // Now load the assemblies..
             foreach (var plugin in _plugins)
@@ -131,31 +122,7 @@ namespace Emby.Server.Implementations.Plugins
                 _assemblyLoadContexts.Add(assemblyLoadContext);
 
                 var assemblies = new List<Assembly>(plugin.DllFiles.Count);
-                var loadedAll = true;
-
-                foreach (var file in plugin.DllFiles)
-                {
-                    try
-                    {
-                        assemblies.Add(assemblyLoadContext.LoadFromAssemblyPath(file));
-                    }
-                    catch (FileLoadException ex)
-                    {
-                        _logger.LogError(ex, "Failed to load assembly {Path}. Disabling plugin", file);
-                        ChangePluginState(plugin, PluginStatus.Malfunctioned);
-                        loadedAll = false;
-                        break;
-                    }
-#pragma warning disable CA1031 // Do not catch general exception types
-                    catch (Exception ex)
-#pragma warning restore CA1031 // Do not catch general exception types
-                    {
-                        _logger.LogError(ex, "Failed to load assembly {Path}. Unknown exception was thrown. Disabling plugin", file);
-                        ChangePluginState(plugin, PluginStatus.Malfunctioned);
-                        loadedAll = false;
-                        break;
-                    }
-                }
+                var loadedAll = LoadPluginDlls(plugin, assemblyLoadContext, assemblies);
 
                 if (!loadedAll)
                 {
@@ -436,6 +403,51 @@ namespace Emby.Server.Implementations.Plugins
             {
                 assemblyLoadContext.Unload();
             }
+        }
+
+        private void RemoveDeletedPlugins()
+        {
+            // Attempt to remove any deleted plugins and change any successors to be active.
+            for (int i = _plugins.Count - 1; i >= 0; i--)
+            {
+                var plugin = _plugins[i];
+                if (plugin.Manifest.Status == PluginStatus.Deleted && DeletePlugin(plugin))
+                {
+                    // See if there is another version, and if so make that active.
+                    ProcessAlternative(plugin);
+                }
+            }
+        }
+
+        private bool LoadPluginDlls(LocalPlugin plugin, AssemblyLoadContext assemblyLoadContext, List<Assembly> assemblies)
+        {
+            var loadedAll = true;
+
+            foreach (var file in plugin.DllFiles)
+            {
+                try
+                {
+                    assemblies.Add(assemblyLoadContext.LoadFromAssemblyPath(file));
+                }
+                catch (FileLoadException ex)
+                {
+                    _logger.LogError(ex, "Failed to load assembly {Path}. Disabling plugin", file);
+                    ChangePluginState(plugin, PluginStatus.Malfunctioned);
+                    loadedAll = false;
+                    break;
+                }
+#pragma warning disable CA1031 // Do not catch general exception types
+                catch (Exception ex)
+#pragma warning restore CA1031 // Do not catch general exception types
+                {
+                    _logger.LogError(ex, "Failed to load assembly {Path}. Unknown exception was thrown. Disabling plugin", file);
+                    ChangePluginState(plugin, PluginStatus.Malfunctioned);
+                    loadedAll = false;
+                    break;
+                }
+            }
+
+            return loadedAll;
         }
 
         private static bool ImageExists(string imagePath)
