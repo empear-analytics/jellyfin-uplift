@@ -630,15 +630,9 @@ namespace MediaBrowser.XbmcMetadata.Savers
             }
 
             var forcedSortName = item.ForcedSortName;
-            if (!string.IsNullOrEmpty(forcedSortName))
-            {
-                writer.WriteElementString("sorttitle", forcedSortName);
-            }
+            WriteElementStringIfNotEmpty(writer, "sorttitle", forcedSortName);
 
-            if (!string.IsNullOrEmpty(item.OfficialRating))
-            {
-                writer.WriteElementString("mpaa", item.OfficialRating);
-            }
+            WriteElementStringIfNotEmpty(writer, "mpaa", item.OfficialRating);
 
             if (item is IHasAspectRatio hasAspectRatio
                 && !string.IsNullOrEmpty(hasAspectRatio.AspectRatio))
@@ -698,15 +692,9 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
         private static void WriteLanguageAndDateElements(BaseItem item, XmlWriter writer, XbmcMetadataOptions options)
         {
-            if (!string.IsNullOrEmpty(item.PreferredMetadataLanguage))
-            {
-                writer.WriteElementString("language", item.PreferredMetadataLanguage);
-            }
+            WriteElementStringIfNotEmpty(writer, "language", item.PreferredMetadataLanguage);
 
-            if (!string.IsNullOrEmpty(item.PreferredMetadataCountryCode))
-            {
-                writer.WriteElementString("countrycode", item.PreferredMetadataCountryCode);
-            }
+            WriteElementStringIfNotEmpty(writer, "countrycode", item.PreferredMetadataCountryCode);
 
             WritePremiereDateElements(item, writer, options);
 
@@ -763,10 +751,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             if (item is IHasDisplayOrder hasDisplayOrder)
             {
-                if (!string.IsNullOrEmpty(hasDisplayOrder.DisplayOrder))
-                {
-                    writer.WriteElementString("displayorder", hasDisplayOrder.DisplayOrder);
-                }
+                WriteElementStringIfNotEmpty(writer, "displayorder", hasDisplayOrder.DisplayOrder);
             }
 
             // Use original runtime here, actual file runtime later in MediaInfo
@@ -1127,6 +1112,14 @@ namespace MediaBrowser.XbmcMetadata.Savers
                         reader.Read();
                     }
                 }
+            }
+        }
+
+        private static void WriteElementStringIfNotEmpty(XmlWriter writer, string name, string? value)
+        {
+            if (!string.IsNullOrEmpty(value))
+            {
+                writer.WriteElementString(name, value);
             }
         }
 
