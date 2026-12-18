@@ -453,64 +453,8 @@ namespace MediaBrowser.Controller.Entities
                     return;
                 }
 
-                ReportValidationProgress(progress, recursive, ProgressHelpers.RetrievedChildren);
-
-                // Build a dictionary of the current children we have now by Id so we can compare quickly and easily
-                var currentChildren = GetActualChildrenDictionary();
-
-                // Create a list for our validated children
-                var newItems = new List<BaseItem>();
-                var actuallyRemoved = new List<BaseItem>();
-
-                // Build a reverse path→item lookup for detecting type changes
-                var currentChildrenByPath = BuildChildrenByPath(currentChildren);
-
-                cancellationToken.ThrowIfCancellationRequested();
-
-                var resolvedContext = new ResolvedChildrenContext(directoryService, allowRemoveRoot, currentChildren, currentChildrenByPath, validChildren, accessibleChildren, newItems, actuallyRemoved);
-                await MergeResolvedChildrenAsync(nonCachedChildren, resolvedContext, cancellationToken).ConfigureAwait(false);
-
-                // That's all the new and changed ones - now see if any have been removed and need cleanup
-                var itemsRemoved = currentChildren.Values.Except(validChildren).ToList();
-
-                // If it's an AggregateFolder, don't remove
-                // Collect replaced primaries for deferred deletion (after CreateItems)
-                var replacedPrimaries = new List<(Video OldPrimary, Video NewPrimary)>();
-
-                // Build a set of paths that are alternate versions of valid children
-                // These items should not be deleted - they're managed by their primary video
-                var alternateVersionPaths = validChildren
-                    .OfType<Video>()
-                    .SelectMany(v => v.LocalAlternateVersions ?? [])
-                    .Where(p => !string.IsNullOrEmpty(p))
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-                var removedContext = new RemovedChildrenContext(alternateVersionPaths, validChildren, replacedPrimaries, actuallyRemoved);
-                RemoveMissingChildren(itemsRemoved, removedContext);
-
-                if (newItems.Count > 0)
-                {
-                    LibraryManager.CreateItems(newItems, this, cancellationToken);
-                }
-
-                // Process deferred replaced-primary deletions now that new primaries exist in DB/cache.
-                // This avoids the premature promotion that would occur if DeleteItem ran before CreateItems.
-                await DeleteReplacedPrimariesAsync(replacedPrimaries, cancellationToken).ConfigureAwait(false);
-
-                // Demote old primaries that are now alternate versions of another primary.
-                // This handles the case where a new file is added that becomes the new primary
-                // (e.g. movie-2 added, movie-3 was primary → movie-3 needs demotion), and the case
-                // where the file that takes over was already in the library and merely traded
-                // places with this one — so the new primary is looked up among all valid children
-                // rather than only the newly created ones.
-                // Items in replacedPrimaries are excluded (already in actuallyRemoved).
-                var oldPrimariesToDemote = FindOldPrimariesToDemote(itemsRemoved, actuallyRemoved, alternateVersionPaths, validChildren);
-
-                await DemoteOldPrimariesAsync(oldPrimariesToDemote, cancellationToken).ConfigureAwait(false);
-
-                // After removing items, reattach any detached user data to remaining children
-                // that share the same user data keys (eg. same episode replaced with a new file).
-                await ReattachRemovedUserDataAsync(actuallyRemoved, validChildren, cancellationToken).ConfigureAwait(false);
+                var fileSystemContext = new FileSystemChildrenContext(progress, recursive, directoryService, allowRemoveRoot, validChildren, accessibleChildren);
+                await SyncFileSystemChildrenAsync(nonCachedChildren, fileSystemContext, cancellationToken).ConfigureAwait(false);
             }
             else
             {
@@ -576,6 +520,68 @@ namespace MediaBrowser.Controller.Entities
                     await RefreshMetadataRecursive(accessibleChildren, refreshOptions, recursive, innerProgress, cancellationToken).ConfigureAwait(false);
                 }
             }
+        }
+
+        private async Task SyncFileSystemChildrenAsync(IEnumerable<BaseItem> nonCachedChildren, FileSystemChildrenContext context, CancellationToken cancellationToken)
+        {
+            ReportValidationProgress(context.Progress, context.Recursive, ProgressHelpers.RetrievedChildren);
+
+            // Build a dictionary of the current children we have now by Id so we can compare quickly and easily
+            var currentChildren = GetActualChildrenDictionary();
+
+            // Create a list for our validated children
+            var newItems = new List<BaseItem>();
+            var actuallyRemoved = new List<BaseItem>();
+
+            // Build a reverse path→item lookup for detecting type changes
+            var currentChildrenByPath = BuildChildrenByPath(currentChildren);
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var resolvedContext = new ResolvedChildrenContext(context.DirectoryService, context.AllowRemoveRoot, currentChildren, currentChildrenByPath, context.ValidChildren, context.AccessibleChildren, newItems, actuallyRemoved);
+            await MergeResolvedChildrenAsync(nonCachedChildren, resolvedContext, cancellationToken).ConfigureAwait(false);
+
+            // That's all the new and changed ones - now see if any have been removed and need cleanup
+            var itemsRemoved = currentChildren.Values.Except(context.ValidChildren).ToList();
+
+            // If it's an AggregateFolder, don't remove
+            // Collect replaced primaries for deferred deletion (after CreateItems)
+            var replacedPrimaries = new List<(Video OldPrimary, Video NewPrimary)>();
+
+            // Build a set of paths that are alternate versions of valid children
+            // These items should not be deleted - they're managed by their primary video
+            var alternateVersionPaths = context.ValidChildren
+                .OfType<Video>()
+                .SelectMany(v => v.LocalAlternateVersions ?? [])
+                .Where(p => !string.IsNullOrEmpty(p))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var removedContext = new RemovedChildrenContext(alternateVersionPaths, context.ValidChildren, replacedPrimaries, actuallyRemoved);
+            RemoveMissingChildren(itemsRemoved, removedContext);
+
+            if (newItems.Count > 0)
+            {
+                LibraryManager.CreateItems(newItems, this, cancellationToken);
+            }
+
+            // Process deferred replaced-primary deletions now that new primaries exist in DB/cache.
+            // This avoids the premature promotion that would occur if DeleteItem ran before CreateItems.
+            await DeleteReplacedPrimariesAsync(replacedPrimaries, cancellationToken).ConfigureAwait(false);
+
+            // Demote old primaries that are now alternate versions of another primary.
+            // This handles the case where a new file is added that becomes the new primary
+            // (e.g. movie-2 added, movie-3 was primary → movie-3 needs demotion), and the case
+            // where the file that takes over was already in the library and merely traded
+            // places with this one — so the new primary is looked up among all valid children
+            // rather than only the newly created ones.
+            // Items in replacedPrimaries are excluded (already in actuallyRemoved).
+            var oldPrimariesToDemote = FindOldPrimariesToDemote(itemsRemoved, actuallyRemoved, alternateVersionPaths, context.ValidChildren);
+
+            await DemoteOldPrimariesAsync(oldPrimariesToDemote, cancellationToken).ConfigureAwait(false);
+
+            // After removing items, reattach any detached user data to remaining children
+            // that share the same user data keys (eg. same episode replaced with a new file).
+            await ReattachRemovedUserDataAsync(actuallyRemoved, context.ValidChildren, cancellationToken).ConfigureAwait(false);
         }
 
         private void ReportValidationProgress(IProgress<double> progress, bool recursive, int progressStep)
@@ -2122,6 +2128,8 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
         }
+
+        private readonly record struct FileSystemChildrenContext(IProgress<double> Progress, bool Recursive, IDirectoryService DirectoryService, bool AllowRemoveRoot, List<BaseItem> ValidChildren, List<BaseItem> AccessibleChildren);
 
         private readonly record struct ResolvedChildrenContext(IDirectoryService DirectoryService, bool AllowRemoveRoot, Dictionary<Guid, BaseItem> CurrentChildren, Dictionary<string, BaseItem> CurrentChildrenByPath, List<BaseItem> ValidChildren, List<BaseItem> AccessibleChildren, List<BaseItem> NewItems, List<BaseItem> ActuallyRemoved);
 
