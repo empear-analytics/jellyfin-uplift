@@ -233,41 +233,15 @@ namespace MediaBrowser.Providers.MediaInfo
             // Download and insert external streams before the streams from the file to preserve stream IDs on remote videos
             await AddExternalSubtitlesAsync(video, mediaStreams, options, cancellationToken).ConfigureAwait(false);
 
-            for (var i = 0; i < mediaStreams.Count; i++)
-            {
-                mediaStreams[i].Index = i;
-            }
+            NumberMediaStreams(mediaStreams);
 
             var libraryOptions = _libraryManager.GetLibraryOptions(video);
 
-            if (mediaInfo is not null)
-            {
-                FetchEmbeddedInfo(video, mediaInfo, options, libraryOptions);
-                FetchPeople(video, mediaInfo, options);
-                video.Timestamp = mediaInfo.Timestamp;
-                video.Video3DFormat ??= mediaInfo.Video3DFormat;
-            }
+            FetchMediaInfoMetadata(video, mediaInfo, options, libraryOptions);
 
-            if (libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowText || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone)
-            {
-                _logger.LogDebug("Disabling embedded image subtitles for {Path} due to DisableEmbeddedImageSubtitles setting", video.Path);
-                mediaStreams.RemoveAll(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && !i.IsTextSubtitleStream);
-            }
+            RemoveDisabledEmbeddedSubtitles(video, mediaStreams, libraryOptions);
 
-            if (libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowImage || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone)
-            {
-                _logger.LogDebug("Disabling embedded text subtitles for {Path} due to DisableEmbeddedTextSubtitles setting", video.Path);
-                mediaStreams.RemoveAll(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && i.IsTextSubtitleStream);
-            }
-
-            var videoStream = mediaStreams.FirstOrDefault(i => i.Type == MediaStreamType.Video);
-
-            video.Height = videoStream?.Height ?? 0;
-            video.Width = videoStream?.Width ?? 0;
-
-            video.DefaultVideoStreamIndex = videoStream?.Index;
-
-            video.HasSubtitles = mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle);
+            ApplyVideoStreamProperties(video, mediaStreams);
 
             _mediaStreamRepository.SaveMediaStreams(video.Id, mediaStreams, cancellationToken);
 
@@ -293,6 +267,52 @@ namespace MediaBrowser.Providers.MediaInfo
 
                 _chapterManager.SaveChapters(video, chapters);
             }
+        }
+
+        private static void NumberMediaStreams(List<MediaStream> mediaStreams)
+        {
+            for (var i = 0; i < mediaStreams.Count; i++)
+            {
+                mediaStreams[i].Index = i;
+            }
+        }
+
+        private void FetchMediaInfoMetadata(Video video, Model.MediaInfo.MediaInfo? mediaInfo, MetadataRefreshOptions options, LibraryOptions libraryOptions)
+        {
+            if (mediaInfo is not null)
+            {
+                FetchEmbeddedInfo(video, mediaInfo, options, libraryOptions);
+                FetchPeople(video, mediaInfo, options);
+                video.Timestamp = mediaInfo.Timestamp;
+                video.Video3DFormat ??= mediaInfo.Video3DFormat;
+            }
+        }
+
+        private void RemoveDisabledEmbeddedSubtitles(Video video, List<MediaStream> mediaStreams, LibraryOptions libraryOptions)
+        {
+            if (libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowText || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone)
+            {
+                _logger.LogDebug("Disabling embedded image subtitles for {Path} due to DisableEmbeddedImageSubtitles setting", video.Path);
+                mediaStreams.RemoveAll(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && !i.IsTextSubtitleStream);
+            }
+
+            if (libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowImage || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone)
+            {
+                _logger.LogDebug("Disabling embedded text subtitles for {Path} due to DisableEmbeddedTextSubtitles setting", video.Path);
+                mediaStreams.RemoveAll(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && i.IsTextSubtitleStream);
+            }
+        }
+
+        private static void ApplyVideoStreamProperties(Video video, List<MediaStream> mediaStreams)
+        {
+            var videoStream = mediaStreams.FirstOrDefault(i => i.Type == MediaStreamType.Video);
+
+            video.Height = videoStream?.Height ?? 0;
+            video.Width = videoStream?.Width ?? 0;
+
+            video.DefaultVideoStreamIndex = videoStream?.Index;
+
+            video.HasSubtitles = mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle);
         }
 
         private void NormalizeChapterNames(ChapterInfo[] chapters)
