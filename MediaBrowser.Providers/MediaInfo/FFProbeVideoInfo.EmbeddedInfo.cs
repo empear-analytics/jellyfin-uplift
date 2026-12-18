@@ -1,6 +1,8 @@
 #pragma warning disable CA1068, CS1591
 
+using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Jellyfin.Data.Enums;
 using Jellyfin.Extensions;
@@ -33,7 +35,7 @@ namespace MediaBrowser.Providers.MediaInfo
             FillEmbeddedName(video, data, libraryOptions);
 
             // If we don't have a ProductionYear try and get it from PremiereDate
-            if (useContainerDates && video.PremiereDate is not null && video.ProductionYear is null)
+            if (useContainerDates && IsProductionYearMissingWithPremiereDate(video.PremiereDate, video.ProductionYear))
             {
                 video.ProductionYear = video.PremiereDate.Value.ToLocalTime().Year;
             }
@@ -163,11 +165,21 @@ namespace MediaBrowser.Providers.MediaInfo
             return !video.IsLocked && !video.LockedFields.Contains(field);
         }
 
+        private static bool IsProductionYearMissingWithPremiereDate([NotNullWhen(true)] DateTime? premiereDate, int? productionYear)
+        {
+            return premiereDate is not null && productionYear is null;
+        }
+
+        private static bool IsPeopleFetchSkipped(Video video, Model.MediaInfo.MediaInfo data)
+        {
+            return video.IsLocked
+                || video.LockedFields.Contains(MetadataField.Cast)
+                || data.People.Length == 0;
+        }
+
         private void FetchPeople(Video video, Model.MediaInfo.MediaInfo data, MetadataRefreshOptions options)
         {
-            if (video.IsLocked
-                || video.LockedFields.Contains(MetadataField.Cast)
-                || data.People.Length == 0)
+            if (IsPeopleFetchSkipped(video, data))
             {
                 return;
             }
