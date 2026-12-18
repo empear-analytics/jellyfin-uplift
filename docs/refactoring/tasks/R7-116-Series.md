@@ -149,3 +149,21 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## Report (filled in by the agent, 2026-12-18)
+
+```
+Task: R7-116 (MediaBrowser.Controller/Entities/TV/Series.cs)
+Baseline score: 8.56
+Final score:    9.68
+Steps completed: 2 of 3 (step 3 not possible: frozen public signature)
+Steps reverted:  progress-report dedup (Recipe D) alone and on top of the item-refresh helper: FLAT (8.67);
+                 loops extracted without the item-refresh helper: FLAT (8.67, Bumpy Road remained)
+Smells left without a recipe: NONE
+Build: PASS (Controller project per step; Integration.Tests project built, 0 errors)
+Tests: PASS (Jellyfin.Controller.Tests 1411/1411 per step; acceptance classes LibraryScan 3/3, SubtitleSkips 1/1; full integration suite not run, as instructed)
+Commits: 3 (P on RefreshAllMetadataInternal 8.56->8.67; E+CX on RefreshAllMetadataInternal 8.67->8.81; P x2 on FilterEpisodesBySeason 8.81->9.68), plus this report commit
+Remaining smell: Excess Number of Function Arguments, public GetSeasonEpisodes (5 parameters): public signature frozen, plugin package.
+Recipes used: P, E, CX. No new recipes; candidates: none.
+Unsure about: the second loop's returned numComplete is assigned and never read (kept to keep both helpers identical in shape; no warning raised).
+```
