@@ -1046,27 +1046,37 @@ namespace MediaBrowser.XbmcMetadata.Parsers
             // Loop through each element
             while (!reader.EOF && reader.ReadState == ReadState.Interactive)
             {
-                if (reader.NodeType != XmlNodeType.Element)
+                if (ReadSubtitleElement(reader, item))
                 {
-                    reader.Read();
                     continue;
                 }
-
-                switch (reader.Name)
-                {
-                    case "language":
-                        _ = reader.ReadElementContentAsString();
-                        if (item is Video video)
-                        {
-                            video.HasSubtitles = true;
-                        }
-
-                        break;
-                    default:
-                        reader.Skip();
-                        break;
-                }
             }
+        }
+
+        private static bool ReadSubtitleElement(XmlReader reader, T item)
+        {
+            if (reader.NodeType != XmlNodeType.Element)
+            {
+                reader.Read();
+                return true;
+            }
+
+            switch (reader.Name)
+            {
+                case "language":
+                    _ = reader.ReadElementContentAsString();
+                    if (item is Video video)
+                    {
+                        video.HasSubtitles = true;
+                    }
+
+                    break;
+                default:
+                    reader.Skip();
+                    break;
+            }
+
+            return false;
         }
 
         private void FetchFromRatingsNode(XmlReader parentReader, T item)
