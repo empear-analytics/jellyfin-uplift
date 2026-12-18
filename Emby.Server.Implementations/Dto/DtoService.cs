@@ -611,26 +611,12 @@ namespace Emby.Server.Implementations.Dto
             Dictionary<Guid, (int Played, int Total)>? playedCountBatch = null,
             VersionResumeData? resumeData = null)
         {
+            var userDataContext = new UserDataContext(dto, item, user, options);
             if (item.IsFolder)
             {
                 var folder = (Folder)item;
 
-                if (options.EnableUserData)
-                {
-                    if (userData is not null)
-                    {
-                        // Use pre-fetched user data
-                        dto.UserData = GetUserItemDataDto(userData, item.Id);
-                        (int Played, int Total)? precomputed = playedCountBatch is not null
-                            && playedCountBatch.TryGetValue(item.Id, out var counts) ? counts : null;
-                        item.FillUserDataDtoValues(dto.UserData, userData, dto, user, options, precomputed);
-                    }
-                    else
-                    {
-                        // Fall back to individual fetch
-                        dto.UserData = _userDataRepository.GetUserDataDto(item, dto, user, options);
-                    }
-                }
+                AttachFolderUserData(userDataContext, userData, playedCountBatch);
 
                 if (!dto.ChildCount.HasValue && item.SourceType == SourceType.Library)
                 {
@@ -654,28 +640,53 @@ namespace Emby.Server.Implementations.Dto
             }
             else
             {
-                if (options.EnableUserData)
-                {
-                    if (userData is not null)
-                    {
-                        // Use pre-fetched user data
-                        dto.UserData = GetUserItemDataDto(userData, item.Id);
-                        item.FillUserDataDtoValues(dto.UserData, userData, dto, user, options);
-
-                        // For items with alternate versions, the most recently played version drives resume.
-                        resumeData?.ApplyTo(dto.UserData);
-                    }
-                    else
-                    {
-                        // Fall back to individual fetch
-                        dto.UserData = _userDataRepository.GetUserDataDto(item, user);
-                    }
-                }
+                AttachItemUserData(userDataContext, userData, resumeData);
             }
 
             if (options.ContainsField(ItemFields.PlayAccess))
             {
                 dto.PlayAccess = item.GetPlayAccess(user);
+            }
+        }
+
+        private void AttachFolderUserData(UserDataContext context, UserItemData? userData, Dictionary<Guid, (int Played, int Total)>? playedCountBatch)
+        {
+            if (context.Options.EnableUserData)
+            {
+                if (userData is not null)
+                {
+                    // Use pre-fetched user data
+                    context.Dto.UserData = GetUserItemDataDto(userData, context.Item.Id);
+                    (int Played, int Total)? precomputed = playedCountBatch is not null
+                        && playedCountBatch.TryGetValue(context.Item.Id, out var counts) ? counts : null;
+                    context.Item.FillUserDataDtoValues(context.Dto.UserData, userData, context.Dto, context.User, context.Options, precomputed);
+                }
+                else
+                {
+                    // Fall back to individual fetch
+                    context.Dto.UserData = _userDataRepository.GetUserDataDto(context.Item, context.Dto, context.User, context.Options);
+                }
+            }
+        }
+
+        private void AttachItemUserData(UserDataContext context, UserItemData? userData, VersionResumeData? resumeData)
+        {
+            if (context.Options.EnableUserData)
+            {
+                if (userData is not null)
+                {
+                    // Use pre-fetched user data
+                    context.Dto.UserData = GetUserItemDataDto(userData, context.Item.Id);
+                    context.Item.FillUserDataDtoValues(context.Dto.UserData, userData, context.Dto, context.User, context.Options);
+
+                    // For items with alternate versions, the most recently played version drives resume.
+                    resumeData?.ApplyTo(context.Dto.UserData);
+                }
+                else
+                {
+                    // Fall back to individual fetch
+                    context.Dto.UserData = _userDataRepository.GetUserDataDto(context.Item, context.User);
+                }
             }
         }
 
@@ -1882,5 +1893,7 @@ namespace Emby.Server.Implementations.Dto
 
             return item.GetDefaultPrimaryImageAspectRatio();
         }
+
+        private readonly record struct UserDataContext(BaseItemDto Dto, BaseItem Item, User User, DtoOptions Options);
     }
 }
