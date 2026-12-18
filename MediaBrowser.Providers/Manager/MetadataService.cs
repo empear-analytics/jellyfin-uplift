@@ -802,7 +802,7 @@ namespace MediaBrowser.Providers.Manager
 
             var hasRemoteMetadata = false;
             var isLocalLocked = temp.Item.IsLocked;
-            if (!isLocalLocked && (options.ReplaceAllMetadata || options.MetadataRefreshMode > MetadataRefreshMode.ValidationOnly))
+            if (ShouldRunRemoteProviders(isLocalLocked, options))
             {
                 hasRemoteMetadata = await RunRemoteProviders(context, id, providers).ConfigureAwait(false);
             }
@@ -818,6 +818,11 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return refreshResult;
+        }
+
+        private static bool ShouldRunRemoteProviders(bool isLocalLocked, MetadataRefreshOptions options)
+        {
+            return !isLocalLocked && (options.ReplaceAllMetadata || options.MetadataRefreshMode > MetadataRefreshMode.ValidationOnly);
         }
 
         private async Task RunLocalProviders(ProviderRefreshContext context, ICollection<IMetadataProvider> providers, bool isSavingMetadata)
