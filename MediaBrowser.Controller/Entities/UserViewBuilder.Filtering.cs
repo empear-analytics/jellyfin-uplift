@@ -51,31 +51,9 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            if (query.HasParentalRating.HasValue)
+            if (IsParentalRatingMismatch(item, query))
             {
-                var val = query.HasParentalRating.Value;
-
-                var rating = item.CustomRating;
-
-                if (string.IsNullOrEmpty(rating))
-                {
-                    rating = item.OfficialRating;
-                }
-
-                if (val)
-                {
-                    if (string.IsNullOrEmpty(rating))
-                    {
-                        return false;
-                    }
-                }
-                else
-                {
-                    if (!string.IsNullOrEmpty(rating))
-                    {
-                        return false;
-                    }
-                }
+                return false;
             }
 
             // Apply genre filter
@@ -242,6 +220,38 @@ namespace MediaBrowser.Controller.Entities
             if (IsProviderIdPresenceMismatch(item, query.HasTvdbId, MetadataProvider.Tvdb))
             {
                 return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsParentalRatingMismatch(BaseItem item, InternalItemsQuery query)
+        {
+            if (query.HasParentalRating.HasValue)
+            {
+                var val = query.HasParentalRating.Value;
+
+                var rating = item.CustomRating;
+
+                if (string.IsNullOrEmpty(rating))
+                {
+                    rating = item.OfficialRating;
+                }
+
+                if (val)
+                {
+                    if (string.IsNullOrEmpty(rating))
+                    {
+                        return true;
+                    }
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(rating))
+                    {
+                        return true;
+                    }
+                }
             }
 
             return false;
