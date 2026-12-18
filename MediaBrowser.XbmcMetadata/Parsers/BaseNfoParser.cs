@@ -392,6 +392,16 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                         break;
                     }
 
+                default:
+                    FetchTaglineCountryAndRatingDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchTaglineCountryAndRatingDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            switch (reader.Name)
+            {
                 case "tagline":
                     item.Tagline = reader.ReadNormalizedString();
                     break;
