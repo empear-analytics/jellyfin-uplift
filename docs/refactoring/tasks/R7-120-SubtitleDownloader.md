@@ -136,3 +136,24 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (filled in by the agent, 2026-12-18)
+
+```
+Task: R7-120 (MediaBrowser.Providers/MediaInfo/SubtitleDownloader.cs)
+Baseline score: 8.59
+Final score:    9.38
+Steps completed: 2 (P: 8.59 -> 9.30; PO: 9.30 -> 9.38)
+Steps reverted:  6 (see below)
+Smells left without a recipe: NONE
+Build: PASS (Providers project, 0 warnings; Integration.Tests project builds)
+Tests: PASS (Jellyfin.Providers.Tests 513/513; SubtitleSkips and RemoteSubtitle acceptance classes pass)
+Commits: bdd4aa59bb (P), second commit on the branch (PO)
+```
+
+Remaining smells:
+- Excess Number of Function Arguments on the two public `DownloadSubtitles` overloads (10 each): frozen public signatures.
+- Complex Method, private `DownloadSubtitles` cc 11: every extraction I tried (ET of the try block, E of the request build, E of the default-audio check, E of the Episode fields, each on its own and stacked) scored DOWN (9.38 -> 8.81 to 9.09) because a new method brings *Primitive Obsession* to the file. The file sits right at that threshold; the public overloads carry 13 primitive arguments that cannot change.
+- Extending the PO struct to six members (disabled fetchers and order) alone: FLAT (9.38); with ET on top 9.09 DOWN, so not kept.
+
+Recipes used: P, PO. Candidate new recipe: none; a way to clear *Primitive Obsession* when the primitives sit in frozen public signatures would unblock this file.
