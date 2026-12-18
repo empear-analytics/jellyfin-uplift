@@ -652,44 +652,17 @@ namespace MediaBrowser.Controller.Entities
             {
                 foreach (var item in itemsRemoved)
                 {
-                    if (!item.CanDelete())
+                    if (IsRemovalSkipped(item, context.AlternateVersionPaths))
                     {
-                        Logger.LogDebug("Item marked as non-removable, skipping: {Path}", item.Path ?? item.Name);
                         continue;
-                    }
-
-                    // Skip items that are alternate versions of another video
-                    if (item is Video video)
-                    {
-                        // Check if path is in LocalAlternateVersions of any valid child
-                        if (!string.IsNullOrEmpty(item.Path) && context.AlternateVersionPaths.Contains(item.Path))
-                        {
-                            Logger.LogDebug("Item path matches an alternate version, skipping deletion: {Path}", item.Path);
-                            continue;
-                        }
                     }
 
                     // Defer deletion if this primary video is being replaced by a new primary
                     // that takes over its alternates. Deleting now would trigger premature
                     // promotion inside DeleteItem and write stale paths to collection NFOs.
-                    if (item is Video primaryVideo
-                        && !primaryVideo.PrimaryVersionId.HasValue
-                        && primaryVideo.OwnerId.IsEmpty()
-                        && (primaryVideo.LocalAlternateVersions ?? []).Any(p => context.AlternateVersionPaths.Contains(p)))
+                    if (DeferReplacedPrimaryRemoval(item, context))
                     {
-                        var newPrimary = context.ValidChildren
-                            .OfType<Video>()
-                            .FirstOrDefault(v => (v.LocalAlternateVersions ?? [])
-                                .Any(p => (primaryVideo.LocalAlternateVersions ?? [])
-                                    .Any(op => string.Equals(op, p, StringComparison.OrdinalIgnoreCase))));
-                        if (newPrimary is not null)
-                        {
-                            Logger.LogDebug("Deferring deletion of replaced primary: {Path}", item.Path);
-                            context.ReplacedPrimaries.Add((primaryVideo, newPrimary));
-                            context.ActuallyRemoved.Add(item);
-                            item.SetParent(null);
-                            continue;
-                        }
+                        continue;
                     }
 
                     if (item.IsFileProtocol)
@@ -702,6 +675,53 @@ namespace MediaBrowser.Controller.Entities
                     }
                 }
             }
+        }
+
+        private static bool IsRemovalSkipped(BaseItem item, HashSet<string> alternateVersionPaths)
+        {
+            if (!item.CanDelete())
+            {
+                Logger.LogDebug("Item marked as non-removable, skipping: {Path}", item.Path ?? item.Name);
+                return true;
+            }
+
+            // Skip items that are alternate versions of another video
+            if (item is Video video)
+            {
+                // Check if path is in LocalAlternateVersions of any valid child
+                if (!string.IsNullOrEmpty(item.Path) && alternateVersionPaths.Contains(item.Path))
+                {
+                    Logger.LogDebug("Item path matches an alternate version, skipping deletion: {Path}", item.Path);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool DeferReplacedPrimaryRemoval(BaseItem item, RemovedChildrenContext context)
+        {
+            if (item is Video primaryVideo
+                && !primaryVideo.PrimaryVersionId.HasValue
+                && primaryVideo.OwnerId.IsEmpty()
+                && (primaryVideo.LocalAlternateVersions ?? []).Any(p => context.AlternateVersionPaths.Contains(p)))
+            {
+                var newPrimary = context.ValidChildren
+                    .OfType<Video>()
+                    .FirstOrDefault(v => (v.LocalAlternateVersions ?? [])
+                        .Any(p => (primaryVideo.LocalAlternateVersions ?? [])
+                            .Any(op => string.Equals(op, p, StringComparison.OrdinalIgnoreCase))));
+                if (newPrimary is not null)
+                {
+                    Logger.LogDebug("Deferring deletion of replaced primary: {Path}", item.Path);
+                    context.ReplacedPrimaries.Add((primaryVideo, newPrimary));
+                    context.ActuallyRemoved.Add(item);
+                    item.SetParent(null);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static Dictionary<string, BaseItem> BuildChildrenByPath(Dictionary<Guid, BaseItem> currentChildren)
