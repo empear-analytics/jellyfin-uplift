@@ -647,40 +647,19 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
-            if (query.HasImdbId.HasValue)
+            if (IsProviderIdPresenceMismatch(item, query.HasImdbId, MetadataProvider.Imdb))
             {
-                var filterValue = query.HasImdbId.Value;
-
-                var hasValue = !string.IsNullOrEmpty(item.GetProviderId(MetadataProvider.Imdb));
-
-                if (hasValue != filterValue)
-                {
-                    return false;
-                }
+                return false;
             }
 
-            if (query.HasTmdbId.HasValue)
+            if (IsProviderIdPresenceMismatch(item, query.HasTmdbId, MetadataProvider.Tmdb))
             {
-                var filterValue = query.HasTmdbId.Value;
-
-                var hasValue = !string.IsNullOrEmpty(item.GetProviderId(MetadataProvider.Tmdb));
-
-                if (hasValue != filterValue)
-                {
-                    return false;
-                }
+                return false;
             }
 
-            if (query.HasTvdbId.HasValue)
+            if (IsProviderIdPresenceMismatch(item, query.HasTvdbId, MetadataProvider.Tvdb))
             {
-                var filterValue = query.HasTvdbId.Value;
-
-                var hasValue = !string.IsNullOrEmpty(item.GetProviderId(MetadataProvider.Tvdb));
-
-                if (hasValue != filterValue)
-                {
-                    return false;
-                }
+                return false;
             }
 
             if (query.HasParentalRating.HasValue)
@@ -897,6 +876,23 @@ namespace MediaBrowser.Controller.Entities
         private static bool IsOutsideOfficialRatings(BaseItem item, InternalItemsQuery query)
         {
             return query.OfficialRatings.Length > 0 && !query.OfficialRatings.Contains(item.OfficialRating ?? string.Empty);
+        }
+
+        private static bool IsProviderIdPresenceMismatch(BaseItem item, bool? hasProviderId, MetadataProvider provider)
+        {
+            if (hasProviderId.HasValue)
+            {
+                var filterValue = hasProviderId.Value;
+
+                var hasValue = !string.IsNullOrEmpty(item.GetProviderId(provider));
+
+                if (hasValue != filterValue)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private IEnumerable<BaseItem> GetMediaFolders(User user)
