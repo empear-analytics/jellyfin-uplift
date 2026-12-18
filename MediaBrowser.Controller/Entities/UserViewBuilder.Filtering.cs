@@ -108,25 +108,14 @@ namespace MediaBrowser.Controller.Entities
 
             // IsPlayed is answered by the collection Filter() overload for folders and leaves alike.
 
-            if (query.IsLocked.HasValue)
+            if (IsLockedMismatch(item, query))
             {
-                var val = query.IsLocked.Value;
-                if (item.IsLocked != val)
-                {
-                    return false;
-                }
+                return false;
             }
 
-            if (query.HasOverview.HasValue)
+            if (IsOverviewPresenceMismatch(item, query))
             {
-                var filterValue = query.HasOverview.Value;
-
-                var hasValue = !string.IsNullOrEmpty(item.Overview);
-
-                if (hasValue != filterValue)
-                {
-                    return false;
-                }
+                return false;
             }
 
             if (IsProviderIdPresenceMismatch(item, query.HasImdbId, MetadataProvider.Imdb))
@@ -206,32 +195,20 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            if (query.ItemIds.Length > 0)
+            if (IsOutsideItemIds(item, query))
             {
-                if (!query.ItemIds.Contains(item.Id))
-                {
-                    return false;
-                }
+                return false;
             }
 
             // Apply tag filter
-            var tags = query.Tags;
-            if (tags.Length > 0)
+            if (IsOutsideTags(item, query))
             {
-                if (!tags.Any(v => item.Tags.Contains(v, StringComparison.OrdinalIgnoreCase)))
-                {
-                    return false;
-                }
+                return false;
             }
 
-            if (query.MinCommunityRating.HasValue)
+            if (IsBelowMinCommunityRating(item, query))
             {
-                var val = query.MinCommunityRating.Value;
-
-                if (!(item.CommunityRating.HasValue && item.CommunityRating >= val))
-                {
-                    return false;
-                }
+                return false;
             }
 
             if (query.MinCriticRating.HasValue)
@@ -285,6 +262,79 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return true;
+        }
+
+        private static bool IsOverviewPresenceMismatch(BaseItem item, InternalItemsQuery query)
+        {
+            if (query.HasOverview.HasValue)
+            {
+                var filterValue = query.HasOverview.Value;
+
+                var hasValue = !string.IsNullOrEmpty(item.Overview);
+
+                if (hasValue != filterValue)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsLockedMismatch(BaseItem item, InternalItemsQuery query)
+        {
+            if (query.IsLocked.HasValue)
+            {
+                var val = query.IsLocked.Value;
+                if (item.IsLocked != val)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsOutsideItemIds(BaseItem item, InternalItemsQuery query)
+        {
+            if (query.ItemIds.Length > 0)
+            {
+                if (!query.ItemIds.Contains(item.Id))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsOutsideTags(BaseItem item, InternalItemsQuery query)
+        {
+            var tags = query.Tags;
+            if (tags.Length > 0)
+            {
+                if (!tags.Any(v => item.Tags.Contains(v, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsBelowMinCommunityRating(BaseItem item, InternalItemsQuery query)
+        {
+            if (query.MinCommunityRating.HasValue)
+            {
+                var val = query.MinCommunityRating.Value;
+
+                if (!(item.CommunityRating.HasValue && item.CommunityRating >= val))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }
