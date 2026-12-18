@@ -1193,6 +1193,37 @@ namespace MediaBrowser.Providers.Manager
             ArgumentNullException.ThrowIfNull(sourceResult);
             ArgumentNullException.ThrowIfNull(targetResult);
 
+            MergeNameAndOriginalTitle(source, target, lockedFields, replaceData);
+
+            MergeHomePageLanguageAndCommunityRating(source, target, replaceData);
+
+            MergeEndDateGenresAndIndexNumber(source, target, lockedFields, replaceData);
+
+            MergeRatingsAndTagline(source, target, lockedFields, replaceData);
+
+            MergeOverviewAndParentIndexNumber(source, target, lockedFields, replaceData);
+
+            MergeCast(sourceResult, targetResult, lockedFields, replaceData);
+
+            MergePremiereDateAndProductionYear(source, target, replaceData);
+
+            MergeRunTime(source, target, lockedFields, replaceData);
+
+            MergeStudiosTagsAndProductionLocations(source, target, lockedFields, replaceData);
+
+            MergeProviderIds(source, target, replaceData);
+
+            MergeCriticRatingTrailersAndSortName(source, target, replaceData);
+
+            if (mergeMetadataSettings)
+            {
+                MergeLockSettings(source, target, replaceData);
+                MergeDateAndPreferenceSettings(source, target, replaceData);
+            }
+        }
+
+        private static void MergeNameAndOriginalTitle(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
+        {
             if (!lockedFields.Contains(MetadataField.Name))
             {
                 if (replaceData || string.IsNullOrEmpty(target.Name))
@@ -1209,7 +1240,10 @@ namespace MediaBrowser.Providers.Manager
             {
                 target.OriginalTitle = source.OriginalTitle;
             }
+        }
 
+        private static void MergeHomePageLanguageAndCommunityRating(TItemType source, TItemType target, bool replaceData)
+        {
             if (replaceData || string.IsNullOrEmpty(target.HomePageUrl))
             {
                 target.HomePageUrl = source.HomePageUrl;
@@ -1224,7 +1258,10 @@ namespace MediaBrowser.Providers.Manager
             {
                 target.CommunityRating = source.CommunityRating;
             }
+        }
 
+        private static void MergeEndDateGenresAndIndexNumber(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
+        {
             if (replaceData || !target.EndDate.HasValue)
             {
                 target.EndDate = source.EndDate;
@@ -1242,7 +1279,10 @@ namespace MediaBrowser.Providers.Manager
             {
                 target.IndexNumber = source.IndexNumber;
             }
+        }
 
+        private static void MergeRatingsAndTagline(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
+        {
             if (!lockedFields.Contains(MetadataField.OfficialRating))
             {
                 if (replaceData || string.IsNullOrEmpty(target.OfficialRating))
@@ -1260,7 +1300,10 @@ namespace MediaBrowser.Providers.Manager
             {
                 target.Tagline = source.Tagline;
             }
+        }
 
+        private static void MergeOverviewAndParentIndexNumber(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
+        {
             if (!lockedFields.Contains(MetadataField.Overview))
             {
                 if (replaceData || string.IsNullOrEmpty(target.Overview))
@@ -1273,7 +1316,10 @@ namespace MediaBrowser.Providers.Manager
             {
                 target.ParentIndexNumber = source.ParentIndexNumber;
             }
+        }
 
+        private static void MergeCast(MetadataResult<TItemType> sourceResult, MetadataResult<TItemType> targetResult, MetadataField[] lockedFields, bool replaceData)
+        {
             if (!lockedFields.Contains(MetadataField.Cast))
             {
                 RemoveInvalidProviderIds(sourceResult.People);
@@ -1288,7 +1334,10 @@ namespace MediaBrowser.Providers.Manager
                     MergePeople(sourceResult.People, targetResult.People);
                 }
             }
+        }
 
+        private static void MergePremiereDateAndProductionYear(TItemType source, TItemType target, bool replaceData)
+        {
             if (replaceData || !target.PremiereDate.HasValue)
             {
                 target.PremiereDate = source.PremiereDate;
@@ -1298,7 +1347,10 @@ namespace MediaBrowser.Providers.Manager
             {
                 target.ProductionYear = source.ProductionYear;
             }
+        }
 
+        private static void MergeRunTime(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
+        {
             if (!lockedFields.Contains(MetadataField.Runtime))
             {
                 if (replaceData || !target.RunTimeTicks.HasValue)
@@ -1309,7 +1361,10 @@ namespace MediaBrowser.Providers.Manager
                     }
                 }
             }
+        }
 
+        private static void MergeStudiosTagsAndProductionLocations(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
+        {
             if (!lockedFields.Contains(MetadataField.Studios))
             {
                 if (replaceData || target.Studios.Length == 0)
@@ -1345,7 +1400,10 @@ namespace MediaBrowser.Providers.Manager
                     target.ProductionLocations = target.ProductionLocations.Concat(source.ProductionLocations).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                 }
             }
+        }
 
+        private static void MergeProviderIds(TItemType source, TItemType target, bool replaceData)
+        {
             foreach (var id in source.ProviderIds)
             {
                 var key = id.Key;
@@ -1376,7 +1434,10 @@ namespace MediaBrowser.Providers.Manager
             {
                 target.ProviderIds.Remove(key);
             }
+        }
 
+        private static void MergeCriticRatingTrailersAndSortName(TItemType source, TItemType target, bool replaceData)
+        {
             if (replaceData || !target.CriticRating.HasValue)
             {
                 target.CriticRating = source.CriticRating;
@@ -1403,42 +1464,45 @@ namespace MediaBrowser.Providers.Manager
                     target.ForcedSortName = forcedSortName;
                 }
             }
+        }
 
-            if (mergeMetadataSettings)
+        private static void MergeLockSettings(TItemType source, TItemType target, bool replaceData)
+        {
+            if (replaceData || !target.IsLocked)
             {
-                if (replaceData || !target.IsLocked)
-                {
-                    target.IsLocked = target.IsLocked || source.IsLocked;
-                }
+                target.IsLocked = target.IsLocked || source.IsLocked;
+            }
 
-                if (target.LockedFields.Length == 0)
-                {
-                    target.LockedFields = source.LockedFields;
-                }
-                else
-                {
-                    target.LockedFields = target.LockedFields.Concat(source.LockedFields).Distinct().ToArray();
-                }
+            if (target.LockedFields.Length == 0)
+            {
+                target.LockedFields = source.LockedFields;
+            }
+            else
+            {
+                target.LockedFields = target.LockedFields.Concat(source.LockedFields).Distinct().ToArray();
+            }
 
-                if (source.DateCreated != DateTime.MinValue)
-                {
-                    target.DateCreated = source.DateCreated;
-                }
+            if (source.DateCreated != DateTime.MinValue)
+            {
+                target.DateCreated = source.DateCreated;
+            }
+        }
 
-                if (replaceData || source.DateModified != DateTime.MinValue)
-                {
-                    target.DateModified = source.DateModified;
-                }
+        private static void MergeDateAndPreferenceSettings(TItemType source, TItemType target, bool replaceData)
+        {
+            if (replaceData || source.DateModified != DateTime.MinValue)
+            {
+                target.DateModified = source.DateModified;
+            }
 
-                if (replaceData || string.IsNullOrEmpty(target.PreferredMetadataCountryCode))
-                {
-                    target.PreferredMetadataCountryCode = source.PreferredMetadataCountryCode;
-                }
+            if (replaceData || string.IsNullOrEmpty(target.PreferredMetadataCountryCode))
+            {
+                target.PreferredMetadataCountryCode = source.PreferredMetadataCountryCode;
+            }
 
-                if (replaceData || string.IsNullOrEmpty(target.PreferredMetadataLanguage))
-                {
-                    target.PreferredMetadataLanguage = source.PreferredMetadataLanguage;
-                }
+            if (replaceData || string.IsNullOrEmpty(target.PreferredMetadataLanguage))
+            {
+                target.PreferredMetadataLanguage = source.PreferredMetadataLanguage;
             }
         }
 
