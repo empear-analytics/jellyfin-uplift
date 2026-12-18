@@ -515,46 +515,7 @@ public sealed partial class BaseItemRepository
             }
         }
 
-        if (filter.HasOwnerId.HasValue)
-        {
-            if (filter.HasOwnerId.Value)
-            {
-                baseQuery = baseQuery
-                    .Where(e => e.OwnerId != null);
-            }
-            else
-            {
-                baseQuery = baseQuery
-                    .Where(e => e.OwnerId == null);
-            }
-        }
-        else if (filter.OwnerIds.Length == 0 && filter.ExtraTypes.Length == 0 && !filter.IncludeOwnedItems)
-        {
-            // Exclude owned non-extra items from general queries.
-            // Extras (trailers, etc.) have OwnerId set but also have ExtraType set - keep those.
-            baseQuery = baseQuery.Where(e => e.OwnerId == null || e.ExtraType != null);
-
-            // Alternate versions (PrimaryVersionId set) are normally hidden behind their primary, but
-            // resume queries keep them so the actually-played version can surface instead of collapsing
-            // onto the primary, and the library scan keeps them so a merged version is not mistaken for
-            // a new item.
-            if (filter.IsResumable != true && !filter.IncludeAlternateVersions)
-            {
-                baseQuery = ApplyAlternateVersionFiltering(context, baseQuery);
-            }
-        }
-
-        if (filter.OwnerIds.Length > 0)
-        {
-            baseQuery = baseQuery.Where(e => e.OwnerId != null && filter.OwnerIds.Contains(e.OwnerId.Value));
-        }
-
-        if (filter.ExtraTypes.Length > 0)
-        {
-            // Convert ExtraType enum to BaseItemExtraType enum via int cast (same underlying values)
-            var extraTypeValues = filter.ExtraTypes.Select(e => (BaseItemExtraType?)(int)e).ToArray();
-            baseQuery = baseQuery.Where(e => e.ExtraType != null && extraTypeValues.Contains(e.ExtraType));
-        }
+        baseQuery = ApplyOwnershipFilters(baseQuery, context, filter);
 
         baseQuery = ApplyMissingTrackLanguageFilters(baseQuery, context, filter);
 
