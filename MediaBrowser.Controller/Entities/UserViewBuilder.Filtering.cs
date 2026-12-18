@@ -46,27 +46,7 @@ namespace MediaBrowser.Controller.Entities
 
             // IsPlayed is answered by the collection Filter() overload for folders and leaves alike.
 
-            if (IsLockedMismatch(item, query))
-            {
-                return false;
-            }
-
-            if (IsOverviewPresenceMismatch(item, query))
-            {
-                return false;
-            }
-
-            if (IsProviderIdPresenceMismatch(item, query.HasImdbId, MetadataProvider.Imdb))
-            {
-                return false;
-            }
-
-            if (IsProviderIdPresenceMismatch(item, query.HasTmdbId, MetadataProvider.Tmdb))
-            {
-                return false;
-            }
-
-            if (IsProviderIdPresenceMismatch(item, query.HasTvdbId, MetadataProvider.Tvdb))
+            if (IsLockedOrProviderIdMismatch(item, query))
             {
                 return false;
             }
@@ -230,6 +210,36 @@ namespace MediaBrowser.Controller.Entities
             }
 
             if (IsInExcludeItemTypes(item, query))
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsLockedOrProviderIdMismatch(BaseItem item, InternalItemsQuery query)
+        {
+            if (IsLockedMismatch(item, query))
+            {
+                return true;
+            }
+
+            if (IsOverviewPresenceMismatch(item, query))
+            {
+                return true;
+            }
+
+            if (IsProviderIdPresenceMismatch(item, query.HasImdbId, MetadataProvider.Imdb))
+            {
+                return true;
+            }
+
+            if (IsProviderIdPresenceMismatch(item, query.HasTmdbId, MetadataProvider.Tmdb))
+            {
+                return true;
+            }
+
+            if (IsProviderIdPresenceMismatch(item, query.HasTvdbId, MetadataProvider.Tvdb))
             {
                 return true;
             }
