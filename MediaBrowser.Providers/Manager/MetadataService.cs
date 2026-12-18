@@ -804,50 +804,12 @@ namespace MediaBrowser.Providers.Manager
             var isLocalLocked = temp.Item.IsLocked;
             if (!isLocalLocked && (options.ReplaceAllMetadata || options.MetadataRefreshMode > MetadataRefreshMode.ValidationOnly))
             {
-                var remoteProviders = providers.OfType<IRemoteMetadataProvider<TItemType, TIdType>>();
-
-                // When identifying, run the provider the user picked first so the correct IDs are used.
-                if (!string.IsNullOrEmpty(options.SearchResult?.SearchProviderName))
-                {
-                    remoteProviders = remoteProviders
-                        .OrderBy(i => string.Equals(i.Name, options.SearchResult.SearchProviderName, StringComparison.OrdinalIgnoreCase) ? 0 : 1);
-                }
-
-                var remoteResult = await ExecuteRemoteProviders(temp, logName, false, id, remoteProviders, cancellationToken).ConfigureAwait(false);
-
-                hasRemoteMetadata = remoteResult.UpdateType.HasFlag(ItemUpdateType.MetadataDownload);
-                refreshResult.UpdateType |= remoteResult.UpdateType;
-                refreshResult.ErrorMessage = remoteResult.ErrorMessage;
-                refreshResult.Failures += remoteResult.Failures;
+                hasRemoteMetadata = await RunRemoteProviders(context, id, providers).ConfigureAwait(false);
             }
 
             if (providers.Any(i => i is not ICustomMetadataProvider))
             {
-                if (refreshResult.UpdateType > ItemUpdateType.None)
-                {
-                    // Erasing the old values is only safe when a remote provider returned something to
-                    // replace them with. If every one of them failed there is no replacement, and wiping the
-                    // item would turn a provider being temporarily unreachable into permanent data loss.
-                    // A single failure is not enough: Identify asks for the erasure precisely because the
-                    // previous match was wrong, and an unrelated provider throwing must not undo that.
-                    if (!options.RemoveOldMetadata || (refreshResult.Failures > 0 && !hasRemoteMetadata))
-                    {
-                        // Add existing metadata to provider result if it does not exist there
-                        MergeData(metadata, temp, [], false, false);
-                    }
-
-                    if (isLocalLocked)
-                    {
-                        MergeData(temp, metadata, item.LockedFields, true, true);
-                    }
-                    else
-                    {
-                        var shouldReplace = (options.MetadataRefreshMode > MetadataRefreshMode.ValidationOnly && options.ReplaceAllMetadata)
-                            // Case for Scan for new and updated files
-                            || (options.MetadataRefreshMode == MetadataRefreshMode.Default && !options.ReplaceAllMetadata);
-                        MergeData(temp, metadata, item.LockedFields, shouldReplace, true);
-                    }
-                }
+                MergeProviderResults(context, metadata, hasRemoteMetadata, isLocalLocked);
             }
 
             foreach (var provider in customProviders.Where(i => i is not IPreRefreshProvider))
@@ -936,6 +898,55 @@ namespace MediaBrowser.Providers.Manager
 
             MergeData(localItem, context.Temp, [], false, true);
             context.RefreshResult.UpdateType |= ItemUpdateType.MetadataImport;
+        }
+
+        private async Task<bool> RunRemoteProviders(ProviderRefreshContext context, TIdType id, ICollection<IMetadataProvider> providers)
+        {
+            var remoteProviders = providers.OfType<IRemoteMetadataProvider<TItemType, TIdType>>();
+
+            // When identifying, run the provider the user picked first so the correct IDs are used.
+            if (!string.IsNullOrEmpty(context.Options.SearchResult?.SearchProviderName))
+            {
+                remoteProviders = remoteProviders
+                    .OrderBy(i => string.Equals(i.Name, context.Options.SearchResult.SearchProviderName, StringComparison.OrdinalIgnoreCase) ? 0 : 1);
+            }
+
+            var remoteResult = await ExecuteRemoteProviders(context.Temp, context.LogName, false, id, remoteProviders, context.CancellationToken).ConfigureAwait(false);
+
+            var hasRemoteMetadata = remoteResult.UpdateType.HasFlag(ItemUpdateType.MetadataDownload);
+            context.RefreshResult.UpdateType |= remoteResult.UpdateType;
+            context.RefreshResult.ErrorMessage = remoteResult.ErrorMessage;
+            context.RefreshResult.Failures += remoteResult.Failures;
+            return hasRemoteMetadata;
+        }
+
+        private void MergeProviderResults(ProviderRefreshContext context, MetadataResult<TItemType> metadata, bool hasRemoteMetadata, bool isLocalLocked)
+        {
+            if (context.RefreshResult.UpdateType > ItemUpdateType.None)
+            {
+                // Erasing the old values is only safe when a remote provider returned something to
+                // replace them with. If every one of them failed there is no replacement, and wiping the
+                // item would turn a provider being temporarily unreachable into permanent data loss.
+                // A single failure is not enough: Identify asks for the erasure precisely because the
+                // previous match was wrong, and an unrelated provider throwing must not undo that.
+                if (!context.Options.RemoveOldMetadata || (context.RefreshResult.Failures > 0 && !hasRemoteMetadata))
+                {
+                    // Add existing metadata to provider result if it does not exist there
+                    MergeData(metadata, context.Temp, [], false, false);
+                }
+
+                if (isLocalLocked)
+                {
+                    MergeData(context.Temp, metadata, context.Item.LockedFields, true, true);
+                }
+                else
+                {
+                    var shouldReplace = (context.Options.MetadataRefreshMode > MetadataRefreshMode.ValidationOnly && context.Options.ReplaceAllMetadata)
+                        // Case for Scan for new and updated files
+                        || (context.Options.MetadataRefreshMode == MetadataRefreshMode.Default && !context.Options.ReplaceAllMetadata);
+                    MergeData(context.Temp, metadata, context.Item.LockedFields, shouldReplace, true);
+                }
+            }
         }
 
         private async Task RunCustomProvider(ICustomMetadataProvider<TItemType> provider, TItemType item, string logName, MetadataRefreshOptions options, RefreshResult refreshResult, CancellationToken cancellationToken)
