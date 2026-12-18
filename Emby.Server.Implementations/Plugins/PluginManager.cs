@@ -110,26 +110,13 @@ namespace Emby.Server.Implementations.Plugins
             // Now load the assemblies..
             foreach (var plugin in _plugins)
             {
-                UpdatePluginSupersededStatus(plugin);
-
-                if (plugin.IsEnabledAndSupported == false)
-                {
-                    _logger.LogInformation("Skipping disabled plugin {Version} of {Name} ", plugin.Version, plugin.Name);
-                    continue;
-                }
-
-                var assemblyLoadContext = new PluginLoadContext(plugin.Path);
-                _assemblyLoadContexts.Add(assemblyLoadContext);
-
-                var assemblies = new List<Assembly>(plugin.DllFiles.Count);
-                var loadedAll = LoadPluginDlls(plugin, assemblyLoadContext, assemblies);
-
-                if (!loadedAll)
+                var result = LoadPluginDllsOrSkip(plugin);
+                if (result.Skipped)
                 {
                     continue;
                 }
 
-                foreach (var assembly in assemblies)
+                foreach (var assembly in result.Assemblies)
                 {
                     try
                     {
@@ -417,6 +404,30 @@ namespace Emby.Server.Implementations.Plugins
                     ProcessAlternative(plugin);
                 }
             }
+        }
+
+        private PluginDlls LoadPluginDllsOrSkip(LocalPlugin plugin)
+        {
+            UpdatePluginSupersededStatus(plugin);
+
+            if (plugin.IsEnabledAndSupported == false)
+            {
+                _logger.LogInformation("Skipping disabled plugin {Version} of {Name} ", plugin.Version, plugin.Name);
+                return new PluginDlls(Array.Empty<Assembly>(), true);
+            }
+
+            var assemblyLoadContext = new PluginLoadContext(plugin.Path);
+            _assemblyLoadContexts.Add(assemblyLoadContext);
+
+            var assemblies = new List<Assembly>(plugin.DllFiles.Count);
+            var loadedAll = LoadPluginDlls(plugin, assemblyLoadContext, assemblies);
+
+            if (!loadedAll)
+            {
+                return new PluginDlls(assemblies, true);
+            }
+
+            return new PluginDlls(assemblies, false);
         }
 
         private bool LoadPluginDlls(LocalPlugin plugin, AssemblyLoadContext assemblyLoadContext, List<Assembly> assemblies)
@@ -1011,5 +1022,7 @@ namespace Emby.Server.Implementations.Plugins
 
             plugin.RestartRequired = true;
         }
+
+        private readonly record struct PluginDlls(IReadOnlyList<Assembly> Assemblies, bool Skipped);
     }
 }
