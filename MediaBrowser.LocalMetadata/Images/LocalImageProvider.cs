@@ -193,7 +193,7 @@ namespace MediaBrowser.LocalMetadata.Images
             var isPerson = item is Person;
 
             // Logo
-            if (!isEpisode && !isSong && !isPerson)
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
                 added = AddImage(files, images, "logo", imagePrefix, isInMixedFolder, ImageType.Logo);
                 if (!added)
@@ -203,7 +203,7 @@ namespace MediaBrowser.LocalMetadata.Images
             }
 
             // Art
-            if (!isEpisode && !isSong && !isPerson)
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
                 AddImage(files, images, "clearart", imagePrefix, isInMixedFolder, ImageType.Art);
             }
@@ -234,13 +234,13 @@ namespace MediaBrowser.LocalMetadata.Images
             }
 
             // Banner
-            if (!isEpisode && !isSong && !isPerson)
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
                 AddImage(files, images, "banner", imagePrefix, isInMixedFolder, ImageType.Banner);
             }
 
             // Thumb
-            if (!isEpisode && !isSong && !isPerson)
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
                 added = AddImage(files, images, "landscape", imagePrefix, isInMixedFolder, ImageType.Thumb);
                 if (!added)
@@ -249,10 +249,15 @@ namespace MediaBrowser.LocalMetadata.Images
                 }
             }
 
-            if (!isEpisode && !isSong && !isPerson)
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
                 PopulateBackdrops(item, images, files, imagePrefix, isInMixedFolder);
             }
+        }
+
+        private static bool IsStandaloneArtworkItem(bool isEpisode, bool isSong, bool isPerson)
+        {
+            return !isEpisode && !isSong && !isPerson;
         }
 
         private void PopulatePrimaryImages(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, string imagePrefix, bool isInMixedFolder)
