@@ -273,24 +273,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 audio.PremiereDate = track.Date;
             }
 
-            if (trackYear.HasValue)
-            {
-                var year = trackYear.Value;
-                audio.ProductionYear = year;
-
-                // ATL library handles such fallback this with its own internal logic, but we also need to handle it here for the ffprobe fallbacks.
-                if (!audio.PremiereDate.HasValue)
-                {
-                    try
-                    {
-                        audio.PremiereDate = new DateTime(year, 01, 01);
-                    }
-                    catch (ArgumentOutOfRangeException ex)
-                    {
-                        _logger.LogError(ex, "Error parsing YEAR tag in {File}. '{TagValue}' is an invalid year", audio.Path, trackYear);
-                    }
-                }
-            }
+            UpdateProductionYear(audio, trackYear);
 
             if (!audio.LockedFields.Contains(MetadataField.Genres))
             {
@@ -588,6 +571,28 @@ namespace MediaBrowser.Providers.MediaInfo
                 && (tryExtractEmbeddedLyrics || options.ReplaceAllMetadata))
             {
                 await _lyricManager.SaveLyricAsync(audio, "lrc", lyrics).ConfigureAwait(false);
+            }
+        }
+
+        private void UpdateProductionYear(Audio audio, int? trackYear)
+        {
+            if (trackYear.HasValue)
+            {
+                var year = trackYear.Value;
+                audio.ProductionYear = year;
+
+                // ATL library handles such fallback this with its own internal logic, but we also need to handle it here for the ffprobe fallbacks.
+                if (!audio.PremiereDate.HasValue)
+                {
+                    try
+                    {
+                        audio.PremiereDate = new DateTime(year, 01, 01);
+                    }
+                    catch (ArgumentOutOfRangeException ex)
+                    {
+                        _logger.LogError(ex, "Error parsing YEAR tag in {File}. '{TagValue}' is an invalid year", audio.Path, trackYear);
+                    }
+                }
             }
         }
 
