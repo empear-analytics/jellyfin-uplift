@@ -64,46 +64,9 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            UserItemData userData = null;
-
-            if (query.IsLiked.HasValue)
+            if (IsUserDataMismatch(item, user, query, userDataManager))
             {
-                userData = userDataManager.GetUserData(user, item);
-                if (!userData.Likes.HasValue || userData.Likes != query.IsLiked.Value)
-                {
-                    return false;
-                }
-            }
-
-            if (query.IsFavoriteOrLiked.HasValue)
-            {
-                userData ??= userDataManager.GetUserData(user, item);
-                var isFavoriteOrLiked = userData.IsFavorite || (userData.Likes ?? false);
-
-                if (isFavoriteOrLiked != query.IsFavoriteOrLiked.Value)
-                {
-                    return false;
-                }
-            }
-
-            if (query.IsFavorite.HasValue)
-            {
-                userData ??= userDataManager.GetUserData(user, item);
-                if (userData.IsFavorite != query.IsFavorite.Value)
-                {
-                    return false;
-                }
-            }
-
-            if (query.IsResumable.HasValue)
-            {
-                userData ??= userDataManager.GetUserData(user, item);
-                var isResumable = userData.PlaybackPositionTicks > 0;
-
-                if (isResumable != query.IsResumable.Value)
-                {
-                    return false;
-                }
+                return false;
             }
 
             // IsPlayed is answered by the collection Filter() overload for folders and leaves alike.
@@ -262,6 +225,53 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return true;
+        }
+
+        private static bool IsUserDataMismatch(BaseItem item, User user, InternalItemsQuery query, IUserDataManager userDataManager)
+        {
+            UserItemData userData = null;
+
+            if (query.IsLiked.HasValue)
+            {
+                userData = userDataManager.GetUserData(user, item);
+                if (!userData.Likes.HasValue || userData.Likes != query.IsLiked.Value)
+                {
+                    return true;
+                }
+            }
+
+            if (query.IsFavoriteOrLiked.HasValue)
+            {
+                userData ??= userDataManager.GetUserData(user, item);
+                var isFavoriteOrLiked = userData.IsFavorite || (userData.Likes ?? false);
+
+                if (isFavoriteOrLiked != query.IsFavoriteOrLiked.Value)
+                {
+                    return true;
+                }
+            }
+
+            if (query.IsFavorite.HasValue)
+            {
+                userData ??= userDataManager.GetUserData(user, item);
+                if (userData.IsFavorite != query.IsFavorite.Value)
+                {
+                    return true;
+                }
+            }
+
+            if (query.IsResumable.HasValue)
+            {
+                userData ??= userDataManager.GetUserData(user, item);
+                var isResumable = userData.PlaybackPositionTicks > 0;
+
+                if (isResumable != query.IsResumable.Value)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }
