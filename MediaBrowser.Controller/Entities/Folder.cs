@@ -606,32 +606,13 @@ namespace MediaBrowser.Controller.Entities
         {
             foreach (var child in nonCachedChildren)
             {
-                if (!IsLibraryFolderAccessible(context.DirectoryService, child, context.AllowRemoveRoot))
+                if (KeepInaccessibleChild(child, context))
                 {
-                    // Preserve inaccessible items so they aren't treated as removed.
-                    if (context.CurrentChildren.TryGetValue(child.Id, out var childrenToKeep))
-                    {
-                        context.ValidChildren.Add(childrenToKeep);
-                    }
-
                     continue;
                 }
 
-                if (context.CurrentChildren.TryGetValue(child.Id, out BaseItem currentChild))
+                if (await UpdateExistingChildAsync(child, context, cancellationToken).ConfigureAwait(false))
                 {
-                    context.ValidChildren.Add(currentChild);
-                    context.AccessibleChildren.Add(currentChild);
-
-                    if (currentChild.UpdateFromResolvedItem(child) > ItemUpdateType.None)
-                    {
-                        await currentChild.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        // metadata is up-to-date; make sure DB has correct images dimensions and hash
-                        await LibraryManager.UpdateImagesAsync(currentChild).ConfigureAwait(false);
-                    }
-
                     continue;
                 }
 
@@ -644,6 +625,45 @@ namespace MediaBrowser.Controller.Entities
                 context.ValidChildren.Add(child);
                 context.AccessibleChildren.Add(child);
             }
+        }
+
+        private static bool KeepInaccessibleChild(BaseItem child, ResolvedChildrenContext context)
+        {
+            if (!IsLibraryFolderAccessible(context.DirectoryService, child, context.AllowRemoveRoot))
+            {
+                // Preserve inaccessible items so they aren't treated as removed.
+                if (context.CurrentChildren.TryGetValue(child.Id, out var childrenToKeep))
+                {
+                    context.ValidChildren.Add(childrenToKeep);
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
+        private static async Task<bool> UpdateExistingChildAsync(BaseItem child, ResolvedChildrenContext context, CancellationToken cancellationToken)
+        {
+            if (context.CurrentChildren.TryGetValue(child.Id, out BaseItem currentChild))
+            {
+                context.ValidChildren.Add(currentChild);
+                context.AccessibleChildren.Add(currentChild);
+
+                if (currentChild.UpdateFromResolvedItem(child) > ItemUpdateType.None)
+                {
+                    await currentChild.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    // metadata is up-to-date; make sure DB has correct images dimensions and hash
+                    await LibraryManager.UpdateImagesAsync(currentChild).ConfigureAwait(false);
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         private void RemoveMissingChildren(List<BaseItem> itemsRemoved, RemovedChildrenContext context)
