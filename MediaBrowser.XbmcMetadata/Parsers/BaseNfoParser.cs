@@ -270,43 +270,6 @@ namespace MediaBrowser.XbmcMetadata.Parsers
 
             switch (reader.Name)
             {
-                case "dateadded":
-                    if (reader.TryReadDateTime(out var dateCreated))
-                    {
-                        item.DateCreated = dateCreated;
-                    }
-
-                    break;
-                case "originaltitle":
-                    item.OriginalTitle = reader.ReadNormalizedString();
-                    break;
-                case "name":
-                case "title":
-                case "localtitle":
-                    item.Name = reader.ReadNormalizedString();
-                    break;
-                case "sortname":
-                    item.SortName = reader.ReadNormalizedString();
-                    break;
-                case "criticrating":
-                    var criticRatingText = reader.ReadElementContentAsString();
-                    if (float.TryParse(criticRatingText, CultureInfo.InvariantCulture, out var value))
-                    {
-                        item.CriticRating = value;
-                    }
-
-                    break;
-                case "sorttitle":
-                    item.ForcedSortName = reader.ReadNormalizedString();
-                    break;
-                case "biography":
-                case "plot":
-                case "review":
-                    item.Overview = reader.ReadNormalizedString();
-                    break;
-                case "language":
-                    item.PreferredMetadataLanguage = reader.ReadNormalizedString();
-                    break;
                 case "watched":
                     var played = reader.ReadElementContentAsBoolean();
                     if (Guid.TryParse(nfoConfiguration.UserId, out var userId))
@@ -350,6 +313,63 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                         }
                     }
 
+                    break;
+                default:
+                    FetchTitleDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchTitleDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            switch (reader.Name)
+            {
+                case "dateadded":
+                    if (reader.TryReadDateTime(out var dateCreated))
+                    {
+                        item.DateCreated = dateCreated;
+                    }
+
+                    break;
+                case "originaltitle":
+                    item.OriginalTitle = reader.ReadNormalizedString();
+                    break;
+                case "sortname":
+                    item.SortName = reader.ReadNormalizedString();
+                    break;
+                case "sorttitle":
+                    item.ForcedSortName = reader.ReadNormalizedString();
+                    break;
+                case "language":
+                    item.PreferredMetadataLanguage = reader.ReadNormalizedString();
+                    break;
+                default:
+                    FetchNameAndOverviewDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
+                    break;
+            }
+        }
+
+        private void FetchNameAndOverviewDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item, XbmcMetadataOptions nfoConfiguration)
+        {
+            switch (reader.Name)
+            {
+                case "name":
+                case "title":
+                case "localtitle":
+                    item.Name = reader.ReadNormalizedString();
+                    break;
+                case "criticrating":
+                    var criticRatingText = reader.ReadElementContentAsString();
+                    if (float.TryParse(criticRatingText, CultureInfo.InvariantCulture, out var value))
+                    {
+                        item.CriticRating = value;
+                    }
+
+                    break;
+                case "biography":
+                case "plot":
+                case "review":
+                    item.Overview = reader.ReadNormalizedString();
                     break;
                 default:
                     FetchCountryCodeAndLockedFieldsDataFromXmlNode(reader, itemResult, item, nfoConfiguration);
