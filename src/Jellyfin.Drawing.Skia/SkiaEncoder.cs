@@ -633,30 +633,8 @@ public class SkiaEncoder : IImageEncoder
         {
             Marshal.Copy(pixels, source, 0, length);
 
-            for (var y = 0; y < height; y++)
-            {
-                // The kernel clamps at the edges: out-of-bounds taps reuse the edge pixel.
-                var row = y * stride;
-                var up = y == 0 ? row : row - stride;
-                var down = y == height - 1 ? row : row + stride;
-
-                for (var x = 0; x < width; x++)
-                {
-                    var col = x * 4;
-                    var left = x == 0 ? col : col - 4;
-                    var right = x == width - 1 ? col : col + 4;
-
-                    for (var channel = 0; channel < 4; channel++)
-                    {
-                        var value = (SharpenCenterWeight * source[row + col + channel])
-                            + (SharpenNeighborWeight * (source[up + col + channel]
-                                + source[down + col + channel]
-                                + source[row + left + channel]
-                                + source[row + right + channel]));
-                        result[row + col + channel] = (byte)Math.Clamp((int)(value + 0.5f), 0, 255);
-                    }
-                }
-            }
+            var sharpenContext = new SharpenContext(source, result, width, height, stride);
+            ApplySharpenKernel(sharpenContext);
 
             Marshal.Copy(result, 0, pixels, length);
         }
@@ -664,6 +642,34 @@ public class SkiaEncoder : IImageEncoder
         {
             ArrayPool<byte>.Shared.Return(source);
             ArrayPool<byte>.Shared.Return(result);
+        }
+    }
+
+    private static void ApplySharpenKernel(SharpenContext context)
+    {
+        for (var y = 0; y < context.Height; y++)
+        {
+            // The kernel clamps at the edges: out-of-bounds taps reuse the edge pixel.
+            var row = y * context.Stride;
+            var up = y == 0 ? row : row - context.Stride;
+            var down = y == context.Height - 1 ? row : row + context.Stride;
+
+            for (var x = 0; x < context.Width; x++)
+            {
+                var col = x * 4;
+                var left = x == 0 ? col : col - 4;
+                var right = x == context.Width - 1 ? col : col + 4;
+
+                for (var channel = 0; channel < 4; channel++)
+                {
+                    var value = (SharpenCenterWeight * context.Source[row + col + channel])
+                        + (SharpenNeighborWeight * (context.Source[up + col + channel]
+                            + context.Source[down + col + channel]
+                            + context.Source[row + left + channel]
+                            + context.Source[row + right + channel]));
+                    context.Result[row + col + channel] = (byte)Math.Clamp((int)(value + 0.5f), 0, 255);
+                }
+            }
         }
     }
 
@@ -955,4 +961,6 @@ public class SkiaEncoder : IImageEncoder
 
         return null;
     }
+
+    private readonly record struct SharpenContext(byte[] Source, byte[] Result, int Width, int Height, int Stride);
 }
