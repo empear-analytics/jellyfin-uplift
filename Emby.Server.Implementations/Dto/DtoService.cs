@@ -163,7 +163,7 @@ namespace Emby.Server.Implementations.Dto
             BaseItem? owner = null,
             bool skipVisibilityCheck = false)
         {
-            var accessibleItems = skipVisibilityCheck || user is null ? items : items.Where(x => x.IsVisible(user)).ToList();
+            var accessibleItems = GetAccessibleItems(items, user, skipVisibilityCheck);
             var returnItems = new BaseItemDto[accessibleItems.Count];
             List<(BaseItem, BaseItemDto)>? programTuples = null;
             List<(BaseItemDto, LiveTvChannel)>? channelTuples = null;
@@ -227,14 +227,32 @@ namespace Emby.Server.Implementations.Dto
                     (programTuples ??= []).Add((item, dto));
                 }
 
-                if (options.ContainsField(ItemFields.ItemCounts))
-                {
-                    SetItemByNameInfo(dto, user, itemCountsBatch);
-                }
+                SetRequestedItemByNameInfo(dto, user, options, itemCountsBatch);
 
                 returnItems[index] = dto;
             }
 
+            AddLiveTvInfo(programTuples, channelTuples, options, user);
+
+            return returnItems;
+        }
+
+        private static IReadOnlyList<BaseItem> GetAccessibleItems(IReadOnlyList<BaseItem> items, User? user, bool skipVisibilityCheck)
+        {
+            var accessibleItems = skipVisibilityCheck || user is null ? items : items.Where(x => x.IsVisible(user)).ToList();
+            return accessibleItems;
+        }
+
+        private void SetRequestedItemByNameInfo(BaseItemDto dto, User? user, DtoOptions options, Dictionary<Guid, ItemCounts>? itemCountsBatch)
+        {
+            if (options.ContainsField(ItemFields.ItemCounts))
+            {
+                SetItemByNameInfo(dto, user, itemCountsBatch);
+            }
+        }
+
+        private void AddLiveTvInfo(List<(BaseItem, BaseItemDto)>? programTuples, List<(BaseItemDto, LiveTvChannel)>? channelTuples, DtoOptions options, User? user)
+        {
             if (programTuples is not null)
             {
                 LivetvManager.AddInfoToProgramDto(programTuples, options.Fields, user).GetAwaiter().GetResult();
@@ -244,8 +262,6 @@ namespace Emby.Server.Implementations.Dto
             {
                 LivetvManager.AddChannelInfo(channelTuples, options, user);
             }
-
-            return returnItems;
         }
 
         public BaseItemDto GetBaseItemDto(BaseItem item, DtoOptions options, User? user = null, BaseItem? owner = null)
