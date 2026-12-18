@@ -724,10 +724,7 @@ public class SkiaEncoder : IImageEncoder
         using var saveBitmap = new SKBitmap(width, height);
         using var canvas = new SKCanvas(saveBitmap);
         // set background color if present
-        if (hasBackgroundColor)
-        {
-            canvas.Clear(SKColor.Parse(options.BackgroundColor));
-        }
+        ClearBackground(canvas, hasBackgroundColor, options);
 
         using var paint = new SKPaint();
         // Add blur if option is present
@@ -753,6 +750,14 @@ public class SkiaEncoder : IImageEncoder
         }
 
         return outputPath;
+    }
+
+    private static void ClearBackground(SKCanvas canvas, bool hasBackgroundColor, ImageProcessingOptions options)
+    {
+        if (hasBackgroundColor)
+        {
+            canvas.Clear(SKColor.Parse(options.BackgroundColor));
+        }
     }
 
     private static void DrawForegroundLayer(SKCanvas canvas, bool hasForegroundColor, ImageProcessingOptions options)
