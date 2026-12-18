@@ -553,7 +553,7 @@ namespace MediaBrowser.Controller.Entities
             // Check recursive - don't substitute in plain folder views
             if (user is not null)
             {
-                items = CollapseBoxSetItemsIfNeeded(items, query, this, user, ConfigurationManager, CollectionManager);
+                items = CollapseBoxSetItemsIfNeeded(items, new BoxSetQueryParts(query, this, user), ConfigurationManager, CollectionManager);
 
                 // After collapse, BoxSets may have replaced items whose names matched the filter
                 // but the BoxSet's own name may not match. Re-apply name filtering so BoxSets
@@ -586,15 +586,13 @@ namespace MediaBrowser.Controller.Entities
 
         private static IEnumerable<BaseItem> CollapseBoxSetItemsIfNeeded(
             IEnumerable<BaseItem> items,
-            InternalItemsQuery query,
-            BaseItem queryParent,
-            User user,
+            BoxSetQueryParts parts,
             IServerConfigurationManager configurationManager,
             ICollectionManager collectionManager)
         {
             ArgumentNullException.ThrowIfNull(items);
 
-            if (!CollapseBoxSetItems(query, queryParent, user, configurationManager))
+            if (!CollapseBoxSetItems(parts.Query, parts.QueryParent, parts.User, configurationManager))
             {
                 return items;
             }
@@ -604,9 +602,9 @@ namespace MediaBrowser.Controller.Entities
             bool collapseMovies = config.EnableGroupingMoviesIntoCollections;
             bool collapseSeries = config.EnableGroupingShowsIntoCollections;
 
-            if (CollapsesAllItemTypes(user, collapseMovies, collapseSeries))
+            if (CollapsesAllItemTypes(parts.User, collapseMovies, collapseSeries))
             {
-                return collectionManager.CollapseItemsWithinBoxSets(items, user);
+                return collectionManager.CollapseItemsWithinBoxSets(items, parts.User);
             }
 
             if (!collapseMovies && !collapseSeries)
@@ -634,7 +632,7 @@ namespace MediaBrowser.Controller.Entities
                 return remainingItems;
             }
 
-            var collapsedItems = collectionManager.CollapseItemsWithinBoxSets(collapsibleItems, user);
+            var collapsedItems = collectionManager.CollapseItemsWithinBoxSets(collapsibleItems, parts.User);
 
             return collapsedItems.Concat(remainingItems);
         }
@@ -933,7 +931,7 @@ namespace MediaBrowser.Controller.Entities
 
             var result = new Dictionary<Guid, BaseItem>();
 
-            totalItemCount = AddChildren(user, includeLinkedChildren, result, false, query);
+            totalItemCount = AddChildren(new ChildCollectionParts(user, includeLinkedChildren, result, false), query);
 
             return result.Values.ToArray();
         }
@@ -951,7 +949,7 @@ namespace MediaBrowser.Controller.Entities
         /// <summary>
         /// Adds the children to list.
         /// </summary>
-        private int AddChildren(User user, bool includeLinkedChildren, Dictionary<Guid, BaseItem> result, bool recursive, InternalItemsQuery query, HashSet<Folder> visitedFolders = null)
+        private int AddChildren(ChildCollectionParts parts, InternalItemsQuery query, HashSet<Folder> visitedFolders = null)
         {
             // Prevent infinite recursion of nested folders
             visitedFolders ??= new HashSet<Folder>();
@@ -971,40 +969,40 @@ namespace MediaBrowser.Controller.Entities
             // If there are not sub-folders, proceed as normal.
             if (children is null)
             {
-                children = GetEligibleChildrenForRecursiveChildren(user);
+                children = GetEligibleChildrenForRecursiveChildren(parts.User);
             }
 
-            if (includeLinkedChildren)
+            if (parts.IncludeLinkedChildren)
             {
-                children = children.Concat(GetLinkedChildren(user)).ToArray();
+                children = children.Concat(GetLinkedChildren(parts.User)).ToArray();
             }
 
-            return AddChildrenFromCollection(children, user, includeLinkedChildren, result, recursive, query, visitedFolders);
+            return AddChildrenFromCollection(children, parts, query, visitedFolders);
         }
 
-        private int AddChildrenFromCollection(IEnumerable<BaseItem> children, User user, bool includeLinkedChildren, Dictionary<Guid, BaseItem> result, bool recursive, InternalItemsQuery query, HashSet<Folder> visitedFolders)
+        private int AddChildrenFromCollection(IEnumerable<BaseItem> children, ChildCollectionParts parts, InternalItemsQuery query, HashSet<Folder> visitedFolders)
         {
             query ??= new InternalItemsQuery();
             var limit = query.Limit > 0 ? query.Limit : int.MaxValue;
             query.Limit = 0;
 
             var visibleChildren = children
-                .Where(e => e.IsVisible(user))
+                .Where(e => e.IsVisible(parts.User))
                 .ToArray();
 
             var realChildren = UserViewBuilder.Filter(visibleChildren, query.User, query, UserDataManager, LibraryManager)
                 .ToArray();
 
             var childCount = realChildren.Length;
-            AddChildrenUpToLimit(result, realChildren, limit, query);
+            AddChildrenUpToLimit(parts.Result, realChildren, limit, query);
 
-            if (recursive)
+            if (parts.Recursive)
             {
                 foreach (var child in visibleChildren
                     .Where(e => e.IsFolder)
                     .OfType<Folder>())
                 {
-                    childCount += child.AddChildren(user, includeLinkedChildren, result, true, query, visitedFolders);
+                    childCount += child.AddChildren(new ChildCollectionParts(parts.User, parts.IncludeLinkedChildren, parts.Result, true), query, visitedFolders);
                 }
             }
 
@@ -1031,7 +1029,7 @@ namespace MediaBrowser.Controller.Entities
 
             var result = new Dictionary<Guid, BaseItem>();
 
-            totalCount = AddChildren(user, true, result, true, query);
+            totalCount = AddChildren(new ChildCollectionParts(user, true, result, true), query);
 
             return result.Values.ToArray();
         }
@@ -1550,5 +1548,9 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
         }
+
+        private readonly record struct BoxSetQueryParts(InternalItemsQuery Query, BaseItem QueryParent, User User);
+
+        private readonly record struct ChildCollectionParts(User User, bool IncludeLinkedChildren, Dictionary<Guid, BaseItem> Result, bool Recursive);
     }
 }
