@@ -192,6 +192,8 @@ namespace MediaBrowser.LocalMetadata.Images
             var isSong = item.GetType() == typeof(Audio);
             var isPerson = item is Person;
 
+            var imageContext = new ImageFolderContext(files, images, imagePrefix, isInMixedFolder);
+
             // Logo
             if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
@@ -208,30 +210,7 @@ namespace MediaBrowser.LocalMetadata.Images
                 AddImage(files, images, "clearart", imagePrefix, isInMixedFolder, ImageType.Art);
             }
 
-            // For music albums, prefer cdart before disc
-            if (item is MusicAlbum)
-            {
-                added = AddImage(files, images, "cdart", imagePrefix, isInMixedFolder, ImageType.Disc);
-
-                if (!added)
-                {
-                    AddImage(files, images, "disc", imagePrefix, isInMixedFolder, ImageType.Disc);
-                }
-            }
-            else if (item is Video || item is BoxSet)
-            {
-                added = AddImage(files, images, "disc", imagePrefix, isInMixedFolder, ImageType.Disc);
-
-                if (!added)
-                {
-                    added = AddImage(files, images, "cdart", imagePrefix, isInMixedFolder, ImageType.Disc);
-                }
-
-                if (!added)
-                {
-                    AddImage(files, images, "discart", imagePrefix, isInMixedFolder, ImageType.Disc);
-                }
-            }
+            AddDiscImages(item, imageContext);
 
             // Banner
             if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
@@ -258,6 +237,36 @@ namespace MediaBrowser.LocalMetadata.Images
         private static bool IsStandaloneArtworkItem(bool isEpisode, bool isSong, bool isPerson)
         {
             return !isEpisode && !isSong && !isPerson;
+        }
+
+        private void AddDiscImages(BaseItem item, ImageFolderContext context)
+        {
+            bool added;
+
+            // For music albums, prefer cdart before disc
+            if (item is MusicAlbum)
+            {
+                added = AddImage(context.Files, context.Images, "cdart", context.ImagePrefix, context.IsInMixedFolder, ImageType.Disc);
+
+                if (!added)
+                {
+                    AddImage(context.Files, context.Images, "disc", context.ImagePrefix, context.IsInMixedFolder, ImageType.Disc);
+                }
+            }
+            else if (item is Video || item is BoxSet)
+            {
+                added = AddImage(context.Files, context.Images, "disc", context.ImagePrefix, context.IsInMixedFolder, ImageType.Disc);
+
+                if (!added)
+                {
+                    added = AddImage(context.Files, context.Images, "cdart", context.ImagePrefix, context.IsInMixedFolder, ImageType.Disc);
+                }
+
+                if (!added)
+                {
+                    AddImage(context.Files, context.Images, "discart", context.ImagePrefix, context.IsInMixedFolder, ImageType.Disc);
+                }
+            }
         }
 
         private void PopulatePrimaryImages(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, string imagePrefix, bool isInMixedFolder)
@@ -496,5 +505,7 @@ namespace MediaBrowser.LocalMetadata.Images
 
             return null;
         }
+
+        private readonly record struct ImageFolderContext(List<FileSystemMetadata> Files, List<LocalImageInfo> Images, string ImagePrefix, bool IsInMixedFolder);
     }
 }
