@@ -707,7 +707,7 @@ public class SkiaEncoder : IImageEncoder
         var hasBackgroundColor = !string.IsNullOrWhiteSpace(options.BackgroundColor);
         var hasForegroundColor = !string.IsNullOrWhiteSpace(options.ForegroundLayer);
         var blur = options.Blur ?? 0;
-        var hasIndicator = options.UnplayedCount.HasValue || !options.PercentPlayed.Equals(0);
+        var hasIndicator = HasIndicatorOverlay(options);
 
         using var bitmap = inputFormat.Equals(SvgFormat, StringComparison.OrdinalIgnoreCase)
             ? GetBitmapFromSvg(inputPath)
@@ -782,6 +782,11 @@ public class SkiaEncoder : IImageEncoder
         }
 
         return context.OutputPath;
+    }
+
+    private static bool HasIndicatorOverlay(ImageProcessingOptions options)
+    {
+        return options.UnplayedCount.HasValue || !options.PercentPlayed.Equals(0);
     }
 
     private static void ClearBackground(SKCanvas canvas, bool hasBackgroundColor, ImageProcessingOptions options)
