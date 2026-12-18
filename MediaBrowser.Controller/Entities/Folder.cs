@@ -1056,10 +1056,7 @@ namespace MediaBrowser.Controller.Entities
         {
             foreach (var child in Children)
             {
-                if (filter is null || filter(child))
-                {
-                    result[child.Id] = child;
-                }
+                AddIfMatchesFilter(result, child, filter);
 
                 if (recursive && child.IsFolder)
                 {
@@ -1074,11 +1071,16 @@ namespace MediaBrowser.Controller.Entities
             {
                 foreach (var child in GetLinkedChildren())
                 {
-                    if (filter is null || filter(child))
-                    {
-                        result[child.Id] = child;
-                    }
+                    AddIfMatchesFilter(result, child, filter);
                 }
+            }
+        }
+
+        private static void AddIfMatchesFilter(Dictionary<Guid, BaseItem> result, BaseItem child, Func<BaseItem, bool> filter)
+        {
+            if (filter is null || filter(child))
+            {
+                result[child.Id] = child;
             }
         }
 
