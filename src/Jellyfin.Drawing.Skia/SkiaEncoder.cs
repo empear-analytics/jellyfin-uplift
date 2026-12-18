@@ -621,7 +621,7 @@ public class SkiaEncoder : IImageEncoder
         var height = bitmap.Height;
         var stride = bitmap.RowBytes;
         var pixels = bitmap.GetPixels();
-        if (width == 0 || height == 0 || pixels == IntPtr.Zero)
+        if (IsEmptyPixelBuffer(width, height, pixels))
         {
             return;
         }
@@ -896,6 +896,11 @@ public class SkiaEncoder : IImageEncoder
         }
 
         return firstImg.Height;
+    }
+
+    private static bool IsEmptyPixelBuffer(int width, int height, IntPtr pixels)
+    {
+        return width == 0 || height == 0 || pixels == IntPtr.Zero;
     }
 
     private static void ValidateTrickplayImageSize(SKBitmap img, int imgWidth, int? imgHeight)
