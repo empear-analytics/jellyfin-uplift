@@ -232,6 +232,13 @@ namespace MediaBrowser.Providers.MediaInfo
 
             SetMusicBrainzProviderId(idContext, MetadataProvider.MusicBrainzTrack, "MUSICBRAINZ_RELEASETRACKID", "MusicBrainz Release Track Id");
 
+            SetRecordingProviderId(audio, track, options);
+
+            await SaveEmbeddedLyrics(audio, track, options, tryExtractEmbeddedLyrics).ConfigureAwait(false);
+        }
+
+        private void SetRecordingProviderId(Audio audio, Track track, MetadataRefreshOptions options)
+        {
             if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzRecording))
             {
                 if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_TRACKID", "MusicBrainz Track Id", out var recordingMbId))
@@ -247,8 +254,6 @@ namespace MediaBrowser.Providers.MediaInfo
                     }
                 }
             }
-
-            await SaveEmbeddedLyrics(audio, track, options, tryExtractEmbeddedLyrics).ConfigureAwait(false);
         }
 
         private void SetMusicBrainzProviderId(MusicBrainzIdContext context, MetadataProvider provider, string key, string fallbackKey)
