@@ -453,12 +453,7 @@ namespace MediaBrowser.Controller.Entities
                     return;
                 }
 
-                progress.Report(ProgressHelpers.RetrievedChildren);
-
-                if (recursive)
-                {
-                    ProviderManager.OnRefreshProgress(this, ProgressHelpers.RetrievedChildren);
-                }
+                ReportValidationProgress(progress, recursive, ProgressHelpers.RetrievedChildren);
 
                 // Build a dictionary of the current children we have now by Id so we can compare quickly and easily
                 var currentChildren = GetActualChildrenDictionary();
@@ -522,12 +517,7 @@ namespace MediaBrowser.Controller.Entities
                 validChildrenNeedGeneration = true;
             }
 
-            progress.Report(ProgressHelpers.UpdatedChildItems);
-
-            if (recursive)
-            {
-                ProviderManager.OnRefreshProgress(this, ProgressHelpers.UpdatedChildItems);
-            }
+            ReportValidationProgress(progress, recursive, ProgressHelpers.UpdatedChildItems);
 
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -554,12 +544,7 @@ namespace MediaBrowser.Controller.Entities
 
             if (refreshChildMetadata)
             {
-                progress.Report(ProgressHelpers.ScannedSubfolders);
-
-                if (recursive)
-                {
-                    ProviderManager.OnRefreshProgress(this, ProgressHelpers.ScannedSubfolders);
-                }
+                ReportValidationProgress(progress, recursive, ProgressHelpers.ScannedSubfolders);
 
                 var container = this as IMetadataContainer;
 
@@ -590,6 +575,16 @@ namespace MediaBrowser.Controller.Entities
 
                     await RefreshMetadataRecursive(accessibleChildren, refreshOptions, recursive, innerProgress, cancellationToken).ConfigureAwait(false);
                 }
+            }
+        }
+
+        private void ReportValidationProgress(IProgress<double> progress, bool recursive, int progressStep)
+        {
+            progress.Report(progressStep);
+
+            if (recursive)
+            {
+                ProviderManager.OnRefreshProgress(this, progressStep);
             }
         }
 
