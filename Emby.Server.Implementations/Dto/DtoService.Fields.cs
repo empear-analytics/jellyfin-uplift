@@ -697,14 +697,7 @@ namespace Emby.Server.Implementations.Dto
                 // if (options.ContainsField(ItemFields.SeriesPrimaryImage))
                 {
                     episodeSeries ??= episode.Series;
-                    if (episodeSeries is not null)
-                    {
-                        dto.SeriesPrimaryImageTag = GetTagAndFillBlurhash(dto, episodeSeries, ImageType.Primary);
-                        if (dto.ImageTags is null || !dto.ImageTags.ContainsKey(ImageType.Primary))
-                        {
-                            AttachPrimaryImageAspectRatio(dto, episodeSeries);
-                        }
-                    }
+                    AttachSeriesPrimaryImage(dto, episodeSeries);
                 }
 
                 if (options.GetImageLimit(ImageType.Primary) > 0)
@@ -770,14 +763,19 @@ namespace Emby.Server.Implementations.Dto
                 // if (options.ContainsField(ItemFields.SeriesPrimaryImage))
                 {
                     series ??= season.Series;
-                    if (series is not null)
-                    {
-                        dto.SeriesPrimaryImageTag = GetTagAndFillBlurhash(dto, series, ImageType.Primary);
-                        if (dto.ImageTags is null || !dto.ImageTags.ContainsKey(ImageType.Primary))
-                        {
-                            AttachPrimaryImageAspectRatio(dto, series);
-                        }
-                    }
+                    AttachSeriesPrimaryImage(dto, series);
+                }
+            }
+        }
+
+        private void AttachSeriesPrimaryImage(BaseItemDto dto, Series? series)
+        {
+            if (series is not null)
+            {
+                dto.SeriesPrimaryImageTag = GetTagAndFillBlurhash(dto, series, ImageType.Primary);
+                if (dto.ImageTags is null || !dto.ImageTags.ContainsKey(ImageType.Primary))
+                {
+                    AttachPrimaryImageAspectRatio(dto, series);
                 }
             }
         }
