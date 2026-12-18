@@ -175,3 +175,22 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+
+## 10. Report (filled in)
+
+```
+Task: R7-107 (MediaBrowser.MediaEncoding/Encoder/EncoderValidator.cs)
+Baseline score: 8.41
+Final score:    9.38
+Steps completed: 3 of 6 (steps 2 and 3 became moot: the Code Duplication finding cleared with the first step)
+Steps reverted:  2 PO probes (ProcessCommand struct for path+arguments, FLAT 9.38; struct with all four GetProcessOutput parameters, FLAT 9.38)
+Smells left without a recipe: NONE
+Build: PASS (project build; solution build not run)
+Tests: PASS (Jellyfin.MediaEncoding.Tests 280 passed; acceptance classes EncoderVersions and VideoImages passed; full integration suite not run)
+Commits: 82ed33fcd1 (D), then E ValidateVersionInternal, E GetFFmpegVersionInternal
+Unsure about: Recipe D used for ValidateVersion/GetFFmpegVersion, which differ only in the value returned on failure (false/null); helper GetVersionOutput returns the output or null.
+Remaining smells: Primitive Obsession and String Heavy Function Arguments - the primitive/string parameters are in public methods (CheckVaapiDeviceByDriverName, CheckFilterWithOption, CheckBitStreamFilterWithOption, CheckSupportedProberOption, ...), frozen; PO probes on the private GetProcessOutput/GetProcessExitCode were FLAT.
+Recipes used: D, E
+Candidate new recipes: none
+```
