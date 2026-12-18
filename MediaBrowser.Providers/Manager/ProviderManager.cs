@@ -899,8 +899,7 @@ namespace MediaBrowser.Providers.Manager
             var id = item.Id;
             _logger.LogDebug("OnRefreshProgress {Id:N} {Progress}", id, progress);
 
-            if (!_activeRefreshes.TryGetValue(id, out var current)
-                || progress <= current
+            if (IsRefreshProgressStale(id, progress, out var current)
                 || !_activeRefreshes.TryUpdate(id, progress, current))
             {
                 // Item isn't currently refreshing, or update was received out-of-order, so don't trigger event.
@@ -916,6 +915,12 @@ namespace MediaBrowser.Providers.Manager
                 // EventHandlers should never propagate exceptions, but we have little control over plugins...
                 _logger.LogError(ex, "Invoking {RefreshEvent} event handlers failed", nameof(RefreshProgress));
             }
+        }
+
+        private bool IsRefreshProgressStale(Guid id, double progress, out double current)
+        {
+            return !_activeRefreshes.TryGetValue(id, out current)
+                || progress <= current;
         }
 
         /// <inheritdoc/>
