@@ -1223,6 +1223,14 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 "banner" => ImageType.Banner,
                 "clearlogo" => ImageType.Logo,
                 "discart" => ImageType.Disc,
+                _ => GetArtworkImageType(aspect),
+            };
+        }
+
+        private static ImageType GetArtworkImageType(string aspect)
+        {
+            return aspect switch
+            {
                 "landscape" => ImageType.Thumb,
                 "clearart" => ImageType.Art,
                 "fanart" => ImageType.Backdrop,
