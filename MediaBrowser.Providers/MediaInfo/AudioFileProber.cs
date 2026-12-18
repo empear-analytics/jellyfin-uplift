@@ -239,20 +239,26 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private void SetRecordingProviderId(Audio audio, Track track, MetadataRefreshOptions options)
         {
-            if (ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzRecording))
+            if (!ShouldSetProviderId(audio, options, MetadataProvider.MusicBrainzRecording))
             {
-                if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_TRACKID", "MusicBrainz Track Id", out var recordingMbId))
-                {
-                    audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, recordingMbId);
-                }
-                else if (TryGetSanitizedUFIDFields(track, out var owner, out var identifier) && !string.IsNullOrEmpty(owner) && !string.IsNullOrEmpty(identifier))
-                {
-                    // If tagged with MB Picard, the format is 'http://musicbrainz.org\0<recording MBID>'
-                    if (owner.Contains("musicbrainz.org", StringComparison.OrdinalIgnoreCase))
-                    {
-                        audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, identifier);
-                    }
-                }
+                return;
+            }
+
+            if (TryGetMusicBrainzTag(track, "MUSICBRAINZ_TRACKID", "MusicBrainz Track Id", out var recordingMbId))
+            {
+                audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, recordingMbId);
+                return;
+            }
+
+            if (!(TryGetSanitizedUFIDFields(track, out var owner, out var identifier) && !string.IsNullOrEmpty(owner) && !string.IsNullOrEmpty(identifier)))
+            {
+                return;
+            }
+
+            // If tagged with MB Picard, the format is 'http://musicbrainz.org\0<recording MBID>'
+            if (owner.Contains("musicbrainz.org", StringComparison.OrdinalIgnoreCase))
+            {
+                audio.TrySetProviderId(MetadataProvider.MusicBrainzRecording, identifier);
             }
         }
 
