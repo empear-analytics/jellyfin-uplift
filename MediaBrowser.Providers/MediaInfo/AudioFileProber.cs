@@ -246,31 +246,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
                 _libraryManager.UpdatePeople(audio, people);
 
-                if (options.ReplaceAllMetadata && performers.Length != 0)
-                {
-                    audio.Artists = performers;
-                }
-                else if (!options.ReplaceAllMetadata
-                         && (audio.Artists is null || audio.Artists.Count == 0))
-                {
-                    audio.Artists = performers;
-                }
-
-                if (albumArtists.Length == 0)
-                {
-                    // Album artists not provided, fall back to performers (artists).
-                    albumArtists = performers;
-                }
-
-                if (options.ReplaceAllMetadata && albumArtists.Length != 0)
-                {
-                    audio.AlbumArtists = albumArtists;
-                }
-                else if (!options.ReplaceAllMetadata
-                         && (audio.AlbumArtists is null || audio.AlbumArtists.Count == 0))
-                {
-                    audio.AlbumArtists = albumArtists;
-                }
+                UpdateArtistFields(audio, options, performers, albumArtists);
             }
 
             if (!audio.LockedFields.Contains(MetadataField.Name) && !string.IsNullOrEmpty(trackTitle))
@@ -573,6 +549,35 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             return names;
+        }
+
+        private static void UpdateArtistFields(Audio audio, MetadataRefreshOptions options, string[] performers, string[] albumArtists)
+        {
+        if (options.ReplaceAllMetadata && performers.Length != 0)
+        {
+            audio.Artists = performers;
+        }
+        else if (!options.ReplaceAllMetadata
+                 && (audio.Artists is null || audio.Artists.Count == 0))
+        {
+            audio.Artists = performers;
+        }
+
+        if (albumArtists.Length == 0)
+        {
+            // Album artists not provided, fall back to performers (artists).
+            albumArtists = performers;
+        }
+
+        if (options.ReplaceAllMetadata && albumArtists.Length != 0)
+        {
+            audio.AlbumArtists = albumArtists;
+        }
+        else if (!options.ReplaceAllMetadata
+                 && (audio.AlbumArtists is null || audio.AlbumArtists.Count == 0))
+        {
+            audio.AlbumArtists = albumArtists;
+        }
         }
 
         private void AddExternalLyrics(
