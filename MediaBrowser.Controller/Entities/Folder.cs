@@ -738,6 +738,11 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
+            return HasNoGenreOrMetadataFilters(request);
+        }
+
+        private static bool HasNoGenreOrMetadataFilters(InternalItemsQuery request)
+        {
             if (request.Genres.Count > 0)
             {
                 return false;
