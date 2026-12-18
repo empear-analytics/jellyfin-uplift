@@ -84,7 +84,7 @@ public partial class SkiaEncoder
                     throw new InvalidDataException("Could not decode image data.");
                 }
 
-                ValidateTrickplayImageSize(img, imgWidth, imgHeight);
+                ValidateTrickplayImageSize(img, new TrickplaySize(imgWidth, imgHeight));
 
                 canvas.DrawBitmap(img, x * imgWidth, y * imgHeight.Value, DefaultSamplingOptions);
             }
@@ -113,14 +113,14 @@ public partial class SkiaEncoder
         return firstImg.Height;
     }
 
-    private static void ValidateTrickplayImageSize(SKBitmap img, int imgWidth, int? imgHeight)
+    private static void ValidateTrickplayImageSize(SKBitmap img, TrickplaySize size)
     {
-        if (img.Width != imgWidth)
+        if (img.Width != size.ImgWidth)
         {
             throw new InvalidOperationException("Image width does not match provided width.");
         }
 
-        if (img.Height != imgHeight)
+        if (img.Height != size.ImgHeight)
         {
             throw new InvalidOperationException("Image height does not match first image height.");
         }
@@ -143,4 +143,6 @@ public partial class SkiaEncoder
 
         return null;
     }
+
+    private readonly record struct TrickplaySize(int ImgWidth, int? ImgHeight);
 }

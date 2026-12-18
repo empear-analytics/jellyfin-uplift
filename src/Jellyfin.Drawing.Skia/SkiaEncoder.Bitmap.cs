@@ -37,7 +37,7 @@ public partial class SkiaEncoder
 
         var requiresTransparencyHack = _transparentImageTypes.Contains(Path.GetExtension(path));
 
-        if (RequiresCleanDecode(requiresTransparencyHack, forceCleanBitmap))
+        if (RequiresCleanDecode(new CleanDecodeFlags(requiresTransparencyHack, forceCleanBitmap)))
         {
             using SKCodec codec = SKCodec.Create(NormalizePath(path), out SKCodecResult res);
             if (res != SKCodecResult.Success)
@@ -106,9 +106,9 @@ public partial class SkiaEncoder
         }
     }
 
-    private static bool RequiresCleanDecode(bool requiresTransparencyHack, bool forceCleanBitmap)
+    private static bool RequiresCleanDecode(CleanDecodeFlags flags)
     {
-        return requiresTransparencyHack || forceCleanBitmap;
+        return flags.RequiresTransparencyHack || flags.ForceCleanBitmap;
     }
 
     private static SKEncodedOrigin GetSKEncodedOrigin(ImageOrientation? orientation)
@@ -140,4 +140,6 @@ public partial class SkiaEncoder
 
         return Decode(path, false, orientation, out _);
     }
+
+    private readonly record struct CleanDecodeFlags(bool RequiresTransparencyHack, bool ForceCleanBitmap);
 }

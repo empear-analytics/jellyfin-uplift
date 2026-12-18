@@ -242,7 +242,7 @@ public partial class SkiaEncoder : IImageEncoder
         var height = bitmap.Height;
         var stride = bitmap.RowBytes;
         var pixels = bitmap.GetPixels();
-        if (IsEmptyPixelBuffer(width, height, pixels))
+        if (IsEmptyPixelBuffer(new BufferSize(width, height), pixels))
         {
             return;
         }
@@ -353,7 +353,7 @@ public partial class SkiaEncoder : IImageEncoder
     private string EncodeComposedImage(ComposeContext context)
     {
         // If all we're doing is resizing then we can stop now
-        if (IsResizeOnly(context.HasBackgroundColor, context.HasForegroundColor, context.Blur, context.HasIndicator))
+        if (IsResizeOnly(new LayerFlags(context.HasBackgroundColor, context.HasForegroundColor), context.Blur, context.HasIndicator))
         {
             CreateOutputDirectory(context.OutputPath);
             using var outputStream = new SKFileWStream(context.OutputPath);
@@ -381,7 +381,7 @@ public partial class SkiaEncoder : IImageEncoder
 
         if (context.HasIndicator)
         {
-            DrawIndicator(canvas, context.Width, context.Height, context.Options);
+            DrawIndicator(canvas, new IndicatorSize(context.Width, context.Height), context.Options);
         }
 
         CreateOutputDirectory(context.OutputPath);
@@ -432,9 +432,9 @@ public partial class SkiaEncoder : IImageEncoder
         Directory.CreateDirectory(directory);
     }
 
-    private static bool IsResizeOnly(bool hasBackgroundColor, bool hasForegroundColor, int blur, bool hasIndicator)
+    private static bool IsResizeOnly(LayerFlags layers, int blur, bool hasIndicator)
     {
-        return !hasBackgroundColor && !hasForegroundColor && blur == 0 && !hasIndicator;
+        return !layers.HasBackgroundColor && !layers.HasForegroundColor && blur == 0 && !hasIndicator;
     }
 
     /// <inheritdoc/>
@@ -469,16 +469,16 @@ public partial class SkiaEncoder : IImageEncoder
         }
     }
 
-    private static bool IsEmptyPixelBuffer(int width, int height, IntPtr pixels)
+    private static bool IsEmptyPixelBuffer(BufferSize size, IntPtr pixels)
     {
-        return width == 0 || height == 0 || pixels == IntPtr.Zero;
+        return size.Width == 0 || size.Height == 0 || pixels == IntPtr.Zero;
     }
 
-    private void DrawIndicator(SKCanvas canvas, int imageWidth, int imageHeight, ImageProcessingOptions options)
+    private void DrawIndicator(SKCanvas canvas, IndicatorSize size, ImageProcessingOptions options)
     {
         try
         {
-            var currentImageSize = new ImageDimensions(imageWidth, imageHeight);
+            var currentImageSize = new ImageDimensions(size.ImageWidth, size.ImageHeight);
 
             if (options.UnplayedCount.HasValue)
             {
@@ -499,4 +499,10 @@ public partial class SkiaEncoder : IImageEncoder
     private readonly record struct SharpenContext(byte[] Source, byte[] Result, int Width, int Height, int Stride);
 
     private readonly record struct ComposeContext(SKBitmap ResizedBitmap, int Width, int Height, bool HasBackgroundColor, bool HasForegroundColor, int Blur, bool HasIndicator, ImageProcessingOptions Options, string OutputPath, SKEncodedImageFormat SkiaOutputFormat, int Quality);
+
+    private readonly record struct LayerFlags(bool HasBackgroundColor, bool HasForegroundColor);
+
+    private readonly record struct BufferSize(int Width, int Height);
+
+    private readonly record struct IndicatorSize(int ImageWidth, int ImageHeight);
 }
