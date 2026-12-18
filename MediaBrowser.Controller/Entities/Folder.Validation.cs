@@ -455,10 +455,7 @@ namespace MediaBrowser.Controller.Entities
 
         private static bool DeferReplacedPrimaryRemoval(BaseItem item, RemovedChildrenContext context)
         {
-            if (item is Video primaryVideo
-                && !primaryVideo.PrimaryVersionId.HasValue
-                && primaryVideo.OwnerId.IsEmpty()
-                && (primaryVideo.LocalAlternateVersions ?? []).Any(p => context.AlternateVersionPaths.Contains(p)))
+            if (IsReplacedPrimaryCandidate(item, context, out var primaryVideo))
             {
                 var newPrimary = context.ValidChildren
                     .OfType<Video>()
@@ -476,6 +473,15 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return false;
+        }
+
+        private static bool IsReplacedPrimaryCandidate(BaseItem item, RemovedChildrenContext context, out Video primaryVideo)
+        {
+            primaryVideo = item as Video;
+            return primaryVideo is not null
+                && !primaryVideo.PrimaryVersionId.HasValue
+                && primaryVideo.OwnerId.IsEmpty()
+                && (primaryVideo.LocalAlternateVersions ?? []).Any(p => context.AlternateVersionPaths.Contains(p));
         }
 
         private static Dictionary<string, BaseItem> BuildChildrenByPath(Dictionary<Guid, BaseItem> currentChildren)
