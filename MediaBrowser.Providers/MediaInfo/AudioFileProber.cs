@@ -406,31 +406,29 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private static void UpdateArtistFields(Audio audio, MetadataRefreshOptions options, string[] performers, string[] albumArtists)
         {
-        if (options.ReplaceAllMetadata && performers.Length != 0)
-        {
-            audio.Artists = performers;
-        }
-        else if (!options.ReplaceAllMetadata
-                 && (audio.Artists is null || audio.Artists.Count == 0))
-        {
-            audio.Artists = performers;
-        }
+            if (options.ReplaceAllMetadata && performers.Length != 0)
+            {
+                audio.Artists = performers;
+            }
+            else if (ShouldFillMissingArtists(audio, options))
+            {
+                audio.Artists = performers;
+            }
 
-        if (albumArtists.Length == 0)
-        {
-            // Album artists not provided, fall back to performers (artists).
-            albumArtists = performers;
-        }
+            if (albumArtists.Length == 0)
+            {
+                // Album artists not provided, fall back to performers (artists).
+                albumArtists = performers;
+            }
 
-        if (options.ReplaceAllMetadata && albumArtists.Length != 0)
-        {
-            audio.AlbumArtists = albumArtists;
-        }
-        else if (!options.ReplaceAllMetadata
-                 && (audio.AlbumArtists is null || audio.AlbumArtists.Count == 0))
-        {
-            audio.AlbumArtists = albumArtists;
-        }
+            if (options.ReplaceAllMetadata && albumArtists.Length != 0)
+            {
+                audio.AlbumArtists = albumArtists;
+            }
+            else if (ShouldFillMissingAlbumArtists(audio, options))
+            {
+                audio.AlbumArtists = albumArtists;
+            }
         }
 
         private void UpdateTrackNormalizationGain(Audio audio, Track track)
@@ -625,6 +623,18 @@ namespace MediaBrowser.Providers.MediaInfo
         private static bool ShouldSetProviderId(Audio audio, MetadataRefreshOptions options, MetadataProvider provider)
         {
             return options.ReplaceAllMetadata || !audio.TryGetProviderId(provider, out _);
+        }
+
+        private static bool ShouldFillMissingArtists(Audio audio, MetadataRefreshOptions options)
+        {
+            return !options.ReplaceAllMetadata
+                   && (audio.Artists is null || audio.Artists.Count == 0);
+        }
+
+        private static bool ShouldFillMissingAlbumArtists(Audio audio, MetadataRefreshOptions options)
+        {
+            return !options.ReplaceAllMetadata
+                   && (audio.AlbumArtists is null || audio.AlbumArtists.Count == 0);
         }
 
         private void AddExternalLyrics(
