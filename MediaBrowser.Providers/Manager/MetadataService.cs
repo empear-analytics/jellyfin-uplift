@@ -151,19 +151,7 @@ namespace MediaBrowser.Providers.Manager
                 // Save if changes were made, or it's never been saved before
                 if (refreshOptions.ForceSave || updateType > ItemUpdateType.None || isFirstRefresh || refreshOptions.ReplaceAllMetadata || requiresRefresh || refreshStampNeedsSaving)
                 {
-                    if (item.IsFileProtocol)
-                    {
-                        var file = TryGetFileSystemMetadata(item.Path, refreshOptions.DirectoryService);
-                        if (file is not null)
-                        {
-                            item.DateModified = file.LastWriteTimeUtc;
-
-                            if (!file.IsDirectory)
-                            {
-                                item.Size = file.Length;
-                            }
-                        }
-                    }
+                    UpdateFileProperties(item, refreshOptions);
 
                     // If any of these properties are set then make sure the updateType is not None, just to force everything to save
                     if (refreshOptions.ForceSave || refreshOptions.ReplaceAllMetadata)
@@ -255,6 +243,23 @@ namespace MediaBrowser.Providers.Manager
                 updateType = await SaveInternal(context.Item, context.RefreshOptions, updateType, context.IsFirstRefresh, context.RequiresRefresh, refreshStampNeedsSaving, context.MetadataResult, context.CancellationToken).ConfigureAwait(false);
 
                 return updateType;
+            }
+        }
+
+        private void UpdateFileProperties(BaseItem item, MetadataRefreshOptions refreshOptions)
+        {
+            if (item.IsFileProtocol)
+            {
+                var file = TryGetFileSystemMetadata(item.Path, refreshOptions.DirectoryService);
+                if (file is not null)
+                {
+                    item.DateModified = file.LastWriteTimeUtc;
+
+                    if (!file.IsDirectory)
+                    {
+                        item.Size = file.Length;
+                    }
+                }
             }
         }
 
