@@ -382,10 +382,7 @@ public class SkiaEncoder : IImageEncoder
                 return null;
             }
 
-            if (codec.FrameCount != 0)
-            {
-                throw new ArgumentException("Cannot decode images with multiple frames");
-            }
+            ThrowIfMultiFrame(codec);
 
             // create the bitmap
             SKBitmap? bitmap = null;
@@ -434,6 +431,14 @@ public class SkiaEncoder : IImageEncoder
             _logger.LogError(e, "Detected intermediary error decoding image {0}", path);
             resultBitmap?.Dispose();
             throw;
+        }
+    }
+
+    private static void ThrowIfMultiFrame(SKCodec codec)
+    {
+        if (codec.FrameCount != 0)
+        {
+            throw new ArgumentException("Cannot decode images with multiple frames");
         }
     }
 
