@@ -247,25 +247,31 @@ namespace MediaBrowser.Providers.MediaInfo
 
             _mediaAttachmentRepository.SaveMediaAttachments(video.Id, mediaAttachments, cancellationToken);
 
-            if (options.MetadataRefreshMode == MetadataRefreshMode.FullRefresh
-                || options.MetadataRefreshMode == MetadataRefreshMode.Default)
+            var chapterContext = new ChapterRefreshContext(video, options, libraryOptions, mediaStreams);
+            await RefreshChaptersAsync(chapterContext, chapters, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task RefreshChaptersAsync(ChapterRefreshContext context, ChapterInfo[] chapters, CancellationToken cancellationToken)
+        {
+            if (context.Options.MetadataRefreshMode == MetadataRefreshMode.FullRefresh
+                || context.Options.MetadataRefreshMode == MetadataRefreshMode.Default)
             {
-                if (_config.Configuration.DummyChapterDuration > 0 && chapters.Length <= 1 && mediaStreams.Any(i => i.Type == MediaStreamType.Video))
+                if (_config.Configuration.DummyChapterDuration > 0 && chapters.Length <= 1 && context.MediaStreams.Any(i => i.Type == MediaStreamType.Video))
                 {
-                    chapters = CreateDummyChapters(video);
+                    chapters = CreateDummyChapters(context.Video);
                 }
 
                 NormalizeChapterNames(chapters);
 
                 var extractDuringScan = false;
-                if (libraryOptions is not null)
+                if (context.LibraryOptions is not null)
                 {
-                    extractDuringScan = libraryOptions.ExtractChapterImagesDuringLibraryScan;
+                    extractDuringScan = context.LibraryOptions.ExtractChapterImagesDuringLibraryScan;
                 }
 
-                await _chapterManager.RefreshChapterImages(video, options.DirectoryService, chapters, extractDuringScan, false, cancellationToken).ConfigureAwait(false);
+                await _chapterManager.RefreshChapterImages(context.Video, context.Options.DirectoryService, chapters, extractDuringScan, false, cancellationToken).ConfigureAwait(false);
 
-                _chapterManager.SaveChapters(video, chapters);
+                _chapterManager.SaveChapters(context.Video, chapters);
             }
         }
 
@@ -518,5 +524,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
             return chapters;
         }
+
+        private readonly record struct ChapterRefreshContext(Video Video, MetadataRefreshOptions Options, LibraryOptions LibraryOptions, List<MediaStream> MediaStreams);
     }
 }
