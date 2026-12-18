@@ -485,12 +485,18 @@ namespace MediaBrowser.Controller.Entities
         private static bool IsLeafPlayed(BaseItem item, User user, IUserDataManager userDataManager, IReadOnlyDictionary<Guid, VersionResumeData> resumeData)
         {
             var played = userDataManager.GetUserData(user, item)?.Played ?? false;
-            if (!played && resumeData is not null && resumeData.TryGetValue(item.Id, out var versionData))
+            if (IsPlayedByVersionResumeData(played, resumeData, item, out var versionData))
             {
                 played = versionData.UserData.Played;
             }
 
             return played;
+        }
+
+        private static bool IsPlayedByVersionResumeData(bool played, IReadOnlyDictionary<Guid, VersionResumeData> resumeData, BaseItem item, out VersionResumeData versionData)
+        {
+            versionData = default;
+            return !played && resumeData is not null && resumeData.TryGetValue(item.Id, out versionData);
         }
 
         public static QueryResult<BaseItem> SortAndPage(
