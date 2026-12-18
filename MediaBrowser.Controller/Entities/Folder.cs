@@ -472,46 +472,8 @@ namespace MediaBrowser.Controller.Entities
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                foreach (var child in nonCachedChildren)
-                {
-                    if (!IsLibraryFolderAccessible(directoryService, child, allowRemoveRoot))
-                    {
-                        // Preserve inaccessible items so they aren't treated as removed.
-                        if (currentChildren.TryGetValue(child.Id, out var childrenToKeep))
-                        {
-                            validChildren.Add(childrenToKeep);
-                        }
-
-                        continue;
-                    }
-
-                    if (currentChildren.TryGetValue(child.Id, out BaseItem currentChild))
-                    {
-                        validChildren.Add(currentChild);
-                        accessibleChildren.Add(currentChild);
-
-                        if (currentChild.UpdateFromResolvedItem(child) > ItemUpdateType.None)
-                        {
-                            await currentChild.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
-                        }
-                        else
-                        {
-                            // metadata is up-to-date; make sure DB has correct images dimensions and hash
-                            await LibraryManager.UpdateImagesAsync(currentChild).ConfigureAwait(false);
-                        }
-
-                        continue;
-                    }
-
-                    // Check if an existing item occupies the same path with different type/ID
-                    RemoveStaleItemAtPath(child, currentChildren, currentChildrenByPath, actuallyRemoved);
-
-                    // Brand new item - needs to be added
-                    child.SetParent(this);
-                    newItems.Add(child);
-                    validChildren.Add(child);
-                    accessibleChildren.Add(child);
-                }
+                var resolvedContext = new ResolvedChildrenContext(directoryService, allowRemoveRoot, currentChildren, currentChildrenByPath, validChildren, accessibleChildren, newItems, actuallyRemoved);
+                await MergeResolvedChildrenAsync(nonCachedChildren, resolvedContext, cancellationToken).ConfigureAwait(false);
 
                 // That's all the new and changed ones - now see if any have been removed and need cleanup
                 var itemsRemoved = currentChildren.Values.Except(validChildren).ToList();
@@ -528,60 +490,8 @@ namespace MediaBrowser.Controller.Entities
                     .Where(p => !string.IsNullOrEmpty(p))
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-                if (itemsRemoved.Count > 0)
-                {
-                    foreach (var item in itemsRemoved)
-                    {
-                        if (!item.CanDelete())
-                        {
-                            Logger.LogDebug("Item marked as non-removable, skipping: {Path}", item.Path ?? item.Name);
-                            continue;
-                        }
-
-                        // Skip items that are alternate versions of another video
-                        if (item is Video video)
-                        {
-                            // Check if path is in LocalAlternateVersions of any valid child
-                            if (!string.IsNullOrEmpty(item.Path) && alternateVersionPaths.Contains(item.Path))
-                            {
-                                Logger.LogDebug("Item path matches an alternate version, skipping deletion: {Path}", item.Path);
-                                continue;
-                            }
-                        }
-
-                        // Defer deletion if this primary video is being replaced by a new primary
-                        // that takes over its alternates. Deleting now would trigger premature
-                        // promotion inside DeleteItem and write stale paths to collection NFOs.
-                        if (item is Video primaryVideo
-                            && !primaryVideo.PrimaryVersionId.HasValue
-                            && primaryVideo.OwnerId.IsEmpty()
-                            && (primaryVideo.LocalAlternateVersions ?? []).Any(p => alternateVersionPaths.Contains(p)))
-                        {
-                            var newPrimary = validChildren
-                                .OfType<Video>()
-                                .FirstOrDefault(v => (v.LocalAlternateVersions ?? [])
-                                    .Any(p => (primaryVideo.LocalAlternateVersions ?? [])
-                                        .Any(op => string.Equals(op, p, StringComparison.OrdinalIgnoreCase))));
-                            if (newPrimary is not null)
-                            {
-                                Logger.LogDebug("Deferring deletion of replaced primary: {Path}", item.Path);
-                                replacedPrimaries.Add((primaryVideo, newPrimary));
-                                actuallyRemoved.Add(item);
-                                item.SetParent(null);
-                                continue;
-                            }
-                        }
-
-                        if (item.IsFileProtocol)
-                        {
-                            Logger.LogDebug("Removed item: {Path}", item.Path);
-
-                            actuallyRemoved.Add(item);
-                            item.SetParent(null);
-                            LibraryManager.DeleteItem(item, new DeleteOptions { DeleteFileLocation = false }, this, false);
-                        }
-                    }
-                }
+                var removedContext = new RemovedChildrenContext(alternateVersionPaths, validChildren, replacedPrimaries, actuallyRemoved);
+                RemoveMissingChildren(itemsRemoved, removedContext);
 
                 if (newItems.Count > 0)
                 {
@@ -679,6 +589,108 @@ namespace MediaBrowser.Controller.Entities
                     }
 
                     await RefreshMetadataRecursive(accessibleChildren, refreshOptions, recursive, innerProgress, cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+
+        private async Task MergeResolvedChildrenAsync(IEnumerable<BaseItem> nonCachedChildren, ResolvedChildrenContext context, CancellationToken cancellationToken)
+        {
+            foreach (var child in nonCachedChildren)
+            {
+                if (!IsLibraryFolderAccessible(context.DirectoryService, child, context.AllowRemoveRoot))
+                {
+                    // Preserve inaccessible items so they aren't treated as removed.
+                    if (context.CurrentChildren.TryGetValue(child.Id, out var childrenToKeep))
+                    {
+                        context.ValidChildren.Add(childrenToKeep);
+                    }
+
+                    continue;
+                }
+
+                if (context.CurrentChildren.TryGetValue(child.Id, out BaseItem currentChild))
+                {
+                    context.ValidChildren.Add(currentChild);
+                    context.AccessibleChildren.Add(currentChild);
+
+                    if (currentChild.UpdateFromResolvedItem(child) > ItemUpdateType.None)
+                    {
+                        await currentChild.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        // metadata is up-to-date; make sure DB has correct images dimensions and hash
+                        await LibraryManager.UpdateImagesAsync(currentChild).ConfigureAwait(false);
+                    }
+
+                    continue;
+                }
+
+                // Check if an existing item occupies the same path with different type/ID
+                RemoveStaleItemAtPath(child, context.CurrentChildren, context.CurrentChildrenByPath, context.ActuallyRemoved);
+
+                // Brand new item - needs to be added
+                child.SetParent(this);
+                context.NewItems.Add(child);
+                context.ValidChildren.Add(child);
+                context.AccessibleChildren.Add(child);
+            }
+        }
+
+        private void RemoveMissingChildren(List<BaseItem> itemsRemoved, RemovedChildrenContext context)
+        {
+            if (itemsRemoved.Count > 0)
+            {
+                foreach (var item in itemsRemoved)
+                {
+                    if (!item.CanDelete())
+                    {
+                        Logger.LogDebug("Item marked as non-removable, skipping: {Path}", item.Path ?? item.Name);
+                        continue;
+                    }
+
+                    // Skip items that are alternate versions of another video
+                    if (item is Video video)
+                    {
+                        // Check if path is in LocalAlternateVersions of any valid child
+                        if (!string.IsNullOrEmpty(item.Path) && context.AlternateVersionPaths.Contains(item.Path))
+                        {
+                            Logger.LogDebug("Item path matches an alternate version, skipping deletion: {Path}", item.Path);
+                            continue;
+                        }
+                    }
+
+                    // Defer deletion if this primary video is being replaced by a new primary
+                    // that takes over its alternates. Deleting now would trigger premature
+                    // promotion inside DeleteItem and write stale paths to collection NFOs.
+                    if (item is Video primaryVideo
+                        && !primaryVideo.PrimaryVersionId.HasValue
+                        && primaryVideo.OwnerId.IsEmpty()
+                        && (primaryVideo.LocalAlternateVersions ?? []).Any(p => context.AlternateVersionPaths.Contains(p)))
+                    {
+                        var newPrimary = context.ValidChildren
+                            .OfType<Video>()
+                            .FirstOrDefault(v => (v.LocalAlternateVersions ?? [])
+                                .Any(p => (primaryVideo.LocalAlternateVersions ?? [])
+                                    .Any(op => string.Equals(op, p, StringComparison.OrdinalIgnoreCase))));
+                        if (newPrimary is not null)
+                        {
+                            Logger.LogDebug("Deferring deletion of replaced primary: {Path}", item.Path);
+                            context.ReplacedPrimaries.Add((primaryVideo, newPrimary));
+                            context.ActuallyRemoved.Add(item);
+                            item.SetParent(null);
+                            continue;
+                        }
+                    }
+
+                    if (item.IsFileProtocol)
+                    {
+                        Logger.LogDebug("Removed item: {Path}", item.Path);
+
+                        context.ActuallyRemoved.Add(item);
+                        item.SetParent(null);
+                        LibraryManager.DeleteItem(item, new DeleteOptions { DeleteFileLocation = false }, this, false);
+                    }
                 }
             }
         }
@@ -2115,6 +2127,10 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
         }
+
+        private readonly record struct ResolvedChildrenContext(IDirectoryService DirectoryService, bool AllowRemoveRoot, Dictionary<Guid, BaseItem> CurrentChildren, Dictionary<string, BaseItem> CurrentChildrenByPath, List<BaseItem> ValidChildren, List<BaseItem> AccessibleChildren, List<BaseItem> NewItems, List<BaseItem> ActuallyRemoved);
+
+        private readonly record struct RemovedChildrenContext(HashSet<string> AlternateVersionPaths, List<BaseItem> ValidChildren, List<(Video OldPrimary, Video NewPrimary)> ReplacedPrimaries, List<BaseItem> ActuallyRemoved);
 
         /// <summary>
         /// Contains constants used when reporting scan progress.
