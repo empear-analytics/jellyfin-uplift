@@ -239,40 +239,12 @@ public partial class StripCollageBuilder
         // And the result will look very unnatural due to the width difference and missing natural spacing
         var start = 0;
         var enumerator = StringInfo.GetTextElementEnumerator(span.Text);
+        var textContext = new TextContext(canvas, position, span, isRtl, alignment);
         while (enumerator.MoveNext())
         {
-            bool notAtEnd;
-            var textElement = enumerator.GetTextElement();
-            if (span.TextFont.ContainsGlyphs(textElement))
-            {
-                continue;
-            }
-
-            // If we get here, we have a text element which cannot be rendered with current font
-            // Draw previous characters which can be rendered with current font
-            if (start != enumerator.ElementIndex)
-            {
-                var regularText = span.Text.Substring(start, enumerator.ElementIndex - start);
-                width += MeasureAndDrawText(canvas, new TextPosition(MoveX(position.X, width), position.Y), new TextSpan(regularText, span.TextPaint, span.TextFont), alignment);
-                start = enumerator.ElementIndex;
-            }
-
-            // Search for next point where current font can render the character there
-            while ((notAtEnd = enumerator.MoveNext()) && !span.TextFont.ContainsGlyphs(enumerator.GetTextElement()))
-            {
-                // Do nothing, just move enumerator to the point where current font can render the character
-            }
-
-            // Now we have a substring that should pick another font
-            // The enumerator may or may not be already at the end of the string
-            var subtext = notAtEnd
-                ? span.Text.Substring(start, enumerator.ElementIndex - start)
-                : span.Text[start..];
-
-            var fallbackContext = new FallbackContext(canvas, position, span, isRtl, alignment, start);
-            width += DrawFallbackOrCurrentFont(fallbackContext, textElement, subtext, width);
-
-            start = notAtEnd ? enumerator.ElementIndex : span.Text.Length;
+            var progress = DrawTextElement(textContext, enumerator, new TextProgress(width, start));
+            width = progress.Width;
+            start = progress.Start;
         }
 
         // Render the remaining text that current fonts can render
@@ -283,6 +255,46 @@ public partial class StripCollageBuilder
 
         return width;
         float MoveX(float currentX, float dWidth) => isRtl ? currentX - dWidth : currentX + dWidth;
+
+        TextProgress DrawTextElement(TextContext context, TextElementEnumerator enumerator, TextProgress current)
+        {
+            var width = current.Width;
+            var start = current.Start;
+            bool notAtEnd;
+            var textElement = enumerator.GetTextElement();
+            if (context.Span.TextFont.ContainsGlyphs(textElement))
+            {
+                return new TextProgress(width, start);
+            }
+
+            // If we get here, we have a text element which cannot be rendered with current font
+            // Draw previous characters which can be rendered with current font
+            if (start != enumerator.ElementIndex)
+            {
+                var regularText = context.Span.Text.Substring(start, enumerator.ElementIndex - start);
+                width += MeasureAndDrawText(context.Canvas, new TextPosition(MoveX(context.Position.X, width), context.Position.Y), new TextSpan(regularText, context.Span.TextPaint, context.Span.TextFont), context.Alignment);
+                start = enumerator.ElementIndex;
+            }
+
+            // Search for next point where current font can render the character there
+            while ((notAtEnd = enumerator.MoveNext()) && !context.Span.TextFont.ContainsGlyphs(enumerator.GetTextElement()))
+            {
+                // Do nothing, just move enumerator to the point where current font can render the character
+            }
+
+            // Now we have a substring that should pick another font
+            // The enumerator may or may not be already at the end of the string
+            var subtext = notAtEnd
+                ? context.Span.Text.Substring(start, enumerator.ElementIndex - start)
+                : context.Span.Text[start..];
+
+            var fallbackContext = new FallbackContext(context.Canvas, context.Position, context.Span, context.IsRtl, context.Alignment, start);
+            width += DrawFallbackOrCurrentFont(fallbackContext, textElement, subtext, width);
+
+            start = notAtEnd ? enumerator.ElementIndex : context.Span.Text.Length;
+
+            return new TextProgress(width, start);
+        }
 
         float DrawFallbackOrCurrentFont(FallbackContext context, string textElement, string subtext, float width)
         {
@@ -312,6 +324,10 @@ public partial class StripCollageBuilder
     private readonly record struct TextPosition(float X, float Y);
 
     private readonly record struct TextSpan(string Text, SKPaint TextPaint, SKFont TextFont);
+
+    private readonly record struct TextContext(SKCanvas? Canvas, TextPosition Position, TextSpan Span, bool IsRtl, SKTextAlign Alignment);
+
+    private readonly record struct TextProgress(float Width, int Start);
 
     private readonly record struct FallbackContext(SKCanvas? Canvas, TextPosition Position, TextSpan Span, bool IsRtl, SKTextAlign Alignment, int Start);
 }
