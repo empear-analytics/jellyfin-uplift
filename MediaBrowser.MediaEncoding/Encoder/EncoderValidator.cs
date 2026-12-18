@@ -357,26 +357,33 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
             foreach (var minimumVersion in _ffmpegMinimumLibraryVersions)
             {
-                if (versionMap.TryGetValue(minimumVersion.Key, out var foundVersion))
-                {
-                    if (foundVersion >= minimumVersion.Value)
-                    {
-                        _logger.LogInformation("Found {Library} version {FoundVersion} ({MinimumVersion})", minimumVersion.Key, foundVersion, minimumVersion.Value);
-                    }
-                    else
-                    {
-                        _logger.LogWarning("Found {Library} version {FoundVersion} lower than recommended version {MinimumVersion}", minimumVersion.Key, foundVersion, minimumVersion.Value);
-                        allVersionsValidated = false;
-                    }
-                }
-                else
-                {
-                    _logger.LogError("{Library} version not found", minimumVersion.Key);
-                    allVersionsValidated = false;
-                }
+                allVersionsValidated = ValidateLibraryVersion(versionMap, minimumVersion, allVersionsValidated);
             }
 
             return allVersionsValidated ? MinVersion : null;
+        }
+
+        private bool ValidateLibraryVersion(Dictionary<string, Version> versionMap, KeyValuePair<string, Version> minimumVersion, bool allVersionsValidated)
+        {
+            if (versionMap.TryGetValue(minimumVersion.Key, out var foundVersion))
+            {
+                if (foundVersion >= minimumVersion.Value)
+                {
+                    _logger.LogInformation("Found {Library} version {FoundVersion} ({MinimumVersion})", minimumVersion.Key, foundVersion, minimumVersion.Value);
+                }
+                else
+                {
+                    _logger.LogWarning("Found {Library} version {FoundVersion} lower than recommended version {MinimumVersion}", minimumVersion.Key, foundVersion, minimumVersion.Value);
+                    allVersionsValidated = false;
+                }
+            }
+            else
+            {
+                _logger.LogError("{Library} version not found", minimumVersion.Key);
+                allVersionsValidated = false;
+            }
+
+            return allVersionsValidated;
         }
 
         /// <summary>
