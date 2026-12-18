@@ -591,7 +591,7 @@ namespace MediaBrowser.Providers.Manager
                 return false;
             }
 
-            if (forceEnableInternetMetadata || provider is not IRemoteMetadataProvider)
+            if (IsInternetMetadataAllowed(provider, forceEnableInternetMetadata))
             {
                 return true;
             }
@@ -599,14 +599,14 @@ namespace MediaBrowser.Providers.Manager
             // An extra is a local file belonging to another item and has no identity of its own in an
             // online database. Looking it up matches whatever the surrounding folder happens to be
             // called and overwrites the extra's name with a different item's title.
-            if (item.ExtraType.HasValue && provider is IRemoteMetadataProvider)
+            if (IsExtraWithRemoteProvider(item, provider))
             {
                 return false;
             }
 
             // Artists without a folder structure that are derived from metadata have no real path in the library,
             // so GetLibraryOptions returns null. Allow all providers through rather than blocking them.
-            if (item is MusicArtist && libraryTypeOptions is null)
+            if (IsArtistWithoutTypeOptions(item, libraryTypeOptions))
             {
                 return true;
             }
@@ -622,6 +622,21 @@ namespace MediaBrowser.Providers.Manager
         private static bool IsLocalProviderUnsupported(BaseItem item, IMetadataProvider provider)
         {
             return !item.SupportsLocalMetadata && provider is ILocalMetadataProvider;
+        }
+
+        private static bool IsInternetMetadataAllowed(IMetadataProvider provider, bool forceEnableInternetMetadata)
+        {
+            return forceEnableInternetMetadata || provider is not IRemoteMetadataProvider;
+        }
+
+        private static bool IsExtraWithRemoteProvider(BaseItem item, IMetadataProvider provider)
+        {
+            return item.ExtraType.HasValue && provider is IRemoteMetadataProvider;
+        }
+
+        private static bool IsArtistWithoutTypeOptions(BaseItem item, TypeOptions? libraryTypeOptions)
+        {
+            return item is MusicArtist && libraryTypeOptions is null;
         }
 
         private static int GetConfiguredOrder(string[] order, string providerName)
