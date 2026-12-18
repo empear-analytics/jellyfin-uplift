@@ -120,24 +120,7 @@ public partial class AudioNormalizationTask
             }
 
             using var reader = process.StandardError;
-            float? lufs = null;
-            var foundLufs = false;
-            await foreach (var line in reader.ReadAllLinesAsync(cancellationToken).ConfigureAwait(false))
-            {
-                if (foundLufs)
-                {
-                    continue;
-                }
-
-                Match match = LUFSRegex().Match(line);
-                if (!match.Success)
-                {
-                    continue;
-                }
-
-                lufs = float.Parse(match.Groups[1].ValueSpan, CultureInfo.InvariantCulture.NumberFormat);
-                foundLufs = true;
-            }
+            var lufs = await ReadLufsAsync(reader, cancellationToken).ConfigureAwait(false);
 
             if (lufs is null)
             {
@@ -151,6 +134,30 @@ public partial class AudioNormalizationTask
 
             return lufs;
         }
+    }
+
+    private static async Task<float?> ReadLufsAsync(StreamReader reader, CancellationToken cancellationToken)
+    {
+        float? lufs = null;
+        var foundLufs = false;
+        await foreach (var line in reader.ReadAllLinesAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (foundLufs)
+            {
+                continue;
+            }
+
+            Match match = LUFSRegex().Match(line);
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            lufs = float.Parse(match.Groups[1].ValueSpan, CultureInfo.InvariantCulture.NumberFormat);
+            foundLufs = true;
+        }
+
+        return lufs;
     }
 
     private static bool IsTrackWithoutLufs(BaseItem t)
