@@ -517,20 +517,7 @@ namespace MediaBrowser.Providers.Manager
 
         protected virtual ItemUpdateType UpdateMetadataFromChildren(TItemType item, IReadOnlyList<BaseItem> children, bool isFullRefresh, ItemUpdateType currentUpdateType)
         {
-            var updateType = ItemUpdateType.None;
-
-            if (item is Folder folder)
-            {
-                if (folder.SupportsDateLastMediaAdded)
-                {
-                    updateType |= UpdateDateLastMediaAdded(item, children);
-                }
-
-                if (IsFullOrChangedRefresh(isFullRefresh, currentUpdateType) && folder.SupportsCumulativeRunTimeTicks)
-                {
-                    updateType |= UpdateCumulativeRunTimeTicks(item, children);
-                }
-            }
+            var updateType = UpdateFolderAggregates(item, children, isFullRefresh, currentUpdateType);
 
             if (!IsFullOrChangedRefresh(isFullRefresh, currentUpdateType) || item.IsLocked)
             {
@@ -555,6 +542,26 @@ namespace MediaBrowser.Providers.Manager
             if (EnableUpdatingOfficialRatingFromChildren)
             {
                 updateType |= UpdateOfficialRating(item, children);
+            }
+
+            return updateType;
+        }
+
+        private ItemUpdateType UpdateFolderAggregates(TItemType item, IReadOnlyList<BaseItem> children, bool isFullRefresh, ItemUpdateType currentUpdateType)
+        {
+            var updateType = ItemUpdateType.None;
+
+            if (item is Folder folder)
+            {
+                if (folder.SupportsDateLastMediaAdded)
+                {
+                    updateType |= UpdateDateLastMediaAdded(item, children);
+                }
+
+                if (IsFullOrChangedRefresh(isFullRefresh, currentUpdateType) && folder.SupportsCumulativeRunTimeTicks)
+                {
+                    updateType |= UpdateCumulativeRunTimeTicks(item, children);
+                }
             }
 
             return updateType;
