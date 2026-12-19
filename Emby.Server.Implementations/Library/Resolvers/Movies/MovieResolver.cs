@@ -120,7 +120,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             {
                 item = ResolveVideo<Movie>(args, true);
             }
-            else if (collectionType == CollectionType.homevideos || collectionType == CollectionType.photos)
+            else if (IsHomeVideosOrPhotos(collectionType))
             {
                 item = ResolveVideo<Video>(args, false);
             }
@@ -135,6 +135,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             }
 
             return IgnoreExtra(item);
+        }
+
+        private static bool IsHomeVideosOrPhotos(CollectionType? collectionType)
+        {
+            return collectionType == CollectionType.homevideos || collectionType == CollectionType.photos;
         }
 
         private static Video IgnoreExtra(Video item)
