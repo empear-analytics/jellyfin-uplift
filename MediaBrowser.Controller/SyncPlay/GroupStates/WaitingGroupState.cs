@@ -442,37 +442,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
 
             _logger.LogDebug("Session {SessionId} is at {PositionTicks} (delay of {Delay} seconds) in group {GroupId}.", session.Id, clientPosition, TimeSpan.FromTicks(delayTicks).TotalSeconds, context.GroupId.ToString());
 
-            if (ResumePlaying)
-            {
-                // Handle case where session reported as ready but in reality
-                // it has no clue of the real position nor the playback state.
-                // A jump means the session has not applied the new position; without one it is
-                // catching up after buffering and is allowed to lag.
-                var maxOffsetTicks = GetMaxOffsetTicks(context, request, maxPlaybackOffsetTicks);
-
-                if (Math.Abs(delayTicks) > maxOffsetTicks)
-                {
-                    // Session not ready at all.
-                    context.SetBuffering(session, true);
-
-                    // Correcting session's position.
-                    var command = context.NewSyncPlayCommand(SendCommandType.Seek);
-                    context.SendCommand(session, SyncPlayBroadcastType.CurrentSession, command, cancellationToken);
-
-                    // Notify relevant state change event.
-                    SendGroupStateUpdate(context, request, session, cancellationToken);
-
-                    _logger.LogWarning("Session {SessionId} got lost in time, correcting.", session.Id);
-                    return;
-                }
-
-                // Session is ready.
-                context.SetBuffering(session, false);
-
-                var ready = new ReadySessionContext(request, session, currentTime, cancellationToken);
-                PauseOrStartPlayback(context, ready, delayTicks);
-            }
-            else
+            if (!ResumePlaying)
             {
                 // Check that session is really ready, tolerate player imperfections under a certain threshold.
                 if (Math.Abs(context.PositionTicks - requestTicks) > maxPlaybackOffsetTicks)
@@ -494,7 +464,37 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
                 context.SetBuffering(session, false);
 
                 ReturnToPausedStateWhenReady(context, request, session, cancellationToken);
+
+                return;
             }
+
+            // Handle case where session reported as ready but in reality
+            // it has no clue of the real position nor the playback state.
+            // A jump means the session has not applied the new position; without one it is
+            // catching up after buffering and is allowed to lag.
+            var maxOffsetTicks = GetMaxOffsetTicks(context, request, maxPlaybackOffsetTicks);
+
+            if (Math.Abs(delayTicks) > maxOffsetTicks)
+            {
+                // Session not ready at all.
+                context.SetBuffering(session, true);
+
+                // Correcting session's position.
+                var command = context.NewSyncPlayCommand(SendCommandType.Seek);
+                context.SendCommand(session, SyncPlayBroadcastType.CurrentSession, command, cancellationToken);
+
+                // Notify relevant state change event.
+                SendGroupStateUpdate(context, request, session, cancellationToken);
+
+                _logger.LogWarning("Session {SessionId} got lost in time, correcting.", session.Id);
+                return;
+            }
+
+            // Session is ready.
+            context.SetBuffering(session, false);
+
+            var ready = new ReadySessionContext(request, session, currentTime, cancellationToken);
+            PauseOrStartPlayback(context, ready, delayTicks);
         }
 
         /// <inheritdoc />
