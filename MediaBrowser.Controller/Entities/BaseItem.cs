@@ -1693,7 +1693,7 @@ namespace MediaBrowser.Controller.Entities
 
             var extrasChanged = !currentExtraIds.OrderBy(x => x).SequenceEqual(newExtraIds.OrderBy(x => x));
 
-            if (!extrasChanged && renamedExtraIds.Count == 0 && !options.ReplaceAllMetadata && options.MetadataRefreshMode != MetadataRefreshMode.FullRefresh)
+            if (IsExtrasRefreshSkippable(extrasChanged, renamedExtraIds, options))
             {
                 // The owner's dates may only have become known after its extras were created, so keep
                 // them in sync even when there is nothing to refresh.
@@ -1706,7 +1706,7 @@ namespace MediaBrowser.Controller.Entities
             {
                 var ownerId = item.GetOwnerIdForExtra(i);
                 var subOptions = new MetadataRefreshOptions(options);
-                if (!i.OwnerId.Equals(ownerId) || !i.ParentId.IsEmpty() || renamedExtraIds.Contains(i.Id))
+                if (RequiresForcedSave(i, ownerId, renamedExtraIds))
                 {
                     subOptions.ForceSave = true;
                 }
@@ -1722,6 +1722,16 @@ namespace MediaBrowser.Controller.Entities
             await Task.WhenAll(tasks).ConfigureAwait(false);
 
             return true;
+        }
+
+        private static bool IsExtrasRefreshSkippable(bool extrasChanged, HashSet<Guid> renamedExtraIds, MetadataRefreshOptions options)
+        {
+            return !extrasChanged && renamedExtraIds.Count == 0 && !options.ReplaceAllMetadata && options.MetadataRefreshMode != MetadataRefreshMode.FullRefresh;
+        }
+
+        private static bool RequiresForcedSave(BaseItem extra, Guid ownerId, HashSet<Guid> renamedExtraIds)
+        {
+            return !extra.OwnerId.Equals(ownerId) || !extra.ParentId.IsEmpty() || renamedExtraIds.Contains(extra.Id);
         }
 
         private static async Task SyncExtraDates(BaseItem item, List<BaseItem> currentExtras, CancellationToken cancellationToken)
