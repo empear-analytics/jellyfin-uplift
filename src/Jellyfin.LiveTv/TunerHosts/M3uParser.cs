@@ -179,13 +179,7 @@ namespace Jellyfin.LiveTv.TunerHosts
             var nameParts = extInf.Split(',', StringSplitOptions.RemoveEmptyEntries);
             var nameInExtInf = nameParts.Length > 1 ? nameParts[^1].AsSpan().Trim() : ReadOnlySpan<char>.Empty;
 
-            string numberString = null;
-
-            if (attributes.TryGetValue("tvg-chno", out var attributeValue)
-                && double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
-            {
-                numberString = attributeValue;
-            }
+            string numberString = GetNumberFromChnoAttribute(attributes);
 
             if (!IsValidChannelNumber(numberString))
             {
@@ -208,6 +202,14 @@ namespace Jellyfin.LiveTv.TunerHosts
             }
 
             return GetNumberFromMediaUrl(mediaUrl);
+        }
+
+        private static string GetNumberFromChnoAttribute(Dictionary<string, string> attributes)
+        {
+            return attributes.TryGetValue("tvg-chno", out var attributeValue)
+                && double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _)
+                    ? attributeValue
+                    : null;
         }
 
         private static string GetNumberFromIdAttributes(Dictionary<string, string> attributes)
