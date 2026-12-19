@@ -1229,8 +1229,7 @@ namespace MediaBrowser.Providers.Manager
                 // just after the queue ran dry would see a processor that has already stopped.
                 lock (_refreshQueueLock)
                 {
-                    if (_disposed
-                        || cancellationToken.IsCancellationRequested
+                    if (IsStopRequested(cancellationToken)
                         || !_refreshQueue.TryDequeue(out refreshItem, out _))
                     {
                         _isProcessingRefreshQueue = false;
@@ -1269,6 +1268,12 @@ namespace MediaBrowser.Providers.Manager
             {
                 libraryManager.ClearIgnoreRuleCache();
             }
+        }
+
+        private bool IsStopRequested(CancellationToken cancellationToken)
+        {
+            return _disposed
+                || cancellationToken.IsCancellationRequested;
         }
 
         private async Task RefreshItem(BaseItem item, MetadataRefreshOptions options, CancellationToken cancellationToken)
