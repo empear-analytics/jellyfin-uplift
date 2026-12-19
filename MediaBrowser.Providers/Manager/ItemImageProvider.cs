@@ -456,30 +456,7 @@ namespace MediaBrowser.Providers.Manager
         {
             var changed = item.ValidateImages();
             var foundImageTypes = new List<ImageType>();
-            for (var i = 0; i < _singularImages.Length; i++)
-            {
-                var type = _singularImages[i];
-                var image = GetFirstLocalImageInfoByType(images, type);
-                if (image is not null)
-                {
-                    var currentImage = item.GetImageInfo(type, 0);
-                    // if image file is stored with media, don't replace that later
-                    if (item.ContainingFolderPath is not null && item.ContainingFolderPath.Contains(Path.GetDirectoryName(image.FileInfo.FullName), StringComparison.OrdinalIgnoreCase))
-                    {
-                        foundImageTypes.Add(type);
-                    }
-
-                    if (currentImage is null || !string.Equals(currentImage.Path, image.FileInfo.FullName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        item.SetImagePath(type, image.FileInfo);
-                        changed = true;
-                    }
-                    else
-                    {
-                        changed = RefreshImageDateModified(currentImage, image, changed);
-                    }
-                }
-            }
+            changed = MergeSingularImages(item, images, foundImageTypes, changed);
 
             bool hasBackdrop = false;
             bool backdropStoredWithMedia = false;
@@ -542,6 +519,36 @@ namespace MediaBrowser.Providers.Manager
         private static bool IsDateChangedWithDimensions(ItemImageInfo currentImage, DateTime newDateModified)
         {
             return Math.Abs((currentImage.DateModified - newDateModified).TotalSeconds) > 1 && (currentImage.Width > 0 || currentImage.Height > 0);
+        }
+
+        private bool MergeSingularImages(BaseItem item, IReadOnlyList<LocalImageInfo> images, List<ImageType> foundImageTypes, bool changed)
+        {
+            for (var i = 0; i < _singularImages.Length; i++)
+            {
+                var type = _singularImages[i];
+                var image = GetFirstLocalImageInfoByType(images, type);
+                if (image is not null)
+                {
+                    var currentImage = item.GetImageInfo(type, 0);
+                    // if image file is stored with media, don't replace that later
+                    if (item.ContainingFolderPath is not null && item.ContainingFolderPath.Contains(Path.GetDirectoryName(image.FileInfo.FullName), StringComparison.OrdinalIgnoreCase))
+                    {
+                        foundImageTypes.Add(type);
+                    }
+
+                    if (currentImage is null || !string.Equals(currentImage.Path, image.FileInfo.FullName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        item.SetImagePath(type, image.FileInfo);
+                        changed = true;
+                    }
+                    else
+                    {
+                        changed = RefreshImageDateModified(currentImage, image, changed);
+                    }
+                }
+            }
+
+            return changed;
         }
 
         private static LocalImageInfo GetFirstLocalImageInfoByType(IReadOnlyList<LocalImageInfo> images, ImageType type)
