@@ -1441,9 +1441,7 @@ namespace Emby.Server.Implementations.Session
 
         private void ExpandToNextEpisodes(PlayRequest command, User user)
         {
-            if (user is not null
-                && command.ItemIds.Length == 1
-                && user.EnableNextEpisodeAutoPlay
+            if (IsNextEpisodeAutoPlayRequest(command, user)
                 && _libraryManager.GetItemById(command.ItemIds[0]) is Episode episode)
             {
                 var series = episode.Series;
@@ -1466,6 +1464,13 @@ namespace Emby.Server.Implementations.Session
                     }
                 }
             }
+        }
+
+        private static bool IsNextEpisodeAutoPlayRequest(PlayRequest command, User user)
+        {
+            return user is not null
+                && command.ItemIds.Length == 1
+                && user.EnableNextEpisodeAutoPlay;
         }
 
         private void ApplyControllingUser(SessionInfo session, PlayRequest command, string controllingSessionId)
