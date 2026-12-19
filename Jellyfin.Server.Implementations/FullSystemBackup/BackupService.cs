@@ -226,37 +226,42 @@ public class BackupService : IBackupService
                     continue;
                 }
 
-                var zipEntryStream = await zipEntry.OpenAsync().ConfigureAwait(false);
-                await using (zipEntryStream.ConfigureAwait(false))
-                {
-                    _logger.LogInformation("Restore backup of {Table}", entityType.Type.Name);
-                    var records = 0;
-                    await foreach (var item in JsonSerializer.DeserializeAsyncEnumerable<JsonObject>(zipEntryStream, _serializerSettings).ConfigureAwait(false))
-                    {
-                        var entity = item.Deserialize(entityType.Type.PropertyType.GetGenericArguments()[0]);
-                        if (entity is null)
-                        {
-                            throw new InvalidOperationException($"Cannot deserialize entity '{item}'");
-                        }
-
-                        try
-                        {
-                            records++;
-                            dbContext.Add(entity);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogError(ex, "Could not store entity {Entity}, continuing anyway", item);
-                        }
-                    }
-
-                    _logger.LogInformation("Prepared to restore {Number} entries for {Table}", records, entityType.Type.Name);
-                }
+                await RestoreTableEntriesAsync(dbContext, zipEntry, entityType).ConfigureAwait(false);
             }
 
             _logger.LogInformation("Try restore Database");
             await dbContext.SaveChangesAsync().ConfigureAwait(false);
             _logger.LogInformation("Restored database");
+        }
+    }
+
+    private async Task RestoreTableEntriesAsync(JellyfinDbContext dbContext, ZipArchiveEntry zipEntry, (System.Reflection.PropertyInfo Type, IQueryable? Set) entityType)
+    {
+        var zipEntryStream = await zipEntry.OpenAsync().ConfigureAwait(false);
+        await using (zipEntryStream.ConfigureAwait(false))
+        {
+            _logger.LogInformation("Restore backup of {Table}", entityType.Type.Name);
+            var records = 0;
+            await foreach (var item in JsonSerializer.DeserializeAsyncEnumerable<JsonObject>(zipEntryStream, _serializerSettings).ConfigureAwait(false))
+            {
+                var entity = item.Deserialize(entityType.Type.PropertyType.GetGenericArguments()[0]);
+                if (entity is null)
+                {
+                    throw new InvalidOperationException($"Cannot deserialize entity '{item}'");
+                }
+
+                try
+                {
+                    records++;
+                    dbContext.Add(entity);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Could not store entity {Entity}, continuing anyway", item);
+                }
+            }
+
+            _logger.LogInformation("Prepared to restore {Number} entries for {Table}", records, entityType.Type.Name);
         }
     }
 
