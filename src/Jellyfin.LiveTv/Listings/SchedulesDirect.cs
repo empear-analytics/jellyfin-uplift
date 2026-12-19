@@ -615,6 +615,21 @@ namespace Jellyfin.LiveTv.Listings
             options.Headers.TryAddWithoutValidation("token", token);
 
             var root = await Request<IReadOnlyList<HeadendsDto>>(options, false, info, cancellationToken).ConfigureAwait(false);
+            AddLineups(root, lineups);
+
+            if (lineups.Count == 0)
+            {
+                _logger.LogWarning(
+                    "Schedules Direct has no lineups for country {Country} and postal code {PostalCode}",
+                    country,
+                    location);
+            }
+
+            return lineups;
+        }
+
+        private static void AddLineups(IReadOnlyList<HeadendsDto> root, List<NameIdPair> lineups)
+        {
             foreach (HeadendsDto headend in root ?? [])
             {
                 foreach (LineupDto lineup in headend.Lineups ?? [])
@@ -626,16 +641,6 @@ namespace Jellyfin.LiveTv.Listings
                     });
                 }
             }
-
-            if (lineups.Count == 0)
-            {
-                _logger.LogWarning(
-                    "Schedules Direct has no lineups for country {Country} and postal code {PostalCode}",
-                    country,
-                    location);
-            }
-
-            return lineups;
         }
 
         private void ResetErrorState(ListingsProviderInfo info)
