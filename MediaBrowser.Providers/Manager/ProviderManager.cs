@@ -835,48 +835,58 @@ namespace MediaBrowser.Providers.Manager
             {
                 _logger.LogDebug("Saving {Item} to {Saver}", item.Path ?? item.Name, saver.Name);
 
-                if (saver is IMetadataFileSaver fileSaver)
+                if (await SaveWithSaverAsync(item, saver).ConfigureAwait(false))
                 {
-                    string path;
-
-                    try
-                    {
-                        path = fileSaver.GetSavePath(item);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error in {Saver} GetSavePath", saver.Name);
-                        continue;
-                    }
-
-                    try
-                    {
-                        _libraryMonitor.ReportFileSystemChangeBeginning(path);
-                        await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
-                        item.DateLastSaved = DateTime.UtcNow;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error in metadata saver");
-                    }
-                    finally
-                    {
-                        _libraryMonitor.ReportFileSystemChangeComplete(path, false);
-                    }
-                }
-                else
-                {
-                    try
-                    {
-                        await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
-                        item.DateLastSaved = DateTime.UtcNow;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error in metadata saver");
-                    }
+                    continue;
                 }
             }
+        }
+
+        private async Task<bool> SaveWithSaverAsync(BaseItem item, IMetadataSaver saver)
+        {
+            if (saver is IMetadataFileSaver fileSaver)
+            {
+                string path;
+
+                try
+                {
+                    path = fileSaver.GetSavePath(item);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error in {Saver} GetSavePath", saver.Name);
+                    return true;
+                }
+
+                try
+                {
+                    _libraryMonitor.ReportFileSystemChangeBeginning(path);
+                    await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
+                    item.DateLastSaved = DateTime.UtcNow;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error in metadata saver");
+                }
+                finally
+                {
+                    _libraryMonitor.ReportFileSystemChangeComplete(path, false);
+                }
+            }
+            else
+            {
+                try
+                {
+                    await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
+                    item.DateLastSaved = DateTime.UtcNow;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error in metadata saver");
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
