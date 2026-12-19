@@ -108,6 +108,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                 return null;
             }
 
+            return ResolveFileItem(args, collectionType);
+        }
+
+        private Video ResolveFileItem(ItemResolveArgs args, CollectionType? collectionType)
+        {
             Video item = null;
 
             if (collectionType == CollectionType.musicvideos)
