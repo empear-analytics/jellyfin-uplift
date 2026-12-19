@@ -142,6 +142,22 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             return IgnoreExtra(item);
         }
 
+        private static bool IsOwnedOrInSeries(ItemResolveArgs args)
+        {
+            // Owned items will be caught by the video extra resolver
+            if (args.Parent is null)
+            {
+                return true;
+            }
+
+            if (args.HasParent<Series>())
+            {
+                return true;
+            }
+
+            return false;
+        }
+
         private static bool IsHomeVideosOrPhotos(CollectionType? collectionType)
         {
             return collectionType == CollectionType.homevideos || collectionType == CollectionType.photos;
@@ -185,13 +201,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
 
             if (collectionType is null)
             {
-                // Owned items will be caught by the video extra resolver
-                if (args.Parent is null)
-                {
-                    return null;
-                }
-
-                if (args.HasParent<Series>())
+                if (IsOwnedOrInSeries(args))
                 {
                     return null;
                 }
