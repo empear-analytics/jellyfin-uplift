@@ -282,11 +282,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
 
     private static async Task<Dictionary<Guid, Dictionary<Guid, int>>> ComputeBatchScoresAsync(List<Guid> sourceIds, JellyfinDbContext context, CancellationToken cancellationToken)
     {
-        var result = new Dictionary<Guid, Dictionary<Guid, int>>();
-        foreach (var id in sourceIds)
-        {
-            result[id] = [];
-        }
+        var result = CreateEmptyScoreMaps(sourceIds);
 
         var hiddenVersionIds = context.BaseItems.AsNoTracking()
             .Where(e => e.PrimaryVersionId != null
@@ -345,6 +341,24 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             }
         }
 
+        RemoveSelfScoresAndEmptyMaps(sourceIds, result);
+
+        return result;
+    }
+
+    private static Dictionary<Guid, Dictionary<Guid, int>> CreateEmptyScoreMaps(List<Guid> sourceIds)
+    {
+        var result = new Dictionary<Guid, Dictionary<Guid, int>>();
+        foreach (var id in sourceIds)
+        {
+            result[id] = [];
+        }
+
+        return result;
+    }
+
+    private static void RemoveSelfScoresAndEmptyMaps(List<Guid> sourceIds, Dictionary<Guid, Dictionary<Guid, int>> result)
+    {
         foreach (var sourceId in sourceIds)
         {
             var scoreMap = result[sourceId];
@@ -354,8 +368,6 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 result.Remove(sourceId);
             }
         }
-
-        return result;
     }
 
     private static void ApplyDimensionScores<TKey>(
