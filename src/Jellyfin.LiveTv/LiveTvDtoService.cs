@@ -324,6 +324,11 @@ namespace Jellyfin.LiveTv
                 }).FirstOrDefault();
             }
 
+            FillTimerProgramImages(dto, program);
+        }
+
+        private void FillTimerProgramImages(SeriesTimerInfoDto dto, BaseItem program)
+        {
             if (program is not null)
             {
                 var image = program.GetImageInfo(ImageType.Primary, 0);
