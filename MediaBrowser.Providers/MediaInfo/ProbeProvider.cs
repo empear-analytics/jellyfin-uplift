@@ -392,11 +392,7 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             // Only allow remote URLs in .strm files to prevent local file access
-            if (Uri.TryCreate(shortcutPath, UriKind.Absolute, out var uri)
-                && (string.Equals(uri.Scheme, "http", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(uri.Scheme, "rtsp", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(uri.Scheme, "rtp", StringComparison.OrdinalIgnoreCase)))
+            if (IsRemoteShortcutUri(shortcutPath))
             {
                 item.ShortcutPath = shortcutPath;
             }
@@ -404,6 +400,15 @@ namespace MediaBrowser.Providers.MediaInfo
             {
                 _logger.LogWarning("Ignoring invalid or non-remote .strm path in {File}: {Path}", item.Path, shortcutPath);
             }
+        }
+
+        private static bool IsRemoteShortcutUri(string shortcutPath)
+        {
+            return Uri.TryCreate(shortcutPath, UriKind.Absolute, out var uri)
+                && (string.Equals(uri.Scheme, "http", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uri.Scheme, "rtsp", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uri.Scheme, "rtp", StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
