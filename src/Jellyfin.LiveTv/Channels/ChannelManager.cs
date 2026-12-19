@@ -1015,14 +1015,7 @@ namespace Jellyfin.LiveTv.Channels
 
             var enableMediaProbe = channelProvider is ISupportsMediaProbe;
 
-            if (info.IsLiveStream)
-            {
-                item.RunTimeTicks = null;
-            }
-            else if (isNew || !enableMediaProbe)
-            {
-                item.RunTimeTicks = info.RunTimeTicks;
-            }
+            ApplyRunTimeTicks(item, info, isNew, enableMediaProbe);
 
             forceUpdate = ApplyNewItemInfo(item, info, isNew, forceUpdate);
 
@@ -1220,6 +1213,18 @@ namespace Jellyfin.LiveTv.Channels
             else
             {
                 await SaveMediaSources(item, info.MediaSources).ConfigureAwait(false);
+            }
+        }
+
+        private static void ApplyRunTimeTicks(BaseItem item, ChannelItemInfo info, bool isNew, bool enableMediaProbe)
+        {
+            if (info.IsLiveStream)
+            {
+                item.RunTimeTicks = null;
+            }
+            else if (isNew || !enableMediaProbe)
+            {
+                item.RunTimeTicks = info.RunTimeTicks;
             }
         }
 
