@@ -1231,37 +1231,59 @@ namespace MediaBrowser.Controller.Entities
             var video = item as Video;
             if (video is not null)
             {
-                info.IsoType = video.IsoType;
-                info.VideoType = video.VideoType;
-                info.Video3DFormat = video.Video3DFormat;
-                info.Timestamp = video.Timestamp;
+                ApplyVideoSourceInfo(info, video, item, protocol);
+            }
 
-                if (video.IsShortcut && !string.IsNullOrEmpty(video.ShortcutPath))
+            SetContainerFromFilePath(info, item, protocol);
+
+            ApplyDirectStreamSupport(info, video);
+
+            info.Bitrate = item.TotalBitrate;
+            info.InferTotalBitrate();
+
+            return info;
+        }
+
+        private static void ApplyVideoSourceInfo(MediaSourceInfo info, Video video, BaseItem item, MediaProtocol? protocol)
+        {
+            info.IsoType = video.IsoType;
+            info.VideoType = video.VideoType;
+            info.Video3DFormat = video.Video3DFormat;
+            info.Timestamp = video.Timestamp;
+
+            ApplyShortcutPath(info, video);
+
+            if (string.IsNullOrEmpty(info.Container))
+            {
+                if (video.VideoType == VideoType.VideoFile || video.VideoType == VideoType.Iso)
                 {
-                    var shortcutProtocol = MediaSourceManager.GetPathProtocol(video.ShortcutPath);
-
-                    // Only allow remote shortcut paths — local file paths in .strm files
-                    // could be used to read arbitrary files from the server.
-                    if (shortcutProtocol != MediaProtocol.File)
+                    if (protocol.HasValue && protocol.Value == MediaProtocol.File)
                     {
-                        info.IsRemote = true;
-                        info.Path = video.ShortcutPath;
-                        info.Protocol = shortcutProtocol;
-                    }
-                }
-
-                if (string.IsNullOrEmpty(info.Container))
-                {
-                    if (video.VideoType == VideoType.VideoFile || video.VideoType == VideoType.Iso)
-                    {
-                        if (protocol.HasValue && protocol.Value == MediaProtocol.File)
-                        {
-                            info.Container = System.IO.Path.GetExtension(item.Path).TrimStart('.');
-                        }
+                        info.Container = System.IO.Path.GetExtension(item.Path).TrimStart('.');
                     }
                 }
             }
+        }
 
+        private static void ApplyShortcutPath(MediaSourceInfo info, Video video)
+        {
+            if (video.IsShortcut && !string.IsNullOrEmpty(video.ShortcutPath))
+            {
+                var shortcutProtocol = MediaSourceManager.GetPathProtocol(video.ShortcutPath);
+
+                // Only allow remote shortcut paths — local file paths in .strm files
+                // could be used to read arbitrary files from the server.
+                if (shortcutProtocol != MediaProtocol.File)
+                {
+                    info.IsRemote = true;
+                    info.Path = video.ShortcutPath;
+                    info.Protocol = shortcutProtocol;
+                }
+            }
+        }
+
+        private static void SetContainerFromFilePath(MediaSourceInfo info, BaseItem item, MediaProtocol? protocol)
+        {
             if (string.IsNullOrEmpty(info.Container))
             {
                 if (protocol.HasValue && protocol.Value == MediaProtocol.File)
@@ -1269,7 +1291,10 @@ namespace MediaBrowser.Controller.Entities
                     info.Container = System.IO.Path.GetExtension(item.Path).TrimStart('.');
                 }
             }
+        }
 
+        private static void ApplyDirectStreamSupport(MediaSourceInfo info, Video video)
+        {
             if (info.SupportsDirectStream && !string.IsNullOrEmpty(info.Path))
             {
                 info.SupportsDirectStream = MediaSourceManager.SupportsDirectStream(info.Path, info.Protocol);
@@ -1279,11 +1304,6 @@ namespace MediaBrowser.Controller.Entities
             {
                 info.SupportsDirectStream = false;
             }
-
-            info.Bitrate = item.TotalBitrate;
-            info.InferTotalBitrate();
-
-            return info;
         }
 
         internal string GetMediaSourceName(BaseItem item, string commonPrefix = null)
