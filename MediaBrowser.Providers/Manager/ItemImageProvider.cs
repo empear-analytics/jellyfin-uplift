@@ -721,20 +721,9 @@ namespace MediaBrowser.Providers.Manager
                     }
 
                     // If there's already an image of the same file size, skip it unless doing a full refresh
-                    if (response.Content.Headers.ContentLength.HasValue && !refreshOptions.IsReplacingImage(imageType))
+                    if (IsSameSizeImageAlreadySaved(item, imageType, refreshOptions, response))
                     {
-                        try
-                        {
-                            if (item.GetImages(imageType).Any(i => _fileSystem.GetFileInfo(i.Path).Length == response.Content.Headers.ContentLength.Value))
-                            {
-                                response.Content.Dispose();
-                                continue;
-                            }
-                        }
-                        catch (IOException ex)
-                        {
-                            _logger.LogError(ex, "Error examining images");
-                        }
+                        continue;
                     }
 
                     var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
@@ -762,6 +751,27 @@ namespace MediaBrowser.Providers.Manager
                     break;
                 }
             }
+        }
+
+        private bool IsSameSizeImageAlreadySaved(BaseItem item, ImageType imageType, ImageRefreshOptions refreshOptions, HttpResponseMessage response)
+        {
+            if (response.Content.Headers.ContentLength.HasValue && !refreshOptions.IsReplacingImage(imageType))
+            {
+                try
+                {
+                    if (item.GetImages(imageType).Any(i => _fileSystem.GetFileInfo(i.Path).Length == response.Content.Headers.ContentLength.Value))
+                    {
+                        response.Content.Dispose();
+                        return true;
+                    }
+                }
+                catch (IOException ex)
+                {
+                    _logger.LogError(ex, "Error examining images");
+                }
+            }
+
+            return false;
         }
     }
 }
