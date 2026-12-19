@@ -304,20 +304,7 @@ public class BackupService : IBackupService
 
         await _jellyfinDatabaseProvider.RunScheduledOptimisation(CancellationToken.None).ConfigureAwait(false);
 
-        var backupFolder = Path.Combine(_applicationPaths.BackupPath);
-
-        if (!Directory.Exists(backupFolder))
-        {
-            Directory.CreateDirectory(backupFolder);
-        }
-
-        var backupStorageSpace = StorageHelper.GetFreeSpaceOf(_applicationPaths.BackupPath);
-
-        const long FiveGigabyte = 5_368_709_115;
-        if (backupStorageSpace.FreeSpace < FiveGigabyte)
-        {
-            throw new InvalidOperationException($"The backup directory '{backupStorageSpace.Path}' does not have at least '{StorageHelper.HumanizeStorageSize(FiveGigabyte)}' free space. Cannot create backup.");
-        }
+        var backupFolder = PrepareBackupFolder();
 
         var backupPath = Path.Combine(backupFolder, $"jellyfin-backup-{manifest.DateCreated.ToLocalTime():yyyyMMddHHmmss}.zip");
 
@@ -447,6 +434,26 @@ public class BackupService : IBackupService
 
             throw;
         }
+    }
+
+    private string PrepareBackupFolder()
+    {
+        var backupFolder = Path.Combine(_applicationPaths.BackupPath);
+
+        if (!Directory.Exists(backupFolder))
+        {
+            Directory.CreateDirectory(backupFolder);
+        }
+
+        var backupStorageSpace = StorageHelper.GetFreeSpaceOf(_applicationPaths.BackupPath);
+
+        const long FiveGigabyte = 5_368_709_115;
+        if (backupStorageSpace.FreeSpace < FiveGigabyte)
+        {
+            throw new InvalidOperationException($"The backup directory '{backupStorageSpace.Path}' does not have at least '{StorageHelper.HumanizeStorageSize(FiveGigabyte)}' free space. Cannot create backup.");
+        }
+
+        return backupFolder;
     }
 
     private async Task BackupEntityAsync(ZipArchive zipArchive, (Type Type, string SourceName, Func<IAsyncEnumerable<object>> ValueFactory) entityType)
