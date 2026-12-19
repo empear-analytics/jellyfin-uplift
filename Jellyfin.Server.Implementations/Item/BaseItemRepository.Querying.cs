@@ -383,14 +383,7 @@ public sealed partial class BaseItemRepository
         var seasonType = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Season];
         var seasonEpisodeCounts = GetSeasonEpisodeCounts(context, allSeasonIds, episodeType);
 
-        var seriesSeasonCounts = allSeriesIds.Count > 0
-            ? context.BaseItems
-                .AsNoTracking()
-                .Where(e => e.SeriesId.HasValue && allSeriesIds.Contains(e.SeriesId.Value) && e.Type == seasonType)
-                .GroupBy(e => e.SeriesId!.Value)
-                .Select(g => new { SeriesId = g.Key, Count = g.Count() })
-                .ToDictionary(x => x.SeriesId, x => x.Count)
-            : [];
+        var seriesSeasonCounts = GetSeriesSeasonCounts(context, allSeriesIds, seasonType);
 
         // Step 5: Apply the container selection logic for each series.
         // For each series, decide which entity best represents the recent additions:
@@ -530,6 +523,20 @@ public sealed partial class BaseItemRepository
             .Select(r => DeserializeBaseItem(r.Entity, filter.SkipDeserialization))
             .Where(dto => dto is not null)
             .ToArray()!;
+    }
+
+    private static Dictionary<Guid, int> GetSeriesSeasonCounts(JellyfinDbContext context, HashSet<Guid> allSeriesIds, string seasonType)
+    {
+        var seriesSeasonCounts = allSeriesIds.Count > 0
+            ? context.BaseItems
+                .AsNoTracking()
+                .Where(e => e.SeriesId.HasValue && allSeriesIds.Contains(e.SeriesId.Value) && e.Type == seasonType)
+                .GroupBy(e => e.SeriesId!.Value)
+                .Select(g => new { SeriesId = g.Key, Count = g.Count() })
+                .ToDictionary(x => x.SeriesId, x => x.Count)
+            : [];
+
+        return seriesSeasonCounts;
     }
 
     private static Dictionary<Guid, int> GetSeasonEpisodeCounts(JellyfinDbContext context, HashSet<Guid> allSeasonIds, string episodeType)
