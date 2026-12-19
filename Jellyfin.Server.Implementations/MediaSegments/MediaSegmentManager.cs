@@ -82,15 +82,7 @@ public partial class MediaSegmentManager : IMediaSegmentManager
                     continue;
                 }
 
-                IQueryable<MediaSegment> existingSegments;
-                if (forceOverwrite)
-                {
-                    existingSegments = Array.Empty<MediaSegment>().AsQueryable();
-                }
-                else
-                {
-                    existingSegments = db.MediaSegments.Where(e => e.ItemId.Equals(baseItem.Id) && e.SegmentProviderId == GetProviderId(provider.Name));
-                }
+                var existingSegments = GetExistingSegments(db, baseItem, provider, forceOverwrite);
 
                 var requestItem = new MediaSegmentGenerationRequest()
                 {

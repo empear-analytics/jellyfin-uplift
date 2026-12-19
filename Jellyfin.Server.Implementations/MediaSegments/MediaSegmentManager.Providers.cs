@@ -37,4 +37,19 @@ public partial class MediaSegmentManager
 
         return providers;
     }
+
+    private IQueryable<MediaSegment> GetExistingSegments(JellyfinDbContext db, BaseItem baseItem, IMediaSegmentProvider provider, bool forceOverwrite)
+    {
+        IQueryable<MediaSegment> existingSegments;
+        if (forceOverwrite)
+        {
+            existingSegments = Array.Empty<MediaSegment>().AsQueryable();
+        }
+        else
+        {
+            existingSegments = db.MediaSegments.Where(e => e.ItemId.Equals(baseItem.Id) && e.SegmentProviderId == GetProviderId(provider.Name));
+        }
+
+        return existingSegments;
+    }
 }
