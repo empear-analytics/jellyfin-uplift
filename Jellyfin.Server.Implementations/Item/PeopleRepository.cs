@@ -432,23 +432,7 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
 
         query = ApplyItemFilters(query, context, filter);
 
-        var queryPersonTypes = filter.PersonTypes.Where(IsValidPersonType).ToList();
-        if (queryPersonTypes.Count > 0)
-        {
-            query = query.Where(e => queryPersonTypes.Contains(e.PersonType));
-        }
-
-        var queryExcludePersonTypes = filter.ExcludePersonTypes.Where(IsValidPersonType).ToList();
-
-        if (queryExcludePersonTypes.Count > 0)
-        {
-            query = query.Where(e => !queryExcludePersonTypes.Contains(e.PersonType));
-        }
-
-        if (filter.MaxListOrder.HasValue && !filter.ItemId.IsEmpty())
-        {
-            query = query.Where(e => e.BaseItems!.Any(w => w.ItemId == filter.ItemId && w.ListOrder <= filter.MaxListOrder.Value));
-        }
+        query = ApplyPersonTypeFilters(query, filter);
 
         if (!string.IsNullOrWhiteSpace(filter.NameContains))
         {
@@ -469,6 +453,29 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
         if (!string.IsNullOrWhiteSpace(filter.NameStartsWithOrGreater))
         {
             query = query.Where(e => e.Name.ToLower().CompareTo(filter.NameStartsWithOrGreater.ToLowerInvariant()) >= 0);
+        }
+
+        return query;
+    }
+
+    private IQueryable<People> ApplyPersonTypeFilters(IQueryable<People> query, InternalPeopleQuery filter)
+    {
+        var queryPersonTypes = filter.PersonTypes.Where(IsValidPersonType).ToList();
+        if (queryPersonTypes.Count > 0)
+        {
+            query = query.Where(e => queryPersonTypes.Contains(e.PersonType));
+        }
+
+        var queryExcludePersonTypes = filter.ExcludePersonTypes.Where(IsValidPersonType).ToList();
+
+        if (queryExcludePersonTypes.Count > 0)
+        {
+            query = query.Where(e => !queryExcludePersonTypes.Contains(e.PersonType));
+        }
+
+        if (filter.MaxListOrder.HasValue && !filter.ItemId.IsEmpty())
+        {
+            query = query.Where(e => e.BaseItems!.Any(w => w.ItemId == filter.ItemId && w.ListOrder <= filter.MaxListOrder.Value));
         }
 
         return query;
