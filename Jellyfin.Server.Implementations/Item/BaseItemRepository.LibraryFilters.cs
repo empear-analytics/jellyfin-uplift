@@ -152,11 +152,7 @@ public sealed partial class BaseItemRepository
             }
             else
             {
-                baseQuery = baseQuery
-                    .Where(e =>
-                        (!e.IsFolder && !e.MediaStreams!.Any(f => f.StreamType == MediaStreamTypeEntity.Subtitle)
-                            && !versionsWithSubtitles.Contains(e.Id))
-                        || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id)));
+                baseQuery = baseQuery.Where(BuildNoSubtitlesPredicate(versionsWithSubtitles, foldersWithSubtitles));
             }
         }
 
