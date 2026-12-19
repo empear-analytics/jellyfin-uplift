@@ -290,7 +290,7 @@ public class SearchManager : ISearchManager
         }
 
         var perProvider = await Task.WhenAll(
-            applicable.Select(p => CollectFromProviderAsync(p, providerQuery, searchTerm, requestedLimit, cancellationToken)))
+            applicable.Select(p => CollectFromProviderAsync(p, new ProviderSearch(providerQuery, searchTerm, requestedLimit), cancellationToken)))
             .ConfigureAwait(false);
 
         var bestScores = new Dictionary<Guid, float>();
@@ -311,27 +311,25 @@ public class SearchManager : ISearchManager
 
     private async Task<IReadOnlyList<SearchResult>> CollectFromProviderAsync(
         ISearchProvider provider,
-        SearchProviderQuery providerQuery,
-        string searchTerm,
-        int requestedLimit,
+        ProviderSearch search,
         CancellationToken cancellationToken)
     {
         try
         {
             var results = provider is IExternalSearchProvider externalProvider
-                ? await CollectFromExternalProviderAsync(externalProvider, providerQuery, requestedLimit, cancellationToken).ConfigureAwait(false)
-                : await provider.SearchAsync(providerQuery, cancellationToken).ConfigureAwait(false);
+                ? await CollectFromExternalProviderAsync(externalProvider, search.ProviderQuery, search.RequestedLimit, cancellationToken).ConfigureAwait(false)
+                : await provider.SearchAsync(search.ProviderQuery, cancellationToken).ConfigureAwait(false);
 
             _logger.LogDebug(
                 "Provider {Provider} returned {Count} candidates for search term '{SearchTerm}'",
                 provider.Name,
                 results.Count,
-                searchTerm);
+                search.SearchTerm);
             return results;
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Search provider {Provider} failed for term '{SearchTerm}'", provider.Name, searchTerm);
+            _logger.LogWarning(ex, "Search provider {Provider} failed for term '{SearchTerm}'", provider.Name, search.SearchTerm);
             return [];
         }
     }
@@ -476,4 +474,6 @@ public class SearchManager : ISearchManager
             list.Add(value);
         }
     }
+
+    private readonly record struct ProviderSearch(SearchProviderQuery ProviderQuery, string SearchTerm, int RequestedLimit);
 }
