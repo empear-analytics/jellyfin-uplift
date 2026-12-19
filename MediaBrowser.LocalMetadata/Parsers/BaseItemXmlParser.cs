@@ -217,6 +217,29 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
+                case "DeathDate":
+                case "EndDate":
+                    if (reader.TryReadDateTimeExact("yyyy-MM-dd", out var endDate))
+                    {
+                        item.EndDate = endDate;
+                    }
+
+                    break;
+                case "CollectionNumber":
+                    var tmdbCollection = reader.ReadNormalizedString();
+                    item.TrySetProviderId(MetadataProvider.TmdbCollection, tmdbCollection);
+
+                    break;
+                default:
+                    FetchRatingDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchRatingDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "PlaceOfBirth":
                     var placeOfBirth = reader.ReadNormalizedString();
                     if (!string.IsNullOrEmpty(placeOfBirth) && item is Person person)
@@ -385,19 +408,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
-                case "DeathDate":
-                case "EndDate":
-                    if (reader.TryReadDateTimeExact("yyyy-MM-dd", out var endDate))
-                    {
-                        item.EndDate = endDate;
-                    }
-
-                    break;
-                case "CollectionNumber":
-                    var tmdbCollection = reader.ReadNormalizedString();
-                    item.TrySetProviderId(MetadataProvider.TmdbCollection, tmdbCollection);
-
-                    break;
                 case "Genres":
                     {
                         if (!reader.IsEmptyElement)
