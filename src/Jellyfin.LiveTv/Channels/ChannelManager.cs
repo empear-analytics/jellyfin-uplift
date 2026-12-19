@@ -1066,12 +1066,7 @@ namespace Jellyfin.LiveTv.Channels
 
             ApplyExtraTypeAndPath(item, info);
 
-            if (!string.IsNullOrEmpty(info.ImageUrl) && !item.HasImage(ImageType.Primary))
-            {
-                item.SetImagePath(ImageType.Primary, info.ImageUrl);
-                _logger.LogDebug("Forcing update due to ImageUrl {0}", item.Name);
-                forceUpdate = true;
-            }
+            forceUpdate = ApplyImageUrl(item, info, forceUpdate);
 
             if (!info.IsLiveStream)
             {
@@ -1226,6 +1221,18 @@ namespace Jellyfin.LiveTv.Channels
             {
                 item.RunTimeTicks = info.RunTimeTicks;
             }
+        }
+
+        private bool ApplyImageUrl(BaseItem item, ChannelItemInfo info, bool forceUpdate)
+        {
+            if (!string.IsNullOrEmpty(info.ImageUrl) && !item.HasImage(ImageType.Primary))
+            {
+                item.SetImagePath(ImageType.Primary, info.ImageUrl);
+                _logger.LogDebug("Forcing update due to ImageUrl {0}", item.Name);
+                forceUpdate = true;
+            }
+
+            return forceUpdate;
         }
 
         internal IChannel GetChannelProvider(Channel channel)
