@@ -559,7 +559,17 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
 
             recordingPath = Path.Combine(recordingPath, folderName);
         }
-        else if (timer.IsKids)
+        else
+        {
+            recordingPath = GetKidsSportsOrOtherRecordingPath(timer, config, recordingPath);
+        }
+
+        return recordingPath;
+    }
+
+    private string GetKidsSportsOrOtherRecordingPath(TimerInfo timer, LiveTvOptions config, string recordingPath)
+    {
+        if (timer.IsKids)
         {
             if (config.EnableRecordingSubfolders)
             {
