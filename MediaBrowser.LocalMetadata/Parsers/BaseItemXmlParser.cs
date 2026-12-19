@@ -81,7 +81,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
             _validProviderIds.Add("IMDB", "Imdb");
 
             // Fetch(item, metadataFile, settings, Encoding.GetEncoding("ISO-8859-1"), cancellationToken);
-            Fetch(item, metadataFile, settings, Encoding.UTF8, cancellationToken);
+            Fetch(item, metadataFile, new XmlReadOptions(settings, Encoding.UTF8), cancellationToken);
         }
 
         /// <summary>
@@ -89,16 +89,15 @@ namespace MediaBrowser.LocalMetadata.Parsers
         /// </summary>
         /// <param name="item">The item.</param>
         /// <param name="metadataFile">The metadata file.</param>
-        /// <param name="settings">The settings.</param>
-        /// <param name="encoding">The encoding.</param>
+        /// <param name="options">The settings and the encoding.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
-        private void Fetch(MetadataResult<T> item, string metadataFile, XmlReaderSettings settings, Encoding encoding, CancellationToken cancellationToken)
+        private void Fetch(MetadataResult<T> item, string metadataFile, XmlReadOptions options, CancellationToken cancellationToken)
         {
             item.ResetPeople();
 
             using var fileStream = File.OpenRead(metadataFile);
-            using var streamReader = new StreamReader(fileStream, encoding);
-            using var reader = XmlReader.Create(streamReader, settings);
+            using var streamReader = new StreamReader(fileStream, options.Encoding);
+            using var reader = XmlReader.Create(streamReader, options.Settings);
             reader.MoveToContent();
             reader.Read();
 
@@ -242,5 +241,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
 
             return null;
         }
+
+        private readonly record struct XmlReadOptions(XmlReaderSettings Settings, Encoding Encoding);
     }
 }
