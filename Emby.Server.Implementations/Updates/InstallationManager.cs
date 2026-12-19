@@ -194,20 +194,25 @@ namespace Emby.Server.Implementations.Updates
                             continue;
                         }
 
-                        if (existing is not null)
-                        {
-                            // Assumption is both lists are ordered, so slot these into the correct place.
-                            MergeSortedList(existing.Versions, package.Versions);
-                        }
-                        else
-                        {
-                            result.Add(package);
-                        }
+                        MergeOrAddPackage(result, package, existing);
                     }
                 }
             }
 
             return result;
+        }
+
+        private void MergeOrAddPackage(List<PackageInfo> result, PackageInfo package, PackageInfo? existing)
+        {
+            if (existing is not null)
+            {
+                // Assumption is both lists are ordered, so slot these into the correct place.
+                MergeSortedList(existing.Versions, package.Versions);
+            }
+            else
+            {
+                result.Add(package);
+            }
         }
 
         private async Task RemoveInvalidVersionsAsync(PackageInfo package)
