@@ -294,8 +294,7 @@ namespace MediaBrowser.Providers.Manager
                     return;
                 }
 
-                if (!refreshOptions.ReplaceAllImages &&
-                    refreshOptions.ReplaceImages.Count == 0 &&
+                if (IsNotReplacingAnyImages(refreshOptions) &&
                     ContainsImages(item, provider.GetSupportedImages(item).ToList(), savedOptions, backdropLimit))
                 {
                     return;
@@ -353,6 +352,12 @@ namespace MediaBrowser.Providers.Manager
         private static bool IsImageMissingOrReplaced(BaseItem item, ImageType imageType, ImageRefreshOptions refreshOptions, List<ImageType> downloadedImages)
         {
             return !item.HasImage(imageType) || (refreshOptions.IsReplacingImage(imageType) && !downloadedImages.Contains(imageType));
+        }
+
+        private static bool IsNotReplacingAnyImages(ImageRefreshOptions refreshOptions)
+        {
+            return !refreshOptions.ReplaceAllImages &&
+                refreshOptions.ReplaceImages.Count == 0;
         }
 
         /// <summary>
