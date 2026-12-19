@@ -330,6 +330,37 @@ namespace MediaBrowser.LocalMetadata.Parsers
         {
             switch (reader.Name)
             {
+                case "Network":
+                    foreach (var name in reader.GetStringArray())
+                    {
+                        item.AddStudio(name);
+                    }
+
+                    break;
+                case "Director":
+                    foreach (var director in reader.GetPersonArray(PersonKind.Director))
+                    {
+                        itemResult.AddPerson(director);
+                    }
+
+                    break;
+                case "Writer":
+                    foreach (var writer in reader.GetPersonArray(PersonKind.Writer))
+                    {
+                        itemResult.AddPerson(writer);
+                    }
+
+                    break;
+                default:
+                    FetchCastDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchCastDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "LockedFields":
                     {
                         var val = reader.ReadElementContentAsString();
@@ -381,27 +412,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
-                case "Network":
-                    foreach (var name in reader.GetStringArray())
-                    {
-                        item.AddStudio(name);
-                    }
-
-                    break;
-                case "Director":
-                    foreach (var director in reader.GetPersonArray(PersonKind.Director))
-                    {
-                        itemResult.AddPerson(director);
-                    }
-
-                    break;
-                case "Writer":
-                    foreach (var writer in reader.GetPersonArray(PersonKind.Writer))
-                    {
-                        itemResult.AddPerson(writer);
-                    }
-
-                    break;
                 case "Actors":
                     foreach (var actor in reader.GetPersonArray(PersonKind.Actor))
                     {
