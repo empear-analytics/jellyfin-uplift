@@ -2068,6 +2068,11 @@ namespace MediaBrowser.Controller.Entities
                 return true;
             }
 
+            return IsVisibleViaAllowedTags(skipAllowedTagsCheck, allowedTags, normalizedItemTags);
+        }
+
+        private static bool IsVisibleViaAllowedTags(bool skipAllowedTagsCheck, string[] allowedTags, HashSet<string> normalizedItemTags)
+        {
             // Check allowed tags - item must have at least one allowed tag
             if (!skipAllowedTagsCheck && allowedTags.Length > 0)
             {
