@@ -450,6 +450,12 @@ public class GuideManager : IGuideManager
         return item;
     }
 
+    private static bool IsChannelImageOutdated(ItemImageInfo? currentPrimary, ChannelInfo channelInfo, bool imageUrlIsNull)
+    {
+        return currentPrimary is null
+            || (!imageUrlIsNull && !string.Equals(currentPrimary.Path, channelInfo.ImageUrl, StringComparison.Ordinal));
+    }
+
     private static bool ApplyChannelFields(LiveTvChannel item, ChannelInfo channelInfo, string serviceName, bool forceUpdate)
     {
         if (!string.Equals(item.GetProviderId(ExternalServiceTag), serviceName, StringComparison.OrdinalIgnoreCase))
@@ -489,8 +495,7 @@ public class GuideManager : IGuideManager
         var imageUrlIsNull = string.IsNullOrWhiteSpace(channelInfo.ImageUrl);
 
         // Update channel image if image URL has changed
-        if (currentPrimary is null
-            || (!imageUrlIsNull && !string.Equals(currentPrimary.Path, channelInfo.ImageUrl, StringComparison.Ordinal)))
+        if (IsChannelImageOutdated(currentPrimary, channelInfo, imageUrlIsNull))
         {
             if (!string.IsNullOrWhiteSpace(channelInfo.ImagePath))
             {
