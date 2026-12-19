@@ -968,40 +968,34 @@ namespace Jellyfin.LiveTv
 
         private bool IsProgramAlreadyInLibrary(TimerInfo program)
         {
-            if ((program.EpisodeNumber.HasValue && program.SeasonNumber.HasValue) || !string.IsNullOrWhiteSpace(program.EpisodeTitle))
+            if (!program.EpisodeNumber.HasValue || !program.SeasonNumber.HasValue)
             {
-                var seriesIds = _libraryManager.GetItemIds(
-                    new InternalItemsQuery
-                    {
-                        IncludeItemTypes = new[] { BaseItemKind.Series },
-                        Name = program.Name
-                    }).ToArray();
-
-                if (seriesIds.Length == 0)
-                {
-                    return false;
-                }
-
-                if (program.EpisodeNumber.HasValue && program.SeasonNumber.HasValue)
-                {
-                    var result = _libraryManager.GetItemIds(new InternalItemsQuery
-                    {
-                        IncludeItemTypes = new[] { BaseItemKind.Episode },
-                        ParentIndexNumber = program.SeasonNumber.Value,
-                        IndexNumber = program.EpisodeNumber.Value,
-                        AncestorIds = seriesIds,
-                        IsVirtualItem = false,
-                        Limit = 1
-                    });
-
-                    if (result.Count > 0)
-                    {
-                        return true;
-                    }
-                }
+                return false;
             }
 
-            return false;
+            var seriesIds = _libraryManager.GetItemIds(
+                new InternalItemsQuery
+                {
+                    IncludeItemTypes = new[] { BaseItemKind.Series },
+                    Name = program.Name
+                }).ToArray();
+
+            if (seriesIds.Length == 0)
+            {
+                return false;
+            }
+
+            var result = _libraryManager.GetItemIds(new InternalItemsQuery
+            {
+                IncludeItemTypes = new[] { BaseItemKind.Episode },
+                ParentIndexNumber = program.SeasonNumber.Value,
+                IndexNumber = program.EpisodeNumber.Value,
+                AncestorIds = seriesIds,
+                IsVirtualItem = false,
+                Limit = 1
+            });
+
+            return result.Count > 0;
         }
     }
 }
