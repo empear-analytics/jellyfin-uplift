@@ -57,27 +57,35 @@ internal static class ItemCountBuilder
             {
                 result.SeriesCount += count;
             }
-            else if (string.Equals(type, lookup[BaseItemKind.Audio], StringComparison.Ordinal))
+            else
             {
-                result.SongCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.Trailer], StringComparison.Ordinal))
-            {
-                result.TrailerCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.BoxSet], StringComparison.Ordinal))
-            {
-                result.BoxSetCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.Book], StringComparison.Ordinal))
-            {
-                result.BookCount += count;
+                AddMiscTypeCount(result, type, count, lookup);
             }
         }
 
         result.ItemCount = result.TotalItemCount();
 
         return result;
+    }
+
+    private static void AddMiscTypeCount(ItemCounts result, string type, int count, IReadOnlyDictionary<BaseItemKind, string> lookup)
+    {
+        if (string.Equals(type, lookup[BaseItemKind.Audio], StringComparison.Ordinal))
+        {
+            result.SongCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.Trailer], StringComparison.Ordinal))
+        {
+            result.TrailerCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.BoxSet], StringComparison.Ordinal))
+        {
+            result.BoxSetCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.Book], StringComparison.Ordinal))
+        {
+            result.BookCount += count;
+        }
     }
 
     /// <summary>
