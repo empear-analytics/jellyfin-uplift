@@ -70,24 +70,12 @@ namespace Emby.Server.Implementations.Library.Resolvers
                     {
                         if (IsDvdDirectory(child.FullName, filename, DirectoryService))
                         {
-                            var videoTmp = new TVideoType
-                            {
-                                Path = args.Path,
-                                VideoType = VideoType.Dvd
-                            };
-                            Set3DFormat(videoTmp);
-                            return videoTmp;
+                            return CreateDiscVideo<TVideoType>(args, VideoType.Dvd);
                         }
 
                         if (IsBluRayDirectory(filename))
                         {
-                            var videoTmp = new TVideoType
-                            {
-                                Path = args.Path,
-                                VideoType = VideoType.BluRay
-                            };
-                            Set3DFormat(videoTmp);
-                            return videoTmp;
+                            return CreateDiscVideo<TVideoType>(args, VideoType.BluRay);
                         }
                     }
                     else if (IsDvdFile(filename))
@@ -114,6 +102,24 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 return null;
             }
 
+            return BuildVideo<TVideoType>(args, videoInfo, videoType);
+        }
+
+        private TVideoType CreateDiscVideo<TVideoType>(ItemResolveArgs args, VideoType discType)
+            where TVideoType : Video, new()
+        {
+            var videoTmp = new TVideoType
+            {
+                Path = args.Path,
+                VideoType = discType
+            };
+            Set3DFormat(videoTmp);
+            return videoTmp;
+        }
+
+        private TVideoType BuildVideo<TVideoType>(ItemResolveArgs args, VideoFileInfo videoInfo, VideoType? videoType)
+            where TVideoType : Video, new()
+        {
             var video = new TVideoType
             {
                 Name = videoInfo.Name,
