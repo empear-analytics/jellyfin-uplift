@@ -561,18 +561,7 @@ public sealed partial class BaseItemRepository
                     && context.PeopleBaseItemMap.Any(m => m.PeopleId == p.Id && accessibleItems.Any(i => i.Id == m.ItemId))));
         }
 
-        foreach (var (kind, valueTypes) in _itemByNameValueTypes)
-        {
-            var typeName = _itemTypeLookup.BaseItemKindNames[kind];
-            if (!itemByNameTypes.Contains(typeName))
-            {
-                continue;
-            }
-
-            baseQuery = baseQuery.Where(e => e.Type != typeName
-                || context.ItemValues.Any(v => valueTypes.Contains(v.Type) && v.CleanValue == e.CleanName
-                    && context.ItemValuesMap.Any(m => m.ItemValueId == v.ItemValueId && accessibleItems.Any(i => i.Id == m.ItemId))));
-        }
+        baseQuery = ApplyItemValueByNameFilters(baseQuery, context, itemByNameTypes, accessibleItems);
 
         return baseQuery;
     }
