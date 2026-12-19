@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -171,12 +172,12 @@ public class LibraryStructureController : BaseJellyfinApiController
         }
 
         var currentPath = FileSystemHelper.GetChildPath(rootFolderPath, name);
-        if (currentPath is null || !Directory.Exists(currentPath))
+        if (IsMissingDirectory(currentPath))
         {
             return NotFound("The media collection does not exist.");
         }
 
-        if (!string.Equals(currentPath, newPath, StringComparison.OrdinalIgnoreCase) && Directory.Exists(newPath))
+        if (IsOtherExistingDirectory(currentPath, newPath))
         {
             return Conflict($"The media library already exists at {newPath}.");
         }
@@ -501,5 +502,15 @@ public class LibraryStructureController : BaseJellyfinApiController
     {
             var format = value.Contains('-', StringComparison.Ordinal) ? "D" : "N";
             rewritten.Add(isReplaced ? parsed.ToString(format, CultureInfo.InvariantCulture) : value);
+    }
+
+    private static bool IsMissingDirectory([NotNullWhen(false)] string? currentPath)
+    {
+        return currentPath is null || !Directory.Exists(currentPath);
+    }
+
+    private static bool IsOtherExistingDirectory(string currentPath, string newPath)
+    {
+        return !string.Equals(currentPath, newPath, StringComparison.OrdinalIgnoreCase) && Directory.Exists(newPath);
     }
 }
