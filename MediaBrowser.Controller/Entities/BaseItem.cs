@@ -1619,6 +1619,11 @@ namespace MediaBrowser.Controller.Entities
                 return true;
             }
 
+            return IsInUserCollectionFolders(user);
+        }
+
+        private bool IsInUserCollectionFolders(User user)
+        {
             var itemCollectionFolders = LibraryManager.GetCollectionFolders(this).Select(i => i.Id).ToList();
 
             if (itemCollectionFolders.Count > 0)
