@@ -111,14 +111,7 @@ public partial class TrickplayManager : ITrickplayManager
             }
             else if (!shouldBeSavedWithMedia && mediaOutputDir.Exists)
             {
-                var mediaDirFiles = mediaOutputDir.EnumerateFiles();
-                var localDirExists = localOutputDir.Exists;
-                if (mediaDirFiles.Any() && ((localDirExists && localOutputDir.EnumerateFiles().Any()) || !localDirExists))
-                {
-                    // Move images from media dir to local dir
-                    MoveContent(mediaOutputDir.FullName, localOutputDir.FullName);
-                    _logger.LogInformation("Moved trickplay images for {ItemName} to {Location}", video.Name, localOutputDir);
-                }
+                MoveMediaTrickplayToLocal(video, localOutputDir, mediaOutputDir);
             }
         }
     }
