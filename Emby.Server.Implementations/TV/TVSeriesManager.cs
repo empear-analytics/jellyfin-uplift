@@ -38,42 +38,14 @@ namespace Emby.Server.Implementations.TV
         {
             var user = query.User;
 
-            string? presentationUniqueKey = null;
-            if (!query.SeriesId.IsNullOrEmpty())
-            {
-                if (_libraryManager.GetItemById(query.SeriesId.Value) is Series series)
-                {
-                    presentationUniqueKey = GetUniqueSeriesKey(series);
-                }
-            }
+            var presentationUniqueKey = GetSeriesPresentationKey(query);
 
             if (!string.IsNullOrEmpty(presentationUniqueKey))
             {
                 return GetNextUpBatched(query, user, [presentationUniqueKey], options);
             }
 
-            BaseItem[] parents;
-
-            if (query.ParentId.HasValue)
-            {
-                var parent = _libraryManager.GetItemById(query.ParentId.Value);
-
-                if (parent is not null)
-                {
-                    parents = [parent];
-                }
-                else
-                {
-                    parents = [];
-                }
-            }
-            else
-            {
-                parents = _libraryManager.GetUserRootFolder().GetChildren(user, true)
-                   .Where(i => i is Folder)
-                   .Where(i => !user.GetPreferenceValues<Guid>(PreferenceKind.LatestItemExcludes).Contains(i.Id))
-                   .ToArray();
-            }
+            var parents = GetNextUpParents(query, user);
 
             return GetNextUp(query, parents, options);
         }
@@ -106,6 +78,48 @@ namespace Emby.Server.Implementations.TV
             var nextUpSeriesKeys = _libraryManager.GetNextUpSeriesKeys(new InternalItemsQuery(user) { Limit = limit }, parentsFolders, request.NextUpDateCutoff);
 
             return GetNextUpBatched(request, user, nextUpSeriesKeys, options);
+        }
+
+        private string? GetSeriesPresentationKey(NextUpQuery query)
+        {
+            string? presentationUniqueKey = null;
+            if (!query.SeriesId.IsNullOrEmpty())
+            {
+                if (_libraryManager.GetItemById(query.SeriesId.Value) is Series series)
+                {
+                    presentationUniqueKey = GetUniqueSeriesKey(series);
+                }
+            }
+
+            return presentationUniqueKey;
+        }
+
+        private BaseItem[] GetNextUpParents(NextUpQuery query, User user)
+        {
+            BaseItem[] parents;
+
+            if (query.ParentId.HasValue)
+            {
+                var parent = _libraryManager.GetItemById(query.ParentId.Value);
+
+                if (parent is not null)
+                {
+                    parents = [parent];
+                }
+                else
+                {
+                    parents = [];
+                }
+            }
+            else
+            {
+                parents = _libraryManager.GetUserRootFolder().GetChildren(user, true)
+                   .Where(i => i is Folder)
+                   .Where(i => !user.GetPreferenceValues<Guid>(PreferenceKind.LatestItemExcludes).Contains(i.Id))
+                   .ToArray();
+            }
+
+            return parents;
         }
 
         private QueryResult<BaseItem> GetNextUpBatched(NextUpQuery request, User user, IReadOnlyList<string> seriesKeys, DtoOptions dtoOptions)
