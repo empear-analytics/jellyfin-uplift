@@ -477,18 +477,8 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
 
-            if (hasBackdrop)
-            {
-                if (UpdateMultiImages(item, images, ImageType.Backdrop))
-                {
-                    changed = true;
-                }
-
-                if (backdropStoredWithMedia)
-                {
-                    foundImageTypes.Add(ImageType.Backdrop);
-                }
-            }
+            var backdropContext = new BackdropMergeContext(item, images, hasBackdrop, backdropStoredWithMedia);
+            changed = MergeBackdropImages(backdropContext, foundImageTypes, changed);
 
             if (foundImageTypes.Count > 0)
             {
@@ -524,6 +514,24 @@ namespace MediaBrowser.Providers.Manager
         private static bool IsDateChangedWithDimensions(ItemImageInfo currentImage, DateTime newDateModified)
         {
             return Math.Abs((currentImage.DateModified - newDateModified).TotalSeconds) > 1 && (currentImage.Width > 0 || currentImage.Height > 0);
+        }
+
+        private bool MergeBackdropImages(BackdropMergeContext context, List<ImageType> foundImageTypes, bool changed)
+        {
+            if (context.HasBackdrop)
+            {
+                if (UpdateMultiImages(context.Item, context.Images, ImageType.Backdrop))
+                {
+                    changed = true;
+                }
+
+                if (context.BackdropStoredWithMedia)
+                {
+                    foundImageTypes.Add(ImageType.Backdrop);
+                }
+            }
+
+            return changed;
         }
 
         private bool MergeSingularImages(BaseItem item, IReadOnlyList<LocalImageInfo> images, List<ImageType> foundImageTypes, bool changed)
@@ -812,5 +820,7 @@ namespace MediaBrowser.Providers.Manager
         {
             return image.Width.HasValue && image.Width.Value < minWidth;
         }
+
+        private readonly record struct BackdropMergeContext(BaseItem Item, IReadOnlyList<LocalImageInfo> Images, bool HasBackdrop, bool BackdropStoredWithMedia);
     }
 }
