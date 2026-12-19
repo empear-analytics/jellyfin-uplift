@@ -676,6 +676,33 @@ namespace Jellyfin.LiveTv
             var results = await Task.WhenAll(tasks).ConfigureAwait(false);
             var timers = results.SelectMany(i => i.ToList());
 
+            timers = FilterTimersByStatus(timers, query);
+
+            if (!string.IsNullOrEmpty(query.ChannelId))
+            {
+                var guid = new Guid(query.ChannelId);
+                timers = timers.Where(i => _tvDtoService.GetInternalChannelId(i.Item2.Name, i.Item1.ChannelId).Equals(guid));
+            }
+
+            if (!string.IsNullOrEmpty(query.SeriesTimerId))
+            {
+                var guid = new Guid(query.SeriesTimerId);
+
+                timers = timers
+                    .Where(i => _tvDtoService.GetInternalSeriesTimerId(i.Item1.SeriesTimerId).Equals(guid));
+            }
+
+            if (!string.IsNullOrEmpty(query.Id))
+            {
+                timers = timers
+                    .Where(i => string.Equals(_tvDtoService.GetInternalTimerId(i.Item1.Id), query.Id, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return timers;
+        }
+
+        private static IEnumerable<Tuple<TimerInfo, ILiveTvService>> FilterTimersByStatus(IEnumerable<Tuple<TimerInfo, ILiveTvService>> timers, TimerQuery query)
+        {
             if (query.IsActive.HasValue)
             {
                 if (query.IsActive.Value)
@@ -698,26 +725,6 @@ namespace Jellyfin.LiveTv
                 {
                     timers = timers.Where(i => i.Item1.Status != RecordingStatus.New);
                 }
-            }
-
-            if (!string.IsNullOrEmpty(query.ChannelId))
-            {
-                var guid = new Guid(query.ChannelId);
-                timers = timers.Where(i => _tvDtoService.GetInternalChannelId(i.Item2.Name, i.Item1.ChannelId).Equals(guid));
-            }
-
-            if (!string.IsNullOrEmpty(query.SeriesTimerId))
-            {
-                var guid = new Guid(query.SeriesTimerId);
-
-                timers = timers
-                    .Where(i => _tvDtoService.GetInternalSeriesTimerId(i.Item1.SeriesTimerId).Equals(guid));
-            }
-
-            if (!string.IsNullOrEmpty(query.Id))
-            {
-                timers = timers
-                    .Where(i => string.Equals(_tvDtoService.GetInternalTimerId(i.Item1.Id), query.Id, StringComparison.OrdinalIgnoreCase));
             }
 
             return timers;
