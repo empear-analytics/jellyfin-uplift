@@ -527,13 +527,11 @@ public class SimilarItemsManager : ISimilarItemsManager
                 continue;
             }
 
-            if (allowedIds is not null)
+            var result = FilterToAllowedIds(allowedIds, new AllowedSimilarItems(similar, false));
+            similar = result.Similar;
+            if (result.Skipped)
             {
-                similar = similar.Where(item => allowedIds.Contains(item.Id)).ToList();
-                if (similar.Count == 0)
-                {
-                    continue;
-                }
+                continue;
             }
 
             recommendations.Add(new SimilarItemsRecommendation
@@ -546,6 +544,21 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
 
         return recommendations;
+    }
+
+    private static AllowedSimilarItems FilterToAllowedIds(HashSet<Guid>? allowedIds, AllowedSimilarItems current)
+    {
+        var similar = current.Similar;
+        if (allowedIds is not null)
+        {
+            similar = similar.Where(item => allowedIds.Contains(item.Id)).ToList();
+            if (similar.Count == 0)
+            {
+                return new AllowedSimilarItems(similar, true);
+            }
+        }
+
+        return new AllowedSimilarItems(similar, false);
     }
 
     private IEnumerable<SimilarItemsRecommendation> GetPersonRecommendations(
@@ -816,6 +829,8 @@ public class SimilarItemsManager : ISimilarItemsManager
     private readonly record struct SimilarSearchContext(BaseItem Item, Type ItemType, BaseItemKind ItemKind, User? User, DtoOptions DtoOptions, int RequestedLimit, IReadOnlyList<Guid> ExcludeArtistIds, HashSet<Guid> ExcludeIds, HashSet<string> ExcludeKeys, List<(BaseItem Item, float Score)> AllResults, CancellationToken CancellationToken);
 
     private readonly record struct RemoteProviderCall(ISimilarItemsProvider Provider, IRemoteSimilarItemsProvider RemoteProvider, int ProviderOrder, string CachePath);
+
+    private readonly record struct AllowedSimilarItems(IReadOnlyList<BaseItem> Similar, bool Skipped);
 
     private readonly record struct ProviderMatchContext(Dictionary<string, string[]> AllProviderIds, Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)> ProviderLookup, Dictionary<string, (BaseItem Item, float Score)> ResolvedByKey, int ProviderOrder);
 
