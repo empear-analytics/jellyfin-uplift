@@ -240,6 +240,41 @@ namespace MediaBrowser.LocalMetadata.Parsers
         {
             switch (reader.Name)
             {
+                case "Trailer":
+                    var trailer = reader.ReadNormalizedString();
+                    if (!string.IsNullOrEmpty(trailer))
+                    {
+                        item.AddTrailerUrl(trailer);
+                    }
+
+                    break;
+                case "Rating":
+                case "IMDBrating":
+                    {
+                        var rating = reader.ReadNormalizedString();
+
+                        if (!string.IsNullOrEmpty(rating))
+                        {
+                            // All external meta is saving this as '.' for decimal I believe...but just to be sure
+                            if (float.TryParse(rating.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var val))
+                            {
+                                item.CommunityRating = val;
+                            }
+                        }
+
+                        break;
+                    }
+
+                default:
+                    FetchDisplayDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchDisplayDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "PlaceOfBirth":
                     var placeOfBirth = reader.ReadNormalizedString();
                     if (!string.IsNullOrEmpty(placeOfBirth) && item is Person person)
@@ -353,14 +388,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                     }
 
                     break;
-                case "Trailer":
-                    var trailer = reader.ReadNormalizedString();
-                    if (!string.IsNullOrEmpty(trailer))
-                    {
-                        item.AddTrailerUrl(trailer);
-                    }
-
-                    break;
                 case "DisplayOrder":
                     var displayOrder = reader.ReadNormalizedString();
                     if (!string.IsNullOrEmpty(displayOrder) && item is IHasDisplayOrder hasDisplayOrder)
@@ -391,23 +418,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                     }
 
                     break;
-                case "Rating":
-                case "IMDBrating":
-                    {
-                        var rating = reader.ReadNormalizedString();
-
-                        if (!string.IsNullOrEmpty(rating))
-                        {
-                            // All external meta is saving this as '.' for decimal I believe...but just to be sure
-                            if (float.TryParse(rating.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var val))
-                            {
-                                item.CommunityRating = val;
-                            }
-                        }
-
-                        break;
-                    }
-
                 case "Genres":
                     {
                         if (!reader.IsEmptyElement)
