@@ -299,25 +299,9 @@ public class ItemsController : BaseJellyfinApiController
             folder = _libraryManager.GetUserRootFolder();
         }
 
-        CollectionType? collectionType = null;
-        if (folder is IHasCollectionType hasCollectionType)
-        {
-            collectionType = hasCollectionType.CollectionType;
-        }
-
-        if (collectionType == CollectionType.playlists)
-        {
-            recursive = true;
-            includeItemTypes = [BaseItemKind.Playlist];
-        }
-        else if (folder is ICollectionFolder && includeItemTypes.Length == 0)
-        {
-            includeItemTypes = collectionType switch
-            {
-                CollectionType.boxsets => [BaseItemKind.BoxSet],
-                _ => []
-            };
-        }
+        var scope = ResolveCollectionItemTypes(folder, new ItemTypeScope(recursive, includeItemTypes));
+        recursive = scope.Recursive;
+        includeItemTypes = scope.IncludeItemTypes;
 
         // includeItemTypes on a library lists its contents recursively rather than just its
         // immediate children, so default to a recursive query when the client didn't choose.
@@ -1246,5 +1230,34 @@ public class ItemsController : BaseJellyfinApiController
         return new ParentRedirect(linkedChildAncestorIds, parentId, item);
     }
 
+    private static ItemTypeScope ResolveCollectionItemTypes(Folder folder, ItemTypeScope current)
+    {
+        var recursive = current.Recursive;
+        var includeItemTypes = current.IncludeItemTypes;
+        CollectionType? collectionType = null;
+        if (folder is IHasCollectionType hasCollectionType)
+        {
+            collectionType = hasCollectionType.CollectionType;
+        }
+
+        if (collectionType == CollectionType.playlists)
+        {
+            recursive = true;
+            includeItemTypes = [BaseItemKind.Playlist];
+        }
+        else if (folder is ICollectionFolder && includeItemTypes.Length == 0)
+        {
+            includeItemTypes = collectionType switch
+            {
+                CollectionType.boxsets => [BaseItemKind.BoxSet],
+                _ => []
+            };
+        }
+
+        return new ItemTypeScope(recursive, includeItemTypes);
+    }
+
     private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
+
+    private readonly record struct ItemTypeScope(bool? Recursive, BaseItemKind[] IncludeItemTypes);
 }
