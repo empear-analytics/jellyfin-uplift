@@ -282,13 +282,7 @@ public partial class NextUpService : INextUpService
             }
         }
 
-        var nextEpisodes = new Dictionary<Guid, BaseItemEntity>();
-        if (nextEpisodeIds.Count > 0)
-        {
-            var nextQuery = context.BaseItems.AsNoTracking().Where(e => nextEpisodeIds.Contains(e.Id));
-            nextQuery = _queryHelpers.ApplyNavigations(nextQuery, filter).AsSingleQuery();
-            nextEpisodes = nextQuery.ToDictionary(e => e.Id);
-        }
+        var nextEpisodes = GetNextEpisodes(scope, nextEpisodeIds);
 
         var result = new Dictionary<string, NextUpEpisodeBatchResult>();
         foreach (var seriesKey in seriesKeys)

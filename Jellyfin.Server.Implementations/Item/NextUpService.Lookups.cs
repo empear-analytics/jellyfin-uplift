@@ -45,4 +45,17 @@ public partial class NextUpService
 
         return lastWatchedInfo;
     }
+
+    private Dictionary<Guid, BaseItemEntity> GetNextEpisodes(NextUpScope scope, HashSet<Guid> nextEpisodeIds)
+    {
+        var nextEpisodes = new Dictionary<Guid, BaseItemEntity>();
+        if (nextEpisodeIds.Count > 0)
+        {
+            var nextQuery = scope.Context.BaseItems.AsNoTracking().Where(e => nextEpisodeIds.Contains(e.Id));
+            nextQuery = _queryHelpers.ApplyNavigations(nextQuery, scope.Filter).AsSingleQuery();
+            nextEpisodes = nextQuery.ToDictionary(e => e.Id);
+        }
+
+        return nextEpisodes;
+    }
 }
