@@ -778,25 +778,30 @@ namespace Jellyfin.LiveTv.Channels
                 var deadIds = existingIds.Except(internalItems)
                     .ToArray();
 
-                foreach (var deadId in deadIds)
-                {
-                    var deadItem = _libraryManager.GetItemById(deadId);
-                    if (deadItem is not null)
-                    {
-                        _libraryManager.DeleteItem(
-                            deadItem,
-                            new DeleteOptions
-                            {
-                                DeleteFileLocation = false,
-                                DeleteFromExternalProvider = false
-                            },
-                            parentItem,
-                            false);
-                    }
-                }
+                DeleteDeadChannelItems(deadIds, parentItem);
             }
 
             return _libraryManager.GetItemsResult(query);
+        }
+
+        private void DeleteDeadChannelItems(Guid[] deadIds, BaseItem parentItem)
+        {
+            foreach (var deadId in deadIds)
+            {
+                var deadItem = _libraryManager.GetItemById(deadId);
+                if (deadItem is not null)
+                {
+                    _libraryManager.DeleteItem(
+                        deadItem,
+                        new DeleteOptions
+                        {
+                            DeleteFileLocation = false,
+                            DeleteFromExternalProvider = false
+                        },
+                        parentItem,
+                        false);
+                }
+            }
         }
 
         /// <inheritdoc />
