@@ -134,7 +134,7 @@ namespace Emby.Server.Implementations.TV
                     continue;
                 }
 
-                var nextEpisode = DetermineNextEpisode(result, user, includeSpecials, request.EnableResumable, false);
+                var nextEpisode = DetermineNextEpisode(new NextUpSubject(result, user), includeSpecials, request.EnableResumable, false);
 
                 if (nextEpisode is not null)
                 {
@@ -180,26 +180,25 @@ namespace Emby.Server.Implementations.TV
         }
 
         private Episode? DetermineNextEpisode(
-            MediaBrowser.Controller.Persistence.NextUpEpisodeBatchResult result,
-            User user,
+            NextUpSubject subject,
             bool includeSpecials,
             bool includeResumable,
             bool includePlayed)
         {
-            var nextEpisode = (includePlayed ? result.NextPlayedForRewatching : result.NextUp) as Episode;
-            var lastWatchedEpisode = (includePlayed ? result.LastWatchedForRewatching : result.LastWatched) as Episode;
+            var nextEpisode = (includePlayed ? subject.Result.NextPlayedForRewatching : subject.Result.NextUp) as Episode;
+            var lastWatchedEpisode = (includePlayed ? subject.Result.LastWatchedForRewatching : subject.Result.LastWatched) as Episode;
 
-            if (includeSpecials && result.Specials?.Count > 0)
+            if (includeSpecials && subject.Result.Specials?.Count > 0)
             {
-                var consideredEpisodes = GetConsideredEpisodes(result.Specials, lastWatchedEpisode, nextEpisode);
+                var consideredEpisodes = GetConsideredEpisodes(subject.Result.Specials, lastWatchedEpisode, nextEpisode);
 
                 if (consideredEpisodes.Count > 0)
                 {
-                    nextEpisode = GetNextEpisodeInAiredOrder(consideredEpisodes, user, lastWatchedEpisode, includePlayed);
+                    nextEpisode = GetNextEpisodeInAiredOrder(consideredEpisodes, subject.User, lastWatchedEpisode, includePlayed);
                 }
             }
 
-            if (IsSuppressedByResumeProgress(nextEpisode, user, includeResumable))
+            if (IsSuppressedByResumeProgress(nextEpisode, subject.User, includeResumable))
             {
                 return null;
             }
@@ -276,7 +275,7 @@ namespace Emby.Server.Implementations.TV
             User user,
             bool includeSpecials)
         {
-            return DetermineNextEpisode(result, user, includeSpecials, includeResumable: false, includePlayed: true);
+            return DetermineNextEpisode(new NextUpSubject(result, user), includeSpecials, includeResumable: false, includePlayed: true);
         }
 
         /// <summary>
@@ -378,5 +377,7 @@ namespace Emby.Server.Implementations.TV
                 totalCount,
                 items.ToArray());
         }
+
+        private readonly record struct NextUpSubject(MediaBrowser.Controller.Persistence.NextUpEpisodeBatchResult Result, User User);
     }
 }
