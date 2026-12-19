@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using Jellyfin.Data;
@@ -198,12 +199,17 @@ namespace Emby.Server.Implementations.TV
                 }
             }
 
-            if (nextEpisode is not null && !includeResumable && HasResumeProgress(nextEpisode, user))
+            if (IsSuppressedByResumeProgress(nextEpisode, user, includeResumable))
             {
                 return null;
             }
 
             return nextEpisode;
+        }
+
+        private bool IsSuppressedByResumeProgress([NotNullWhen(true)] Episode? nextEpisode, User user, bool includeResumable)
+        {
+            return nextEpisode is not null && !includeResumable && HasResumeProgress(nextEpisode, user);
         }
 
         private bool HasResumeProgress(Episode nextEpisode, User user)
