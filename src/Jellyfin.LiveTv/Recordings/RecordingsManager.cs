@@ -153,9 +153,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         }
 
         var customPath = _config.GetLiveTvConfiguration().MovieRecordingPath;
-        if (!string.IsNullOrWhiteSpace(customPath)
-            && !string.Equals(customPath, DefaultRecordingPath, StringComparison.OrdinalIgnoreCase)
-            && Directory.Exists(customPath))
+        if (IsExistingCustomPath(customPath))
         {
             yield return new VirtualFolderInfo
             {
@@ -166,9 +164,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         }
 
         customPath = _config.GetLiveTvConfiguration().SeriesRecordingPath;
-        if (!string.IsNullOrWhiteSpace(customPath)
-            && !string.Equals(customPath, DefaultRecordingPath, StringComparison.OrdinalIgnoreCase)
-            && Directory.Exists(customPath))
+        if (IsExistingCustomPath(customPath))
         {
             yield return new VirtualFolderInfo
             {
@@ -177,6 +173,13 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
                 CollectionType = CollectionTypeOptions.tvshows
             };
         }
+    }
+
+    private bool IsExistingCustomPath([NotNullWhen(true)] string? customPath)
+    {
+        return !string.IsNullOrWhiteSpace(customPath)
+            && !string.Equals(customPath, DefaultRecordingPath, StringComparison.OrdinalIgnoreCase)
+            && Directory.Exists(customPath);
     }
 
     /// <inheritdoc />
