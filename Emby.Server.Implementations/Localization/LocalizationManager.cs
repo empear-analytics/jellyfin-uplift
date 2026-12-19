@@ -493,14 +493,20 @@ namespace Emby.Server.Implementations.Localization
 
             // Try splitting by country prefix separator to handle "US:PG-13", "Germany: FSK-18", "DE-FSK-18".
             // A '/' marks a list of ratings, which this would split into the first entry's country and the last entry's rating
-            if (!rating.Contains('/', StringComparison.Ordinal)
-                && (TryGetRatingScoreBySeparator(rating, ':', logUnknownRating, out var result)
-                    || TryGetRatingScoreBySeparator(rating, '-', logUnknownRating, out result)))
+            if (TryGetRatingScoreByCountrySeparator(rating, logUnknownRating, out var result))
             {
                 return result;
             }
 
             return null;
+        }
+
+        private bool TryGetRatingScoreByCountrySeparator(string rating, bool logUnknownRating, out ParentalRatingScore? result)
+        {
+            result = default;
+            return !rating.Contains('/', StringComparison.Ordinal)
+                && (TryGetRatingScoreBySeparator(rating, ':', logUnknownRating, out result)
+                    || TryGetRatingScoreBySeparator(rating, '-', logUnknownRating, out result));
         }
 
         private static bool TryGetCountryPrefixedRating(Dictionary<string, ParentalRatingScore?>? ratingsDictionary, string rating, string countryCode, out ParentalRatingScore? normalizedValue)
