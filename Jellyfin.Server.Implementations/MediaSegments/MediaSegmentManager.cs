@@ -25,7 +25,7 @@ namespace Jellyfin.Server.Implementations.MediaSegments;
 /// <summary>
 /// Manages media segments retrieval and storage.
 /// </summary>
-public class MediaSegmentManager : IMediaSegmentManager
+public partial class MediaSegmentManager : IMediaSegmentManager
 {
     private readonly ILogger<MediaSegmentManager> _logger;
     private readonly IDbContextFactory<JellyfinDbContext> _dbProvider;
@@ -53,14 +53,7 @@ public class MediaSegmentManager : IMediaSegmentManager
     /// <inheritdoc/>
     public async Task RunSegmentPluginProviders(BaseItem baseItem, LibraryOptions libraryOptions, bool forceOverwrite, CancellationToken cancellationToken)
     {
-        var providers = _segmentProviders
-            .Where(e => !libraryOptions.DisabledMediaSegmentProviders.Contains(e.Name, StringComparer.OrdinalIgnoreCase))
-            .OrderBy(i =>
-                {
-                    var index = libraryOptions.MediaSegmentProviderOrder.IndexOf(i.Name);
-                    return index == -1 ? int.MaxValue : index;
-                })
-            .ToList();
+        var providers = GetEnabledProviders(libraryOptions);
 
         if (providers.Count == 0)
         {
