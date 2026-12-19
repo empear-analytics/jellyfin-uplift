@@ -68,16 +68,14 @@ namespace Jellyfin.LiveTv.Listings
             string cacheDir = Path.Join(_config.ApplicationPaths.CachePath, "xmltv");
             string cacheFile = Path.Join(cacheDir, cacheFilename);
 
-            if (File.Exists(cacheFile) && File.GetLastWriteTimeUtc(cacheFile) >= DateTime.UtcNow.Subtract(_maxCacheAge))
+            if (IsCacheFresh(cacheFile))
             {
                 return cacheFile;
             }
 
-            var isRemote = info.Path.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+            var isRemote = IsRemote(info);
 
-            if (isRemote
-                && _lastDownloadFailures.TryGetValue(info.Path, out var lastFailure)
-                && DateTime.UtcNow - lastFailure < _maxCacheAge)
+            if (isRemote && HasRecentDownloadFailure(info))
             {
                 if (File.Exists(cacheFile))
                 {
@@ -97,32 +95,7 @@ namespace Jellyfin.LiveTv.Listings
                 using var linkedTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
                 var downloadCancellationToken = linkedTokenSource.Token;
 
-                if (isRemote)
-                {
-                    _logger.LogInformation("Downloading xmltv listings from {Path}", info.Path);
-
-                    var httpClient = _httpClientFactory.CreateClient(NamedClient.Default);
-                    httpClient.Timeout = _downloadTimeout;
-
-                    using var response = await httpClient
-                        .GetAsync(info.Path, HttpCompletionOption.ResponseHeadersRead, downloadCancellationToken)
-                        .ConfigureAwait(false);
-                    response.EnsureSuccessStatusCode();
-                    var redirectedUrl = response.RequestMessage?.RequestUri?.ToString() ?? info.Path;
-                    var stream = await response.Content.ReadAsStreamAsync(downloadCancellationToken).ConfigureAwait(false);
-                    await using (stream.ConfigureAwait(false))
-                    {
-                        await UnzipIfNeededAndCopy(redirectedUrl, stream, tempFile, downloadCancellationToken).ConfigureAwait(false);
-                    }
-                }
-                else
-                {
-                    var stream = AsyncFile.OpenRead(info.Path);
-                    await using (stream.ConfigureAwait(false))
-                    {
-                        await UnzipIfNeededAndCopy(info.Path, stream, tempFile, downloadCancellationToken).ConfigureAwait(false);
-                    }
-                }
+                await FetchToTempFileAsync(info, tempFile, downloadCancellationToken).ConfigureAwait(false);
 
                 File.Move(tempFile, cacheFile, true);
                 _lastDownloadFailures.TryRemove(info.Path, out _);
@@ -158,6 +131,55 @@ namespace Jellyfin.LiveTv.Listings
 
                 throw;
             }
+        }
+
+        private async Task FetchToTempFileAsync(ListingsProviderInfo info, string tempFile, CancellationToken downloadCancellationToken)
+        {
+            var path = info.Path;
+            var isRemote = IsRemote(info);
+
+            if (isRemote)
+            {
+                _logger.LogInformation("Downloading xmltv listings from {Path}", path);
+
+                var httpClient = _httpClientFactory.CreateClient(NamedClient.Default);
+                httpClient.Timeout = _downloadTimeout;
+
+                using var response = await httpClient
+                    .GetAsync(path, HttpCompletionOption.ResponseHeadersRead, downloadCancellationToken)
+                    .ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+                var redirectedUrl = response.RequestMessage?.RequestUri?.ToString() ?? path;
+                var stream = await response.Content.ReadAsStreamAsync(downloadCancellationToken).ConfigureAwait(false);
+                await using (stream.ConfigureAwait(false))
+                {
+                    await UnzipIfNeededAndCopy(redirectedUrl, stream, tempFile, downloadCancellationToken).ConfigureAwait(false);
+                }
+            }
+            else
+            {
+                var stream = AsyncFile.OpenRead(path);
+                await using (stream.ConfigureAwait(false))
+                {
+                    await UnzipIfNeededAndCopy(path, stream, tempFile, downloadCancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+
+        private static bool IsRemote(ListingsProviderInfo info)
+        {
+            return info.Path.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private bool IsCacheFresh(string cacheFile)
+        {
+            return File.Exists(cacheFile) && File.GetLastWriteTimeUtc(cacheFile) >= DateTime.UtcNow.Subtract(_maxCacheAge);
+        }
+
+        private bool HasRecentDownloadFailure(ListingsProviderInfo info)
+        {
+            return _lastDownloadFailures.TryGetValue(info.Path, out var lastFailure)
+                && DateTime.UtcNow - lastFailure < _maxCacheAge;
         }
 
         private void TryDeleteTempFile(string tempFile)
