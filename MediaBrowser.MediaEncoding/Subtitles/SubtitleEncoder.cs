@@ -742,18 +742,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
                 foreach (var outputPath in outputPaths)
                 {
-                    try
-                    {
-                        _logger.LogWarning("Deleting extracted subtitle due to failure: {Path}", outputPath);
-                        _fileSystem.DeleteFile(outputPath);
-                    }
-                    catch (FileNotFoundException)
-                    {
-                    }
-                    catch (IOException ex)
-                    {
-                        _logger.LogError(ex, "Error deleting extracted subtitle {Path}", outputPath);
-                    }
+                    DeleteFailedSubtitle(outputPath);
                 }
             }
             else
@@ -765,18 +754,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                         _logger.LogError("ffmpeg subtitle extraction failed for {InputPath} to {OutputPath}", inputPath, outputPath);
                         failed = true;
 
-                        try
-                        {
-                            _logger.LogWarning("Deleting extracted subtitle due to failure: {Path}", outputPath);
-                            _fileSystem.DeleteFile(outputPath);
-                        }
-                        catch (FileNotFoundException)
-                        {
-                        }
-                        catch (IOException ex)
-                        {
-                            _logger.LogError(ex, "Error deleting extracted subtitle {Path}", outputPath);
-                        }
+                        DeleteFailedSubtitle(outputPath);
 
                         continue;
                     }
@@ -801,6 +779,22 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
                 throw new FfmpegException(
                     string.Format(CultureInfo.InvariantCulture, "ffmpeg subtitle extraction failed for {0}", inputPath));
+            }
+        }
+
+        private void DeleteFailedSubtitle(string outputPath)
+        {
+            try
+            {
+                _logger.LogWarning("Deleting extracted subtitle due to failure: {Path}", outputPath);
+                _fileSystem.DeleteFile(outputPath);
+            }
+            catch (FileNotFoundException)
+            {
+            }
+            catch (IOException ex)
+            {
+                _logger.LogError(ex, "Error deleting extracted subtitle {Path}", outputPath);
             }
         }
 
