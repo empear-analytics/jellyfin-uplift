@@ -641,6 +641,11 @@ public class ScheduledTaskWorker : IScheduledTaskWorker
             return new DailyTrigger(TimeSpan.FromTicks(info.TimeOfDayTicks.Value), options);
         }
 
+        return GetWeeklyOrLaterTrigger(info, options);
+    }
+
+    private static ITaskTrigger GetWeeklyOrLaterTrigger(TaskTriggerInfo info, TaskOptions options)
+    {
         if (info.Type == TaskTriggerInfoType.WeeklyTrigger)
         {
             if (!info.TimeOfDayTicks.HasValue)
@@ -656,6 +661,11 @@ public class ScheduledTaskWorker : IScheduledTaskWorker
             return new WeeklyTrigger(TimeSpan.FromTicks(info.TimeOfDayTicks.Value), info.DayOfWeek.Value, options);
         }
 
+        return GetIntervalOrLaterTrigger(info, options);
+    }
+
+    private static ITaskTrigger GetIntervalOrLaterTrigger(TaskTriggerInfo info, TaskOptions options)
+    {
         if (info.Type == TaskTriggerInfoType.IntervalTrigger)
         {
             if (!info.IntervalTicks.HasValue)
