@@ -91,19 +91,7 @@ namespace MediaBrowser.Providers.Manager
         {
             ArgumentException.ThrowIfNullOrEmpty(mimeType);
 
-            var saveLocally = SupportsLocalImageSaving(item);
-
-            if (type != ImageType.Primary && item is Episode)
-            {
-                saveLocally = false;
-            }
-
-            saveLocally = GetSaveLocallyForNonFileItem(item, saveLocally);
-
-            if (saveLocallyWithMedia.HasValue && !saveLocallyWithMedia.Value)
-            {
-                saveLocally = saveLocallyWithMedia.Value;
-            }
+            var saveLocally = GetSaveLocally(item, type, saveLocallyWithMedia);
 
             if (!imageIndex.HasValue && item.AllowsMultipleImages(type))
             {
@@ -141,6 +129,25 @@ namespace MediaBrowser.Providers.Manager
         public async Task SaveImage(Stream source, string path)
         {
             await SaveImageToLocation(source, path, path, CancellationToken.None).ConfigureAwait(false);
+        }
+
+        private static bool GetSaveLocally(BaseItem item, ImageType type, bool? saveLocallyWithMedia)
+        {
+            var saveLocally = SupportsLocalImageSaving(item);
+
+            if (type != ImageType.Primary && item is Episode)
+            {
+                saveLocally = false;
+            }
+
+            saveLocally = GetSaveLocallyForNonFileItem(item, saveLocally);
+
+            if (saveLocallyWithMedia.HasValue && !saveLocallyWithMedia.Value)
+            {
+                saveLocally = saveLocallyWithMedia.Value;
+            }
+
+            return saveLocally;
         }
 
         private static bool GetSaveLocallyForNonFileItem(BaseItem item, bool saveLocally)
