@@ -334,29 +334,7 @@ public sealed partial class BaseItemRepository
 
         baseQuery = ApplyParentalRatingFilters(baseQuery, context, filter);
 
-        if (filter.HasOfficialRating.HasValue)
-        {
-            Expression<Func<BaseItemEntity, bool>> hasRating =
-                e => e.OfficialRating != null && e.OfficialRating != string.Empty;
-
-            baseQuery = filter.HasOfficialRating.Value
-                ? baseQuery.WhereItemOrDescendantMatches(context, hasRating)
-                : baseQuery.WhereNeitherItemNorDescendantMatches(context, hasRating);
-        }
-
-        if (filter.HasOverview.HasValue)
-        {
-            if (filter.HasOverview.Value)
-            {
-                baseQuery = baseQuery
-                    .Where(e => e.Overview != null && e.Overview != string.Empty);
-            }
-            else
-            {
-                baseQuery = baseQuery
-                    .Where(e => e.Overview == null || e.Overview == string.Empty);
-            }
-        }
+        baseQuery = ApplyRatingPresenceFilters(baseQuery, context, filter);
 
         return baseQuery;
     }
