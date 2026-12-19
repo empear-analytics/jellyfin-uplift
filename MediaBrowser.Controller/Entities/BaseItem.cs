@@ -1537,9 +1537,14 @@ namespace MediaBrowser.Controller.Entities
                     || IsDecimalPoint(prefix, cut - 1, fileNames));
         }
 
+        private static bool IsNotDigitBeforeDot(string prefix, int index)
+        {
+            return index == 0 || prefix[index] != '.' || !char.IsDigit(prefix[index - 1]);
+        }
+
         private static bool IsDecimalPoint(string prefix, int index, IReadOnlyList<string> fileNames)
         {
-            if (index == 0 || prefix[index] != '.' || !char.IsDigit(prefix[index - 1]))
+            if (IsNotDigitBeforeDot(prefix, index))
             {
                 return false;
             }
