@@ -456,33 +456,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
         {
             switch (reader.Name)
             {
-                case "LockedFields":
-                    {
-                        var val = reader.ReadElementContentAsString();
-
-                        if (!string.IsNullOrWhiteSpace(val))
-                        {
-                            item.LockedFields = val.Split('|').Select(i =>
-                            {
-                                if (Enum.TryParse(i, true, out MetadataField field))
-                                {
-                                    return (MetadataField?)field;
-                                }
-
-                                return null;
-                            }).Where(i => i.HasValue).Select(i => i!.Value).ToArray();
-                        }
-
-                        break;
-                    }
-
-                case "ProductionYear":
-                    if (reader.TryReadInt(out var productionYear) && productionYear > 1850)
-                    {
-                        item.ProductionYear = productionYear;
-                    }
-
-                    break;
                 case "Genres":
                     {
                         if (!reader.IsEmptyElement)
@@ -528,6 +501,53 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
+                default:
+                    FetchLockedFieldDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchLockedFieldDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
+                case "LockedFields":
+                    {
+                        var val = reader.ReadElementContentAsString();
+
+                        if (!string.IsNullOrWhiteSpace(val))
+                        {
+                            item.LockedFields = val.Split('|').Select(i =>
+                            {
+                                if (Enum.TryParse(i, true, out MetadataField field))
+                                {
+                                    return (MetadataField?)field;
+                                }
+
+                                return null;
+                            }).Where(i => i.HasValue).Select(i => i!.Value).ToArray();
+                        }
+
+                        break;
+                    }
+
+                case "ProductionYear":
+                    if (reader.TryReadInt(out var productionYear) && productionYear > 1850)
+                    {
+                        item.ProductionYear = productionYear;
+                    }
+
+                    break;
+                default:
+                    FetchShareDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchShareDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "Shares":
                     {
                         if (!reader.IsEmptyElement)
@@ -546,6 +566,16 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
+                default:
+                    FetchOwnerDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchOwnerDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "OwnerUserId":
                     {
                         var val = reader.ReadNormalizedString();
@@ -561,6 +591,16 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
+                default:
+                    FetchFormat3DDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchFormat3DDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "Format3D":
                     {
                         var val = reader.ReadNormalizedString();
