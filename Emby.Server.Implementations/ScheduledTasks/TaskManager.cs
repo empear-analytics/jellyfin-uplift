@@ -235,24 +235,36 @@ public class TaskManager : ITaskManager
     {
         lock (_taskQueue)
         {
-            var list = new List<Tuple<Type, TaskOptions>>();
+            var list = DequeueDistinctTasks();
 
-            while (_taskQueue.TryDequeue(out var item))
+            ExecuteIdleTasks(list);
+        }
+    }
+
+    private List<Tuple<Type, TaskOptions>> DequeueDistinctTasks()
+    {
+        var list = new List<Tuple<Type, TaskOptions>>();
+
+        while (_taskQueue.TryDequeue(out var item))
+        {
+            if (list.All(i => i.Item1 != item.Item1))
             {
-                if (list.All(i => i.Item1 != item.Item1))
-                {
-                    list.Add(item);
-                }
+                list.Add(item);
             }
+        }
 
-            foreach (var enqueuedType in list)
+        return list;
+    }
+
+    private void ExecuteIdleTasks(List<Tuple<Type, TaskOptions>> list)
+    {
+        foreach (var enqueuedType in list)
+        {
+            var scheduledTask = ScheduledTasks.First(t => t.ScheduledTask.GetType() == enqueuedType.Item1);
+
+            if (scheduledTask.State == TaskState.Idle)
             {
-                var scheduledTask = ScheduledTasks.First(t => t.ScheduledTask.GetType() == enqueuedType.Item1);
-
-                if (scheduledTask.State == TaskState.Idle)
-                {
-                    Execute(scheduledTask, enqueuedType.Item2);
-                }
+                Execute(scheduledTask, enqueuedType.Item2);
             }
         }
     }
