@@ -134,19 +134,21 @@ namespace Emby.Server.Implementations.Localization
                 }
 
                 using var stream = _assembly.GetManifestResourceStream(resource);
-                if (stream is not null)
+                if (stream is null)
                 {
-                    var ratingSystem = await JsonSerializer.DeserializeAsync<ParentalRatingSystem>(stream, _jsonOptions).ConfigureAwait(false)
-                                ?? throw new InvalidOperationException($"Invalid resource path: '{CountriesPath}'");
+                    continue;
+                }
 
-                    // Rating strings are compared case insensitively, providers are not consistent about casing (e.g. "VM18" vs "vm18")
-                    var dict = new Dictionary<string, ParentalRatingScore?>(StringComparer.OrdinalIgnoreCase);
-                    if (ratingSystem.Ratings is not null)
-                    {
-                        AddRatingStrings(dict, ratingSystem.Ratings);
+                var ratingSystem = await JsonSerializer.DeserializeAsync<ParentalRatingSystem>(stream, _jsonOptions).ConfigureAwait(false)
+                            ?? throw new InvalidOperationException($"Invalid resource path: '{CountriesPath}'");
 
-                        _allParentalRatings[ratingSystem.CountryCode] = dict;
-                    }
+                // Rating strings are compared case insensitively, providers are not consistent about casing (e.g. "VM18" vs "vm18")
+                var dict = new Dictionary<string, ParentalRatingScore?>(StringComparer.OrdinalIgnoreCase);
+                if (ratingSystem.Ratings is not null)
+                {
+                    AddRatingStrings(dict, ratingSystem.Ratings);
+
+                    _allParentalRatings[ratingSystem.CountryCode] = dict;
                 }
             }
 
