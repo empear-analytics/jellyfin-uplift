@@ -1031,12 +1031,7 @@ namespace Jellyfin.LiveTv.Channels
 
             forceUpdate = ApplyTrailerTypes(item, info, forceUpdate);
 
-            if (info.DateModified > item.DateModified)
-            {
-                item.DateModified = info.DateModified;
-                _logger.LogDebug("Forcing update due to DateModified {0}", item.Name);
-                forceUpdate = true;
-            }
+            forceUpdate = ApplyDateModified(item, info, forceUpdate);
 
             if (!internalChannelId.Equals(item.ChannelId))
             {
@@ -1229,6 +1224,18 @@ namespace Jellyfin.LiveTv.Channels
             {
                 item.SetImagePath(ImageType.Primary, info.ImageUrl);
                 _logger.LogDebug("Forcing update due to ImageUrl {0}", item.Name);
+                forceUpdate = true;
+            }
+
+            return forceUpdate;
+        }
+
+        private bool ApplyDateModified(BaseItem item, ChannelItemInfo info, bool forceUpdate)
+        {
+            if (info.DateModified > item.DateModified)
+            {
+                item.DateModified = info.DateModified;
+                _logger.LogDebug("Forcing update due to DateModified {0}", item.Name);
                 forceUpdate = true;
             }
 
