@@ -884,12 +884,9 @@ namespace MediaBrowser.Providers.Manager
                             return false;
                         }
                     }
-                    else
+                    else if (IsMissingFromLibrarySavers(libraryOptions.MetadataSavers, saver))
                     {
-                        if (!libraryOptions.MetadataSavers.Contains(saver.Name, StringComparison.OrdinalIgnoreCase))
-                        {
-                            return false;
-                        }
+                        return false;
                     }
                 }
 
@@ -900,6 +897,16 @@ namespace MediaBrowser.Providers.Manager
                 _logger.LogError(ex, "Error in {Saver}.IsEnabledFor", saver.Name);
                 return false;
             }
+        }
+
+        private static bool IsMissingFromLibrarySavers(string[] metadataSavers, IMetadataSaver saver)
+        {
+            if (!metadataSavers.Contains(saver.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         private static bool IsLocalSaveDisabledFor(IMetadataSaver saver, BaseItem item, ItemUpdateType updateType)
