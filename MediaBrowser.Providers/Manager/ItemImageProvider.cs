@@ -214,6 +214,7 @@ namespace MediaBrowser.Providers.Manager
             {
                 var images = provider.GetSupportedImages(item);
 
+                var context = new DynamicImageRefreshContext(item, provider, refreshOptions, downloadedImages, result);
                 foreach (var imageType in images)
                 {
                     if (!savedOptions.IsEnabled(imageType))
@@ -221,20 +222,7 @@ namespace MediaBrowser.Providers.Manager
                         continue;
                     }
 
-                    if (!item.HasImage(imageType) || (refreshOptions.IsReplacingImage(imageType) && !downloadedImages.Contains(imageType)))
-                    {
-                        _logger.LogDebug("Running {Provider} for {Item}", provider.GetType().Name, item.Path ?? item.Name);
-
-                        var response = await provider.GetImage(item, imageType, cancellationToken).ConfigureAwait(false);
-
-                        if (response.HasImage)
-                        {
-                            await SaveDynamicImageResponse(item, response, imageType, cancellationToken).ConfigureAwait(false);
-
-                            downloadedImages.Add(imageType);
-                            result.UpdateType |= ItemUpdateType.ImageUpdate;
-                        }
-                    }
+                    await RefreshDynamicImage(context, imageType, cancellationToken).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -246,6 +234,24 @@ namespace MediaBrowser.Providers.Manager
                 result.Failures++;
                 result.ErrorMessage = ex.Message;
                 _logger.LogError(ex, "Error in {Provider} for {Item}", provider.Name, item.Path ?? item.Name);
+            }
+        }
+
+        private async Task RefreshDynamicImage(DynamicImageRefreshContext context, ImageType imageType, CancellationToken cancellationToken)
+        {
+            if (!context.Item.HasImage(imageType) || (context.RefreshOptions.IsReplacingImage(imageType) && !context.DownloadedImages.Contains(imageType)))
+            {
+                _logger.LogDebug("Running {Provider} for {Item}", context.Provider.GetType().Name, context.Item.Path ?? context.Item.Name);
+
+                var response = await context.Provider.GetImage(context.Item, imageType, cancellationToken).ConfigureAwait(false);
+
+                if (response.HasImage)
+                {
+                    await SaveDynamicImageResponse(context.Item, response, imageType, cancellationToken).ConfigureAwait(false);
+
+                    context.DownloadedImages.Add(imageType);
+                    context.Result.UpdateType |= ItemUpdateType.ImageUpdate;
+                }
             }
         }
 
@@ -622,5 +628,7 @@ namespace MediaBrowser.Providers.Manager
         }
 
         private readonly record struct BackdropMergeContext(BaseItem Item, IReadOnlyList<LocalImageInfo> Images, bool HasBackdrop, bool BackdropStoredWithMedia);
+
+        private readonly record struct DynamicImageRefreshContext(BaseItem Item, IDynamicImageProvider Provider, ImageRefreshOptions RefreshOptions, List<ImageType> DownloadedImages, RefreshResult Result);
     }
 }
