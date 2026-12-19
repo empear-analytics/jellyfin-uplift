@@ -169,14 +169,11 @@ namespace Emby.Server.Implementations.HttpServer
                     }
                 }
             }
-            while ((_socket.State == WebSocketState.Open || _socket.State == WebSocketState.Connecting)
-                && receiveResult.MessageType != WebSocketMessageType.Close);
+            while (IsOpenOrConnecting() && receiveResult.MessageType != WebSocketMessageType.Close);
 
             Closed?.Invoke(this, EventArgs.Empty);
 
-            if (_socket.State == WebSocketState.Open
-                || _socket.State == WebSocketState.CloseReceived
-                || _socket.State == WebSocketState.CloseSent)
+            if (IsOpenOrClosing())
             {
                 try
                 {
@@ -191,6 +188,18 @@ namespace Emby.Server.Implementations.HttpServer
                     _logger.LogDebug("WS {IP} error closing connection: {Message}", RemoteEndPoint, ex.Message);
                 }
             }
+        }
+
+        private bool IsOpenOrConnecting()
+        {
+            return _socket.State == WebSocketState.Open || _socket.State == WebSocketState.Connecting;
+        }
+
+        private bool IsOpenOrClosing()
+        {
+            return _socket.State == WebSocketState.Open
+                || _socket.State == WebSocketState.CloseReceived
+                || _socket.State == WebSocketState.CloseSent;
         }
 
         private static bool IsConnectionGone(Exception ex)
