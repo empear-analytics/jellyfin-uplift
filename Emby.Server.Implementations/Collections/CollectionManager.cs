@@ -234,10 +234,31 @@ namespace Emby.Server.Implementations.Collections
                 throw new ArgumentException("No collection exists with the supplied collectionId " + collectionId);
             }
 
-            List<BaseItem>? itemList = null;
-
             var linkedChildrenList = collection.GetLinkedChildren(DtoOptions.StoredColumnsOnly);
             var currentLinkedChildrenIds = linkedChildrenList.Select(i => i.Id).ToList();
+
+            var itemList = CollectNewItems(ids, currentLinkedChildrenIds, linkedChildrenList);
+
+            if (itemList is not null)
+            {
+                AppendLinkedChildren(collection, itemList);
+                collection.UpdateRatingToItems(linkedChildrenList);
+
+                await collection.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+
+                refreshOptions.ForceSave = true;
+                _providerManager.QueueRefresh(collection.Id, refreshOptions, RefreshPriority.High);
+
+                if (fireEvent)
+                {
+                    ItemsAddedToCollection?.Invoke(this, new CollectionModifiedEventArgs(collection, itemList));
+                }
+            }
+        }
+
+        private List<BaseItem>? CollectNewItems(IEnumerable<Guid> ids, List<Guid> currentLinkedChildrenIds, List<BaseItem> linkedChildrenList)
+        {
+            List<BaseItem>? itemList = null;
 
             foreach (var id in ids)
             {
@@ -256,30 +277,21 @@ namespace Emby.Server.Implementations.Collections
                 }
             }
 
-            if (itemList is not null)
+            return itemList;
+        }
+
+        private static void AppendLinkedChildren(BoxSet collection, List<BaseItem> itemList)
+        {
+            var originalLen = collection.LinkedChildren.Length;
+            var newItemCount = itemList.Count;
+            LinkedChild[] newChildren = new LinkedChild[originalLen + newItemCount];
+            collection.LinkedChildren.CopyTo(newChildren, 0);
+            for (int i = 0; i < newItemCount; i++)
             {
-                var originalLen = collection.LinkedChildren.Length;
-                var newItemCount = itemList.Count;
-                LinkedChild[] newChildren = new LinkedChild[originalLen + newItemCount];
-                collection.LinkedChildren.CopyTo(newChildren, 0);
-                for (int i = 0; i < newItemCount; i++)
-                {
-                    newChildren[originalLen + i] = LinkedChild.Create(itemList[i]);
-                }
-
-                collection.LinkedChildren = newChildren;
-                collection.UpdateRatingToItems(linkedChildrenList);
-
-                await collection.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-
-                refreshOptions.ForceSave = true;
-                _providerManager.QueueRefresh(collection.Id, refreshOptions, RefreshPriority.High);
-
-                if (fireEvent)
-                {
-                    ItemsAddedToCollection?.Invoke(this, new CollectionModifiedEventArgs(collection, itemList));
-                }
+                newChildren[originalLen + i] = LinkedChild.Create(itemList[i]);
             }
+
+            collection.LinkedChildren = newChildren;
         }
 
         /// <inheritdoc />
