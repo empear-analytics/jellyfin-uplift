@@ -100,12 +100,12 @@ namespace MediaBrowser.Providers.Manager
 
             var index = imageIndex ?? 0;
 
-            var paths = GetSavePaths(new ImageSlot(item, type, imageIndex), mimeType, saveLocally);
+            var paths = GetSavePaths(new ImageSlot(item, type, imageIndex), new SaveRequest(mimeType, saveLocally));
 
             string[] retryPaths = [];
             if (saveLocally)
             {
-                retryPaths = GetSavePaths(new ImageSlot(item, type, imageIndex), mimeType, false);
+                retryPaths = GetSavePaths(new ImageSlot(item, type, imageIndex), new SaveRequest(mimeType, false));
             }
 
             source = await GetSeekableSourceAsync(source, paths, cancellationToken).ConfigureAwait(false);
@@ -114,13 +114,13 @@ namespace MediaBrowser.Providers.Manager
             var currentImageIsLocalFile = currentImage is not null && currentImage.IsLocalFile;
             var currentImagePath = currentImage?.Path;
 
-            var savedPaths = await SaveImageToLocationsAsync(source, paths, retryPaths, cancellationToken).ConfigureAwait(false);
+            var savedPaths = await SaveImageToLocationsAsync(source, new SavePathSet(paths, retryPaths), cancellationToken).ConfigureAwait(false);
 
             // Set the path into the item
             SetImagePath(item, type, imageIndex, savedPaths[0]);
 
             // Delete the current path
-            if (ShouldDeleteCurrentImage(currentImageIsLocalFile, currentImagePath, savedPaths, saveLocally))
+            if (ShouldDeleteCurrentImage(new CurrentImageFile(currentImageIsLocalFile, currentImagePath), savedPaths, saveLocally))
             {
                 DeleteCurrentImage(item, currentImagePath);
             }
@@ -128,7 +128,7 @@ namespace MediaBrowser.Providers.Manager
 
         public async Task SaveImage(Stream source, string path)
         {
-            await SaveImageToLocation(source, path, path, CancellationToken.None).ConfigureAwait(false);
+            await SaveImageToLocation(source, new SaveLocation(path, path), CancellationToken.None).ConfigureAwait(false);
         }
 
         private static bool GetSaveLocally(BaseItem item, ImageType type, bool? saveLocallyWithMedia)
@@ -188,13 +188,13 @@ namespace MediaBrowser.Providers.Manager
             return source;
         }
 
-        private async Task<List<string>> SaveImageToLocationsAsync(Stream source, string[] paths, string[] retryPaths, CancellationToken cancellationToken)
+        private async Task<List<string>> SaveImageToLocationsAsync(Stream source, SavePathSet pathSet, CancellationToken cancellationToken)
         {
             var savedPaths = new List<string>();
 
             await using (source.ConfigureAwait(false))
             {
-                for (int i = 0; i < paths.Length; i++)
+                for (int i = 0; i < pathSet.Paths.Length; i++)
                 {
                     if (i != 0)
                     {
@@ -202,12 +202,12 @@ namespace MediaBrowser.Providers.Manager
                     }
 
                     string retryPath = null;
-                    if (paths.Length == retryPaths.Length)
+                    if (pathSet.Paths.Length == pathSet.RetryPaths.Length)
                     {
-                        retryPath = retryPaths[i];
+                        retryPath = pathSet.RetryPaths[i];
                     }
 
-                    var savedPath = await SaveImageToLocation(source, paths[i], retryPath, cancellationToken).ConfigureAwait(false);
+                    var savedPath = await SaveImageToLocation(source, new SaveLocation(pathSet.Paths[i], retryPath), cancellationToken).ConfigureAwait(false);
                     savedPaths.Add(savedPath);
                 }
             }
@@ -274,28 +274,28 @@ namespace MediaBrowser.Providers.Manager
             return series is not null && series.SupportsLocalMetadata && series.IsSaveLocalMetadataEnabled();
         }
 
-        private bool ShouldDeleteCurrentImage(bool currentImageIsLocalFile, string currentImagePath, List<string> savedPaths, bool saveLocally)
+        private bool ShouldDeleteCurrentImage(CurrentImageFile current, List<string> savedPaths, bool saveLocally)
         {
-            return currentImageIsLocalFile
-                && !savedPaths.Contains(currentImagePath, StringComparison.OrdinalIgnoreCase)
-                && (saveLocally || currentImagePath.Contains(_config.ApplicationPaths.InternalMetadataPath, StringComparison.OrdinalIgnoreCase));
+            return current.CurrentImageIsLocalFile
+                && !savedPaths.Contains(current.CurrentImagePath, StringComparison.OrdinalIgnoreCase)
+                && (saveLocally || current.CurrentImagePath.Contains(_config.ApplicationPaths.InternalMetadataPath, StringComparison.OrdinalIgnoreCase));
         }
 
-        private async Task<string> SaveImageToLocation(Stream source, string path, string retryPath, CancellationToken cancellationToken)
+        private async Task<string> SaveImageToLocation(Stream source, SaveLocation location, CancellationToken cancellationToken)
         {
             try
             {
-                await SaveImageToLocation(source, path, cancellationToken).ConfigureAwait(false);
-                return path;
+                await SaveImageToLocation(source, location.Path, cancellationToken).ConfigureAwait(false);
+                return location.Path;
             }
             catch (UnauthorizedAccessException)
             {
-                var retry = !string.IsNullOrWhiteSpace(retryPath) &&
-                    !string.Equals(path, retryPath, StringComparison.OrdinalIgnoreCase);
+                var retry = !string.IsNullOrWhiteSpace(location.RetryPath) &&
+                    !string.Equals(location.Path, location.RetryPath, StringComparison.OrdinalIgnoreCase);
 
                 if (retry)
                 {
-                    _logger.LogError("UnauthorizedAccessException - Access to path {0} is denied. Will retry saving to {1}", path, retryPath);
+                    _logger.LogError("UnauthorizedAccessException - Access to path {0} is denied. Will retry saving to {1}", location.Path, location.RetryPath);
                 }
                 else
                 {
@@ -304,12 +304,12 @@ namespace MediaBrowser.Providers.Manager
             }
             catch (IOException ex)
             {
-                var retry = !string.IsNullOrWhiteSpace(retryPath) &&
-                    !string.Equals(path, retryPath, StringComparison.OrdinalIgnoreCase);
+                var retry = !string.IsNullOrWhiteSpace(location.RetryPath) &&
+                    !string.Equals(location.Path, location.RetryPath, StringComparison.OrdinalIgnoreCase);
 
                 if (retry)
                 {
-                    _logger.LogError(ex, "IOException saving to {0}. Will retry saving to {1}", path, retryPath);
+                    _logger.LogError(ex, "IOException saving to {0}. Will retry saving to {1}", location.Path, location.RetryPath);
                 }
                 else
                 {
@@ -317,8 +317,8 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
 
-            await SaveImageToLocation(source, retryPath, cancellationToken).ConfigureAwait(false);
-            return retryPath;
+            await SaveImageToLocation(source, location.RetryPath, cancellationToken).ConfigureAwait(false);
+            return location.RetryPath;
         }
 
         /// <summary>
@@ -385,17 +385,16 @@ namespace MediaBrowser.Providers.Manager
         /// Gets the save paths.
         /// </summary>
         /// <param name="slot">The item, the image type and the index of the image.</param>
-        /// <param name="mimeType">Type of the MIME.</param>
-        /// <param name="saveLocally">if set to <c>true</c> [save locally].</param>
+        /// <param name="request">The MIME type, and whether to save locally.</param>
         /// <returns>IEnumerable{System.String}.</returns>
-        private string[] GetSavePaths(ImageSlot slot, string mimeType, bool saveLocally)
+        private string[] GetSavePaths(ImageSlot slot, SaveRequest request)
         {
-            if (!saveLocally || (_config.Configuration.ImageSavingConvention == ImageSavingConvention.Legacy))
+            if (!request.SaveLocally || (_config.Configuration.ImageSavingConvention == ImageSavingConvention.Legacy))
             {
-                return new[] { GetStandardSavePath(slot, mimeType, saveLocally) };
+                return new[] { GetStandardSavePath(slot, request) };
             }
 
-            return GetCompatibleSavePaths(slot.Item, slot.Type, slot.ImageIndex, mimeType);
+            return GetCompatibleSavePaths(slot.Item, slot.Type, slot.ImageIndex, request.MimeType);
         }
 
         /// <summary>
@@ -435,20 +434,19 @@ namespace MediaBrowser.Providers.Manager
         /// Gets the save path.
         /// </summary>
         /// <param name="slot">The item, the image type and the index of the image.</param>
-        /// <param name="mimeType">Type of the MIME.</param>
-        /// <param name="saveLocally">if set to <c>true</c> [save locally].</param>
+        /// <param name="request">The MIME type, and whether to save locally.</param>
         /// <returns>System.String.</returns>
         /// <exception cref="ArgumentNullException">
         /// imageIndex
         /// or
         /// imageIndex.
         /// </exception>
-        private string GetStandardSavePath(ImageSlot slot, string mimeType, bool saveLocally)
+        private string GetStandardSavePath(ImageSlot slot, SaveRequest request)
         {
             var season = slot.Item as Season;
-            var extension = GetStandardImageExtension(mimeType);
+            var extension = GetStandardImageExtension(request.MimeType);
 
-            if (slot.Type == ImageType.Primary && saveLocally)
+            if (slot.Type == ImageType.Primary && request.SaveLocally)
             {
                 if (IsNumberedSeason(season))
                 {
@@ -456,86 +454,86 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
 
-            return GetSeasonFanartOrStandardSavePath(slot, saveLocally, extension, season);
+            return GetSeasonFanartOrStandardSavePath(slot, new SavePathOptions(request.SaveLocally, extension), season);
         }
 
-        private string GetSeasonFanartOrStandardSavePath(ImageSlot slot, bool saveLocally, string extension, Season season)
+        private string GetSeasonFanartOrStandardSavePath(ImageSlot slot, SavePathOptions options, Season season)
         {
-            if (slot.Type == ImageType.Backdrop && saveLocally)
+            if (slot.Type == ImageType.Backdrop && options.SaveLocally)
             {
                 if (IsNumberedSeasonFirstBackdrop(season, slot.ImageIndex))
                 {
-                    return GetSeasonImagePath(season, "-fanart", extension);
+                    return GetSeasonImagePath(season, "-fanart", options.Extension);
                 }
             }
 
-            return GetThumbOrStandardSavePath(slot, saveLocally, extension, season);
+            return GetThumbOrStandardSavePath(slot, options, season);
         }
 
-        private string GetThumbOrStandardSavePath(ImageSlot slot, bool saveLocally, string extension, Season season)
+        private string GetThumbOrStandardSavePath(ImageSlot slot, SavePathOptions options, Season season)
         {
-            if (slot.Type == ImageType.Thumb && saveLocally)
+            if (slot.Type == ImageType.Thumb && options.SaveLocally)
             {
                 if (IsNumberedSeason(season))
                 {
-                    return GetSeasonImagePath(season, "-landscape", extension);
+                    return GetSeasonImagePath(season, "-landscape", options.Extension);
                 }
 
                 if (slot.Item.IsInMixedFolder)
                 {
-                    return GetSavePathForItemInMixedFolder(slot.Item, slot.Type, "landscape", extension);
+                    return GetSavePathForItemInMixedFolder(slot.Item, slot.Type, "landscape", options.Extension);
                 }
 
-                return Path.Combine(slot.Item.ContainingFolderPath, "landscape" + extension);
+                return Path.Combine(slot.Item.ContainingFolderPath, "landscape" + options.Extension);
             }
 
-            return GetSeasonBannerOrStandardSavePath(slot, saveLocally, extension, season);
+            return GetSeasonBannerOrStandardSavePath(slot, options, season);
         }
 
-        private string GetSeasonBannerOrStandardSavePath(ImageSlot slot, bool saveLocally, string extension, Season season)
+        private string GetSeasonBannerOrStandardSavePath(ImageSlot slot, SavePathOptions options, Season season)
         {
-            if (slot.Type == ImageType.Banner && saveLocally)
+            if (slot.Type == ImageType.Banner && options.SaveLocally)
             {
                 if (IsNumberedSeason(season))
                 {
-                    return GetSeasonImagePath(season, "-banner", extension);
+                    return GetSeasonImagePath(season, "-banner", options.Extension);
                 }
             }
 
-            return GetSeasonLogoOrNamedImageSavePath(slot, saveLocally, extension, season);
+            return GetSeasonLogoOrNamedImageSavePath(slot, options, season);
         }
 
-        private string GetSeasonLogoOrNamedImageSavePath(ImageSlot slot, bool saveLocally, string extension, Season season)
+        private string GetSeasonLogoOrNamedImageSavePath(ImageSlot slot, SavePathOptions options, Season season)
         {
-            if (slot.Type == ImageType.Logo && saveLocally)
+            if (slot.Type == ImageType.Logo && options.SaveLocally)
             {
                 if (IsNumberedSeason(season))
                 {
-                    return GetSeasonImagePath(season, "-logo", extension);
+                    return GetSeasonImagePath(season, "-logo", options.Extension);
                 }
             }
 
             string filename;
-            var folderName = UsesFolderImageName(slot.Item, saveLocally) ?
+            var folderName = UsesFolderImageName(slot.Item, options.SaveLocally) ?
                 "folder" :
                 "poster";
 
-            filename = GetStandardFilename(slot, saveLocally, folderName);
+            filename = GetStandardFilename(slot, new FolderNaming(options.SaveLocally, folderName));
 
-            string path = GetLocalSavePath(slot, saveLocally, filename, extension);
+            string path = GetLocalSavePath(slot, new LocalSaveName(options.SaveLocally, filename, options.Extension));
 
             // None of the save local conditions passed, so store it in our internal folders
             if (string.IsNullOrEmpty(path))
             {
                 filename = GetFilenameOrFolderName(filename, folderName);
 
-                path = Path.Combine(slot.Item.GetInternalMetadataPath(), filename + extension);
+                path = Path.Combine(slot.Item.GetInternalMetadataPath(), filename + options.Extension);
             }
 
             return path;
         }
 
-        private string GetStandardFilename(ImageSlot slot, bool saveLocally, string folderName)
+        private string GetStandardFilename(ImageSlot slot, FolderNaming naming)
         {
             string filename;
             switch (slot.Type)
@@ -553,10 +551,10 @@ namespace MediaBrowser.Providers.Manager
                     filename = GetDiscFilename(slot.Item);
                     break;
                 case ImageType.Primary:
-                    filename = GetPrimaryFilename(slot.Item, saveLocally, folderName);
+                    filename = GetPrimaryFilename(slot.Item, naming);
                     break;
                 case ImageType.Backdrop:
-                    filename = GetBackdropSaveFilename(slot.Item.GetImages(slot.Type), "backdrop", "backdrop", slot.ImageIndex);
+                    filename = GetBackdropSaveFilename(slot.Item.GetImages(slot.Type), new BackdropFilenameParts("backdrop", "backdrop", slot.ImageIndex));
                     break;
                 default:
                     filename = slot.Type.ToString().ToLowerInvariant();
@@ -571,28 +569,28 @@ namespace MediaBrowser.Providers.Manager
             return item is MusicAlbum ? "cdart" : "disc";
         }
 
-        private static string GetPrimaryFilename(BaseItem item, bool saveLocally, string folderName)
+        private static string GetPrimaryFilename(BaseItem item, FolderNaming naming)
         {
-            return saveLocally && item is Episode ? Path.GetFileNameWithoutExtension(item.Path) : folderName;
+            return naming.SaveLocally && item is Episode ? Path.GetFileNameWithoutExtension(item.Path) : naming.FolderName;
         }
 
-        private string GetLocalSavePath(ImageSlot slot, bool saveLocally, string filename, string extension)
+        private string GetLocalSavePath(ImageSlot slot, LocalSaveName name)
         {
             string path = null;
-            if (saveLocally)
+            if (name.SaveLocally)
             {
                 if (slot.Type == ImageType.Primary && slot.Item is Episode)
                 {
-                    path = Path.Combine(Path.GetDirectoryName(slot.Item.Path), filename + "-thumb" + extension);
+                    path = Path.Combine(Path.GetDirectoryName(slot.Item.Path), name.Filename + "-thumb" + name.Extension);
                 }
                 else if (slot.Item.IsInMixedFolder)
                 {
-                    path = GetSavePathForItemInMixedFolder(slot.Item, slot.Type, filename, extension);
+                    path = GetSavePathForItemInMixedFolder(slot.Item, slot.Type, name.Filename, name.Extension);
                 }
 
                 if (string.IsNullOrEmpty(path))
                 {
-                    path = Path.Combine(slot.Item.ContainingFolderPath, filename + extension);
+                    path = Path.Combine(slot.Item.ContainingFolderPath, name.Filename + name.Extension);
                 }
             }
 
@@ -662,22 +660,22 @@ namespace MediaBrowser.Providers.Manager
             return Path.Combine(seriesFolder, imageFilename);
         }
 
-        private string GetBackdropSaveFilename(IEnumerable<ItemImageInfo> images, string zeroIndexFilename, string numberedIndexPrefix, int? index)
+        private string GetBackdropSaveFilename(IEnumerable<ItemImageInfo> images, BackdropFilenameParts parts)
         {
-            if (index.HasValue && index.Value == 0)
+            if (parts.Index.HasValue && parts.Index.Value == 0)
             {
-                return zeroIndexFilename;
+                return parts.ZeroIndexFilename;
             }
 
             var filenames = images.Select(i => Path.GetFileNameWithoutExtension(i.Path)).ToList();
 
             var current = 1;
-            while (filenames.Contains(numberedIndexPrefix + current.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase))
+            while (filenames.Contains(parts.NumberedIndexPrefix + current.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase))
             {
                 current++;
             }
 
-            return numberedIndexPrefix + current.ToString(CultureInfo.InvariantCulture);
+            return parts.NumberedIndexPrefix + current.ToString(CultureInfo.InvariantCulture);
         }
 
         /// <summary>
@@ -717,7 +715,7 @@ namespace MediaBrowser.Providers.Manager
             }
 
             // All other paths are the same
-            return new[] { GetStandardSavePath(new ImageSlot(item, type, imageIndex), mimeType, true) };
+            return new[] { GetStandardSavePath(new ImageSlot(item, type, imageIndex), new SaveRequest(mimeType, true)) };
         }
 
         private string[] GetFirstBackdropCompatibleSavePaths(BaseItem item, ImageType type, Season season, string extension)
@@ -747,7 +745,7 @@ namespace MediaBrowser.Providers.Manager
                 return new[] { GetSavePathForItemInMixedFolder(item, type, "fanart" + outputIndex.ToString(CultureInfo.InvariantCulture), extension) };
             }
 
-            var extraFanartFilename = GetBackdropSaveFilename(item.GetImages(ImageType.Backdrop), "fanart", "fanart", outputIndex);
+            var extraFanartFilename = GetBackdropSaveFilename(item.GetImages(ImageType.Backdrop), new BackdropFilenameParts("fanart", "fanart", outputIndex));
 
             var list = new List<string>
             {
@@ -812,5 +810,21 @@ namespace MediaBrowser.Providers.Manager
         }
 
         private readonly record struct ImageSlot(BaseItem Item, ImageType Type, int? ImageIndex);
+
+        private readonly record struct SavePathOptions(bool SaveLocally, string Extension);
+
+        private readonly record struct SaveRequest(string MimeType, bool SaveLocally);
+
+        private readonly record struct FolderNaming(bool SaveLocally, string FolderName);
+
+        private readonly record struct LocalSaveName(bool SaveLocally, string Filename, string Extension);
+
+        private readonly record struct SaveLocation(string Path, string RetryPath);
+
+        private readonly record struct SavePathSet(string[] Paths, string[] RetryPaths);
+
+        private readonly record struct CurrentImageFile(bool CurrentImageIsLocalFile, string CurrentImagePath);
+
+        private readonly record struct BackdropFilenameParts(string ZeroIndexFilename, string NumberedIndexPrefix, int? Index);
     }
 }
