@@ -294,23 +294,7 @@ public class ItemUpdateController : BaseJellyfinApiController
 
     private void ApplyRemainingFields(BaseItemDto request, BaseItem item)
     {
-        if (request.ProductionLocations is not null)
-        {
-            item.ProductionLocations = request.ProductionLocations.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        }
-
-        item.PreferredMetadataCountryCode = request.PreferredMetadataCountryCode;
-        item.PreferredMetadataLanguage = request.PreferredMetadataLanguage;
-
-        if (item is IHasDisplayOrder hasDisplayOrder)
-        {
-            hasDisplayOrder.DisplayOrder = request.DisplayOrder;
-        }
-
-        if (item is IHasAspectRatio hasAspectRatio)
-        {
-            hasAspectRatio.AspectRatio = request.AspectRatio;
-        }
+        ApplyLocationsAndDisplayFields(request, item);
 
         item.IsLocked = request.LockData ?? false;
 
@@ -338,6 +322,27 @@ public class ItemUpdateController : BaseJellyfinApiController
         ApplyArtists(request, item);
 
         ApplyAlbumOrSeriesFields(request, item);
+    }
+
+    private void ApplyLocationsAndDisplayFields(BaseItemDto request, BaseItem item)
+    {
+        if (request.ProductionLocations is not null)
+        {
+            item.ProductionLocations = request.ProductionLocations.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+
+        item.PreferredMetadataCountryCode = request.PreferredMetadataCountryCode;
+        item.PreferredMetadataLanguage = request.PreferredMetadataLanguage;
+
+        if (item is IHasDisplayOrder hasDisplayOrder)
+        {
+            hasDisplayOrder.DisplayOrder = request.DisplayOrder;
+        }
+
+        if (item is IHasAspectRatio hasAspectRatio)
+        {
+            hasAspectRatio.AspectRatio = request.AspectRatio;
+        }
     }
 
     private void ApplyArtists(BaseItemDto request, BaseItem item)
