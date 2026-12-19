@@ -291,10 +291,7 @@ public class ItemsController : BaseJellyfinApiController
         parentId = redirect.ParentId;
         item = redirect.Item;
 
-        if (item is not Folder folder)
-        {
-            folder = _libraryManager.GetUserRootFolder();
-        }
+        var folder = GetFolderOrUserRoot(item);
 
         var scope = ResolveCollectionItemTypes(folder, new ItemTypeScope(recursive, includeItemTypes));
         recursive = scope.Recursive;
@@ -1320,6 +1317,16 @@ public class ItemsController : BaseJellyfinApiController
         return userId.IsNullOrEmpty()
             ? null
             : _userManager.GetUserById(userId.Value) ?? throw new ResourceNotFoundException();
+    }
+
+    private Folder GetFolderOrUserRoot(BaseItem item)
+    {
+        if (item is not Folder folder)
+        {
+            folder = _libraryManager.GetUserRootFolder();
+        }
+
+        return folder;
     }
 
     private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
