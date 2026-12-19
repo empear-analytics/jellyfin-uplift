@@ -481,9 +481,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
         private string GetExtractableSubtitleFormat(MediaStream subtitleStream)
         {
-            if (string.Equals(subtitleStream.Codec, "ass", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(subtitleStream.Codec, "ssa", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(subtitleStream.Codec, "pgssub", StringComparison.OrdinalIgnoreCase))
+            if (IsAssSsaOrPgsCodec(subtitleStream))
             {
                 return subtitleStream.Codec;
             }
@@ -495,6 +493,13 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             {
                 return "srt";
             }
+        }
+
+        private static bool IsAssSsaOrPgsCodec(MediaStream subtitleStream)
+        {
+            return string.Equals(subtitleStream.Codec, "ass", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(subtitleStream.Codec, "ssa", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(subtitleStream.Codec, "pgssub", StringComparison.OrdinalIgnoreCase);
         }
 
         private string GetExtractableSubtitleFileExtension(MediaStream subtitleStream)
