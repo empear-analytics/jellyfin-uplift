@@ -367,31 +367,7 @@ namespace Jellyfin.LiveTv.Listings
                 }
             }
 
-            if (info.IsSeries)
-            {
-                info.SeriesId = programId.Substring(0, 10);
-
-                info.SeriesProviderIds[MetadataProvider.Zap2It.ToString()] = info.SeriesId;
-
-                if (details.Metadata is not null)
-                {
-                    foreach (var metadataProgram in details.Metadata)
-                    {
-                        var gracenote = metadataProgram.Gracenote;
-                        if (gracenote is not null)
-                        {
-                            info.SeasonNumber = gracenote.Season;
-
-                            if (gracenote.Episode > 0)
-                            {
-                                info.EpisodeNumber = gracenote.Episode;
-                            }
-
-                            break;
-                        }
-                    }
-                }
-            }
+            ApplySeriesDetails(info, details, programId);
 
             if (details.OriginalAirDate is not null)
             {
@@ -420,6 +396,35 @@ namespace Jellyfin.LiveTv.Listings
             }
 
             return info;
+        }
+
+        private static void ApplySeriesDetails(ProgramInfo info, ProgramDetailsDto details, string programId)
+        {
+            if (info.IsSeries)
+            {
+                info.SeriesId = programId.Substring(0, 10);
+
+                info.SeriesProviderIds[MetadataProvider.Zap2It.ToString()] = info.SeriesId;
+
+                if (details.Metadata is not null)
+                {
+                    foreach (var metadataProgram in details.Metadata)
+                    {
+                        var gracenote = metadataProgram.Gracenote;
+                        if (gracenote is not null)
+                        {
+                            info.SeasonNumber = gracenote.Season;
+
+                            if (gracenote.Episode > 0)
+                            {
+                                info.EpisodeNumber = gracenote.Episode;
+                            }
+
+                            break;
+                        }
+                    }
+                }
+            }
         }
 
         private static string GetProgramImage(string apiUrl, IEnumerable<ImageDataDto> images, double desiredAspect, string token)
