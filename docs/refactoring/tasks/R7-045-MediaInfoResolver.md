@@ -187,3 +187,7 @@ nothing after its increment can throw. Final score after the correction: **8.41*
 Candidate amendment for Recipe E step 6: a value passed in and returned must not be
 extracted from inside a `try` whose `catch` continues, unless nothing after the first
 update in the moved block can throw.
+
+**Owner decision (2026-12-19).** The loop was extracted again with `ref int startIndex`
+(Recipe E with a `ref` counter, an exception to step 4 approved by the campaign owner for
+this case), which keeps every increment on the exception path. Final score: **9.38**.
