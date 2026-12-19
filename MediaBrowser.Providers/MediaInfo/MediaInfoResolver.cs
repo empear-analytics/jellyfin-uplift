@@ -117,15 +117,7 @@ namespace MediaBrowser.Providers.MediaInfo
                         }
                         else
                         {
-                            foreach (MediaStream mediaStream in mediaInfo.MediaStreams)
-                            {
-                                if (IsResolvableStreamType(mediaStream))
-                                {
-                                    mediaStream.Index = startIndex++;
-
-                                    mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
-                                }
-                            }
+                            AddEachStream(mediaInfo, pathInfo, mediaStreams, ref startIndex);
                         }
                     }
                     catch (Exception ex)
@@ -155,6 +147,19 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             return startIndex;
+        }
+
+        private void AddEachStream(Model.MediaInfo.MediaInfo mediaInfo, ExternalPathParserResult pathInfo, List<MediaStream> mediaStreams, ref int startIndex)
+        {
+            foreach (MediaStream mediaStream in mediaInfo.MediaStreams)
+            {
+                if (IsResolvableStreamType(mediaStream))
+                {
+                    mediaStream.Index = startIndex++;
+
+                    mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
+                }
+            }
         }
 
         private bool IsResolvableStreamType(MediaStream mediaStream)
