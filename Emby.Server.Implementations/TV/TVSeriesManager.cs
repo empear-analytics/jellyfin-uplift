@@ -198,19 +198,26 @@ namespace Emby.Server.Implementations.TV
                 }
             }
 
-            if (nextEpisode is not null && !includeResumable)
+            if (nextEpisode is not null && !includeResumable && HasResumeProgress(nextEpisode, user))
             {
-                // The resume progress may live on an alternate version
-                foreach (var version in nextEpisode.GetAllVersions())
-                {
-                    if (_userDataManager.GetUserData(user, version)?.PlaybackPositionTicks > 0)
-                    {
-                        return null;
-                    }
-                }
+                return null;
             }
 
             return nextEpisode;
+        }
+
+        private bool HasResumeProgress(Episode nextEpisode, User user)
+        {
+            // The resume progress may live on an alternate version
+            foreach (var version in nextEpisode.GetAllVersions())
+            {
+                if (_userDataManager.GetUserData(user, version)?.PlaybackPositionTicks > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static List<Episode> GetConsideredEpisodes(
