@@ -455,25 +455,33 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             var isPhotosCollection = collectionType == CollectionType.homevideos || collectionType == CollectionType.photos;
             if (!isPhotosCollection && result.Items.Count == 1)
             {
-                var videoPath = result.Items[0].Path;
-                var hasPhotos = photos.Any(i => !PhotoResolver.IsOwnedByResolvedMedia(videoPath, i.Name));
-                var hasOtherSubfolders = multiDiscFolders.Count > 0;
-
-                if (!hasPhotos && !hasOtherSubfolders)
-                {
-                    var movie = (T)result.Items[0];
-                    movie.IsInMixedFolder = false;
-                    if (collectionType == CollectionType.movies || collectionType is null)
-                    {
-                        movie.Name = Path.GetFileName(movie.ContainingFolderPath);
-                    }
-
-                    return movie;
-                }
+                return GetSingleResolvedMovie<T>(result, photos, multiDiscFolders, collectionType);
             }
             else if (result.Items.Count == 0 && multiDiscFolders.Count > 0)
             {
                 return GetMultiDiscMovie<T>(multiDiscFolders, directoryService);
+            }
+
+            return null;
+        }
+
+        private static T GetSingleResolvedMovie<T>(MultiItemResolverResult result, List<FileSystemMetadata> photos, List<FileSystemMetadata> multiDiscFolders, CollectionType? collectionType)
+            where T : Video, new()
+        {
+            var videoPath = result.Items[0].Path;
+            var hasPhotos = photos.Any(i => !PhotoResolver.IsOwnedByResolvedMedia(videoPath, i.Name));
+            var hasOtherSubfolders = multiDiscFolders.Count > 0;
+
+            if (!hasPhotos && !hasOtherSubfolders)
+            {
+                var movie = (T)result.Items[0];
+                movie.IsInMixedFolder = false;
+                if (collectionType == CollectionType.movies || collectionType is null)
+                {
+                    movie.Name = Path.GetFileName(movie.ContainingFolderPath);
+                }
+
+                return movie;
             }
 
             return null;
