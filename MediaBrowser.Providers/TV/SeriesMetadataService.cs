@@ -125,17 +125,7 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
 
             if (child is Episode episode)
             {
-                var seasonId = episode.FindSeasonId();
-                if (seasonId.IsEmpty() && episode.ParentIndexNumber.HasValue)
-                {
-                    seasonId = seasons.Find(s => s.IndexNumber == episode.ParentIndexNumber)?.Id ?? Guid.Empty;
-                }
-
-                if (!seasonId.IsEmpty() && !episode.SeasonId.Equals(seasonId))
-                {
-                    episode.SeasonId = seasonId;
-                    updateType |= ItemUpdateType.MetadataImport;
-                }
+                updateType = SyncEpisodeSeasonId(episode, seasons, updateType);
             }
 
             if (updateType > ItemUpdateType.None)
@@ -143,6 +133,23 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
                 await child.UpdateToRepositoryAsync(updateType, cancellationToken).ConfigureAwait(false);
             }
         }
+    }
+
+    private static ItemUpdateType SyncEpisodeSeasonId(Episode episode, List<Season> seasons, ItemUpdateType updateType)
+    {
+        var seasonId = episode.FindSeasonId();
+        if (seasonId.IsEmpty() && episode.ParentIndexNumber.HasValue)
+        {
+            seasonId = seasons.Find(s => s.IndexNumber == episode.ParentIndexNumber)?.Id ?? Guid.Empty;
+        }
+
+        if (!seasonId.IsEmpty() && !episode.SeasonId.Equals(seasonId))
+        {
+            episode.SeasonId = seasonId;
+            updateType |= ItemUpdateType.MetadataImport;
+        }
+
+        return updateType;
     }
 
     /// <inheritdoc />
