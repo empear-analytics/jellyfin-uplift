@@ -487,18 +487,7 @@ public class ImageController : BaseJellyfinApiController
 
         await _libraryManager.UpdateImagesAsync(item).ConfigureAwait(false); // this makes sure dimensions and hashes are correct
 
-        foreach (var image in itemImages)
-        {
-            if (!item.AllowsMultipleImages(image.Type))
-            {
-                var info = GetImageInfo(item, image, null);
-
-                if (info is not null)
-                {
-                    list.Add(info);
-                }
-            }
-        }
+        AddSingleImageInfos(list, item, itemImages);
 
         foreach (var imageType in itemImages.Select(i => i.Type).Distinct().Where(item.AllowsMultipleImages))
         {
@@ -521,6 +510,22 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return list;
+    }
+
+    private void AddSingleImageInfos(List<ImageInfo> list, BaseItem item, ItemImageInfo[] itemImages)
+    {
+        foreach (var image in itemImages)
+        {
+            if (!item.AllowsMultipleImages(image.Type))
+            {
+                var info = GetImageInfo(item, image, null);
+
+                if (info is not null)
+                {
+                    list.Add(info);
+                }
+            }
+        }
     }
 
     /// <summary>
