@@ -173,6 +173,11 @@ namespace Emby.Server.Implementations.HttpServer
 
             Closed?.Invoke(this, EventArgs.Empty);
 
+            await CloseSocketIfOpenAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task CloseSocketIfOpenAsync(CancellationToken cancellationToken)
+        {
             if (IsOpenOrClosing())
             {
                 try
