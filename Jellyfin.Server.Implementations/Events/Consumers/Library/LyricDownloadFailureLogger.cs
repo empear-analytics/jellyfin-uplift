@@ -77,6 +77,13 @@ public class LyricDownloadFailureLogger : IEventConsumer<LyricDownloadFailureEve
             name = hasSeries.SeriesName + " - " + name;
         }
 
+        name = AddArtistName(item, name);
+
+        return name;
+    }
+
+    private static string AddArtistName(BaseItem item, string name)
+    {
         if (item is IHasAlbumArtist hasAlbumArtist)
         {
             var artists = hasAlbumArtist.AlbumArtists;
