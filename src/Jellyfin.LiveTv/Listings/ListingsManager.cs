@@ -211,7 +211,7 @@ public class ListingsManager : IListingsManager
 
             try
             {
-                await AddMetadata(provider, providerInfo, enabledChannels, enableCache, cancellationToken).ConfigureAwait(false);
+                await AddMetadata(new ProviderListing(provider, providerInfo), enabledChannels, enableCache, cancellationToken).ConfigureAwait(false);
             }
             catch (NotSupportedException)
             {
@@ -304,17 +304,16 @@ public class ListingsManager : IListingsManager
             .ToList()!; // Already filtered out null
 
     private async Task AddMetadata(
-        IListingsProvider provider,
-        ListingsProviderInfo info,
+        ProviderListing listing,
         IEnumerable<ChannelInfo> tunerChannels,
         bool enableCache,
         CancellationToken cancellationToken)
     {
-        var epgChannels = await GetEpgChannels(provider, info, enableCache, cancellationToken).ConfigureAwait(false);
+        var epgChannels = await GetEpgChannels(listing.Provider, listing.Info, enableCache, cancellationToken).ConfigureAwait(false);
 
         foreach (var tunerChannel in tunerChannels)
         {
-            var epgChannel = GetEpgChannelFromTunerChannel(info.ChannelMappings, tunerChannel, epgChannels);
+            var epgChannel = GetEpgChannelFromTunerChannel(listing.Info.ChannelMappings, tunerChannel, epgChannels);
             if (epgChannel is null)
             {
                 continue;
@@ -546,4 +545,6 @@ public class ListingsManager : IListingsManager
     private IListingsProvider GetProvider(string? providerType)
         => _listingsProviders.FirstOrDefault(i => string.Equals(providerType, i.Type, StringComparison.OrdinalIgnoreCase))
            ?? throw new ResourceNotFoundException($"Couldn't find provider of type {providerType}");
+
+    private readonly record struct ProviderListing(IListingsProvider Provider, ListingsProviderInfo Info);
 }
