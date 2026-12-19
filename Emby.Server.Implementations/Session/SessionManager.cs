@@ -1382,6 +1382,27 @@ namespace Emby.Server.Implementations.Session
 
             var user = session.UserId.IsEmpty() ? null : _userManager.GetUserById(session.UserId);
 
+            List<BaseItem> items = GetPlayItems(command, user);
+
+            if (command.PlayCommand == PlayCommand.PlayShuffle)
+            {
+                items.Shuffle();
+                command.PlayCommand = PlayCommand.PlayNow;
+            }
+
+            command.ItemIds = items.Select(i => i.Id).ToArray();
+
+            AssertCanPlayAll(user, items);
+
+            ExpandToNextEpisodes(command, user);
+
+            ApplyControllingUser(session, command, controllingSessionId);
+
+            await SendMessageToSession(session, SessionMessageType.Play, command, cancellationToken).ConfigureAwait(false);
+        }
+
+        private List<BaseItem> GetPlayItems(PlayRequest command, User user)
+        {
             List<BaseItem> items;
 
             if (command.PlayCommand == PlayCommand.PlayInstantMix)
@@ -1403,14 +1424,11 @@ namespace Emby.Server.Implementations.Session
                 items = list;
             }
 
-            if (command.PlayCommand == PlayCommand.PlayShuffle)
-            {
-                items.Shuffle();
-                command.PlayCommand = PlayCommand.PlayNow;
-            }
+            return items;
+        }
 
-            command.ItemIds = items.Select(i => i.Id).ToArray();
-
+        private static void AssertCanPlayAll(User user, List<BaseItem> items)
+        {
             if (user is not null)
             {
                 if (items.Any(i => i.GetPlayAccess(user) != PlayAccess.Full))
@@ -1419,7 +1437,10 @@ namespace Emby.Server.Implementations.Session
                         string.Format(CultureInfo.InvariantCulture, "{0} is not allowed to play media.", user.Username));
                 }
             }
+        }
 
+        private void ExpandToNextEpisodes(PlayRequest command, User user)
+        {
             if (user is not null
                 && command.ItemIds.Length == 1
                 && user.EnableNextEpisodeAutoPlay
@@ -1445,7 +1466,10 @@ namespace Emby.Server.Implementations.Session
                     }
                 }
             }
+        }
 
+        private void ApplyControllingUser(SessionInfo session, PlayRequest command, string controllingSessionId)
+        {
             if (!string.IsNullOrEmpty(controllingSessionId))
             {
                 var controllingSession = GetSession(controllingSessionId);
@@ -1455,8 +1479,6 @@ namespace Emby.Server.Implementations.Session
                     command.ControllingUserId = controllingSession.UserId;
                 }
             }
-
-            await SendMessageToSession(session, SessionMessageType.Play, command, cancellationToken).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
