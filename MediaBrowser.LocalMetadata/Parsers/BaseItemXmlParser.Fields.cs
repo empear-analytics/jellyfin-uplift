@@ -120,21 +120,8 @@ namespace MediaBrowser.LocalMetadata.Parsers
                     break;
                 case "Rating":
                 case "IMDBrating":
-                    {
-                        var rating = reader.ReadNormalizedString();
-
-                        if (!string.IsNullOrEmpty(rating))
-                        {
-                            // All external meta is saving this as '.' for decimal I believe...but just to be sure
-                            if (float.TryParse(rating.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var val))
-                            {
-                                item.CommunityRating = val;
-                            }
-                        }
-
-                        break;
-                    }
-
+                    FetchCommunityRating(reader, item);
+                    break;
                 default:
                     FetchDisplayDataFromXmlNode(reader, itemResult, item);
                     break;

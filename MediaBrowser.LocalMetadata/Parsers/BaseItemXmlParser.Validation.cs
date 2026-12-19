@@ -32,5 +32,19 @@ namespace MediaBrowser.LocalMetadata.Parsers
             guid = default;
             return !string.IsNullOrEmpty(userId) && Guid.TryParse(userId, out guid);
         }
+
+        private static void FetchCommunityRating(XmlReader reader, T item)
+        {
+            var rating = reader.ReadNormalizedString();
+
+            if (!string.IsNullOrEmpty(rating))
+            {
+                // All external meta is saving this as '.' for decimal I believe...but just to be sure
+                if (float.TryParse(rating.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var val))
+                {
+                    item.CommunityRating = val;
+                }
+            }
+        }
     }
 }
