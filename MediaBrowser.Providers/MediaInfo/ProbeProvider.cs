@@ -280,7 +280,7 @@ namespace MediaBrowser.Providers.MediaInfo
         /// <inheritdoc />
         public Task<ItemUpdateType> FetchAsync(Book item, MetadataRefreshOptions options, CancellationToken cancellationToken)
         {
-            if (item.IsVirtualItem || !item.IsFileProtocol)
+            if (IsVirtualOrRemote(item))
             {
                 return _cachedTask;
             }
@@ -326,6 +326,11 @@ namespace MediaBrowser.Providers.MediaInfo
             item.RunTimeTicks = pageCount * 10000;
 
             return Task.FromResult(ItemUpdateType.MetadataImport);
+        }
+
+        private static bool IsVirtualOrRemote(Book item)
+        {
+            return item.IsVirtualItem || !item.IsFileProtocol;
         }
 
         /// <summary>
