@@ -335,13 +335,9 @@ public class ItemsController : BaseJellyfinApiController
             };
 
             var searchResults = await _searchManager.GetSearchResultsAsync(searchProviderQuery, HttpContext.RequestAborted).ConfigureAwait(false);
-            if (searchResults.Count > 0)
-            {
-                searchResultScores = searchResults.ToDictionary(r => r.ItemId, r => r.Score);
-                itemIds = ids.Length > 0
-                    ? ids.Concat(searchResultScores.Keys).Distinct().ToArray()
-                    : searchResultScores.Keys.ToArray();
-            }
+            var searchScores = ScoreSearchResults(searchResults, ids, new SearchScores(searchResultScores, itemIds));
+            searchResultScores = searchScores.Scores;
+            itemIds = searchScores.ItemIds;
         }
 
         var query = new InternalItemsQuery(user)
@@ -1294,9 +1290,26 @@ public class ItemsController : BaseJellyfinApiController
         }
     }
 
+    private static SearchScores ScoreSearchResults(IReadOnlyList<SearchResult> searchResults, Guid[] ids, SearchScores current)
+    {
+        var searchResultScores = current.Scores;
+        var itemIds = current.ItemIds;
+        if (searchResults.Count > 0)
+        {
+            searchResultScores = searchResults.ToDictionary(r => r.ItemId, r => r.Score);
+            itemIds = ids.Length > 0
+                ? ids.Concat(searchResultScores.Keys).Distinct().ToArray()
+                : searchResultScores.Keys.ToArray();
+        }
+
+        return new SearchScores(searchResultScores, itemIds);
+    }
+
     private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
 
     private readonly record struct ItemTypeScope(bool? Recursive, BaseItemKind[] IncludeItemTypes);
 
     private readonly record struct ItemsQueryContext(Folder Folder, BaseItem Item, User? User, InternalItemsQuery Query, DtoOptions DtoOptions, bool? Recursive, Guid[] Ids, Dictionary<Guid, float>? SearchResultScores, int? StartIndex, int? Limit);
+
+    private readonly record struct SearchScores(Dictionary<Guid, float>? Scores, Guid[] ItemIds);
 }
