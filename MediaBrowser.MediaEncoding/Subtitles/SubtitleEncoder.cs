@@ -752,16 +752,21 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             if (failed)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (!string.IsNullOrWhiteSpace(ffmpegError))
-                {
-                    _logger.LogError("ffmpeg subtitle extraction failed for {InputPath}: {FfmpegOutput}", inputPath, ffmpegError);
-                }
-
-                throw new FfmpegException(
-                    string.Format(CultureInfo.InvariantCulture, "ffmpeg subtitle extraction failed for {0}", inputPath));
+                ThrowSubtitleExtractionFailed(inputPath, ffmpegError, cancellationToken);
             }
+        }
+
+        private void ThrowSubtitleExtractionFailed(string inputPath, string ffmpegError, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!string.IsNullOrWhiteSpace(ffmpegError))
+            {
+                _logger.LogError("ffmpeg subtitle extraction failed for {InputPath}: {FfmpegOutput}", inputPath, ffmpegError);
+            }
+
+            throw new FfmpegException(
+                string.Format(CultureInfo.InvariantCulture, "ffmpeg subtitle extraction failed for {0}", inputPath));
         }
 
         private async Task<bool> VerifyExtractedSubtitles(
