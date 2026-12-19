@@ -1512,9 +1512,7 @@ namespace MediaBrowser.Controller.Entities
             // Retreat to the last structural delimiter ('-', '_', '.'), skipping dots that are
             // decimal points within a number rather than delimiters (see IsDecimalPoint).
             var cut = prefix.Length;
-            while (cut > 0
-                && (Array.IndexOf(VersionDelimiters, prefix[cut - 1]) < 0
-                    || IsDecimalPoint(prefix, cut - 1, fileNames)))
+            while (ShouldRetreatPast(prefix, cut, fileNames))
             {
                 cut--;
             }
@@ -1530,6 +1528,13 @@ namespace MediaBrowser.Controller.Entities
 
             prefix = prefix[..cut];
             return prefix;
+        }
+
+        private static bool ShouldRetreatPast(string prefix, int cut, IReadOnlyList<string> fileNames)
+        {
+            return cut > 0
+                && (Array.IndexOf(VersionDelimiters, prefix[cut - 1]) < 0
+                    || IsDecimalPoint(prefix, cut - 1, fileNames));
         }
 
         private static bool IsDecimalPoint(string prefix, int index, IReadOnlyList<string> fileNames)
