@@ -77,8 +77,7 @@ namespace Jellyfin.LiveTv.TunerHosts
             await foreach (var line in reader.ReadAllLinesAsync().ConfigureAwait(false))
             {
                 var trimmedLine = line.Trim();
-                if (string.IsNullOrWhiteSpace(trimmedLine)
-                    || trimmedLine.StartsWith("#EXTM3U", StringComparison.OrdinalIgnoreCase))
+                if (IsBlankOrHeaderLine(trimmedLine))
                 {
                     continue;
                 }
@@ -102,6 +101,12 @@ namespace Jellyfin.LiveTv.TunerHosts
             }
 
             return channels;
+        }
+
+        private static bool IsBlankOrHeaderLine(string trimmedLine)
+        {
+            return string.IsNullOrWhiteSpace(trimmedLine)
+                || trimmedLine.StartsWith("#EXTM3U", StringComparison.OrdinalIgnoreCase);
         }
 
         private ChannelInfo CreateChannel(string extInf, string tunerHostId, string mediaUrl, string channelIdPrefix)
@@ -280,14 +285,15 @@ namespace Jellyfin.LiveTv.TunerHosts
 
         private static bool IsValidChannelNumber(string numberString)
         {
-            if (string.IsNullOrWhiteSpace(numberString)
-                || string.Equals(numberString, "-1", StringComparison.Ordinal)
-                || string.Equals(numberString, "0", StringComparison.Ordinal))
-            {
-                return false;
-            }
+            return !IsPlaceholderChannelNumber(numberString)
+                && double.TryParse(numberString, CultureInfo.InvariantCulture, out _);
+        }
 
-            return double.TryParse(numberString, CultureInfo.InvariantCulture, out _);
+        private static bool IsPlaceholderChannelNumber(string numberString)
+        {
+            return string.IsNullOrWhiteSpace(numberString)
+                || string.Equals(numberString, "-1", StringComparison.Ordinal)
+                || string.Equals(numberString, "0", StringComparison.Ordinal);
         }
 
         private static string GetChannelName(string extInf, Dictionary<string, string> attributes)
