@@ -169,39 +169,7 @@ namespace Jellyfin.LiveTv
                 DtoOptions = new DtoOptions(false)
             }).FirstOrDefault();
 
-            if (librarySeries is not null)
-            {
-                var image = librarySeries.GetImageInfo(ImageType.Thumb, 0);
-                if (image is not null)
-                {
-                    try
-                    {
-                        dto.ParentThumbImageTag = _imageProcessor.GetImageCacheTag(librarySeries, image);
-                        dto.ParentThumbItemId = librarySeries.Id;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error");
-                    }
-                }
-
-                image = librarySeries.GetImageInfo(ImageType.Backdrop, 0);
-                if (image is not null)
-                {
-                    try
-                    {
-                        dto.ParentBackdropImageTags = new string[]
-                            {
-                                _imageProcessor.GetImageCacheTag(librarySeries, image)
-                            };
-                        dto.ParentBackdropItemId = librarySeries.Id;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error");
-                    }
-                }
-            }
+            FillSeriesImages(dto, librarySeries);
 
             var program = _libraryManager.GetItemList(new InternalItemsQuery
             {
@@ -247,6 +215,43 @@ namespace Jellyfin.LiveTv
                         {
                             _logger.LogError(ex, "Error");
                         }
+                    }
+                }
+            }
+        }
+
+        private void FillSeriesImages(BaseItemDto dto, BaseItem librarySeries)
+        {
+            if (librarySeries is not null)
+            {
+                var image = librarySeries.GetImageInfo(ImageType.Thumb, 0);
+                if (image is not null)
+                {
+                    try
+                    {
+                        dto.ParentThumbImageTag = _imageProcessor.GetImageCacheTag(librarySeries, image);
+                        dto.ParentThumbItemId = librarySeries.Id;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error");
+                    }
+                }
+
+                image = librarySeries.GetImageInfo(ImageType.Backdrop, 0);
+                if (image is not null)
+                {
+                    try
+                    {
+                        dto.ParentBackdropImageTags = new string[]
+                            {
+                                _imageProcessor.GetImageCacheTag(librarySeries, image)
+                            };
+                        dto.ParentBackdropItemId = librarySeries.Id;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error");
                     }
                 }
             }
