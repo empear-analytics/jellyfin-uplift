@@ -40,4 +40,16 @@ public partial class TrickplayManager
             _logger.LogInformation("Moved trickplay images for {ItemName} to {Location}", video.Name, localOutputDir);
         }
     }
+
+    private void MoveLocalTrickplayToMedia(Video video, DirectoryInfo localOutputDir, DirectoryInfo mediaOutputDir)
+    {
+        var localDirFiles = localOutputDir.EnumerateFiles();
+        var mediaDirExists = mediaOutputDir.Exists;
+        if (localDirFiles.Any() && ((mediaDirExists && mediaOutputDir.EnumerateFiles().Any()) || !mediaDirExists))
+        {
+            // Move images from local dir to media dir
+            MoveContent(localOutputDir.FullName, mediaOutputDir.FullName);
+            _logger.LogInformation("Moved trickplay images for {ItemName} to {Location}", video.Name, mediaOutputDir);
+        }
+    }
 }
