@@ -844,8 +844,7 @@ public class GuideManager : IGuideManager
             async (program, cancellationToken) =>
             {
                 // Re-check: limit may have been set by a parallel task since the LINQ filter ran.
-                if (_schedulesDirectService.IsImageDailyLimitActive()
-                    && HasOnlyLocalOrSchedulesDirectImages(program))
+                if (IsLimitActiveForLocalOrSchedulesDirectImages(program))
                 {
                     return;
                 }
@@ -864,8 +863,7 @@ public class GuideManager : IGuideManager
                     }
 
                     // Skip SD downloads once the daily limit has been hit.
-                    if (imageInfo.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)
-                        && _schedulesDirectService.IsImageDailyLimitActive())
+                    if (IsSchedulesDirectImageLimited(imageInfo))
                     {
                         continue;
                     }
@@ -886,6 +884,18 @@ public class GuideManager : IGuideManager
                     }
                 }
             }).ConfigureAwait(false);
+    }
+
+    private bool IsLimitActiveForLocalOrSchedulesDirectImages(BaseItem program)
+    {
+        return _schedulesDirectService.IsImageDailyLimitActive()
+            && HasOnlyLocalOrSchedulesDirectImages(program);
+    }
+
+    private bool IsSchedulesDirectImageLimited(ItemImageInfo imageInfo)
+    {
+        return imageInfo.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)
+            && _schedulesDirectService.IsImageDailyLimitActive();
     }
 
     private static bool HasOnlyLocalOrSchedulesDirectImages(BaseItem program)
