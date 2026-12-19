@@ -879,23 +879,9 @@ namespace MediaBrowser.Providers.Manager
                             return false;
                         }
 
-                        if (!item.IsSaveLocalMetadataEnabled())
+                        if (IsLocalSaveDisabledFor(saver, item, updateType))
                         {
-                            if (updateType >= ItemUpdateType.MetadataEdit)
-                            {
-                                // Manual edit occurred
-                                // Even if save local is off, save locally anyway if the metadata file already exists
-                                if (saver is not IMetadataFileSaver fileSaver || !File.Exists(fileSaver.GetSavePath(item)))
-                                {
-                                    return false;
-                                }
-                            }
-                            else
-                            {
-                                // Manual edit did not occur
-                                // Since local metadata saving is disabled, consider it disabled
-                                return false;
-                            }
+                            return false;
                         }
                     }
                     else
@@ -914,6 +900,30 @@ namespace MediaBrowser.Providers.Manager
                 _logger.LogError(ex, "Error in {Saver}.IsEnabledFor", saver.Name);
                 return false;
             }
+        }
+
+        private static bool IsLocalSaveDisabledFor(IMetadataSaver saver, BaseItem item, ItemUpdateType updateType)
+        {
+            if (!item.IsSaveLocalMetadataEnabled())
+            {
+                if (updateType >= ItemUpdateType.MetadataEdit)
+                {
+                    // Manual edit occurred
+                    // Even if save local is off, save locally anyway if the metadata file already exists
+                    if (saver is not IMetadataFileSaver fileSaver || !File.Exists(fileSaver.GetSavePath(item)))
+                    {
+                        return true;
+                    }
+                }
+                else
+                {
+                    // Manual edit did not occur
+                    // Since local metadata saving is disabled, consider it disabled
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <inheritdoc/>
