@@ -138,6 +138,7 @@ public class SimilarItemsManager : ISimilarItemsManager
         var allResults = new List<(BaseItem Item, float Score)>();
         var excludeIds = new HashSet<Guid> { item.Id };
         var excludeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { item.GetPresentationUniqueKey() };
+        var searchContext = new SimilarSearchContext(item, user, dtoOptions, requestedLimit, excludeArtistIds, excludeIds, excludeKeys, allResults, cancellationToken);
         foreach (var (providerOrder, provider) in orderedProviders.Index())
         {
             if (allResults.Count >= requestedLimit || cancellationToken.IsCancellationRequested)
@@ -149,27 +150,7 @@ public class SimilarItemsManager : ISimilarItemsManager
             {
                 if (provider is ILocalSimilarItemsProvider localProvider)
                 {
-                    var query = new SimilarItemsQuery
-                    {
-                        User = user,
-                        Limit = requestedLimit - allResults.Count,
-                        DtoOptions = dtoOptions,
-                        ExcludeItemIds = [.. excludeIds],
-                        ExcludeArtistIds = excludeArtistIds
-                    };
-
-                    var items = await localProvider.GetSimilarItemsAsync(item, query, cancellationToken).ConfigureAwait(false);
-
-                    foreach (var (position, resultItem) in items.Index())
-                    {
-                        var isNewId = excludeIds.Add(resultItem.Id);
-                        var isNewKey = excludeKeys.Add(resultItem.GetPresentationUniqueKey());
-                        if (isNewId && isNewKey)
-                        {
-                            var score = CalculateScore(null, providerOrder, position);
-                            allResults.Add((resultItem, score));
-                        }
-                    }
+                    await AddLocalProviderResultsAsync(localProvider, providerOrder, searchContext).ConfigureAwait(false);
                 }
                 else if (provider is IRemoteSimilarItemsProvider remoteProvider)
                 {
@@ -249,6 +230,31 @@ public class SimilarItemsManager : ISimilarItemsManager
             .ToList();
 
         return await FilterByLibraryAccessAsync(ordered, user, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task AddLocalProviderResultsAsync(ILocalSimilarItemsProvider localProvider, int providerOrder, SimilarSearchContext context)
+    {
+        var query = new SimilarItemsQuery
+        {
+            User = context.User,
+            Limit = context.RequestedLimit - context.AllResults.Count,
+            DtoOptions = context.DtoOptions,
+            ExcludeItemIds = [.. context.ExcludeIds],
+            ExcludeArtistIds = context.ExcludeArtistIds
+        };
+
+        var items = await localProvider.GetSimilarItemsAsync(context.Item, query, context.CancellationToken).ConfigureAwait(false);
+
+        foreach (var (position, resultItem) in items.Index())
+        {
+            var isNewId = context.ExcludeIds.Add(resultItem.Id);
+            var isNewKey = context.ExcludeKeys.Add(resultItem.GetPresentationUniqueKey());
+            if (isNewId && isNewKey)
+            {
+                var score = CalculateScore(null, providerOrder, position);
+                context.AllResults.Add((resultItem, score));
+            }
+        }
     }
 
     private async Task<IReadOnlyList<BaseItem>> FilterByLibraryAccessAsync(
@@ -743,6 +749,8 @@ public class SimilarItemsManager : ISimilarItemsManager
             }
         }
     }
+
+    private readonly record struct SimilarSearchContext(BaseItem Item, User? User, DtoOptions DtoOptions, int RequestedLimit, IReadOnlyList<Guid> ExcludeArtistIds, HashSet<Guid> ExcludeIds, HashSet<string> ExcludeKeys, List<(BaseItem Item, float Score)> AllResults, CancellationToken CancellationToken);
 
     private readonly record struct ProviderMatchContext(Dictionary<string, string[]> AllProviderIds, Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)> ProviderLookup, Dictionary<string, (BaseItem Item, float Score)> ResolvedByKey, int ProviderOrder);
 
