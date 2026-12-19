@@ -398,7 +398,7 @@ namespace Emby.Server.Implementations.Session
                 info.MediaSourceId = info.ItemId.ToString("N", CultureInfo.InvariantCulture);
             }
 
-            if (!info.ItemId.IsEmpty() && info.Item is null && libraryItem is not null)
+            if (IsItemInfoMissing(info, libraryItem))
             {
                 var current = session.NowPlayingItem;
 
@@ -435,6 +435,11 @@ namespace Emby.Server.Implementations.Session
             session.PlayState.RepeatMode = info.RepeatMode;
             session.PlayState.PlaybackOrder = info.PlaybackOrder;
             session.PlaylistItemId = info.PlaylistItemId;
+        }
+
+        private static bool IsItemInfoMissing(PlaybackProgressInfo info, BaseItem libraryItem)
+        {
+            return !info.ItemId.IsEmpty() && info.Item is null && libraryItem is not null;
         }
 
         private async Task SetNowPlayingItemInfoAsync(PlaybackProgressInfo info, BaseItem libraryItem)
