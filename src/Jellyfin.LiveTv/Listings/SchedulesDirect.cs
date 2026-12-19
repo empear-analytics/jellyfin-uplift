@@ -671,19 +671,8 @@ namespace Jellyfin.LiveTv.Listings
                 return null;
             }
 
-            // Account error — SD stays disabled until the provider is saved again or the server restarts.
-            if (_accountError)
+            if (IsRequestSuppressed())
             {
-                _logger.LogWarning("Skipping Schedules Direct request because of an earlier account error. Save the listings provider again to retry.");
-
-                return null;
-            }
-
-            // Avoid hammering SD after transient login failures (e.g. max attempts / temporary lockout)
-            if ((DateTime.UtcNow - new DateTime(Interlocked.Read(ref _lastErrorResponseTicks), DateTimeKind.Utc)).TotalMinutes < 30)
-            {
-                _logger.LogWarning("Skipping Schedules Direct request because of a recent login failure. Retrying no earlier than 30 minutes after it.");
-
                 return null;
             }
 
@@ -704,6 +693,27 @@ namespace Jellyfin.LiveTv.Listings
             }
 
             return await RefreshTokenAsync(savedToken, username, password, cancellationToken).ConfigureAwait(false);
+        }
+
+        private bool IsRequestSuppressed()
+        {
+            // Account error — SD stays disabled until the provider is saved again or the server restarts.
+            if (_accountError)
+            {
+                _logger.LogWarning("Skipping Schedules Direct request because of an earlier account error. Save the listings provider again to retry.");
+
+                return true;
+            }
+
+            // Avoid hammering SD after transient login failures (e.g. max attempts / temporary lockout)
+            if ((DateTime.UtcNow - new DateTime(Interlocked.Read(ref _lastErrorResponseTicks), DateTimeKind.Utc)).TotalMinutes < 30)
+            {
+                _logger.LogWarning("Skipping Schedules Direct request because of a recent login failure. Retrying no earlier than 30 minutes after it.");
+
+                return true;
+            }
+
+            return false;
         }
 
         private async Task<string> RefreshTokenAsync(NameValuePair savedToken, string username, string password, CancellationToken cancellationToken)
