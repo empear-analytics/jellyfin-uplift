@@ -77,12 +77,8 @@ namespace Jellyfin.LiveTv.TunerHosts
             await foreach (var line in reader.ReadAllLinesAsync().ConfigureAwait(false))
             {
                 var trimmedLine = line.Trim();
-                if (string.IsNullOrWhiteSpace(trimmedLine))
-                {
-                    continue;
-                }
-
-                if (trimmedLine.StartsWith("#EXTM3U", StringComparison.OrdinalIgnoreCase))
+                if (string.IsNullOrWhiteSpace(trimmedLine)
+                    || trimmedLine.StartsWith("#EXTM3U", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -100,17 +96,23 @@ namespace Jellyfin.LiveTv.TunerHosts
                         continue;
                     }
 
-                    var channel = GetChannelInfo(extInf, tunerHostId, trimmedLine);
-                    channel.Id = channelIdPrefix + trimmedLine.GetMD5().ToString("N", CultureInfo.InvariantCulture);
-
-                    channel.Path = trimmedLine;
-                    channels.Add(channel);
-                    _logger.LogInformation("Parsed channel: {ChannelName}", channel.Name);
+                    channels.Add(CreateChannel(extInf, tunerHostId, trimmedLine, channelIdPrefix));
                     extInf = string.Empty;
                 }
             }
 
             return channels;
+        }
+
+        private ChannelInfo CreateChannel(string extInf, string tunerHostId, string mediaUrl, string channelIdPrefix)
+        {
+            var channel = GetChannelInfo(extInf, tunerHostId, mediaUrl);
+            channel.Id = channelIdPrefix + mediaUrl.GetMD5().ToString("N", CultureInfo.InvariantCulture);
+
+            channel.Path = mediaUrl;
+            _logger.LogInformation("Parsed channel: {ChannelName}", channel.Name);
+
+            return channel;
         }
 
         private ChannelInfo GetChannelInfo(string extInf, string tunerHostId, string mediaUrl)
@@ -182,38 +184,11 @@ namespace Jellyfin.LiveTv.TunerHosts
 
             if (!IsValidChannelNumber(numberString))
             {
-                if (attributes.TryGetValue("tvg-id", out attributeValue))
-                {
-                    if (double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
-                    {
-                        numberString = attributeValue;
-                    }
-                    else if (attributes.TryGetValue("channel-id", out attributeValue)
-                        && double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
-                    {
-                        numberString = attributeValue;
-                    }
-                }
+                numberString = GetNumberFromIdAttributes(attributes) ?? numberString;
 
                 if (string.IsNullOrWhiteSpace(numberString))
                 {
-                    // Using this as a fallback now as this leads to Problems with channels like "5 USA"
-                    // where 5 isn't meant to be the channel number
-                    // Check for channel number with the format from SatIp
-                    // #EXTINF:0,84. VOX Schweiz
-                    // #EXTINF:0,84.0 - VOX Schweiz
-                    if (!nameInExtInf.IsEmpty && !nameInExtInf.IsWhiteSpace())
-                    {
-                        var numberIndex = nameInExtInf.IndexOf(' ');
-                        if (numberIndex > 0)
-                        {
-                            var numberPart = nameInExtInf[..numberIndex].Trim(stackalloc[] { ' ', '.' });
-                            if (double.TryParse(numberPart, CultureInfo.InvariantCulture, out _))
-                            {
-                                numberString = numberPart.ToString();
-                            }
-                        }
-                    }
+                    numberString = GetNumberFromExtInfName(nameInExtInf);
                 }
             }
 
@@ -224,34 +199,73 @@ namespace Jellyfin.LiveTv.TunerHosts
 
             if (!string.IsNullOrWhiteSpace(numberString))
             {
-                numberString = numberString.Trim();
+                return numberString.Trim();
             }
-            else
+
+            return GetNumberFromMediaUrl(mediaUrl);
+        }
+
+        private static string GetNumberFromIdAttributes(Dictionary<string, string> attributes)
+        {
+            if (!attributes.TryGetValue("tvg-id", out var attributeValue))
             {
-                if (string.IsNullOrWhiteSpace(mediaUrl))
-                {
-                    numberString = null;
-                }
-                else
-                {
-                    try
-                    {
-                        numberString = Path.GetFileNameWithoutExtension(mediaUrl.AsSpan().RightPart('/')).ToString();
-
-                        if (!IsValidChannelNumber(numberString))
-                        {
-                            numberString = null;
-                        }
-                    }
-                    catch
-                    {
-                        // Seeing occasional argument exception here
-                        numberString = null;
-                    }
-                }
+                return null;
             }
 
-            return numberString;
+            if (double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
+            {
+                return attributeValue;
+            }
+
+            if (attributes.TryGetValue("channel-id", out attributeValue)
+                && double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
+            {
+                return attributeValue;
+            }
+
+            return null;
+        }
+
+        private static string GetNumberFromExtInfName(ReadOnlySpan<char> nameInExtInf)
+        {
+            // Using this as a fallback now as this leads to Problems with channels like "5 USA"
+            // where 5 isn't meant to be the channel number
+            // Check for channel number with the format from SatIp
+            // #EXTINF:0,84. VOX Schweiz
+            // #EXTINF:0,84.0 - VOX Schweiz
+            if (nameInExtInf.IsEmpty || nameInExtInf.IsWhiteSpace())
+            {
+                return null;
+            }
+
+            var numberIndex = nameInExtInf.IndexOf(' ');
+            if (numberIndex <= 0)
+            {
+                return null;
+            }
+
+            var numberPart = nameInExtInf[..numberIndex].Trim(stackalloc[] { ' ', '.' });
+            return double.TryParse(numberPart, CultureInfo.InvariantCulture, out _) ? numberPart.ToString() : null;
+        }
+
+        private static string GetNumberFromMediaUrl(string mediaUrl)
+        {
+            if (string.IsNullOrWhiteSpace(mediaUrl))
+            {
+                return null;
+            }
+
+            try
+            {
+                var numberString = Path.GetFileNameWithoutExtension(mediaUrl.AsSpan().RightPart('/')).ToString();
+
+                return IsValidChannelNumber(numberString) ? numberString : null;
+            }
+            catch
+            {
+                // Seeing occasional argument exception here
+                return null;
+            }
         }
 
         private static bool IsValidChannelUrl(string url)
