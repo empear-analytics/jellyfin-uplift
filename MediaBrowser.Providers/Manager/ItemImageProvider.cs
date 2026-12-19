@@ -619,7 +619,7 @@ namespace MediaBrowser.Providers.Manager
                 .Where(i => IsEligibleImage(i, type, minWidth))
                 .ToList();
 
-            if (EnableImageStub(item) && eligibleImages.Count > 0)
+            if (CanSaveImageStub(item, eligibleImages))
             {
                 SaveImageStub(item, type, eligibleImages.Select(i => i.Url));
                 result.UpdateType |= ItemUpdateType.ImageUpdate;
@@ -664,6 +664,11 @@ namespace MediaBrowser.Providers.Manager
         private static bool IsEligibleImage(RemoteImageInfo i, ImageType type, int minWidth)
         {
             return i.Type == type && (i.Width is null || i.Width >= minWidth);
+        }
+
+        private bool CanSaveImageStub(BaseItem item, List<RemoteImageInfo> eligibleImages)
+        {
+            return EnableImageStub(item) && eligibleImages.Count > 0;
         }
 
         private bool EnableImageStub(BaseItem item)
