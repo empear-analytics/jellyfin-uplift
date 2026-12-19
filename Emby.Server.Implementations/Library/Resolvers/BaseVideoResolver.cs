@@ -97,12 +97,17 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 videoInfo = VideoResolver.Resolve(args.Path, false, NamingOptions, parseName);
             }
 
-            if (videoInfo is null || (!videoInfo.IsStub && !VideoResolver.IsVideoFile(args.Path, NamingOptions)))
+            if (IsNotVideo(args, videoInfo))
             {
                 return null;
             }
 
             return BuildVideo<TVideoType>(args, videoInfo, videoType);
+        }
+
+        private bool IsNotVideo(ItemResolveArgs args, VideoFileInfo videoInfo)
+        {
+            return videoInfo is null || (!videoInfo.IsStub && !VideoResolver.IsVideoFile(args.Path, NamingOptions));
         }
 
         private TVideoType CreateDiscVideo<TVideoType>(ItemResolveArgs args, VideoType discType)
