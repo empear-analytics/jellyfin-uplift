@@ -269,21 +269,7 @@ public class UniversalAudioController : BaseJellyfinApiController
     {
         var deviceProfile = new DeviceProfile();
 
-        int len = containers.Length;
-        var directPlayProfiles = new DirectPlayProfile[len];
-        for (int i = 0; i < len; i++)
-        {
-            var parts = containers[i].Split('|', StringSplitOptions.RemoveEmptyEntries);
-
-            var audioCodecs = parts.Length == 1 ? null : string.Join(',', parts.Skip(1));
-
-            directPlayProfiles[i] = new DirectPlayProfile
-            {
-                Type = DlnaProfileType.Audio,
-                Container = parts[0],
-                AudioCodec = audioCodecs
-            };
-        }
+        var directPlayProfiles = GetDirectPlayProfiles(containers);
 
         deviceProfile.DirectPlayProfiles = directPlayProfiles;
 
@@ -353,5 +339,26 @@ public class UniversalAudioController : BaseJellyfinApiController
     private static bool ShouldRedirectToRemoteMedia(MediaSourceInfo mediaSource, bool enableRedirection, bool? enableRemoteMedia)
     {
         return mediaSource.SupportsDirectPlay && mediaSource.Protocol == MediaProtocol.Http && enableRedirection && mediaSource.IsRemote && enableRemoteMedia.HasValue && enableRemoteMedia.Value;
+    }
+
+    private static DirectPlayProfile[] GetDirectPlayProfiles(string[] containers)
+    {
+        int len = containers.Length;
+        var directPlayProfiles = new DirectPlayProfile[len];
+        for (int i = 0; i < len; i++)
+        {
+            var parts = containers[i].Split('|', StringSplitOptions.RemoveEmptyEntries);
+
+            var audioCodecs = parts.Length == 1 ? null : string.Join(',', parts.Skip(1));
+
+            directPlayProfiles[i] = new DirectPlayProfile
+            {
+                Type = DlnaProfileType.Audio,
+                Container = parts[0],
+                AudioCodec = audioCodecs
+            };
+        }
+
+        return directPlayProfiles;
     }
 }
