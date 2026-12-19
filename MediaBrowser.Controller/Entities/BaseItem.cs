@@ -1293,43 +1293,7 @@ namespace MediaBrowser.Controller.Entities
             var path = item.Path;
             if (item.IsFileProtocol && !string.IsNullOrEmpty(path))
             {
-                var displayName = System.IO.Path.GetFileNameWithoutExtension(path);
-
-                // Prefer the suffix that differs from the other versions: strip the prefix shared by
-                // all sibling files. This works regardless of folder layout, so it also labels episode
-                // versions that share a season folder (e.g. "Greyscale" instead of the full
-                // "Show - S01E02 - Title - Greyscale"). The prefix is already retreated to a delimiter
-                // boundary (see GetCommonVersionPrefix).
-                if (!string.IsNullOrEmpty(commonPrefix)
-                    && displayName.Length > commonPrefix.Length
-                    && displayName.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    var name = displayName.AsSpan(commonPrefix.Length).TrimStart([' ', .. VersionDelimiters]);
-                    if (!name.IsWhiteSpace())
-                    {
-                        terms.Add(name.ToString());
-                    }
-                }
-
-                // Fall back to the containing folder name (the common layout for movie versions, and
-                // the path taken when no common prefix could be derived).
-                if (terms.Count == 0 && HasLocalAlternateVersions)
-                {
-                    var containingFolderName = System.IO.Path.GetFileName(ContainingFolderPath);
-                    if (displayName.Length > containingFolderName.Length && displayName.StartsWith(containingFolderName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        var name = displayName.AsSpan(containingFolderName.Length).TrimStart([' ', .. VersionDelimiters]);
-                        if (!name.IsWhiteSpace())
-                        {
-                            terms.Add(name.ToString());
-                        }
-                    }
-                }
-
-                if (terms.Count == 0)
-                {
-                    terms.Add(displayName);
-                }
+                AddFileNameVersionTerms(terms, path, commonPrefix);
             }
 
             if (terms.Count == 0)
@@ -1339,40 +1303,86 @@ namespace MediaBrowser.Controller.Entities
 
             if (item is Video video)
             {
-                if (video.Video3DFormat.HasValue)
-                {
-                    terms.Add("3D");
-                }
+                AddVideoFormatTerms(terms, video);
+            }
 
-                if (video.VideoType == VideoType.BluRay)
+            return string.Join('/', terms);
+        }
+
+        private void AddFileNameVersionTerms(List<string> terms, string path, string commonPrefix)
+        {
+            var displayName = System.IO.Path.GetFileNameWithoutExtension(path);
+
+            // Prefer the suffix that differs from the other versions: strip the prefix shared by
+            // all sibling files. This works regardless of folder layout, so it also labels episode
+            // versions that share a season folder (e.g. "Greyscale" instead of the full
+            // "Show - S01E02 - Title - Greyscale"). The prefix is already retreated to a delimiter
+            // boundary (see GetCommonVersionPrefix).
+            if (!string.IsNullOrEmpty(commonPrefix)
+                && displayName.Length > commonPrefix.Length
+                && displayName.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                var name = displayName.AsSpan(commonPrefix.Length).TrimStart([' ', .. VersionDelimiters]);
+                if (!name.IsWhiteSpace())
                 {
-                    terms.Add("Bluray");
+                    terms.Add(name.ToString());
                 }
-                else if (video.VideoType == VideoType.Dvd)
+            }
+
+            // Fall back to the containing folder name (the common layout for movie versions, and
+            // the path taken when no common prefix could be derived).
+            if (terms.Count == 0 && HasLocalAlternateVersions)
+            {
+                var containingFolderName = System.IO.Path.GetFileName(ContainingFolderPath);
+                if (displayName.Length > containingFolderName.Length && displayName.StartsWith(containingFolderName, StringComparison.OrdinalIgnoreCase))
                 {
-                    terms.Add("DVD");
-                }
-                else if (video.VideoType == VideoType.Iso)
-                {
-                    if (video.IsoType.HasValue)
+                    var name = displayName.AsSpan(containingFolderName.Length).TrimStart([' ', .. VersionDelimiters]);
+                    if (!name.IsWhiteSpace())
                     {
-                        if (video.IsoType.Value == IsoType.BluRay)
-                        {
-                            terms.Add("Bluray");
-                        }
-                        else if (video.IsoType.Value == IsoType.Dvd)
-                        {
-                            terms.Add("DVD");
-                        }
-                    }
-                    else
-                    {
-                        terms.Add("ISO");
+                        terms.Add(name.ToString());
                     }
                 }
             }
 
-            return string.Join('/', terms);
+            if (terms.Count == 0)
+            {
+                terms.Add(displayName);
+            }
+        }
+
+        private static void AddVideoFormatTerms(List<string> terms, Video video)
+        {
+            if (video.Video3DFormat.HasValue)
+            {
+                terms.Add("3D");
+            }
+
+            if (video.VideoType == VideoType.BluRay)
+            {
+                terms.Add("Bluray");
+            }
+            else if (video.VideoType == VideoType.Dvd)
+            {
+                terms.Add("DVD");
+            }
+            else if (video.VideoType == VideoType.Iso)
+            {
+                if (video.IsoType.HasValue)
+                {
+                    if (video.IsoType.Value == IsoType.BluRay)
+                    {
+                        terms.Add("Bluray");
+                    }
+                    else if (video.IsoType.Value == IsoType.Dvd)
+                    {
+                        terms.Add("DVD");
+                    }
+                }
+                else
+                {
+                    terms.Add("ISO");
+                }
+            }
         }
 
         /// <summary>
