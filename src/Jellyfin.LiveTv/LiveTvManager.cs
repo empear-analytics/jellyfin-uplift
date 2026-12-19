@@ -544,6 +544,23 @@ namespace Jellyfin.LiveTv
             }
         }
 
+        private void AddProgramChannelInfo(BaseItemDto dto, LiveTvProgram program, bool hasChannelImage)
+        {
+            if (_libraryManager.GetItemById(program.ChannelId) is not LiveTvChannel liveChannel)
+            {
+                return;
+            }
+
+            dto.ChannelName = liveChannel.Name;
+            dto.MediaType = liveChannel.MediaType;
+            dto.ChannelNumber = liveChannel.Number;
+
+            if (hasChannelImage && liveChannel.HasImage(ImageType.Primary))
+            {
+                dto.ChannelPrimaryImageTag = _tvDtoService.GetImageTag(liveChannel);
+            }
+        }
+
         public Task AddInfoToProgramDto(IReadOnlyCollection<(BaseItem Item, BaseItemDto ItemDto)> programs, IReadOnlyList<ItemFields> fields, User user = null)
         {
             var programTuples = new List<(BaseItemDto Dto, string ExternalId, string ExternalSeriesId)>();
@@ -567,19 +584,7 @@ namespace Jellyfin.LiveTv
 
                 if (hasChannelInfo || hasChannelImage)
                 {
-                    var channel = _libraryManager.GetItemById(program.ChannelId);
-
-                    if (channel is LiveTvChannel liveChannel)
-                    {
-                        dto.ChannelName = liveChannel.Name;
-                        dto.MediaType = liveChannel.MediaType;
-                        dto.ChannelNumber = liveChannel.Number;
-
-                        if (hasChannelImage && liveChannel.HasImage(ImageType.Primary))
-                        {
-                            dto.ChannelPrimaryImageTag = _tvDtoService.GetImageTag(liveChannel);
-                        }
-                    }
+                    AddProgramChannelInfo(dto, program, hasChannelImage);
                 }
 
                 programTuples.Add((dto, program.ExternalId, program.ExternalSeriesId));
@@ -965,14 +970,19 @@ namespace Jellyfin.LiveTv
 
             if (addCurrentProgram)
             {
-                var currentProgramDtos = _dtoService.GetBaseItemDtos(currentProgramsList, options, user);
+                AssignCurrentPrograms(currentProgramsList, currentChannelsDict, options, user);
+            }
+        }
 
-                foreach (var programDto in currentProgramDtos)
+        private void AssignCurrentPrograms(List<BaseItem> currentProgramsList, Dictionary<Guid, BaseItemDto> currentChannelsDict, DtoOptions options, User user)
+        {
+            var currentProgramDtos = _dtoService.GetBaseItemDtos(currentProgramsList, options, user);
+
+            foreach (var programDto in currentProgramDtos)
+            {
+                if (programDto.ChannelId.HasValue && currentChannelsDict.TryGetValue(programDto.ChannelId.Value, out BaseItemDto channelDto))
                 {
-                    if (programDto.ChannelId.HasValue && currentChannelsDict.TryGetValue(programDto.ChannelId.Value, out BaseItemDto channelDto))
-                    {
-                        channelDto.CurrentProgram = programDto;
-                    }
+                    channelDto.CurrentProgram = programDto;
                 }
             }
         }
