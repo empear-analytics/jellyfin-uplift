@@ -616,7 +616,7 @@ namespace MediaBrowser.Providers.Manager
             CancellationToken cancellationToken)
         {
             var eligibleImages = images
-                .Where(i => i.Type == type && (i.Width is null || i.Width >= minWidth))
+                .Where(i => IsEligibleImage(i, type, minWidth))
                 .ToList();
 
             if (EnableImageStub(item) && eligibleImages.Count > 0)
@@ -675,6 +675,11 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return false;
+        }
+
+        private static bool IsEligibleImage(RemoteImageInfo i, ImageType type, int minWidth)
+        {
+            return i.Type == type && (i.Width is null || i.Width >= minWidth);
         }
 
         private bool EnableImageStub(BaseItem item)
