@@ -302,12 +302,7 @@ public class ItemsController : BaseJellyfinApiController
         recursive = scope.Recursive;
         includeItemTypes = scope.IncludeItemTypes;
 
-        // includeItemTypes on a library lists its contents recursively rather than just its
-        // immediate children, so default to a recursive query when the client didn't choose.
-        if (folder is ICollectionFolder && includeItemTypes.Length > 0)
-        {
-            recursive ??= true;
-        }
+        recursive = DefaultRecursiveForCollectionFolder(folder, includeItemTypes, recursive);
 
         if (IsItemHiddenFromUser(item, isApiKey, user))
         {
@@ -1303,6 +1298,18 @@ public class ItemsController : BaseJellyfinApiController
         }
 
         return new SearchScores(searchResultScores, itemIds);
+    }
+
+    private static bool? DefaultRecursiveForCollectionFolder(Folder folder, BaseItemKind[] includeItemTypes, bool? recursive)
+    {
+        // includeItemTypes on a library lists its contents recursively rather than just its
+        // immediate children, so default to a recursive query when the client didn't choose.
+        if (folder is ICollectionFolder && includeItemTypes.Length > 0)
+        {
+            recursive ??= true;
+        }
+
+        return recursive;
     }
 
     private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
