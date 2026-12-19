@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -457,6 +458,11 @@ public static class BaseItemMapper
             entity.ShowId = program.ShowId;
         }
 
+        ApplyEntityImageAndTrailerProperties(dto, entity);
+    }
+
+    private static void ApplyEntityImageAndTrailerProperties(BaseItemDto dto, BaseItemEntity entity)
+    {
         if (dto.ImageInfos is not null)
         {
             entity.Images = dto.ImageInfos.Select(f => MapImageToEntity(dto.Id, f)).ToArray();
@@ -471,6 +477,11 @@ public static class BaseItemMapper
                 ItemId = entity.Id
             }).ToArray() ?? [];
         }
+    }
+
+    private static bool IsDeserializableData([NotNullWhen(true)] string? data, bool skipDeserialization)
+    {
+        return data is not null && !skipDeserialization;
     }
 
     /// <summary>
@@ -559,7 +570,7 @@ public static class BaseItemMapper
         }
 
         BaseItemDto? dto = null;
-        if (TypeRequiresDeserialization(type) && baseItemEntity.Data is not null && !skipDeserialization)
+        if (TypeRequiresDeserialization(type) && IsDeserializableData(baseItemEntity.Data, skipDeserialization))
         {
             try
             {
