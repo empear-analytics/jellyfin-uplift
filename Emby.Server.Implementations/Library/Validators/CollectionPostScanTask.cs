@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -103,9 +104,15 @@ public class CollectionPostScanTask : ILibraryPostScanTask
         progress.Report(100);
     }
 
+    private static bool IsCollectionMovie(BaseItem m, [NotNullWhen(true)] out Movie? movie)
+    {
+        movie = m as Movie;
+        return movie is not null && !string.IsNullOrEmpty(movie.CollectionName) && !movie.PrimaryVersionId.HasValue;
+    }
+
     private static void AddMovieToCollectionMap(BaseItem m, Dictionary<string, HashSet<Guid>> collectionNameMoviesMap)
     {
-        if (m is Movie movie && !string.IsNullOrEmpty(movie.CollectionName) && !movie.PrimaryVersionId.HasValue)
+        if (IsCollectionMovie(m, out var movie))
         {
             if (collectionNameMoviesMap.TryGetValue(movie.CollectionName, out var movieList))
             {
