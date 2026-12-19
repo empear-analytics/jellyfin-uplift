@@ -2895,53 +2895,8 @@ namespace MediaBrowser.Controller.Entities
             if (copyTitleMetadata)
             {
                 // Take some data from the main item, for querying purposes
-                if (!item.Genres.SequenceEqual(ownedItem.Genres, StringComparer.Ordinal))
-                {
-                    newOptions.ForceSave = true;
-                    ownedItem.Genres = item.Genres;
-                }
-
-                if (!item.Studios.SequenceEqual(ownedItem.Studios, StringComparer.Ordinal))
-                {
-                    newOptions.ForceSave = true;
-                    ownedItem.Studios = item.Studios;
-                }
-
-                if (!item.ProductionLocations.SequenceEqual(ownedItem.ProductionLocations, StringComparer.Ordinal))
-                {
-                    newOptions.ForceSave = true;
-                    ownedItem.ProductionLocations = item.ProductionLocations;
-                }
-
-                if (item.CommunityRating != ownedItem.CommunityRating)
-                {
-                    ownedItem.CommunityRating = item.CommunityRating;
-                    newOptions.ForceSave = true;
-                }
-
-                if (item.CriticRating != ownedItem.CriticRating)
-                {
-                    ownedItem.CriticRating = item.CriticRating;
-                    newOptions.ForceSave = true;
-                }
-
-                if (!string.Equals(item.Overview, ownedItem.Overview, StringComparison.Ordinal))
-                {
-                    ownedItem.Overview = item.Overview;
-                    newOptions.ForceSave = true;
-                }
-
-                if (!string.Equals(item.OfficialRating, ownedItem.OfficialRating, StringComparison.Ordinal))
-                {
-                    ownedItem.OfficialRating = item.OfficialRating;
-                    newOptions.ForceSave = true;
-                }
-
-                if (!string.Equals(item.CustomRating, ownedItem.CustomRating, StringComparison.Ordinal))
-                {
-                    ownedItem.CustomRating = item.CustomRating;
-                    newOptions.ForceSave = true;
-                }
+                CopyOwnerListMetadata(item, ownedItem, newOptions);
+                CopyOwnerRatingMetadata(item, ownedItem, newOptions);
 
                 if (InheritDatesFromOwner(item, ownedItem))
                 {
@@ -2950,6 +2905,60 @@ namespace MediaBrowser.Controller.Entities
             }
 
             await ownedItem.RefreshMetadata(newOptions, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static void CopyOwnerListMetadata(BaseItem item, BaseItem ownedItem, MetadataRefreshOptions newOptions)
+        {
+            if (!item.Genres.SequenceEqual(ownedItem.Genres, StringComparer.Ordinal))
+            {
+                newOptions.ForceSave = true;
+                ownedItem.Genres = item.Genres;
+            }
+
+            if (!item.Studios.SequenceEqual(ownedItem.Studios, StringComparer.Ordinal))
+            {
+                newOptions.ForceSave = true;
+                ownedItem.Studios = item.Studios;
+            }
+
+            if (!item.ProductionLocations.SequenceEqual(ownedItem.ProductionLocations, StringComparer.Ordinal))
+            {
+                newOptions.ForceSave = true;
+                ownedItem.ProductionLocations = item.ProductionLocations;
+            }
+        }
+
+        private static void CopyOwnerRatingMetadata(BaseItem item, BaseItem ownedItem, MetadataRefreshOptions newOptions)
+        {
+            if (item.CommunityRating != ownedItem.CommunityRating)
+            {
+                ownedItem.CommunityRating = item.CommunityRating;
+                newOptions.ForceSave = true;
+            }
+
+            if (item.CriticRating != ownedItem.CriticRating)
+            {
+                ownedItem.CriticRating = item.CriticRating;
+                newOptions.ForceSave = true;
+            }
+
+            if (!string.Equals(item.Overview, ownedItem.Overview, StringComparison.Ordinal))
+            {
+                ownedItem.Overview = item.Overview;
+                newOptions.ForceSave = true;
+            }
+
+            if (!string.Equals(item.OfficialRating, ownedItem.OfficialRating, StringComparison.Ordinal))
+            {
+                ownedItem.OfficialRating = item.OfficialRating;
+                newOptions.ForceSave = true;
+            }
+
+            if (!string.Equals(item.CustomRating, ownedItem.CustomRating, StringComparison.Ordinal))
+            {
+                ownedItem.CustomRating = item.CustomRating;
+                newOptions.ForceSave = true;
+            }
         }
 
         protected async Task RefreshMetadataForOwnedVideo(MetadataRefreshOptions options, bool copyTitleMetadata, string path, CancellationToken cancellationToken)
