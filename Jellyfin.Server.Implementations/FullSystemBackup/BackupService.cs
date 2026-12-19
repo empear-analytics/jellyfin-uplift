@@ -173,36 +173,7 @@ public class BackupService : IBackupService
         var dbContext = await _dbProvider.CreateDbContextAsync().ConfigureAwait(false);
         await using (dbContext.ConfigureAwait(false))
         {
-            // restore migration history manually
-            var historyEntry = zipArchive.GetEntry(NormalizePathSeparator(Path.Combine("Database", $"{nameof(HistoryRow)}.json")));
-            if (historyEntry is null)
-            {
-                _logger.LogInformation("No backup of the history table in archive. This is required for Jellyfin operation");
-                throw new InvalidOperationException("Cannot restore backup that has no History data.");
-            }
-
-            HistoryRow[] historyEntries;
-            var historyArchive = await historyEntry.OpenAsync().ConfigureAwait(false);
-            await using (historyArchive.ConfigureAwait(false))
-            {
-                historyEntries = await JsonSerializer.DeserializeAsync<HistoryRow[]>(historyArchive).ConfigureAwait(false) ??
-                    throw new InvalidOperationException("Cannot restore backup that has no History data.");
-            }
-
-            var historyRepository = dbContext.GetService<IHistoryRepository>();
-            await historyRepository.CreateIfNotExistsAsync().ConfigureAwait(false);
-
-            foreach (var item in await historyRepository.GetAppliedMigrationsAsync(CancellationToken.None).ConfigureAwait(false))
-            {
-                var insertScript = historyRepository.GetDeleteScript(item.MigrationId);
-                await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
-            }
-
-            foreach (var item in historyEntries)
-            {
-                var insertScript = historyRepository.GetInsertScript(item);
-                await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
-            }
+            await RestoreMigrationHistoryAsync(zipArchive, dbContext).ConfigureAwait(false);
 
             dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
             var entityTypes = typeof(JellyfinDbContext).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
@@ -229,28 +200,7 @@ public class BackupService : IBackupService
                 var zipEntryStream = await zipEntry.OpenAsync().ConfigureAwait(false);
                 await using (zipEntryStream.ConfigureAwait(false))
                 {
-                    _logger.LogInformation("Restore backup of {Table}", entityType.Type.Name);
-                    var records = 0;
-                    await foreach (var item in JsonSerializer.DeserializeAsyncEnumerable<JsonObject>(zipEntryStream, _serializerSettings).ConfigureAwait(false))
-                    {
-                        var entity = item.Deserialize(entityType.Type.PropertyType.GetGenericArguments()[0]);
-                        if (entity is null)
-                        {
-                            throw new InvalidOperationException($"Cannot deserialize entity '{item}'");
-                        }
-
-                        try
-                        {
-                            records++;
-                            dbContext.Add(entity);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogError(ex, "Could not store entity {Entity}, continuing anyway", item);
-                        }
-                    }
-
-                    _logger.LogInformation("Prepared to restore {Number} entries for {Table}", records, entityType.Type.Name);
+                    await RestoreTableEntriesAsync(dbContext, zipEntryStream, entityType).ConfigureAwait(false);
                 }
             }
 
@@ -258,6 +208,66 @@ public class BackupService : IBackupService
             await dbContext.SaveChangesAsync().ConfigureAwait(false);
             _logger.LogInformation("Restored database");
         }
+    }
+
+    private async Task RestoreMigrationHistoryAsync(ZipArchive zipArchive, JellyfinDbContext dbContext)
+    {
+    // restore migration history manually
+    var historyEntry = zipArchive.GetEntry(NormalizePathSeparator(Path.Combine("Database", $"{nameof(HistoryRow)}.json")));
+    if (historyEntry is null)
+    {
+        _logger.LogInformation("No backup of the history table in archive. This is required for Jellyfin operation");
+        throw new InvalidOperationException("Cannot restore backup that has no History data.");
+    }
+
+    HistoryRow[] historyEntries;
+    var historyArchive = await historyEntry.OpenAsync().ConfigureAwait(false);
+    await using (historyArchive.ConfigureAwait(false))
+    {
+        historyEntries = await JsonSerializer.DeserializeAsync<HistoryRow[]>(historyArchive).ConfigureAwait(false) ??
+            throw new InvalidOperationException("Cannot restore backup that has no History data.");
+    }
+
+    var historyRepository = dbContext.GetService<IHistoryRepository>();
+    await historyRepository.CreateIfNotExistsAsync().ConfigureAwait(false);
+
+    foreach (var item in await historyRepository.GetAppliedMigrationsAsync(CancellationToken.None).ConfigureAwait(false))
+    {
+        var insertScript = historyRepository.GetDeleteScript(item.MigrationId);
+        await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
+    }
+
+    foreach (var item in historyEntries)
+    {
+        var insertScript = historyRepository.GetInsertScript(item);
+        await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
+    }
+    }
+
+    private async Task RestoreTableEntriesAsync(JellyfinDbContext dbContext, Stream zipEntryStream, (System.Reflection.PropertyInfo Type, IQueryable? Set) entityType)
+    {
+        _logger.LogInformation("Restore backup of {Table}", entityType.Type.Name);
+        var records = 0;
+        await foreach (var item in JsonSerializer.DeserializeAsyncEnumerable<JsonObject>(zipEntryStream, _serializerSettings).ConfigureAwait(false))
+        {
+            var entity = item.Deserialize(entityType.Type.PropertyType.GetGenericArguments()[0]);
+            if (entity is null)
+            {
+                throw new InvalidOperationException($"Cannot deserialize entity '{item}'");
+            }
+
+            try
+            {
+                records++;
+                dbContext.Add(entity);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not store entity {Entity}, continuing anyway", item);
+            }
+        }
+
+        _logger.LogInformation("Prepared to restore {Number} entries for {Table}", records, entityType.Type.Name);
     }
 
     private bool TestBackupVersionCompatibility(Version backupEngineVersion)
