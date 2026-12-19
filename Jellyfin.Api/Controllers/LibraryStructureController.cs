@@ -377,21 +377,7 @@ public class LibraryStructureController : BaseJellyfinApiController
         }
         finally
         {
-            Task.Run(async () =>
-            {
-                // No need to start if scanning the library because it will handle it
-                if (refreshLibrary)
-                {
-                    _libraryManager.QueueLibraryScan();
-                }
-                else
-                {
-                    // Need to add a delay here or directory watchers may still pick up the changes
-                    // Have to block here to allow exceptions to bubble
-                    await Task.Delay(1000).ConfigureAwait(false);
-                    _libraryMonitor.Start();
-                }
-            });
+            Task.Run(() => ScanOrRestartMonitorAsync(refreshLibrary));
         }
 
         return NoContent();
@@ -444,21 +430,7 @@ public class LibraryStructureController : BaseJellyfinApiController
         }
         finally
         {
-            Task.Run(async () =>
-            {
-                // No need to start if scanning the library because it will handle it
-                if (refreshLibrary)
-                {
-                    _libraryManager.QueueLibraryScan();
-                }
-                else
-                {
-                    // Need to add a delay here or directory watchers may still pick up the changes
-                    // Have to block here to allow exceptions to bubble
-                    await Task.Delay(1000).ConfigureAwait(false);
-                    _libraryMonitor.Start();
-                }
-            });
+            Task.Run(() => ScanOrRestartMonitorAsync(refreshLibrary));
         }
 
         return NoContent();
@@ -496,5 +468,21 @@ public class LibraryStructureController : BaseJellyfinApiController
 
         item.UpdateLibraryOptions(request.LibraryOptions);
         return NoContent();
+    }
+
+    private async Task ScanOrRestartMonitorAsync(bool refreshLibrary)
+    {
+        // No need to start if scanning the library because it will handle it
+        if (refreshLibrary)
+        {
+            _libraryManager.QueueLibraryScan();
+        }
+        else
+        {
+            // Need to add a delay here or directory watchers may still pick up the changes
+            // Have to block here to allow exceptions to bubble
+            await Task.Delay(1000).ConfigureAwait(false);
+            _libraryMonitor.Start();
+        }
     }
 }
