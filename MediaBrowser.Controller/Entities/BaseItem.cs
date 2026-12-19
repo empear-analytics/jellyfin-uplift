@@ -3075,26 +3075,40 @@ namespace MediaBrowser.Controller.Entities
             var rating = item.GetParentalRatingScore();
             if (rating is not null)
             {
-                if (rating.Score != item.InheritedParentalRatingValue)
-                {
-                    item.InheritedParentalRatingValue = rating.Score;
-                    updateType |= ItemUpdateType.MetadataImport;
-                }
-
-                if (rating.SubScore != item.InheritedParentalRatingSubValue)
-                {
-                    item.InheritedParentalRatingSubValue = rating.SubScore;
-                    updateType |= ItemUpdateType.MetadataImport;
-                }
+                updateType = ApplyInheritedParentalRating(item, rating, updateType);
             }
             else
             {
-                if (item.InheritedParentalRatingValue is not null)
-                {
-                    item.InheritedParentalRatingValue = null;
-                    item.InheritedParentalRatingSubValue = null;
-                    updateType |= ItemUpdateType.MetadataImport;
-                }
+                updateType = ClearInheritedParentalRating(item, updateType);
+            }
+
+            return updateType;
+        }
+
+        private static ItemUpdateType ApplyInheritedParentalRating(BaseItem item, ParentalRatingScore rating, ItemUpdateType updateType)
+        {
+            if (rating.Score != item.InheritedParentalRatingValue)
+            {
+                item.InheritedParentalRatingValue = rating.Score;
+                updateType |= ItemUpdateType.MetadataImport;
+            }
+
+            if (rating.SubScore != item.InheritedParentalRatingSubValue)
+            {
+                item.InheritedParentalRatingSubValue = rating.SubScore;
+                updateType |= ItemUpdateType.MetadataImport;
+            }
+
+            return updateType;
+        }
+
+        private static ItemUpdateType ClearInheritedParentalRating(BaseItem item, ItemUpdateType updateType)
+        {
+            if (item.InheritedParentalRatingValue is not null)
+            {
+                item.InheritedParentalRatingValue = null;
+                item.InheritedParentalRatingSubValue = null;
+                updateType |= ItemUpdateType.MetadataImport;
             }
 
             return updateType;
