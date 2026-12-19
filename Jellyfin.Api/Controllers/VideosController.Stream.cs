@@ -243,7 +243,7 @@ public partial class VideosController
         }
 
         // Static stream
-        if (IsStaticRequest(context) && !(state.MediaSource.VideoType == VideoType.BluRay || state.MediaSource.VideoType == VideoType.Dvd))
+        if (IsStaticNonDiscRequest(context, state))
         {
             var contentType = state.GetMimeType("." + state.OutputContainer, false) ?? state.GetMimeType(state.MediaPath);
 
@@ -438,6 +438,11 @@ public partial class VideosController
     private static bool IsStaticRequest(VideoStreamContext context)
     {
         return context.Static.HasValue && context.Static.Value;
+    }
+
+    private static bool IsStaticNonDiscRequest(VideoStreamContext context, StreamState state)
+    {
+        return IsStaticRequest(context) && !(state.MediaSource.VideoType == VideoType.BluRay || state.MediaSource.VideoType == VideoType.Dvd);
     }
 
     private readonly record struct VideoStreamContext(bool? Static, bool IsHeadRequest, VideoRequestDto StreamingRequest, CancellationTokenSource CancellationTokenSource);
