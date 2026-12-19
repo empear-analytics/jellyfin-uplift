@@ -402,6 +402,11 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
 
+            return GetSeasonFanartOrStandardSavePath(slot, saveLocally, extension, season);
+        }
+
+        private string GetSeasonFanartOrStandardSavePath(ImageSlot slot, bool saveLocally, string extension, Season season)
+        {
             if (slot.Type == ImageType.Backdrop && saveLocally)
             {
                 if (IsNumberedSeasonFirstBackdrop(season, slot.ImageIndex))
@@ -410,6 +415,11 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
 
+            return GetThumbOrStandardSavePath(slot, saveLocally, extension, season);
+        }
+
+        private string GetThumbOrStandardSavePath(ImageSlot slot, bool saveLocally, string extension, Season season)
+        {
             if (slot.Type == ImageType.Thumb && saveLocally)
             {
                 if (IsNumberedSeason(season))
@@ -425,6 +435,11 @@ namespace MediaBrowser.Providers.Manager
                 return Path.Combine(slot.Item.ContainingFolderPath, "landscape" + extension);
             }
 
+            return GetSeasonBannerOrStandardSavePath(slot, saveLocally, extension, season);
+        }
+
+        private string GetSeasonBannerOrStandardSavePath(ImageSlot slot, bool saveLocally, string extension, Season season)
+        {
             if (slot.Type == ImageType.Banner && saveLocally)
             {
                 if (IsNumberedSeason(season))
@@ -433,6 +448,11 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
 
+            return GetSeasonLogoOrNamedImageSavePath(slot, saveLocally, extension, season);
+        }
+
+        private string GetSeasonLogoOrNamedImageSavePath(ImageSlot slot, bool saveLocally, string extension, Season season)
+        {
             if (slot.Type == ImageType.Logo && saveLocally)
             {
                 if (IsNumberedSeason(season))
