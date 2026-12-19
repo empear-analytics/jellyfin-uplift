@@ -160,7 +160,7 @@ namespace Emby.Server.Implementations.Playlists
             {
                 request.MediaType = item.MediaType;
             }
-            else if (item is MusicArtist || item is MusicAlbum || item is MusicGenre)
+            else if (IsMusicArtistAlbumOrGenre(item))
             {
                 request.MediaType = MediaType.Audio;
             }
@@ -177,6 +177,11 @@ namespace Emby.Server.Implementations.Playlists
                         .FirstOrDefault(i => i != MediaType.Unknown);
                 }
             }
+        }
+
+        private static bool IsMusicArtistAlbumOrGenre(BaseItem item)
+        {
+            return item is MusicArtist || item is MusicAlbum || item is MusicGenre;
         }
 
         private List<Playlist> GetUserPlaylists(Guid userId)
