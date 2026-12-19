@@ -370,36 +370,7 @@ namespace Emby.Server.Implementations.Playlists
 
             if (extension.Equals(".wpl", StringComparison.OrdinalIgnoreCase))
             {
-                var playlist = new WplPlaylist();
-                foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
-                {
-                    var entry = new WplPlaylistEntry()
-                    {
-                        Path = NormalizeItemPath(playlistPath, child.Path),
-                        TrackTitle = child.Name,
-                        AlbumTitle = child.Album
-                    };
-
-                    if (child is IHasAlbumArtist hasAlbumArtist)
-                    {
-                        entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
-                    }
-
-                    if (child is IHasArtist hasArtist)
-                    {
-                        entry.TrackArtist = hasArtist.Artists.Count > 0 ? hasArtist.Artists[0] : null;
-                    }
-
-                    if (child.RunTimeTicks.HasValue)
-                    {
-                        entry.Duration = TimeSpan.FromTicks(child.RunTimeTicks.Value);
-                    }
-
-                    playlist.PlaylistEntries.Add(entry);
-                }
-
-                string text = new WplContent().ToText(playlist);
-                File.WriteAllText(playlistPath, text);
+                SaveWplFile(item, playlistPath);
             }
             else if (extension.Equals(".zpl", StringComparison.OrdinalIgnoreCase))
             {
@@ -500,6 +471,40 @@ namespace Emby.Server.Implementations.Playlists
             }
 
             string text = new PlsContent().ToText(playlist);
+            File.WriteAllText(playlistPath, text);
+        }
+
+        private static void SaveWplFile(Playlist item, string playlistPath)
+        {
+            var playlist = new WplPlaylist();
+            foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
+            {
+                var entry = new WplPlaylistEntry()
+                {
+                    Path = NormalizeItemPath(playlistPath, child.Path),
+                    TrackTitle = child.Name,
+                    AlbumTitle = child.Album
+                };
+
+                if (child is IHasAlbumArtist hasAlbumArtist)
+                {
+                    entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
+                }
+
+                if (child is IHasArtist hasArtist)
+                {
+                    entry.TrackArtist = hasArtist.Artists.Count > 0 ? hasArtist.Artists[0] : null;
+                }
+
+                if (child.RunTimeTicks.HasValue)
+                {
+                    entry.Duration = TimeSpan.FromTicks(child.RunTimeTicks.Value);
+                }
+
+                playlist.PlaylistEntries.Add(entry);
+            }
+
+            string text = new WplContent().ToText(playlist);
             File.WriteAllText(playlistPath, text);
         }
 
