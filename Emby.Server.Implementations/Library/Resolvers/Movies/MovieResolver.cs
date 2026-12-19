@@ -372,15 +372,25 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                     }
                 }
 
-                for (var j = 0; j < current.AlternateVersions.Count; j++)
+                if (ContainsFileInAlternateVersions(current, file))
                 {
-                    var alternate = current.AlternateVersions[j];
-                    for (var k = 0; k < alternate.Files.Count; k++)
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool ContainsFileInAlternateVersions(VideoInfo current, FileSystemMetadata file)
+        {
+            for (var j = 0; j < current.AlternateVersions.Count; j++)
+            {
+                var alternate = current.AlternateVersions[j];
+                for (var k = 0; k < alternate.Files.Count; k++)
+                {
+                    if (ContainsFile(alternate.Files[k], file))
                     {
-                        if (ContainsFile(alternate.Files[k], file))
-                        {
-                            return true;
-                        }
+                        return true;
                     }
                 }
             }
