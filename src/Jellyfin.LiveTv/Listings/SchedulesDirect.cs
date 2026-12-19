@@ -733,12 +733,7 @@ namespace Jellyfin.LiveTv.Listings
             // Try to extract the Schedules Direct error code from the response body.
             SdErrorCode? sdCode = ParseSdErrorCode(responseBody);
 
-            _logger.LogError(
-                "Request to {Url} failed with HTTP {StatusCode}, SD code {SdCode}: {Response}",
-                message.RequestUri,
-                (int)response.StatusCode,
-                sdCode?.ToString() ?? "N/A",
-                responseBody);
+            LogRequestFailure(message, response, sdCode, responseBody);
 
             if (sdCode is SdErrorCode.AccountExpired or SdErrorCode.InvalidHash or SdErrorCode.InvalidUser or SdErrorCode.AccountLocked or SdErrorCode.AppLocked or SdErrorCode.AccountInactive)
             {
@@ -819,6 +814,16 @@ namespace Jellyfin.LiveTv.Listings
             return enableRetry
                 && (int)response.StatusCode < 500
                 && (sdCode == SdErrorCode.TokenExpired || (response.StatusCode == HttpStatusCode.Forbidden && sdCode is null));
+        }
+
+        private void LogRequestFailure(HttpRequestMessage message, HttpResponseMessage response, SdErrorCode? sdCode, string responseBody)
+        {
+            _logger.LogError(
+                "Request to {Url} failed with HTTP {StatusCode}, SD code {SdCode}: {Response}",
+                message.RequestUri,
+                (int)response.StatusCode,
+                sdCode?.ToString() ?? "N/A",
+                responseBody);
         }
 
         private async Task<string> GetTokenInternal(
