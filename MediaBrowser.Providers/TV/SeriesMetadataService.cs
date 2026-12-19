@@ -170,10 +170,15 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
             targetItem.Status = sourceItem.Status;
         }
 
-        if (replaceData || targetItem.AirDays is null || targetItem.AirDays.Length == 0)
+        if (ShouldReplaceAirDays(replaceData, targetItem))
         {
             targetItem.AirDays = sourceItem.AirDays;
         }
+    }
+
+    private static bool ShouldReplaceAirDays(bool replaceData, Series targetItem)
+    {
+        return replaceData || targetItem.AirDays is null || targetItem.AirDays.Length == 0;
     }
 
     private void RemoveObsoleteSeasons(Series series)
