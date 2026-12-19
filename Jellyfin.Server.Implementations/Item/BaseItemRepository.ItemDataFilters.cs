@@ -161,28 +161,7 @@ public sealed partial class BaseItemRepository
                 && !(e.TopParentId.HasValue && blockedTagItemIds.Contains(e.TopParentId.Value)));
         }
 
-        if (filter.IncludeInheritedTags.Length > 0)
-        {
-            var includeTags = filter.IncludeInheritedTags.Select(e => e.GetCleanValue()).ToArray();
-            var isPlaylistOnlyQuery = includeTypes.Length == 1 && includeTypes.FirstOrDefault() == BaseItemKind.Playlist;
-            var personTypeName = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Person];
-            var allowedTagItemIds = context.ItemValuesMap
-                .Where(f => f.ItemValue.Type == ItemValueType.Tags && includeTags.Contains(f.ItemValue.CleanValue))
-                .Select(f => f.ItemId);
-            var allowedByAncestor = ItemsBelowTaggedAncestor(context, allowedTagItemIds);
-
-            baseQuery = baseQuery.Where(e =>
-                allowedTagItemIds.Contains(e.Id)
-                || (e.SeriesId.HasValue && allowedTagItemIds.Contains(e.SeriesId.Value))
-                || allowedByAncestor.Contains(e.Id)
-                || (e.TopParentId.HasValue && allowedTagItemIds.Contains(e.TopParentId.Value))
-
-                // People don't carry the tags of the media they appear in and would never match
-                || e.Type == personTypeName
-
-                // A playlist should be accessible to its owner regardless of allowed tags
-                || (isPlaylistOnlyQuery && e.Data!.Contains($"OwnerUserId\":\"{filter.User!.Id:N}\"")));
-        }
+        baseQuery = ApplyIncludeInheritedTagFilter(baseQuery, context, filter, includeTypes);
 
         return baseQuery;
     }
