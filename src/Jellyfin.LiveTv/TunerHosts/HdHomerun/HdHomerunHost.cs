@@ -119,15 +119,9 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
         {
             var cacheKey = info.Id;
 
-            lock (_modelCache)
+            if (TryGetCachedModel(cacheKey, out var cachedResponse))
             {
-                if (!string.IsNullOrEmpty(cacheKey))
-                {
-                    if (_modelCache.TryGetValue(cacheKey, out DiscoverResponse response))
-                    {
-                        return response;
-                    }
-                }
+                return cachedResponse;
             }
 
             try
@@ -138,13 +132,7 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
                 response.EnsureSuccessStatusCode();
                 var discoverResponse = await response.Content.ReadFromJsonAsync<DiscoverResponse>(_jsonOptions, cancellationToken).ConfigureAwait(false);
 
-                if (!string.IsNullOrEmpty(cacheKey))
-                {
-                    lock (_modelCache)
-                    {
-                        _modelCache[cacheKey] = discoverResponse;
-                    }
-                }
+                CacheModel(cacheKey, discoverResponse);
 
                 return discoverResponse;
             }
@@ -157,19 +145,35 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
                     {
                         ModelNumber = DefaultValue
                     };
-                    if (!string.IsNullOrEmpty(cacheKey))
-                    {
-                        // HDHR4 doesn't have this api
-                        lock (_modelCache)
-                        {
-                            _modelCache[cacheKey] = discoverResponse;
-                        }
-                    }
+
+                    // HDHR4 doesn't have this api
+                    CacheModel(cacheKey, discoverResponse);
 
                     return discoverResponse;
                 }
 
                 throw;
+            }
+        }
+
+        private bool TryGetCachedModel(string cacheKey, out DiscoverResponse response)
+        {
+            response = null;
+
+            lock (_modelCache)
+            {
+                return !string.IsNullOrEmpty(cacheKey) && _modelCache.TryGetValue(cacheKey, out response);
+            }
+        }
+
+        private void CacheModel(string cacheKey, DiscoverResponse response)
+        {
+            if (!string.IsNullOrEmpty(cacheKey))
+            {
+                lock (_modelCache)
+                {
+                    _modelCache[cacheKey] = response;
+                }
             }
         }
 
