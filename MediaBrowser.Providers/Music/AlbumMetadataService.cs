@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -184,12 +185,17 @@ public class AlbumMetadataService : MetadataService<MusicAlbum, AlbumInfo>
     {
         var source = sourceItem.GetProviderId(provider);
         var target = targetItem.GetProviderId(provider);
-        if (!string.IsNullOrEmpty(source)
-            && (string.IsNullOrEmpty(target)
-                || !target.Equals(source, StringComparison.Ordinal)))
+        if (IsSourceIdToCopy(source, target))
         {
             targetItem.SetProviderId(provider, source);
         }
+    }
+
+    private static bool IsSourceIdToCopy([NotNullWhen(true)] string? source, string? target)
+    {
+        return !string.IsNullOrEmpty(source)
+            && (string.IsNullOrEmpty(target)
+                || !target.Equals(source, StringComparison.Ordinal));
     }
 
     private void SetPeople(MusicAlbum item)
