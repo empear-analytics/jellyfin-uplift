@@ -1607,43 +1607,45 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            if (checkFolders)
+            if (!checkFolders)
             {
-                var topParent = parents.Count > 0 ? parents[^1] : this;
+                return true;
+            }
 
-                if (string.IsNullOrEmpty(topParent.Path))
+            var topParent = parents.Count > 0 ? parents[^1] : this;
+
+            if (string.IsNullOrEmpty(topParent.Path))
+            {
+                return true;
+            }
+
+            var itemCollectionFolders = LibraryManager.GetCollectionFolders(this).Select(i => i.Id).ToList();
+
+            if (itemCollectionFolders.Count > 0)
+            {
+                var blockedMediaFolders = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedMediaFolders);
+                IEnumerable<Guid> userCollectionFolderIds;
+                if (blockedMediaFolders.Length > 0)
                 {
+                    // User has blocked folders - get all library folders and exclude blocked ones
+                    userCollectionFolderIds = LibraryManager.GetUserRootFolder().Children
+                        .Select(i => i.Id)
+                        .Where(id => !blockedMediaFolders.Contains(id));
+                }
+                else if (user.HasPermission(PermissionKind.EnableAllFolders))
+                {
+                    // User can access all folders - no need to filter
                     return true;
                 }
-
-                var itemCollectionFolders = LibraryManager.GetCollectionFolders(this).Select(i => i.Id).ToList();
-
-                if (itemCollectionFolders.Count > 0)
+                else
                 {
-                    var blockedMediaFolders = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedMediaFolders);
-                    IEnumerable<Guid> userCollectionFolderIds;
-                    if (blockedMediaFolders.Length > 0)
-                    {
-                        // User has blocked folders - get all library folders and exclude blocked ones
-                        userCollectionFolderIds = LibraryManager.GetUserRootFolder().Children
-                            .Select(i => i.Id)
-                            .Where(id => !blockedMediaFolders.Contains(id));
-                    }
-                    else if (user.HasPermission(PermissionKind.EnableAllFolders))
-                    {
-                        // User can access all folders - no need to filter
-                        return true;
-                    }
-                    else
-                    {
-                        // User has specific enabled folders
-                        userCollectionFolderIds = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders);
-                    }
+                    // User has specific enabled folders
+                    userCollectionFolderIds = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders);
+                }
 
-                    if (!itemCollectionFolders.Any(userCollectionFolderIds.Contains))
-                    {
-                        return false;
-                    }
+                if (!itemCollectionFolders.Any(userCollectionFolderIds.Contains))
+                {
+                    return false;
                 }
             }
 
