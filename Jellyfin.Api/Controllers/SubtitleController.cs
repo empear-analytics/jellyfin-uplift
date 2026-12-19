@@ -238,7 +238,7 @@ public class SubtitleController : BaseJellyfinApiController
         // stream for the client to render. Serve them straight from disk instead of piping them
         // through the encoder, so that range requests keep working: clients fetch these tracks
         // incrementally while rendering them, and they are far too large to hand over in one piece.
-        if (MediaStream.IsPgsFormat(format) || MediaStream.IsVobSubFormat(format))
+        if (IsGraphicalSubtitleFormat(format))
         {
             var subtitlePath = await GetGraphicalSubtitlePath(itemId.Value, mediaSourceId, index.Value).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(subtitlePath))
@@ -632,6 +632,11 @@ public class SubtitleController : BaseJellyfinApiController
                 request.EndPositionTicks,
                 request.CopyTimestamps).ConfigureAwait(false),
             MimeTypes.GetMimeType("file." + request.Format));
+    }
+
+    private static bool IsGraphicalSubtitleFormat(string format)
+    {
+        return MediaStream.IsPgsFormat(format) || MediaStream.IsVobSubFormat(format);
     }
 
     private readonly record struct SubtitleStreamRequest(Guid Id, string? MediaSourceId, int Index, string Format, long StartPositionTicks, long? EndPositionTicks, bool CopyTimestamps);
