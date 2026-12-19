@@ -273,10 +273,7 @@ public class ItemsController : BaseJellyfinApiController
             return BadRequest("userId is required");
         }
 
-        if (IsTagsFieldRequiredForAllowedTags(user, fields))
-        {
-            fields = [.. fields, ItemFields.Tags];
-        }
+        fields = AddTagsFieldForAllowedTags(user, fields);
 
         var dtoOptions = new DtoOptions { Fields = fields }
             .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
@@ -1327,6 +1324,16 @@ public class ItemsController : BaseJellyfinApiController
         }
 
         return folder;
+    }
+
+    private static ItemFields[] AddTagsFieldForAllowedTags(User? user, ItemFields[] fields)
+    {
+        if (IsTagsFieldRequiredForAllowedTags(user, fields))
+        {
+            fields = [.. fields, ItemFields.Tags];
+        }
+
+        return fields;
     }
 
     private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
