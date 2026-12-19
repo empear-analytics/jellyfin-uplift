@@ -1046,14 +1046,10 @@ public class LibraryController : BaseJellyfinApiController
         {
             if (string.Equals(name, "TheMovieDb", StringComparison.OrdinalIgnoreCase))
             {
-                return !(string.Equals(type, "Season", StringComparison.OrdinalIgnoreCase)
-                         || string.Equals(type, "Episode", StringComparison.OrdinalIgnoreCase)
-                         || string.Equals(type, "MusicVideo", StringComparison.OrdinalIgnoreCase));
+                return IsTheMovieDbMetadataType(type);
             }
 
-            return string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "TheAudioDB", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "MusicBrainz", StringComparison.OrdinalIgnoreCase);
+            return IsNewLibraryMetadataFetcher(name);
         }
 
         var metadataOptions = _serverConfigurationManager.GetMetadataOptionsForType(type);
@@ -1066,19 +1062,43 @@ public class LibraryController : BaseJellyfinApiController
         {
             if (string.Equals(name, "TheMovieDb", StringComparison.OrdinalIgnoreCase))
             {
-                return !string.Equals(type, "Series", StringComparison.OrdinalIgnoreCase)
-                       && !string.Equals(type, "Season", StringComparison.OrdinalIgnoreCase)
-                       && !string.Equals(type, "Episode", StringComparison.OrdinalIgnoreCase)
-                       && !string.Equals(type, "MusicVideo", StringComparison.OrdinalIgnoreCase);
+                return IsTheMovieDbImageType(type);
             }
 
-            return string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "Screen Grabber", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "TheAudioDB", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "Image Extractor", StringComparison.OrdinalIgnoreCase);
+            return IsNewLibraryImageFetcher(name);
         }
 
         var metadataOptions = _serverConfigurationManager.GetMetadataOptionsForType(type);
         return metadataOptions is null || !metadataOptions.DisabledImageFetchers.Contains(name, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsTheMovieDbMetadataType(string type)
+    {
+        return !(string.Equals(type, "Season", StringComparison.OrdinalIgnoreCase)
+                 || string.Equals(type, "Episode", StringComparison.OrdinalIgnoreCase)
+                 || string.Equals(type, "MusicVideo", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool IsNewLibraryMetadataFetcher(string name)
+    {
+        return string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "TheAudioDB", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "MusicBrainz", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsTheMovieDbImageType(string type)
+    {
+        return !string.Equals(type, "Series", StringComparison.OrdinalIgnoreCase)
+               && !string.Equals(type, "Season", StringComparison.OrdinalIgnoreCase)
+               && !string.Equals(type, "Episode", StringComparison.OrdinalIgnoreCase)
+               && !string.Equals(type, "MusicVideo", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsNewLibraryImageFetcher(string name)
+    {
+        return string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "Screen Grabber", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "TheAudioDB", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "Image Extractor", StringComparison.OrdinalIgnoreCase);
     }
 }
