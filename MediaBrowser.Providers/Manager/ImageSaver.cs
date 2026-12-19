@@ -705,75 +705,90 @@ namespace MediaBrowser.Providers.Manager
 
                 if (imageIndex.Value == 0)
                 {
-                    if (item.IsInMixedFolder)
-                    {
-                        return new[] { GetSavePathForItemInMixedFolder(item, type, "fanart", extension) };
-                    }
-
-                    if (season is not null && season.IndexNumber.HasValue)
-                    {
-                        return new[] { GetSeasonImagePath(season, "-fanart", extension) };
-                    }
-
-                    return new[]
-                        {
-                            Path.Combine(item.ContainingFolderPath, "fanart" + extension)
-                        };
+                    return GetFirstBackdropCompatibleSavePaths(item, type, season, extension);
                 }
 
-                var outputIndex = imageIndex.Value;
-
-                if (item.IsInMixedFolder)
-                {
-                    return new[] { GetSavePathForItemInMixedFolder(item, type, "fanart" + outputIndex.ToString(CultureInfo.InvariantCulture), extension) };
-                }
-
-                var extraFanartFilename = GetBackdropSaveFilename(item.GetImages(ImageType.Backdrop), "fanart", "fanart", outputIndex);
-
-                var list = new List<string>
-                {
-                    Path.Combine(item.ContainingFolderPath, "extrafanart", extraFanartFilename + extension)
-                };
-
-                if (EnableExtraThumbsDuplication)
-                {
-                    list.Add(Path.Combine(item.ContainingFolderPath, "extrathumbs", "thumb" + outputIndex.ToString(CultureInfo.InvariantCulture) + extension));
-                }
-
-                return list.ToArray();
+                return GetExtraBackdropCompatibleSavePaths(item, type, imageIndex, extension);
             }
 
             if (type == ImageType.Primary)
             {
-                if (season is not null && season.IndexNumber.HasValue)
-                {
-                    return new[] { GetSeasonImagePath(season, "-poster", extension) };
-                }
-
-                if (item is Episode)
-                {
-                    var seasonFolder = Path.GetDirectoryName(item.Path);
-
-                    var imageFilename = Path.GetFileNameWithoutExtension(item.Path) + "-thumb" + extension;
-
-                    return new[] { Path.Combine(seasonFolder, imageFilename) };
-                }
-
-                if (item.IsInMixedFolder || item is MusicVideo)
-                {
-                    return new[] { GetSavePathForItemInMixedFolder(item, type, string.Empty, extension) };
-                }
-
-                if (item is MusicAlbum || item is MusicArtist)
-                {
-                    return new[] { Path.Combine(item.ContainingFolderPath, "folder" + extension) };
-                }
-
-                return new[] { Path.Combine(item.ContainingFolderPath, "poster" + extension) };
+                return GetPrimaryCompatibleSavePaths(item, type, season, extension);
             }
 
             // All other paths are the same
             return new[] { GetStandardSavePath(new ImageSlot(item, type, imageIndex), mimeType, true) };
+        }
+
+        private string[] GetFirstBackdropCompatibleSavePaths(BaseItem item, ImageType type, Season season, string extension)
+        {
+            if (item.IsInMixedFolder)
+            {
+                return new[] { GetSavePathForItemInMixedFolder(item, type, "fanart", extension) };
+            }
+
+            if (season is not null && season.IndexNumber.HasValue)
+            {
+                return new[] { GetSeasonImagePath(season, "-fanart", extension) };
+            }
+
+            return new[]
+                {
+                    Path.Combine(item.ContainingFolderPath, "fanart" + extension)
+                };
+        }
+
+        private string[] GetExtraBackdropCompatibleSavePaths(BaseItem item, ImageType type, int? imageIndex, string extension)
+        {
+            var outputIndex = imageIndex.Value;
+
+            if (item.IsInMixedFolder)
+            {
+                return new[] { GetSavePathForItemInMixedFolder(item, type, "fanart" + outputIndex.ToString(CultureInfo.InvariantCulture), extension) };
+            }
+
+            var extraFanartFilename = GetBackdropSaveFilename(item.GetImages(ImageType.Backdrop), "fanart", "fanart", outputIndex);
+
+            var list = new List<string>
+            {
+                Path.Combine(item.ContainingFolderPath, "extrafanart", extraFanartFilename + extension)
+            };
+
+            if (EnableExtraThumbsDuplication)
+            {
+                list.Add(Path.Combine(item.ContainingFolderPath, "extrathumbs", "thumb" + outputIndex.ToString(CultureInfo.InvariantCulture) + extension));
+            }
+
+            return list.ToArray();
+        }
+
+        private string[] GetPrimaryCompatibleSavePaths(BaseItem item, ImageType type, Season season, string extension)
+        {
+            if (season is not null && season.IndexNumber.HasValue)
+            {
+                return new[] { GetSeasonImagePath(season, "-poster", extension) };
+            }
+
+            if (item is Episode)
+            {
+                var seasonFolder = Path.GetDirectoryName(item.Path);
+
+                var imageFilename = Path.GetFileNameWithoutExtension(item.Path) + "-thumb" + extension;
+
+                return new[] { Path.Combine(seasonFolder, imageFilename) };
+            }
+
+            if (item.IsInMixedFolder || item is MusicVideo)
+            {
+                return new[] { GetSavePathForItemInMixedFolder(item, type, string.Empty, extension) };
+            }
+
+            if (item is MusicAlbum || item is MusicArtist)
+            {
+                return new[] { Path.Combine(item.ContainingFolderPath, "folder" + extension) };
+            }
+
+            return new[] { Path.Combine(item.ContainingFolderPath, "poster" + extension) };
         }
 
         /// <summary>
