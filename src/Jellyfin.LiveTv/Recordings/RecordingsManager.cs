@@ -221,27 +221,32 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
                 pathsAdded.AddRange(pathsToCreate);
             }
 
-            var config = _config.GetLiveTvConfiguration();
-
-            var pathsToRemove = config.MediaLocationsCreated
-                .Except(recordingFolders.SelectMany(i => i.Locations))
-                .ToList();
-
-            if (pathsAdded.Count > 0 || pathsToRemove.Count > 0)
-            {
-                pathsAdded.InsertRange(0, config.MediaLocationsCreated);
-                config.MediaLocationsCreated = pathsAdded.Except(pathsToRemove).Distinct().ToArray();
-                _config.SaveConfiguration("livetv", config);
-            }
-
-            foreach (var path in pathsToRemove)
-            {
-                await RemovePathFromLibraryAsync(path).ConfigureAwait(false);
-            }
+            await SyncCreatedLocations(recordingFolders, pathsAdded).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating recording folders");
+        }
+    }
+
+    private async Task SyncCreatedLocations(VirtualFolderInfo[] recordingFolders, List<string> pathsAdded)
+    {
+        var config = _config.GetLiveTvConfiguration();
+
+        var pathsToRemove = config.MediaLocationsCreated
+            .Except(recordingFolders.SelectMany(i => i.Locations))
+            .ToList();
+
+        if (pathsAdded.Count > 0 || pathsToRemove.Count > 0)
+        {
+            pathsAdded.InsertRange(0, config.MediaLocationsCreated);
+            config.MediaLocationsCreated = pathsAdded.Except(pathsToRemove).Distinct().ToArray();
+            _config.SaveConfiguration("livetv", config);
+        }
+
+        foreach (var path in pathsToRemove)
+        {
+            await RemovePathFromLibraryAsync(path).ConfigureAwait(false);
         }
     }
 
