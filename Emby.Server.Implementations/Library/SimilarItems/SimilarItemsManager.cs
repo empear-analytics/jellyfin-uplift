@@ -546,20 +546,7 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
 
         var resolvedByKey = new Dictionary<string, (BaseItem Item, float Score)>(StringComparer.OrdinalIgnoreCase);
-        var providerLookup = new Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)>(StringTupleComparer.Instance);
-
-        foreach (var (position, match) in references.Index())
-        {
-            var lookupKey = (match.ProviderName, match.ProviderId);
-            if (!providerLookup.TryGetValue(lookupKey, out var existing))
-            {
-                providerLookup[lookupKey] = (match.Score, position);
-            }
-            else if (IsBetterMatch(match, position, existing))
-            {
-                providerLookup[lookupKey] = (match.Score, position);
-            }
-        }
+        var providerLookup = BuildProviderLookup(references);
 
         var allProviderIds = providerLookup
             .GroupBy(kvp => kvp.Key.ProviderName)
@@ -609,6 +596,26 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
 
         return [.. resolvedByKey.Values];
+    }
+
+    private static Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)> BuildProviderLookup(IReadOnlyList<SimilarItemReference> references)
+    {
+        var providerLookup = new Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)>(StringTupleComparer.Instance);
+
+        foreach (var (position, match) in references.Index())
+        {
+            var lookupKey = (match.ProviderName, match.ProviderId);
+            if (!providerLookup.TryGetValue(lookupKey, out var existing))
+            {
+                providerLookup[lookupKey] = (match.Score, position);
+            }
+            else if (IsBetterMatch(match, position, existing))
+            {
+                providerLookup[lookupKey] = (match.Score, position);
+            }
+        }
+
+        return providerLookup;
     }
 
     private static bool IsBetterMatch(SimilarItemReference match, int position, (float? Score, int Position) existing)
