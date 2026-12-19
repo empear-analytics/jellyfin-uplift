@@ -399,6 +399,17 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
 
     private IQueryable<People> TranslateQuery(IQueryable<People> query, JellyfinDbContext context, InternalPeopleQuery filter)
     {
+        query = ApplyUserFilters(query, context, filter);
+        query = ApplyItemFilters(query, context, filter);
+        query = ApplyPersonTypeFilters(query, filter);
+        query = ApplyMaxListOrderFilter(query, filter);
+        query = ApplyNameFilters(query, filter);
+
+        return query;
+    }
+
+    private IQueryable<People> ApplyFavoriteFilter(IQueryable<People> query, JellyfinDbContext context, InternalPeopleQuery filter)
+    {
         if (filter.User is not null && filter.IsFavorite.HasValue)
         {
             var personType = itemTypeLookup.BaseItemKindNames[BaseItemKind.Person];
@@ -415,6 +426,13 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             query = query.Where(e => favoriteNames.Contains(e.Name));
         }
 
+        return query;
+    }
+
+    private IQueryable<People> ApplyUserFilters(IQueryable<People> query, JellyfinDbContext context, InternalPeopleQuery filter)
+    {
+        query = ApplyFavoriteFilter(query, context, filter);
+
         if (filter.AccessFilter is not null)
         {
             // Keep only people credited on at least one item the user can see.
@@ -430,6 +448,11 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             query = query.Where(e => context.BaseItems.Any(b => b.Type == personType && b.Name == e.Name));
         }
 
+        return query;
+    }
+
+    private IQueryable<People> ApplyItemFilters(IQueryable<People> query, JellyfinDbContext context, InternalPeopleQuery filter)
+    {
         if (!filter.ItemId.IsEmpty())
         {
             var itemId = filter.ItemId;
@@ -453,6 +476,11 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
                 .Contains(e.Id));
         }
 
+        return query;
+    }
+
+    private IQueryable<People> ApplyPersonTypeFilters(IQueryable<People> query, InternalPeopleQuery filter)
+    {
         var queryPersonTypes = filter.PersonTypes.Where(IsValidPersonType).ToList();
         if (queryPersonTypes.Count > 0)
         {
@@ -466,11 +494,21 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             query = query.Where(e => !queryExcludePersonTypes.Contains(e.PersonType));
         }
 
+        return query;
+    }
+
+    private static IQueryable<People> ApplyMaxListOrderFilter(IQueryable<People> query, InternalPeopleQuery filter)
+    {
         if (filter.MaxListOrder.HasValue && !filter.ItemId.IsEmpty())
         {
             query = query.Where(e => e.BaseItems!.Any(w => w.ItemId == filter.ItemId && w.ListOrder <= filter.MaxListOrder.Value));
         }
 
+        return query;
+    }
+
+    private static IQueryable<People> ApplyNameFilters(IQueryable<People> query, InternalPeopleQuery filter)
+    {
         if (!string.IsNullOrWhiteSpace(filter.NameContains))
         {
             var nameContainsUpper = filter.NameContains.ToUpper();
