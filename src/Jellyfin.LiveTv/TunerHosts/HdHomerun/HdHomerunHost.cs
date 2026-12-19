@@ -127,7 +127,7 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             }
             catch (HttpRequestException ex)
             {
-                if (!throwAllExceptions && ex.StatusCode.HasValue && ex.StatusCode.Value == HttpStatusCode.NotFound)
+                if (IsNotFoundToSuppress(throwAllExceptions, ex))
                 {
                     const string DefaultValue = "HDHR";
                     var discoverResponse = new DiscoverResponse
@@ -143,6 +143,11 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
 
                 throw;
             }
+        }
+
+        private static bool IsNotFoundToSuppress(bool throwAllExceptions, HttpRequestException ex)
+        {
+            return !throwAllExceptions && ex.StatusCode.HasValue && ex.StatusCode.Value == HttpStatusCode.NotFound;
         }
 
         private bool TryGetCachedModel(string cacheKey, out DiscoverResponse response)
