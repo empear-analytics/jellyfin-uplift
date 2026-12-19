@@ -860,7 +860,10 @@ namespace Jellyfin.LiveTv
 
             if (string.IsNullOrWhiteSpace(channelId) && !parent.ChannelId.IsEmpty())
             {
-                channelId = GetExternalChannelId(parent.ChannelId, tempChannelCache) ?? channelId;
+                if (TryGetChannel(parent.ChannelId, tempChannelCache, out var channel))
+                {
+                    channelId = channel.ExternalId;
+                }
             }
 
             var timer = new TimerInfo
@@ -896,9 +899,12 @@ namespace Jellyfin.LiveTv
 
         private void CopyProgramInfoToTimerInfo(LiveTvProgram programInfo, TimerInfo timerInfo, Dictionary<Guid, LiveTvChannel> tempChannelCache)
         {
-            string channelId = programInfo.ChannelId.IsEmpty()
-                ? null
-                : GetExternalChannelId(programInfo.ChannelId, tempChannelCache);
+            string channelId = null;
+
+            if (!programInfo.ChannelId.IsEmpty() && TryGetChannel(programInfo.ChannelId, tempChannelCache, out var channel))
+            {
+                channelId = channel.ExternalId;
+            }
 
             timerInfo.Name = programInfo.Name;
             timerInfo.StartDate = programInfo.StartDate;
@@ -930,9 +936,9 @@ namespace Jellyfin.LiveTv
             timerInfo.SeriesProviderIds = GetSeriesProviderIds(timerInfo.ProviderIds);
         }
 
-        private string GetExternalChannelId(Guid programChannelId, Dictionary<Guid, LiveTvChannel> tempChannelCache)
+        private bool TryGetChannel(Guid programChannelId, Dictionary<Guid, LiveTvChannel> tempChannelCache, out LiveTvChannel channel)
         {
-            if (!tempChannelCache.TryGetValue(programChannelId, out LiveTvChannel channel))
+            if (!tempChannelCache.TryGetValue(programChannelId, out channel))
             {
                 channel = _libraryManager.GetItemList(
                     new InternalItemsQuery
@@ -948,12 +954,7 @@ namespace Jellyfin.LiveTv
                 }
             }
 
-            if (channel is not null || tempChannelCache.TryGetValue(programChannelId, out channel))
-            {
-                return channel.ExternalId;
-            }
-
-            return null;
+            return channel is not null || tempChannelCache.TryGetValue(programChannelId, out channel);
         }
 
         private static Dictionary<string, string> GetSeriesProviderIds(Dictionary<string, string> providerIds)
