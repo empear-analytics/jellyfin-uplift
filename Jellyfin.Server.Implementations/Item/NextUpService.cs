@@ -89,6 +89,7 @@ public class NextUpService : INextUpService
 
         var userId = filter.User.Id;
         var episodeTypeName = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Episode];
+        var query = new NextUpQuery(context, filter, seriesKeys, episodeTypeName, userId);
 
         var lastWatchedBase = context.BaseItems
             .AsNoTracking()
@@ -119,40 +120,7 @@ public class NextUpService : INextUpService
         Dictionary<string, Guid> lastWatchedByDateInfo = new();
         if (includeWatchedForRewatching)
         {
-            var lastWatchedByDateBase = context.BaseItems
-                .AsNoTracking()
-                .Where(e => e.Type == episodeTypeName)
-                .Where(e => e.SeriesPresentationUniqueKey != null && seriesKeys.Contains(e.SeriesPresentationUniqueKey))
-                .Where(e => e.ParentIndexNumber != 0);
-            lastWatchedByDateBase = _queryHelpers.ApplyAccessFiltering(context, lastWatchedByDateBase, filter);
-
-            // Use an explicit Join (INNER JOIN) instead of SelectMany on a collection navigation.
-            // SelectMany on UserData with a correlated Where would translate to APPLY,
-            // which SQLite does not support.
-            // Access filtering leaves only primaries in the base query, but a play can be recorded
-            // against any version, so each row is attributed to its group's primary before the join.
-            var playedByGroupPrimary = context.UserData
-                .AsNoTracking()
-                .Where(ud => ud.ItemId != EF.Constant(BaseItemRepository.PlaceholderId))
-                .Where(ud => ud.Played)
-                .Join(
-                    context.BaseItems.AsNoTracking(),
-                    ud => ud.ItemId,
-                    bi => bi.Id,
-                    (ud, bi) => new { ud.UserId, ItemId = bi.PrimaryVersionId ?? bi.Id, ud.LastPlayedDate });
-
-            var playedWithDates = lastWatchedByDateBase
-                .Join(
-                    playedByGroupPrimary,
-                    e => new { UserId = userId, ItemId = e.Id },
-                    ud => new { ud.UserId, ud.ItemId },
-                    (e, ud) => new { EpisodeId = e.Id, e.SeriesPresentationUniqueKey, ud.LastPlayedDate })
-                .ToList();
-
-            lastWatchedByDateInfo = playedWithDates
-                .OrderByDescending(x => x.LastPlayedDate)
-                .DistinctBy(x => x.SeriesPresentationUniqueKey)
-                .ToDictionary(x => x.SeriesPresentationUniqueKey!, x => x.EpisodeId);
+            lastWatchedByDateInfo = LoadLastWatchedByDateInfo(query);
         }
 
         var allLastWatchedIds = lastWatchedInfo.Values
@@ -201,108 +169,15 @@ public class NextUpService : INextUpService
             }
         }
 
-        var allUnplayedBase = context.BaseItems
-            .AsNoTracking()
-            .Where(e => e.Type == episodeTypeName)
-            .Where(e => e.SeriesPresentationUniqueKey != null && seriesKeys.Contains(e.SeriesPresentationUniqueKey))
-            .Where(e => e.ParentIndexNumber != 0)
-            .Where(e => !e.IsVirtualItem)
-            .Where(DescendantQueryHelper.IsUnplayedBy(userId));
-        allUnplayedBase = _queryHelpers.ApplyAccessFiltering(context, allUnplayedBase, filter);
-        var allUnplayedCandidates = allUnplayedBase
-            .Select(e => new
-            {
-                e.Id,
-                e.SeriesPresentationUniqueKey,
-                e.ParentIndexNumber,
-                EpisodeNumber = e.IndexNumber
-            })
-            .ToList();
-
         var nextEpisodeIds = new HashSet<Guid>();
         var seriesNextIdMap = new Dictionary<string, Guid>();
 
-        foreach (var seriesKey in seriesKeys)
-        {
-            var candidates = allUnplayedCandidates
-                .Where(c => c.SeriesPresentationUniqueKey == seriesKey);
-
-            if (positionLookup.TryGetValue(seriesKey, out var pos))
-            {
-                candidates = candidates.Where(c =>
-                    c.ParentIndexNumber > pos.Season
-                    || (c.ParentIndexNumber == pos.Season && c.EpisodeNumber > pos.Episode));
-            }
-
-            var nextCandidate = candidates
-                .OrderBy(c => c.ParentIndexNumber)
-                .ThenBy(c => c.EpisodeNumber)
-                .FirstOrDefault();
-
-            if (nextCandidate is not null && nextCandidate.Id != Guid.Empty)
-            {
-                nextEpisodeIds.Add(nextCandidate.Id);
-                seriesNextIdMap[seriesKey] = nextCandidate.Id;
-            }
-        }
+        CollectNextUnplayed(query, positionLookup, nextEpisodeIds, seriesNextIdMap);
 
         var seriesNextPlayedIdMap = new Dictionary<string, Guid>();
         if (includeWatchedForRewatching)
         {
-            var allPlayedBase = context.BaseItems
-                .AsNoTracking()
-                .Where(e => e.Type == episodeTypeName)
-                .Where(e => e.SeriesPresentationUniqueKey != null && seriesKeys.Contains(e.SeriesPresentationUniqueKey))
-                .Where(e => e.ParentIndexNumber != 0)
-                .Where(e => !e.IsVirtualItem)
-                .Where(DescendantQueryHelper.IsPlayedBy(userId));
-            allPlayedBase = _queryHelpers.ApplyAccessFiltering(context, allPlayedBase, filter);
-            var allPlayedCandidates = allPlayedBase
-                .Select(e => new
-                {
-                    e.Id,
-                    e.SeriesPresentationUniqueKey,
-                    e.ParentIndexNumber,
-                    EpisodeNumber = e.IndexNumber
-                })
-                .ToList();
-
-            foreach (var seriesKey in seriesKeys)
-            {
-                if (!lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId))
-                {
-                    continue;
-                }
-
-                var lastByDateEntity = lastWatchedEpisodes.GetValueOrDefault(lastByDateId);
-                if (lastByDateEntity is null)
-                {
-                    continue;
-                }
-
-                var playedCandidates = allPlayedCandidates
-                    .Where(c => c.SeriesPresentationUniqueKey == seriesKey);
-
-                if (lastByDateEntity.ParentIndexNumber.HasValue && lastByDateEntity.IndexNumber.HasValue)
-                {
-                    var lastSeason = lastByDateEntity.ParentIndexNumber.Value;
-                    var lastEp = lastByDateEntity.IndexNumber.Value;
-                    playedCandidates = playedCandidates.Where(c =>
-                        c.ParentIndexNumber > lastSeason
-                        || (c.ParentIndexNumber == lastSeason && c.EpisodeNumber > lastEp));
-                }
-
-                var nextPlayedCandidate = playedCandidates
-                    .OrderBy(c => c.ParentIndexNumber)
-                    .ThenBy(c => c.EpisodeNumber)
-                    .FirstOrDefault();
-
-                if (nextPlayedCandidate is not null && nextPlayedCandidate.Id != Guid.Empty)
-                {
-                    nextEpisodeIds.Add(nextPlayedCandidate.Id);
-                    seriesNextPlayedIdMap[seriesKey] = nextPlayedCandidate.Id;
-                }
-            }
+            seriesNextPlayedIdMap = CollectNextPlayed(query, lastWatchedByDateInfo, lastWatchedEpisodes, nextEpisodeIds);
         }
 
         var nextEpisodes = new Dictionary<Guid, BaseItemEntity>();
@@ -360,4 +235,153 @@ public class NextUpService : INextUpService
 
         return result;
     }
+
+    private Dictionary<string, Guid> LoadLastWatchedByDateInfo(NextUpQuery query)
+    {
+        Dictionary<string, Guid> lastWatchedByDateInfo;
+        var lastWatchedByDateBase = query.Context.BaseItems
+            .AsNoTracking()
+            .Where(e => e.Type == query.EpisodeTypeName)
+            .Where(e => e.SeriesPresentationUniqueKey != null && query.SeriesKeys.Contains(e.SeriesPresentationUniqueKey))
+            .Where(e => e.ParentIndexNumber != 0);
+        lastWatchedByDateBase = _queryHelpers.ApplyAccessFiltering(query.Context, lastWatchedByDateBase, query.Filter);
+
+        // Use an explicit Join (INNER JOIN) instead of SelectMany on a collection navigation.
+        // SelectMany on UserData with a correlated Where would translate to APPLY,
+        // which SQLite does not support.
+        // Access filtering leaves only primaries in the base query, but a play can be recorded
+        // against any version, so each row is attributed to its group's primary before the join.
+        var playedByGroupPrimary = query.Context.UserData
+            .AsNoTracking()
+            .Where(ud => ud.ItemId != EF.Constant(BaseItemRepository.PlaceholderId))
+            .Where(ud => ud.Played)
+            .Join(
+                query.Context.BaseItems.AsNoTracking(),
+                ud => ud.ItemId,
+                bi => bi.Id,
+                (ud, bi) => new { ud.UserId, ItemId = bi.PrimaryVersionId ?? bi.Id, ud.LastPlayedDate });
+
+        var playedWithDates = lastWatchedByDateBase
+            .Join(
+                playedByGroupPrimary,
+                e => new { UserId = query.UserId, ItemId = e.Id },
+                ud => new { ud.UserId, ud.ItemId },
+                (e, ud) => new { EpisodeId = e.Id, e.SeriesPresentationUniqueKey, ud.LastPlayedDate })
+            .ToList();
+
+        lastWatchedByDateInfo = playedWithDates
+            .OrderByDescending(x => x.LastPlayedDate)
+            .DistinctBy(x => x.SeriesPresentationUniqueKey)
+            .ToDictionary(x => x.SeriesPresentationUniqueKey!, x => x.EpisodeId);
+
+        return lastWatchedByDateInfo;
+    }
+
+    private void CollectNextUnplayed(NextUpQuery query, Dictionary<string, (int Season, int Episode)> positionLookup, HashSet<Guid> nextEpisodeIds, Dictionary<string, Guid> seriesNextIdMap)
+    {
+        var allUnplayedBase = query.Context.BaseItems
+            .AsNoTracking()
+            .Where(e => e.Type == query.EpisodeTypeName)
+            .Where(e => e.SeriesPresentationUniqueKey != null && query.SeriesKeys.Contains(e.SeriesPresentationUniqueKey))
+            .Where(e => e.ParentIndexNumber != 0)
+            .Where(e => !e.IsVirtualItem)
+            .Where(DescendantQueryHelper.IsUnplayedBy(query.UserId));
+        allUnplayedBase = _queryHelpers.ApplyAccessFiltering(query.Context, allUnplayedBase, query.Filter);
+        var allUnplayedCandidates = allUnplayedBase
+            .Select(e => new
+            {
+                e.Id,
+                e.SeriesPresentationUniqueKey,
+                e.ParentIndexNumber,
+                EpisodeNumber = e.IndexNumber
+            })
+            .ToList();
+
+        foreach (var seriesKey in query.SeriesKeys)
+        {
+            var candidates = allUnplayedCandidates
+                .Where(c => c.SeriesPresentationUniqueKey == seriesKey);
+
+            if (positionLookup.TryGetValue(seriesKey, out var pos))
+            {
+                candidates = candidates.Where(c =>
+                    c.ParentIndexNumber > pos.Season
+                    || (c.ParentIndexNumber == pos.Season && c.EpisodeNumber > pos.Episode));
+            }
+
+            var nextCandidate = candidates
+                .OrderBy(c => c.ParentIndexNumber)
+                .ThenBy(c => c.EpisodeNumber)
+                .FirstOrDefault();
+
+            if (nextCandidate is not null && nextCandidate.Id != Guid.Empty)
+            {
+                nextEpisodeIds.Add(nextCandidate.Id);
+                seriesNextIdMap[seriesKey] = nextCandidate.Id;
+            }
+        }
+    }
+
+    private Dictionary<string, Guid> CollectNextPlayed(NextUpQuery query, Dictionary<string, Guid> lastWatchedByDateInfo, Dictionary<Guid, BaseItemEntity> lastWatchedEpisodes, HashSet<Guid> nextEpisodeIds)
+    {
+        var seriesNextPlayedIdMap = new Dictionary<string, Guid>();
+        var allPlayedBase = query.Context.BaseItems
+            .AsNoTracking()
+            .Where(e => e.Type == query.EpisodeTypeName)
+            .Where(e => e.SeriesPresentationUniqueKey != null && query.SeriesKeys.Contains(e.SeriesPresentationUniqueKey))
+            .Where(e => e.ParentIndexNumber != 0)
+            .Where(e => !e.IsVirtualItem)
+            .Where(DescendantQueryHelper.IsPlayedBy(query.UserId));
+        allPlayedBase = _queryHelpers.ApplyAccessFiltering(query.Context, allPlayedBase, query.Filter);
+        var allPlayedCandidates = allPlayedBase
+            .Select(e => new
+            {
+                e.Id,
+                e.SeriesPresentationUniqueKey,
+                e.ParentIndexNumber,
+                EpisodeNumber = e.IndexNumber
+            })
+            .ToList();
+
+        foreach (var seriesKey in query.SeriesKeys)
+        {
+            if (!lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId))
+            {
+                continue;
+            }
+
+            var lastByDateEntity = lastWatchedEpisodes.GetValueOrDefault(lastByDateId);
+            if (lastByDateEntity is null)
+            {
+                continue;
+            }
+
+            var playedCandidates = allPlayedCandidates
+                .Where(c => c.SeriesPresentationUniqueKey == seriesKey);
+
+            if (lastByDateEntity.ParentIndexNumber.HasValue && lastByDateEntity.IndexNumber.HasValue)
+            {
+                var lastSeason = lastByDateEntity.ParentIndexNumber.Value;
+                var lastEp = lastByDateEntity.IndexNumber.Value;
+                playedCandidates = playedCandidates.Where(c =>
+                    c.ParentIndexNumber > lastSeason
+                    || (c.ParentIndexNumber == lastSeason && c.EpisodeNumber > lastEp));
+            }
+
+            var nextPlayedCandidate = playedCandidates
+                .OrderBy(c => c.ParentIndexNumber)
+                .ThenBy(c => c.EpisodeNumber)
+                .FirstOrDefault();
+
+            if (nextPlayedCandidate is not null && nextPlayedCandidate.Id != Guid.Empty)
+            {
+                nextEpisodeIds.Add(nextPlayedCandidate.Id);
+                seriesNextPlayedIdMap[seriesKey] = nextPlayedCandidate.Id;
+            }
+        }
+
+        return seriesNextPlayedIdMap;
+    }
+
+    private readonly record struct NextUpQuery(JellyfinDbContext Context, InternalItemsQuery Filter, IReadOnlyList<string> SeriesKeys, string EpisodeTypeName, Guid UserId);
 }
