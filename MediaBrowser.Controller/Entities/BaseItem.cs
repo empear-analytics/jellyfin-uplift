@@ -1320,11 +1320,7 @@ namespace MediaBrowser.Controller.Entities
             // boundary (see GetCommonVersionPrefix).
             if (IsLabelledByCommonPrefix(displayName, commonPrefix))
             {
-                var name = displayName.AsSpan(commonPrefix.Length).TrimStart([' ', .. VersionDelimiters]);
-                if (!name.IsWhiteSpace())
-                {
-                    terms.Add(name.ToString());
-                }
+                AddVersionLabelTerm(terms, displayName, commonPrefix);
             }
 
             // Fall back to the containing folder name (the common layout for movie versions, and
@@ -1334,11 +1330,7 @@ namespace MediaBrowser.Controller.Entities
                 var containingFolderName = System.IO.Path.GetFileName(ContainingFolderPath);
                 if (displayName.Length > containingFolderName.Length && displayName.StartsWith(containingFolderName, StringComparison.OrdinalIgnoreCase))
                 {
-                    var name = displayName.AsSpan(containingFolderName.Length).TrimStart([' ', .. VersionDelimiters]);
-                    if (!name.IsWhiteSpace())
-                    {
-                        terms.Add(name.ToString());
-                    }
+                    AddVersionLabelTerm(terms, displayName, containingFolderName);
                 }
             }
 
@@ -1353,6 +1345,15 @@ namespace MediaBrowser.Controller.Entities
             return !string.IsNullOrEmpty(commonPrefix)
                 && displayName.Length > commonPrefix.Length
                 && displayName.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void AddVersionLabelTerm(List<string> terms, string displayName, string prefix)
+        {
+            var name = displayName.AsSpan(prefix.Length).TrimStart([' ', .. VersionDelimiters]);
+            if (!name.IsWhiteSpace())
+            {
+                terms.Add(name.ToString());
+            }
         }
 
         private static void AddVideoFormatTerms(List<string> terms, Video video)
