@@ -1697,13 +1697,7 @@ namespace MediaBrowser.Controller.Entities
             {
                 // The owner's dates may only have become known after its extras were created, so keep
                 // them in sync even when there is nothing to refresh.
-                foreach (var extra in currentExtras)
-                {
-                    if (extra.ExtraType is not null && InheritDatesFromOwner(item, extra))
-                    {
-                        await extra.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-                    }
-                }
+                await SyncExtraDates(item, currentExtras, cancellationToken).ConfigureAwait(false);
 
                 return false;
             }
@@ -1723,6 +1717,26 @@ namespace MediaBrowser.Controller.Entities
                 return RefreshMetadataForOwnedItem(i, true, subOptions, cancellationToken);
             });
 
+            DeleteRemovedExtras(currentExtraIds, newExtraIds);
+
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+
+            return true;
+        }
+
+        private static async Task SyncExtraDates(BaseItem item, List<BaseItem> currentExtras, CancellationToken cancellationToken)
+        {
+            foreach (var extra in currentExtras)
+            {
+                if (extra.ExtraType is not null && InheritDatesFromOwner(item, extra))
+                {
+                    await extra.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+
+        private static void DeleteRemovedExtras(Guid[] currentExtraIds, Guid[] newExtraIds)
+        {
             var removedExtraIds = currentExtraIds.Where(e => !newExtraIds.Contains(e)).ToArray();
             if (removedExtraIds.Length > 0)
             {
@@ -1743,10 +1757,6 @@ namespace MediaBrowser.Controller.Entities
                     }
                 }
             }
-
-            await Task.WhenAll(tasks).ConfigureAwait(false);
-
-            return true;
         }
 
         public string GetPresentationUniqueKey()
