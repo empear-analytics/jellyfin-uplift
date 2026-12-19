@@ -118,10 +118,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
         var limit = query.Limit ?? 50;
         var dtoOptions = query.DtoOptions ?? new DtoOptions();
 
-        if (sourceItems.Count > MaxBatchSourceItems)
-        {
-            sourceItems = sourceItems.Take(MaxBatchSourceItems).ToList();
-        }
+        sourceItems = LimitSourceItems(sourceItems);
 
         var context = await _dbProvider.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (context.ConfigureAwait(false))
@@ -191,6 +188,16 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             // Phase 5: Split by source, preserving score order
             return SplitBySource(perSourceOrderedIds, entitiesById, result);
         }
+    }
+
+    private static IReadOnlyList<BaseItemDto> LimitSourceItems(IReadOnlyList<BaseItemDto> sourceItems)
+    {
+        if (sourceItems.Count > MaxBatchSourceItems)
+        {
+            sourceItems = sourceItems.Take(MaxBatchSourceItems).ToList();
+        }
+
+        return sourceItems;
     }
 
     private List<BaseItemKind> GetIncludeItemTypes()
@@ -324,7 +331,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
 
             var keyToCandidates = candidateRows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Select(x => x.ItemId).ToList());
-            ApplyDimensionScores(sourceIds, sourceMap, keyToCandidates, weight, result);
+            ApplyDimensionScores(sourceIds, new DimensionInputs<string>(sourceMap, keyToCandidates, weight), result);
         }
     }
 
@@ -359,7 +366,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 var sourceMap = weightGroup
                     .GroupBy(r => r.ItemId)
                     .ToDictionary(g => g.Key, g => g.Select(x => x.PeopleId).ToHashSet());
-                ApplyDimensionScores(sourceIds, sourceMap, personToCandidates, weightGroup.Key, result);
+                ApplyDimensionScores(sourceIds, new DimensionInputs<Guid>(sourceMap, personToCandidates, weightGroup.Key), result);
             }
         }
     }
@@ -390,20 +397,18 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
 
     private static void ApplyDimensionScores<TKey>(
         List<Guid> sourceIds,
-        Dictionary<Guid, HashSet<TKey>> sourceMap,
-        Dictionary<TKey, List<Guid>> keyToCandidates,
-        int weight,
+        DimensionInputs<TKey> dimension,
         Dictionary<Guid, Dictionary<Guid, int>> result)
         where TKey : notnull
     {
         foreach (var sourceId in sourceIds)
         {
-            if (!sourceMap.TryGetValue(sourceId, out var sourceKeys))
+            if (!dimension.SourceMap.TryGetValue(sourceId, out var sourceKeys))
             {
                 continue;
             }
 
-            AddKeyScores(sourceKeys, keyToCandidates, weight, result[sourceId]);
+            AddKeyScores(sourceKeys, dimension.KeyToCandidates, dimension.Weight, result[sourceId]);
         }
     }
 
@@ -429,4 +434,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
     }
 
     private readonly record struct ScoringInputs(List<Guid> SourceIds, IQueryable<Guid> HiddenVersionIds, Dictionary<Guid, Dictionary<Guid, int>> Result);
+
+    private readonly record struct DimensionInputs<TKey>(Dictionary<Guid, HashSet<TKey>> SourceMap, Dictionary<TKey, List<Guid>> KeyToCandidates, int Weight)
+        where TKey : notnull;
 }
