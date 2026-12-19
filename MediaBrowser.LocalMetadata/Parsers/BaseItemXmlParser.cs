@@ -715,26 +715,25 @@ namespace MediaBrowser.LocalMetadata.Parsers
             // Loop through each element
             while (!reader.EOF && reader.ReadState == ReadState.Interactive)
             {
-                if (reader.NodeType == XmlNodeType.Element)
-                {
-                    switch (reader.Name)
-                    {
-                        case "Trailer":
-                            var trailer = reader.ReadNormalizedString();
-                            if (!string.IsNullOrEmpty(trailer))
-                            {
-                                item.AddTrailerUrl(trailer);
-                            }
-
-                            break;
-                        default:
-                            reader.Skip();
-                            break;
-                    }
-                }
-                else
+                if (reader.NodeType != XmlNodeType.Element)
                 {
                     reader.Read();
+                    continue;
+                }
+
+                switch (reader.Name)
+                {
+                    case "Trailer":
+                        var trailer = reader.ReadNormalizedString();
+                        if (!string.IsNullOrEmpty(trailer))
+                        {
+                            item.AddTrailerUrl(trailer);
+                        }
+
+                        break;
+                    default:
+                        reader.Skip();
+                        break;
                 }
             }
         }
