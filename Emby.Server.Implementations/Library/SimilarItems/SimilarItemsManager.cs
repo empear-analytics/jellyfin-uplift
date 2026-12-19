@@ -561,6 +561,7 @@ public class SimilarItemsManager : ISimilarItemsManager
 
         var items = _libraryManager.GetItemList(query);
 
+        var matchContext = new ProviderMatchContext(allProviderIds, providerLookup, resolvedByKey, providerOrder);
         foreach (var item in items)
         {
             if (excludeIds.Contains(item.Id))
@@ -574,19 +575,7 @@ public class SimilarItemsManager : ISimilarItemsManager
                 continue;
             }
 
-            foreach (var providerName in allProviderIds.Keys)
-            {
-                if (item.TryGetProviderId(providerName, out var itemProviderId) && providerLookup.TryGetValue((providerName, itemProviderId), out var matchInfo))
-                {
-                    var score = CalculateScore(matchInfo.Score, providerOrder, matchInfo.Position);
-                    if (!resolvedByKey.TryGetValue(presentationKey, out var existing) || existing.Score < score)
-                    {
-                        resolvedByKey[presentationKey] = (item, score);
-                    }
-
-                    break;
-                }
-            }
+            ResolveBestProviderMatch(item, presentationKey, matchContext);
         }
 
         foreach (var (key, entry) in resolvedByKey)
@@ -596,6 +585,23 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
 
         return [.. resolvedByKey.Values];
+    }
+
+    private static void ResolveBestProviderMatch(BaseItem item, string presentationKey, ProviderMatchContext context)
+    {
+        foreach (var providerName in context.AllProviderIds.Keys)
+        {
+            if (item.TryGetProviderId(providerName, out var itemProviderId) && context.ProviderLookup.TryGetValue((providerName, itemProviderId), out var matchInfo))
+            {
+                var score = CalculateScore(matchInfo.Score, context.ProviderOrder, matchInfo.Position);
+                if (!context.ResolvedByKey.TryGetValue(presentationKey, out var existing) || existing.Score < score)
+                {
+                    context.ResolvedByKey[presentationKey] = (item, score);
+                }
+
+                break;
+            }
+        }
     }
 
     private static Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)> BuildProviderLookup(IReadOnlyList<SimilarItemReference> references)
@@ -737,6 +743,8 @@ public class SimilarItemsManager : ISimilarItemsManager
             }
         }
     }
+
+    private readonly record struct ProviderMatchContext(Dictionary<string, string[]> AllProviderIds, Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)> ProviderLookup, Dictionary<string, (BaseItem Item, float Score)> ResolvedByKey, int ProviderOrder);
 
     private sealed class SimilarItemsCache
     {
