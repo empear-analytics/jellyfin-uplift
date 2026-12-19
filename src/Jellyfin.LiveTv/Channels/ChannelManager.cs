@@ -1024,32 +1024,7 @@ namespace Jellyfin.LiveTv.Channels
                 item.RunTimeTicks = info.RunTimeTicks;
             }
 
-            if (isNew)
-            {
-                item.Name = info.Name;
-                item.Genres = info.Genres.ToArray();
-                item.Studios = info.Studios.ToArray();
-                item.CommunityRating = info.CommunityRating;
-                item.Overview = info.Overview;
-                item.IndexNumber = info.IndexNumber;
-                item.ParentIndexNumber = info.ParentIndexNumber;
-                item.PremiereDate = info.PremiereDate;
-                item.ProductionYear = info.ProductionYear;
-                item.ProviderIds = info.ProviderIds;
-                item.OfficialRating = info.OfficialRating;
-                item.DateCreated = info.DateCreated ?? DateTime.UtcNow;
-                item.Tags = info.Tags.ToArray();
-                item.OriginalTitle = info.OriginalTitle;
-            }
-            else if (info.Type == ChannelItemType.Folder && info.FolderType == ChannelFolderType.Container)
-            {
-                // At least update names of container folders
-                if (item.Name != info.Name)
-                {
-                    item.Name = info.Name;
-                    forceUpdate = true;
-                }
-            }
+            forceUpdate = ApplyNewItemInfo(item, info, isNew, forceUpdate);
 
             if (item is IHasArtist hasArtists)
             {
@@ -1190,6 +1165,38 @@ namespace Jellyfin.LiveTv.Channels
             }
 
             return item;
+        }
+
+        private static bool ApplyNewItemInfo(BaseItem item, ChannelItemInfo info, bool isNew, bool forceUpdate)
+        {
+            if (isNew)
+            {
+                item.Name = info.Name;
+                item.Genres = info.Genres.ToArray();
+                item.Studios = info.Studios.ToArray();
+                item.CommunityRating = info.CommunityRating;
+                item.Overview = info.Overview;
+                item.IndexNumber = info.IndexNumber;
+                item.ParentIndexNumber = info.ParentIndexNumber;
+                item.PremiereDate = info.PremiereDate;
+                item.ProductionYear = info.ProductionYear;
+                item.ProviderIds = info.ProviderIds;
+                item.OfficialRating = info.OfficialRating;
+                item.DateCreated = info.DateCreated ?? DateTime.UtcNow;
+                item.Tags = info.Tags.ToArray();
+                item.OriginalTitle = info.OriginalTitle;
+            }
+            else if (info.Type == ChannelItemType.Folder && info.FolderType == ChannelFolderType.Container)
+            {
+                // At least update names of container folders
+                if (item.Name != info.Name)
+                {
+                    item.Name = info.Name;
+                    forceUpdate = true;
+                }
+            }
+
+            return forceUpdate;
         }
 
         internal IChannel GetChannelProvider(Channel channel)
