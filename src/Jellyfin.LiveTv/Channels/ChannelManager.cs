@@ -1019,15 +1019,7 @@ namespace Jellyfin.LiveTv.Channels
 
             forceUpdate = ApplyNewItemInfo(item, info, isNew, forceUpdate);
 
-            if (item is IHasArtist hasArtists)
-            {
-                hasArtists.Artists = info.Artists.ToArray();
-            }
-
-            if (item is IHasAlbumArtist hasAlbumArtists)
-            {
-                hasAlbumArtists.AlbumArtists = info.AlbumArtists.ToArray();
-            }
+            ApplyArtists(item, info);
 
             forceUpdate = ApplyTrailerTypes(item, info, forceUpdate);
 
@@ -1247,6 +1239,19 @@ namespace Jellyfin.LiveTv.Channels
             item.ChannelId = internalChannelId;
 
             return forceUpdate;
+        }
+
+        private static void ApplyArtists(BaseItem item, ChannelItemInfo info)
+        {
+            if (item is IHasArtist hasArtists)
+            {
+                hasArtists.Artists = info.Artists.ToArray();
+            }
+
+            if (item is IHasAlbumArtist hasAlbumArtists)
+            {
+                hasAlbumArtists.AlbumArtists = info.AlbumArtists.ToArray();
+            }
         }
 
         internal IChannel GetChannelProvider(Channel channel)
