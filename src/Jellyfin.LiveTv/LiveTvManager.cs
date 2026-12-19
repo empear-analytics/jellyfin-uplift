@@ -450,41 +450,9 @@ namespace Jellyfin.LiveTv
             var includeItemTypes = new List<BaseItemKind>();
             var genres = new List<string>();
 
-            if (query.IsMovie.HasValue)
-            {
-                if (query.IsMovie.Value)
-                {
-                    includeItemTypes.Add(BaseItemKind.Movie);
-                }
-                else
-                {
-                    excludeItemTypes.Add(BaseItemKind.Movie);
-                }
-            }
-
-            if (query.IsSeries.HasValue)
-            {
-                if (query.IsSeries.Value)
-                {
-                    includeItemTypes.Add(BaseItemKind.Episode);
-                }
-                else
-                {
-                    excludeItemTypes.Add(BaseItemKind.Episode);
-                }
-            }
-
-            if (query.IsSports ?? false)
-            {
-                genres.Add("Sports");
-            }
-
-            if (query.IsKids ?? false)
-            {
-                genres.Add("Kids");
-                genres.Add("Children");
-                genres.Add("Family");
-            }
+            AddItemTypeFilter(query.IsMovie, BaseItemKind.Movie, includeItemTypes, excludeItemTypes);
+            AddItemTypeFilter(query.IsSeries, BaseItemKind.Episode, includeItemTypes, excludeItemTypes);
+            AddRecordingGenres(query, genres);
 
             var limit = query.Limit;
 
@@ -535,6 +503,38 @@ namespace Jellyfin.LiveTv
             }
 
             return result;
+        }
+
+        private static void AddItemTypeFilter(bool? flag, BaseItemKind kind, List<BaseItemKind> includeItemTypes, List<BaseItemKind> excludeItemTypes)
+        {
+            if (!flag.HasValue)
+            {
+                return;
+            }
+
+            if (flag.Value)
+            {
+                includeItemTypes.Add(kind);
+            }
+            else
+            {
+                excludeItemTypes.Add(kind);
+            }
+        }
+
+        private static void AddRecordingGenres(RecordingQuery query, List<string> genres)
+        {
+            if (query.IsSports ?? false)
+            {
+                genres.Add("Sports");
+            }
+
+            if (query.IsKids ?? false)
+            {
+                genres.Add("Kids");
+                genres.Add("Children");
+                genres.Add("Family");
+            }
         }
 
         public Task AddInfoToProgramDto(IReadOnlyCollection<(BaseItem Item, BaseItemDto ItemDto)> programs, IReadOnlyList<ItemFields> fields, User user = null)
