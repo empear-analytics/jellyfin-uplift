@@ -283,26 +283,31 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
             }
 
             // Only consider non-physical episodes
-            foreach (var episode in nonPhysicalEpisodes)
+            DeleteObsoleteNonPhysicalEpisodes(nonPhysicalEpisodes, physicalEpisodes, presentEpisodeIds);
+        }
+    }
+
+    private void DeleteObsoleteNonPhysicalEpisodes(List<Episode> nonPhysicalEpisodes, List<Episode> physicalEpisodes, HashSet<string> presentEpisodeIds)
+    {
+        foreach (var episode in nonPhysicalEpisodes)
+        {
+            // Episodes without an episode number are practically orphaned and should be deleted
+            if (!episode.IndexNumber.HasValue)
             {
-                // Episodes without an episode number are practically orphaned and should be deleted
-                if (!episode.IndexNumber.HasValue)
-                {
-                    DeleteEpisode(episode, "it has no episode number");
-                    continue;
-                }
+                DeleteEpisode(episode, "it has no episode number");
+                continue;
+            }
 
-                // Episodes with a physical equivalent should be deleted (they are no longer missing)
-                if (physicalEpisodes.Any(e => e.ContainsEpisodeNumber(episode.IndexNumber.Value)))
-                {
-                    DeleteEpisode(episode, "a physical episode has that number");
-                    continue;
-                }
+            // Episodes with a physical equivalent should be deleted (they are no longer missing)
+            if (physicalEpisodes.Any(e => e.ContainsEpisodeNumber(episode.IndexNumber.Value)))
+            {
+                DeleteEpisode(episode, "a physical episode has that number");
+                continue;
+            }
 
-                if (IsAlreadyPresent(episode, presentEpisodeIds))
-                {
-                    DeleteEpisode(episode, "the same episode is already present under another number");
-                }
+            if (IsAlreadyPresent(episode, presentEpisodeIds))
+            {
+                DeleteEpisode(episode, "the same episode is already present under another number");
             }
         }
     }
