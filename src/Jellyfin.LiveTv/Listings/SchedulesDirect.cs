@@ -295,25 +295,7 @@ namespace Jellyfin.LiveTv.Listings
                 IsPremiere = programInfo.Premiere || (programInfo.IsPremiereOrFinale ?? string.Empty).Contains("premiere", StringComparison.OrdinalIgnoreCase)
             };
 
-            var showId = programId;
-
-            if (!info.IsSeries)
-            {
-                // It's also a series if it starts with SH
-                info.IsSeries = showId.StartsWith("SH", StringComparison.OrdinalIgnoreCase) && showId.Length >= 14;
-            }
-
-            // According to SchedulesDirect, these are generic, unidentified episodes
-            // SH005316560000
-            var hasUniqueShowId = !showId.StartsWith("SH", StringComparison.OrdinalIgnoreCase) ||
-                !showId.EndsWith("0000", StringComparison.OrdinalIgnoreCase);
-
-            if (!hasUniqueShowId)
-            {
-                showId = newID;
-            }
-
-            info.ShowId = showId;
+            AssignShowId(info, programId, newID);
 
             if (programInfo.VideoProperties is not null)
             {
@@ -452,6 +434,29 @@ namespace Jellyfin.LiveTv.Listings
                     info.ProductionYear = year;
                 }
             }
+        }
+
+        private static void AssignShowId(ProgramInfo info, string programId, string newID)
+        {
+            var showId = programId;
+
+            if (!info.IsSeries)
+            {
+                // It's also a series if it starts with SH
+                info.IsSeries = showId.StartsWith("SH", StringComparison.OrdinalIgnoreCase) && showId.Length >= 14;
+            }
+
+            // According to SchedulesDirect, these are generic, unidentified episodes
+            // SH005316560000
+            var hasUniqueShowId = !showId.StartsWith("SH", StringComparison.OrdinalIgnoreCase) ||
+                !showId.EndsWith("0000", StringComparison.OrdinalIgnoreCase);
+
+            if (!hasUniqueShowId)
+            {
+                showId = newID;
+            }
+
+            info.ShowId = showId;
         }
 
         private static string GetProgramImage(string apiUrl, IEnumerable<ImageDataDto> images, double desiredAspect, string token)
