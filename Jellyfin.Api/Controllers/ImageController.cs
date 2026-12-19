@@ -1859,12 +1859,7 @@ public class ImageController : BaseJellyfinApiController
 
         var outputFormats = GetOutputFormats(format);
 
-        TimeSpan? cacheDuration = null;
-
-        if (!string.IsNullOrEmpty(tag))
-        {
-            cacheDuration = TimeSpan.FromDays(365);
-        }
+        var cacheDuration = GetCacheDuration(tag);
 
         var responseHeaders = new Dictionary<string, string>
         {
@@ -1936,6 +1931,18 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return unplayedCount;
+    }
+
+    private static TimeSpan? GetCacheDuration(string? tag)
+    {
+        TimeSpan? cacheDuration = null;
+
+        if (!string.IsNullOrEmpty(tag))
+        {
+            cacheDuration = TimeSpan.FromDays(365);
+        }
+
+        return cacheDuration;
     }
 
     private ImageFormat[] GetOutputFormats(ImageFormat? format)
