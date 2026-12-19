@@ -98,21 +98,7 @@ namespace MediaBrowser.Providers.Manager
                 saveLocally = false;
             }
 
-            if (!item.IsFileProtocol)
-            {
-                saveLocally = false;
-
-                // If season is virtual under a physical series, save locally
-                if (item is Season season)
-                {
-                    var series = season.Series;
-
-                    if (SavesSeriesMetadataLocally(series))
-                    {
-                        saveLocally = true;
-                    }
-                }
-            }
+            saveLocally = GetSaveLocallyForNonFileItem(item, saveLocally);
 
             if (saveLocallyWithMedia.HasValue && !saveLocallyWithMedia.Value)
             {
@@ -134,6 +120,52 @@ namespace MediaBrowser.Providers.Manager
                 retryPaths = GetSavePaths(new ImageSlot(item, type, imageIndex), mimeType, false);
             }
 
+            source = await GetSeekableSourceAsync(source, paths, cancellationToken).ConfigureAwait(false);
+
+            var currentImage = GetCurrentImage(item, type, index);
+            var currentImageIsLocalFile = currentImage is not null && currentImage.IsLocalFile;
+            var currentImagePath = currentImage?.Path;
+
+            var savedPaths = await SaveImageToLocationsAsync(source, paths, retryPaths, cancellationToken).ConfigureAwait(false);
+
+            // Set the path into the item
+            SetImagePath(item, type, imageIndex, savedPaths[0]);
+
+            // Delete the current path
+            if (ShouldDeleteCurrentImage(currentImageIsLocalFile, currentImagePath, savedPaths, saveLocally))
+            {
+                DeleteCurrentImage(item, currentImagePath);
+            }
+        }
+
+        public async Task SaveImage(Stream source, string path)
+        {
+            await SaveImageToLocation(source, path, path, CancellationToken.None).ConfigureAwait(false);
+        }
+
+        private static bool GetSaveLocallyForNonFileItem(BaseItem item, bool saveLocally)
+        {
+            if (!item.IsFileProtocol)
+            {
+                saveLocally = false;
+
+                // If season is virtual under a physical series, save locally
+                if (item is Season season)
+                {
+                    var series = season.Series;
+
+                    if (SavesSeriesMetadataLocally(series))
+                    {
+                        saveLocally = true;
+                    }
+                }
+            }
+
+            return saveLocally;
+        }
+
+        private static async Task<Stream> GetSeekableSourceAsync(Stream source, string[] paths, CancellationToken cancellationToken)
+        {
             // If there are more than one output paths, the stream will need to be seekable
             if (paths.Length > 1 && !source.CanSeek)
             {
@@ -146,10 +178,11 @@ namespace MediaBrowser.Providers.Manager
                 source = memoryStream;
             }
 
-            var currentImage = GetCurrentImage(item, type, index);
-            var currentImageIsLocalFile = currentImage is not null && currentImage.IsLocalFile;
-            var currentImagePath = currentImage?.Path;
+            return source;
+        }
 
+        private async Task<List<string>> SaveImageToLocationsAsync(Stream source, string[] paths, string[] retryPaths, CancellationToken cancellationToken)
+        {
             var savedPaths = new List<string>();
 
             await using (source.ConfigureAwait(false))
@@ -172,58 +205,56 @@ namespace MediaBrowser.Providers.Manager
                 }
             }
 
-            // Set the path into the item
-            SetImagePath(item, type, imageIndex, savedPaths[0]);
+            return savedPaths;
+        }
 
-            // Delete the current path
-            if (ShouldDeleteCurrentImage(currentImageIsLocalFile, currentImagePath, savedPaths, saveLocally))
+        private void DeleteCurrentImage(BaseItem item, string currentImagePath)
+        {
+            var currentPath = currentImagePath;
+
+            _logger.LogInformation("Deleting previous image {0}", currentPath);
+
+            _libraryMonitor.ReportFileSystemChangeBeginning(currentPath);
+
+            try
             {
-                var currentPath = currentImagePath;
+                _fileSystem.DeleteFile(currentPath);
 
-                _logger.LogInformation("Deleting previous image {0}", currentPath);
-
-                _libraryMonitor.ReportFileSystemChangeBeginning(currentPath);
-
-                try
-                {
-                    _fileSystem.DeleteFile(currentPath);
-
-                    // Remove local episode metadata directory if it exists and is empty
-                    var directory = Path.GetDirectoryName(currentPath);
-                    if (item is Episode && directory.Equals("metadata", StringComparison.Ordinal))
-                    {
-                        var parentDirectoryPath = Directory.GetParent(currentPath).FullName;
-                        if (_fileSystem.DirectoryExists(parentDirectoryPath) && !_fileSystem.GetFiles(parentDirectoryPath).Any())
-                        {
-                            try
-                            {
-                                _logger.LogInformation("Deleting empty local metadata folder {Folder}", parentDirectoryPath);
-                                Directory.Delete(parentDirectoryPath);
-                            }
-                            catch (UnauthorizedAccessException ex)
-                            {
-                                _logger.LogError(ex, "Error deleting directory {Path}", parentDirectoryPath);
-                            }
-                            catch (IOException ex)
-                            {
-                                _logger.LogError(ex, "Error deleting directory {Path}", parentDirectoryPath);
-                            }
-                        }
-                    }
-                }
-                catch (FileNotFoundException)
-                {
-                }
-                finally
-                {
-                    _libraryMonitor.ReportFileSystemChangeComplete(currentPath, false);
-                }
+                DeleteEmptyEpisodeMetadataFolder(item, currentPath);
+            }
+            catch (FileNotFoundException)
+            {
+            }
+            finally
+            {
+                _libraryMonitor.ReportFileSystemChangeComplete(currentPath, false);
             }
         }
 
-        public async Task SaveImage(Stream source, string path)
+        private void DeleteEmptyEpisodeMetadataFolder(BaseItem item, string currentPath)
         {
-            await SaveImageToLocation(source, path, path, CancellationToken.None).ConfigureAwait(false);
+            // Remove local episode metadata directory if it exists and is empty
+            var directory = Path.GetDirectoryName(currentPath);
+            if (item is Episode && directory.Equals("metadata", StringComparison.Ordinal))
+            {
+                var parentDirectoryPath = Directory.GetParent(currentPath).FullName;
+                if (_fileSystem.DirectoryExists(parentDirectoryPath) && !_fileSystem.GetFiles(parentDirectoryPath).Any())
+                {
+                    try
+                    {
+                        _logger.LogInformation("Deleting empty local metadata folder {Folder}", parentDirectoryPath);
+                        Directory.Delete(parentDirectoryPath);
+                    }
+                    catch (UnauthorizedAccessException ex)
+                    {
+                        _logger.LogError(ex, "Error deleting directory {Path}", parentDirectoryPath);
+                    }
+                    catch (IOException ex)
+                    {
+                        _logger.LogError(ex, "Error deleting directory {Path}", parentDirectoryPath);
+                    }
+                }
+            }
         }
 
         private static bool SupportsLocalImageSaving(BaseItem item)
