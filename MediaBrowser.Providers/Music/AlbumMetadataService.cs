@@ -248,19 +248,16 @@ public class AlbumMetadataService : MetadataService<MusicAlbum, AlbumInfo>
             targetItem.Artists = targetItem.Artists.Concat(sourceItem.Artists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
-        if (replaceData || string.IsNullOrEmpty(targetItem.GetProviderId(MetadataProvider.MusicBrainzAlbumArtist)))
-        {
-            SetProviderId(sourceItem, targetItem, MetadataProvider.MusicBrainzAlbumArtist);
-        }
+        SetProviderIdIfReplaceable(sourceItem, targetItem, MetadataProvider.MusicBrainzAlbumArtist, replaceData);
+        SetProviderIdIfReplaceable(sourceItem, targetItem, MetadataProvider.MusicBrainzAlbum, replaceData);
+        SetProviderIdIfReplaceable(sourceItem, targetItem, MetadataProvider.MusicBrainzReleaseGroup, replaceData);
+    }
 
-        if (replaceData || string.IsNullOrEmpty(targetItem.GetProviderId(MetadataProvider.MusicBrainzAlbum)))
+    private void SetProviderIdIfReplaceable(MusicAlbum sourceItem, MusicAlbum targetItem, MetadataProvider provider, bool replaceData)
+    {
+        if (replaceData || string.IsNullOrEmpty(targetItem.GetProviderId(provider)))
         {
-            SetProviderId(sourceItem, targetItem, MetadataProvider.MusicBrainzAlbum);
-        }
-
-        if (replaceData || string.IsNullOrEmpty(targetItem.GetProviderId(MetadataProvider.MusicBrainzReleaseGroup)))
-        {
-            SetProviderId(sourceItem, targetItem, MetadataProvider.MusicBrainzReleaseGroup);
+            SetProviderId(sourceItem, targetItem, provider);
         }
     }
 }
