@@ -1846,16 +1846,7 @@ public class ImageController : BaseJellyfinApiController
     {
         percentPlayed = NormalizePercentPlayed(percentPlayed);
 
-        if (percentPlayed.HasValue)
-        {
-            unplayedCount = null;
-        }
-
-        if (unplayedCount.HasValue
-            && unplayedCount.Value <= 0)
-        {
-            unplayedCount = null;
-        }
+        unplayedCount = NormalizeUnplayedCount(unplayedCount, percentPlayed);
 
         if (imageInfo is null)
         {
@@ -1929,6 +1920,22 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return percentPlayed;
+    }
+
+    private static int? NormalizeUnplayedCount(int? unplayedCount, double? percentPlayed)
+    {
+        if (percentPlayed.HasValue)
+        {
+            unplayedCount = null;
+        }
+
+        if (unplayedCount.HasValue
+            && unplayedCount.Value <= 0)
+        {
+            unplayedCount = null;
+        }
+
+        return unplayedCount;
     }
 
     private ImageFormat[] GetOutputFormats(ImageFormat? format)
