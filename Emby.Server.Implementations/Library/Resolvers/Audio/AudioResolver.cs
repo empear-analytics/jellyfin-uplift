@@ -144,7 +144,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             // TODO: Allow GetMultiDiscMovie in here
             var result = ResolveMultipleAudio(args.Parent, args.GetActualFileSystemChildren(), parseName);
 
-            if (result is null || result.Items.Count != 1 || result.Items[0] is not AudioBook item)
+            if (IsNotSingleItem(result) || result.Items[0] is not AudioBook item)
             {
                 return null;
             }
@@ -153,6 +153,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             item.IsInMixedFolder = false;
             item.Name = Path.GetFileName(item.ContainingFolderPath);
             return item;
+        }
+
+        private static bool IsNotSingleItem(MultiItemResolverResult result)
+        {
+            return result is null || result.Items.Count != 1;
         }
 
         private MultiItemResolverResult ResolveMultipleAudio(Folder parent, IEnumerable<FileSystemMetadata> fileSystemEntries, bool parseName)
