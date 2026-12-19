@@ -154,7 +154,7 @@ public sealed partial class BaseItemRepository
                     .Where(e => e.OwnerId == null);
             }
         }
-        else if (filter.OwnerIds.Length == 0 && filter.ExtraTypes.Length == 0 && !filter.IncludeOwnedItems)
+        else if (IsGeneralItemQuery(filter))
         {
             // Exclude owned non-extra items from general queries.
             // Extras (trailers, etc.) have OwnerId set but also have ExtraType set - keep those.
@@ -164,7 +164,7 @@ public sealed partial class BaseItemRepository
             // resume queries keep them so the actually-played version can surface instead of collapsing
             // onto the primary, and the library scan keeps them so a merged version is not mistaken for
             // a new item.
-            if (filter.IsResumable != true && !filter.IncludeAlternateVersions)
+            if (HidesAlternateVersions(filter))
             {
                 baseQuery = ApplyAlternateVersionFiltering(context, baseQuery);
             }
