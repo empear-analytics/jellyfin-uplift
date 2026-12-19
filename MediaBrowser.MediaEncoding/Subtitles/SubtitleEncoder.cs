@@ -632,7 +632,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                     continue;
                 }
 
-                Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
+                CreateCalculatedOutputDirectory(outputPath);
 
                 outputPaths.Add(outputPath);
                 args += FormatSubtitleMapArguments(streamIndex, outputCodec, outputFormatOption, outputPath);
@@ -644,6 +644,11 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             {
                 WriteCacheMeta(outputPath, mksFile);
             }
+        }
+
+        private static void CreateCalculatedOutputDirectory(string outputPath)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
         }
 
         private string GetSubtitleOutputCodec(string codec)
@@ -704,7 +709,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                     continue;
                 }
 
-                Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
+                CreateCalculatedOutputDirectory(outputPath);
 
                 outputPaths.Add(outputPath);
                 args += FormatSubtitleMapArguments(streamIndex, outputCodec, outputFormatOption, outputPath);
