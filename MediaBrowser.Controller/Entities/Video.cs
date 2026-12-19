@@ -569,7 +569,7 @@ namespace MediaBrowser.Controller.Entities
             if (IsStacked)
             {
                 var tasks = AdditionalParts
-                    .Select(i => RefreshMetadataForOwnedVideo(options, true, i, typeof(Video), cancellationToken));
+                    .Select(i => RefreshMetadataForOwnedVideo(options, new OwnedVideoSource(true, i), typeof(Video), cancellationToken));
 
                 await Task.WhenAll(tasks).ConfigureAwait(false);
             }
@@ -651,12 +651,11 @@ namespace MediaBrowser.Controller.Entities
             bool copyTitleMetadata,
             string path,
             CancellationToken cancellationToken)
-            => RefreshMetadataForOwnedVideo(options, copyTitleMetadata, path, GetType(), cancellationToken);
+            => RefreshMetadataForOwnedVideo(options, new OwnedVideoSource(copyTitleMetadata, path), GetType(), cancellationToken);
 
         private async Task RefreshMetadataForOwnedVideo(
             MetadataRefreshOptions options,
-            bool copyTitleMetadata,
-            string path,
+            OwnedVideoSource parts,
             Type itemType,
             CancellationToken cancellationToken)
         {
@@ -665,13 +664,13 @@ namespace MediaBrowser.Controller.Entities
                 SearchResult = null
             };
 
-            var id = LibraryManager.GetNewItemId(path, itemType);
+            var id = LibraryManager.GetNewItemId(parts.Path, itemType);
 
             // Check if the file still exists
-            if (!FileSystem.FileExists(path))
+            if (!FileSystem.FileExists(parts.Path))
             {
                 // File was removed - clean up any orphaned database entry
-                RemoveOrphanedOwnedVideo(id, path);
+                RemoveOrphanedOwnedVideo(id, parts.Path);
 
                 return;
             }
@@ -681,7 +680,7 @@ namespace MediaBrowser.Controller.Entities
                 var parentFolder = GetParent() as Folder;
                 var collectionType = LibraryManager.GetContentType(this);
                 video = LibraryManager.ResolvePath(
-                    FileSystem.GetFileSystemInfo(path),
+                    FileSystem.GetFileSystemInfo(parts.Path),
                     parentFolder,
                     collectionType: collectionType) as Video;
 
@@ -704,7 +703,7 @@ namespace MediaBrowser.Controller.Entities
                 video.OwnerId = Id;
             }
 
-            await RefreshMetadataForOwnedItem(video, copyTitleMetadata, newOptions, cancellationToken).ConfigureAwait(false);
+            await RefreshMetadataForOwnedItem(video, parts.CopyTitleMetadata, newOptions, cancellationToken).ConfigureAwait(false);
         }
 
         private void RemoveOrphanedOwnedVideo(Guid id, string path)
@@ -914,5 +913,7 @@ namespace MediaBrowser.Controller.Entities
                 .DistinctBy(i => i.Item1.Id)
                 .ToList();
         }
+
+        private readonly record struct OwnedVideoSource(bool CopyTitleMetadata, string Path);
     }
 }
