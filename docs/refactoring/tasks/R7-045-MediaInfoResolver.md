@@ -178,3 +178,12 @@ Commits: 0ffb868dd8 4b87c5c52c fddcec9bf3 1960136b5e 1c145ea869 d6c7d9c81e
 Unsure about: AddSingleStream and AddEachStream take startIndex and return it (Recipe E step 6) from inside the try of GetExternalStreamsAsync. If the moved block threw after startIndex++ (only possible if a probe result held a null stream after a matching one, which ProbeResultNormalizer filters out), the original kept the incremented index for the next file while the helper's increment is lost. Not reachable with the built-in media encoder; Recipe E does not mention a call site inside try/catch. Choosing the next step: the two-branch extraction (8.03) was measured against extracting the whole if/else as one helper (7.90, helper kept two bumps) and the better one committed. ItemImageProviderTests.MergeImages_StoredTimeTruncatedToMicroseconds_NoChange failed twice in the full project run (known flaky) and passed alone and on rerun.
 Candidate recipes: Recipe E amendment: say whether a counter passed in and returned (step 6) may be extracted from inside a try block whose catch swallows the exception (GetExternalStreamsAsync).
 ```
+
+**Coordinator note (after review).** The independent review confirmed the concern under
+"Unsure about" for `AddEachStream`: an exception thrown by the loop after an increment
+loses the increment, which the inline code kept, so two streams could share an `Index`.
+The loop was inlined again (commit after this report); `AddSingleStream` stays, because
+nothing after its increment can throw. Final score after the correction: **8.41**.
+Candidate amendment for Recipe E step 6: a value passed in and returned must not be
+extracted from inside a `try` whose `catch` continues, unless nothing after the first
+update in the moved block can throw.
