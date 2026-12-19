@@ -749,34 +749,11 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 "-y -i {0}",
                 inputPath);
 
+            var context = new SubtitleExtractionContext(mediaSource, inputPath, outputPaths);
+
             foreach (var subtitleStream in subtitleStreams)
             {
-                if (IsMksSubtitleStream(subtitleStream))
-                {
-                    _logger.LogDebug("Subtitle {Index} for file {InputPath} is part in an MKS file. Skipping", inputPath, subtitleStream.Index);
-                    continue;
-                }
-
-                var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
-                if (outputPath is null)
-                {
-                    continue;
-                }
-
-                var outputCodec = GetSubtitleOutputCodec(subtitleStream.Codec);
-                var outputFormatOption = GetSubtitleOutputFormatOption(subtitleStream.Codec);
-                var streamIndex = EncodingHelper.GetSubtitleStreamIndexForFfmpeg(mediaSource, subtitleStream);
-
-                if (streamIndex == -1)
-                {
-                    _logger.LogError("Cannot find subtitle stream index for {InputPath} ({Index}), skipping this stream", inputPath, subtitleStream.Index);
-                    continue;
-                }
-
-                CreateCalculatedOutputDirectory(outputPath);
-
-                outputPaths.Add(outputPath);
-                args += FormatSubtitleMapArguments(streamIndex, outputCodec, outputFormatOption, outputPath);
+                args = AppendInternalStreamArguments(context, subtitleStream, new SubtitleArguments(args)).Args;
             }
 
             if (outputPaths.Count > 0)
@@ -785,6 +762,39 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
                 WriteCacheMetaForAll(outputPaths, mediaSource.Path);
             }
+        }
+
+        private SubtitleArguments AppendInternalStreamArguments(SubtitleExtractionContext context, MediaStream subtitleStream, SubtitleArguments current)
+        {
+            var args = current.Args;
+            if (IsMksSubtitleStream(subtitleStream))
+            {
+                _logger.LogDebug("Subtitle {Index} for file {InputPath} is part in an MKS file. Skipping", context.InputPath, subtitleStream.Index);
+                return new SubtitleArguments(args);
+            }
+
+            var outputPath = GetSubtitleCachePath(context.MediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
+            if (outputPath is null)
+            {
+                return new SubtitleArguments(args);
+            }
+
+            var outputCodec = GetSubtitleOutputCodec(subtitleStream.Codec);
+            var outputFormatOption = GetSubtitleOutputFormatOption(subtitleStream.Codec);
+            var streamIndex = EncodingHelper.GetSubtitleStreamIndexForFfmpeg(context.MediaSource, subtitleStream);
+
+            if (streamIndex == -1)
+            {
+                _logger.LogError("Cannot find subtitle stream index for {InputPath} ({Index}), skipping this stream", context.InputPath, subtitleStream.Index);
+                return new SubtitleArguments(args);
+            }
+
+            CreateCalculatedOutputDirectory(outputPath);
+
+            context.OutputPaths.Add(outputPath);
+            args += FormatSubtitleMapArguments(streamIndex, outputCodec, outputFormatOption, outputPath);
+
+            return new SubtitleArguments(args);
         }
 
         private async Task ExtractSubtitlesForFile(
@@ -1156,6 +1166,10 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             public bool IsExternal { get; init; }
         }
+
+        private readonly record struct SubtitleExtractionContext(MediaSourceInfo MediaSource, string InputPath, List<string> OutputPaths);
+
+        private readonly record struct SubtitleArguments(string Args);
 
         private readonly record struct PendingExtraction(List<IDisposable> Locks, List<MediaStream> Streams);
     }
