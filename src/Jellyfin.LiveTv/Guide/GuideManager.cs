@@ -614,12 +614,7 @@ public class GuideManager : IGuideManager
         item.OfficialRating = info.OfficialRating;
         item.Overview = info.Overview;
         item.RunTimeTicks = (info.EndDate - info.StartDate).Ticks;
-        foreach (var providerId in info.SeriesProviderIds)
-        {
-            info.ProviderIds["Series" + providerId.Key] = providerId.Value;
-        }
-
-        item.ProviderIds = info.ProviderIds;
+        ApplySeriesProviderIds(item, info);
         forceUpdate = ApplyProgramDates(item, info, forceUpdate);
 
         item.ProductionYear = info.ProductionYear;
@@ -689,6 +684,16 @@ public class GuideManager : IGuideManager
         }
 
         return forceUpdate;
+    }
+
+    private static void ApplySeriesProviderIds(LiveTvProgram item, ProgramInfo info)
+    {
+        foreach (var providerId in info.SeriesProviderIds)
+        {
+            info.ProviderIds["Series" + providerId.Key] = providerId.Value;
+        }
+
+        item.ProviderIds = info.ProviderIds;
     }
 
     private static bool ApplyShowId(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
