@@ -401,15 +401,17 @@ public class SimilarItemsManager : ISimilarItemsManager
             var allEmpty = true;
             foreach (var category in categoryTypes)
             {
-                if (category.MoveNext())
+                if (!category.MoveNext())
                 {
-                    categories.Add(category.Current);
-                    allEmpty = false;
+                    continue;
+                }
 
-                    if (categories.Count >= categoryLimit)
-                    {
-                        break;
-                    }
+                categories.Add(category.Current);
+                allEmpty = false;
+
+                if (categories.Count >= categoryLimit)
+                {
+                    break;
                 }
             }
 
