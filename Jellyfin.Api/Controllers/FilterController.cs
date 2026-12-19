@@ -22,7 +22,7 @@ namespace Jellyfin.Api.Controllers;
 /// </summary>
 [Route("")]
 [Authorize]
-public class FilterController : BaseJellyfinApiController
+public partial class FilterController : BaseJellyfinApiController
 {
     private readonly ILibraryManager _libraryManager;
     private readonly IUserManager _userManager;
@@ -216,22 +216,7 @@ public class FilterController : BaseJellyfinApiController
             streamLanguageQuery.IncludeItemTypes = [.. includeItemTypes, BaseItemKind.Episode];
         }
 
-        if (IsSingleMusicType(includeItemTypes))
-        {
-            filters.Genres = _libraryManager.GetMusicGenres(genreQuery).Items.Select(i => new NameGuidPair
-            {
-                Name = i.Item.Name,
-                Id = i.Item.Id
-            }).ToArray();
-        }
-        else
-        {
-            filters.Genres = _libraryManager.GetGenres(genreQuery).Items.Select(i => new NameGuidPair
-            {
-                Name = i.Item.Name,
-                Id = i.Item.Id
-            }).ToArray();
-        }
+        filters.Genres = GetGenreOptions(includeItemTypes, genreQuery);
 
         filters.Tags = _libraryManager.GetTagNames(tagQuery);
 
@@ -242,39 +227,5 @@ public class FilterController : BaseJellyfinApiController
         }
 
         return filters;
-    }
-
-    private static bool IsSingleMusicType(BaseItemKind[] includeItemTypes)
-    {
-        return includeItemTypes.Length == 1
-            && (includeItemTypes[0] == BaseItemKind.MusicAlbum
-                || includeItemTypes[0] == BaseItemKind.MusicVideo
-                || includeItemTypes[0] == BaseItemKind.MusicArtist
-                || includeItemTypes[0] == BaseItemKind.Audio);
-    }
-
-    private static bool HasVideoStreamTypes(BaseItemKind[] includeItemTypes)
-    {
-        return includeItemTypes.Contains(BaseItemKind.Movie)
-            || includeItemTypes.Contains(BaseItemKind.Series)
-            || includeItemTypes.Contains(BaseItemKind.Season)
-            || includeItemTypes.Contains(BaseItemKind.Episode);
-    }
-
-    private NameValuePair[] GetLanguageOptions(MediaStreamType streamType, InternalItemsQuery streamLanguageQuery)
-    {
-        return _libraryManager
-            .GetMediaStreamLanguages(streamType, streamLanguageQuery)
-            .Select(language =>
-            {
-                var culture = _localization.FindLanguageInfo(language);
-                return new NameValuePair
-                {
-                    Name = culture is null ? language : $"{culture.DisplayName} ({language})",
-                    Value = language
-                };
-            })
-            .OrderBy(l => l.Name)
-            .ToArray();
     }
 }
