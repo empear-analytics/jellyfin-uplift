@@ -93,27 +93,32 @@ namespace Jellyfin.LiveTv
 
             foreach (var timer in timers)
             {
-                if (DateTime.UtcNow > timer.EndDate && _recordingsManager.GetActiveRecordingPath(timer.Id) is null)
-                {
-                    _timerManager.Delete(timer);
-                    continue;
-                }
-
-                if (string.IsNullOrWhiteSpace(timer.ProgramId) || string.IsNullOrWhiteSpace(timer.ChannelId))
-                {
-                    continue;
-                }
-
-                var program = GetProgramInfoFromCache(timer);
-                if (program is null)
-                {
-                    _timerManager.Delete(timer);
-                    continue;
-                }
-
-                CopyProgramInfoToTimerInfo(program, timer, tempChannelCache);
-                _timerManager.Update(timer);
+                RefreshTimer(timer, tempChannelCache);
             }
+        }
+
+        private void RefreshTimer(TimerInfo timer, Dictionary<Guid, LiveTvChannel> tempChannelCache)
+        {
+            if (DateTime.UtcNow > timer.EndDate && _recordingsManager.GetActiveRecordingPath(timer.Id) is null)
+            {
+                _timerManager.Delete(timer);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(timer.ProgramId) || string.IsNullOrWhiteSpace(timer.ChannelId))
+            {
+                return;
+            }
+
+            var program = GetProgramInfoFromCache(timer);
+            if (program is null)
+            {
+                _timerManager.Delete(timer);
+                return;
+            }
+
+            CopyProgramInfoToTimerInfo(program, timer, tempChannelCache);
+            _timerManager.Update(timer);
         }
 
         private async Task<IEnumerable<ChannelInfo>> GetChannelsAsync(bool enableCache, CancellationToken cancellationToken)
@@ -709,10 +714,7 @@ namespace Jellyfin.LiveTv
             var enabledTimersForSeries = new List<TimerInfo>();
             foreach (var timer in allTimers)
             {
-                var existingTimer = _timerManager.GetTimer(timer.Id)
-                    ?? (string.IsNullOrWhiteSpace(timer.ProgramId)
-                        ? null
-                        : _timerManager.GetTimerByProgramId(timer.ProgramId));
+                var existingTimer = FindExistingTimer(timer);
 
                 if (existingTimer is null)
                 {
@@ -740,6 +742,14 @@ namespace Jellyfin.LiveTv
             {
                 DeleteInvalidTimersForSeries(seriesTimer, allTimers);
             }
+        }
+
+        private TimerInfo FindExistingTimer(TimerInfo timer)
+        {
+            return _timerManager.GetTimer(timer.Id)
+                ?? (string.IsNullOrWhiteSpace(timer.ProgramId)
+                    ? null
+                    : _timerManager.GetTimerByProgramId(timer.ProgramId));
         }
 
         private void AddNewTimerForSeries(SeriesTimerInfo seriesTimer, TimerInfo timer, List<TimerInfo> enabledTimersForSeries)
