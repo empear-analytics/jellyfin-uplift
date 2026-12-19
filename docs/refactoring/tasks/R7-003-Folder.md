@@ -262,3 +262,56 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-003 (MediaBrowser.Controller/Entities/Folder.cs)
+Baseline score: 2.89
+Final score:    8.28 (Folder.cs); Folder.Validation.cs 9.68 (split off in 03dd7129c3)
+Steps completed: 11 of 16 (1 and 3-12), and step 2 in part (AllowBoxSetCollapsing cc 37 became three methods, the last still cc 22); 13-16 blocked, see below
+Steps reverted:  8 trials, none committed
+  - ValidateChildrenInternal2, E on the two inner-progress factories: DOWN 3.60 -> 3.36 (the two lambdas reveal Code Duplication)
+  - ValidateChildrenInternal2, PO (run recursive..refreshOptions): FLAT in Folder.cs (3.78) and again in Folder.Validation.cs (9.68), also as a group with RefreshMetadataRecursive and RefreshChildMetadata (shared MetadataRefreshParts): FLAT, the frozen ValidateChildren (public, 5) and ValidateChildrenInternal (protected, 7) keep the category
+  - RemoveMissingChildren, G on `itemsRemoved.Count > 0`: FLAT (CI alone was UP and taken instead)
+  - RefreshChildrenMetadataAsync, E RegenerateValidChildren: DOWN in Folder.cs (Number of Functions in a Single Module); the signal for S; UP after the split
+  - HasNoMediaFeatureFilters, a third ET split of the filter chain: DOWN 5.02 -> 4.70 (Code Duplication between the chain methods)
+  - IsLinkedChildHiddenFromUser, G on `child is not IItemByName`: FLAT (EH rule 7 taken instead)
+  - IsVisible, G on the outer condition: FLAT (EH rule 7 taken instead)
+  - CollapseBoxSetItemsIfNeeded, PO alone: FLAT; AddChildren alone, AddChildrenFromCollection alone and the two together: FLAT; all three together UP (committed as one PO group, rule 1)
+Smells left without a recipe:
+  - Folder.cs Low Cohesion: no recipe (S's Use when does not name it; Folder.Validation.cs has none)
+  - Folder.cs HasNoMediaFeatureFilters Complex Method cc 22 and Large Method 88 lines: tried, every further ET split of the
+    `if (request.X...) return false;` chain is DOWN on Code Duplication; no recipe reaches the chain without it
+  - Folder.Validation.cs Excess Number of Function Arguments: ValidateChildren (public, 5) and ValidateChildrenInternal
+    (protected virtual, 7) are frozen; PO on the three private ones (ValidateChildrenInternal2 7, RefreshMetadataRecursive 5,
+    RefreshChildMetadata 5) was tried, FLAT alone and together, so steps 13 and 14 were reverted and 15 and 16 have no recipe
+Recipes used: CI 3, CX 3, D 2, E 4, EH 2, ET 3, G 1, P 10, PO 1, S 1 (30 commits)
+Build: PASS (Jellyfin.sln --no-incremental: 0 errors, 211 (the base count) warnings; none in the Folder files)
+Tests: Controller PASS (214 passed, 1197 skipped, after every step); integration 3 failures not reproduced (Jellyfin.Server.Integration.Tests:
+       full run 1004 passed, 3 failed, 3 skipped, 75 min under load from two other lanes, with an xUnit catastrophic
+       ObjectDisposedException in SessionManager: WebSocketAcceptanceTests.WebSocket_MatchRecording,
+       LibraryScanAcceptanceTests.OtherLibraries_MatchRecording (ChildCount 0 for 5) and Shows_MatchRecording (item not
+       found). Not reproducible: the three pass at HEAD alone, and LibraryScan passed in two more filtered runs at HEAD.
+       Filtered runs of 28 tests (LibraryScan, WebSocket, Folder, LinkedChildren, BoxSet, Collection) fail one different
+       test per run both at HEAD (Collections_MatchRecording, then UserView GroupedAndFolderViews_MatchRecording; each
+       passes alone) and with the start commit's Folder.cs (CollectionXml_MatchRecording, then 28/28): order-dependent
+       flakiness that predates this task. The lane batch's full run should confirm.)
+Commits: c81c36d1d9 9d674cbe60 07c572e684 2b3ee82812 9c3346dd4a d6160dc63b dd170c949d 03dd7129c3 cef1eb31d0 54ed5454bb 9b42e5de65 19e915e549 dc66774d35 c6732b2631 4cf034020f 43b45e01f4 7dc54f4306 23bbe7641e 7db9cea496 42162afb38 7db9dda4a0 bac08e5bc7 5ce2355a33 ed7c2bd496 d63d3f3389 cbdfed54f9 eb7bf7f686 c6b2639c33 e13b9ef623 d5ac9bdf70
+Candidate recipes:
+  - Recipe S for Low Cohesion: the validation split cleared it for the new file only; a Use-when amendment would let a
+    split target Low Cohesion directly (Folder.cs: box-set collapsing, linked children and child queries share no field).
+  - A chain of independent `if (cond) return k;` guards (AllowBoxSetCollapsing, 34 guards): ET splits it, but from the
+    fourth piece on CodeScene reports Code Duplication; nothing in the catalogue lowers it further.
+  - ET for the tail of a void (async Task) method, whose paths end by falling off the end: needed nowhere in the end
+    (RefreshChildrenMetadataAsync used E step 6 instead, passing in and returning validChildren).
+Unsure about:
+  - The commit cap: 30 commits, five over AGENT-PROMPT's 25. Each one passed all four checks; I noticed the count late.
+  - Mutation score for this file is unknown (-) and Jellyfin.Controller.Tests skips most of its cases on this machine,
+    so the per-step test check covered little of Folder; the acceptance suites in the integration run are the real check.
+  - RefreshChildrenMetadataAsync returns validChildren only because the block assigned it (Recipe E step 6): in the
+    original the value of validChildren is never read after either assignment (dead stores; only the side effect of
+    loading Children matters). Behaviour is the same; reported in case the stores look odd.
+  - The three CX structs read lists the helpers change (ValidChildren, AccessibleChildren, NewItems, ActuallyRemoved);
+    CX allows references whose contents the block changes. No local is reassigned between construction and use.
+```
