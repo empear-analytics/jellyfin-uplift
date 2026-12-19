@@ -749,8 +749,7 @@ public class GuideManager : IGuideManager
         };
         var newImageUrl = GetNewImageUrl(imageType, info);
 
-        var sameImage = (currentImagePath?.Equals(newImageUrl, StringComparison.OrdinalIgnoreCase) ?? false)
-                                || (currentImagePath?.Equals(newImagePath, StringComparison.OrdinalIgnoreCase) ?? false);
+        var sameImage = IsSameImage(currentImagePath, newImageUrl, newImagePath);
         if (sameImage)
         {
             return false;
@@ -785,6 +784,12 @@ public class GuideManager : IGuideManager
         item.RemoveImage(image);
 
         return false;
+    }
+
+    private static bool IsSameImage(string? currentImagePath, string? newImageUrl, string? newImagePath)
+    {
+        return (currentImagePath?.Equals(newImageUrl, StringComparison.OrdinalIgnoreCase) ?? false)
+                                || (currentImagePath?.Equals(newImagePath, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
     private static string? GetNewImageUrl(ImageType imageType, ProgramInfo info)
