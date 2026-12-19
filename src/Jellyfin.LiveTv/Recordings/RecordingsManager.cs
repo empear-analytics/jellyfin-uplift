@@ -733,22 +733,27 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
                 .Where(i => i.IsFileProtocol && File.Exists(i.Path))
                 .Skip(seriesTimer.KeepUpTo - 1);
 
-            foreach (var item in episodesToDelete)
+            DeleteEpisodes(episodesToDelete);
+        }
+    }
+
+    private void DeleteEpisodes(IEnumerable<BaseItem> episodesToDelete)
+    {
+        foreach (var item in episodesToDelete)
+        {
+            try
             {
-                try
-                {
-                    _libraryManager.DeleteItem(
-                        item,
-                        new DeleteOptions
-                        {
-                            DeleteFileLocation = true
-                        },
-                        true);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error deleting item");
-                }
+                _libraryManager.DeleteItem(
+                    item,
+                    new DeleteOptions
+                    {
+                        DeleteFileLocation = true
+                    },
+                    true);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting item");
             }
         }
     }
