@@ -56,39 +56,43 @@ namespace Emby.Server.Implementations.Library.Resolvers
         /// <returns>Trailer.</returns>
         protected override Photo? Resolve(ItemResolveArgs args)
         {
-            if (!args.IsDirectory)
+            if (args.IsDirectory)
             {
-                // Must be an image file within a photo collection
-                var collectionType = args.CollectionType;
+                return null;
+            }
 
-                if (collectionType == CollectionType.photos
-                    || (collectionType == CollectionType.homevideos && args.LibraryOptions.EnablePhotos))
+            // Must be an image file within a photo collection
+            var collectionType = args.CollectionType;
+
+            if (!(collectionType == CollectionType.photos
+                || (collectionType == CollectionType.homevideos && args.LibraryOptions.EnablePhotos)))
+            {
+                return null;
+            }
+
+            if (!IsImageFile(args.Path, _imageProcessor))
+            {
+                return null;
+            }
+
+            var filename = Path.GetFileNameWithoutExtension(args.Path.AsSpan());
+
+            // Make sure the image doesn't belong to a video file
+            var files = _directoryService.GetFiles(Path.GetDirectoryName(args.Path)
+                ?? throw new InvalidOperationException("Path can't be a root directory."));
+
+            foreach (var file in files)
+            {
+                if (IsOwnedByMedia(_namingOptions, file.FullName, filename))
                 {
-                    if (IsImageFile(args.Path, _imageProcessor))
-                    {
-                        var filename = Path.GetFileNameWithoutExtension(args.Path.AsSpan());
-
-                        // Make sure the image doesn't belong to a video file
-                        var files = _directoryService.GetFiles(Path.GetDirectoryName(args.Path)
-                            ?? throw new InvalidOperationException("Path can't be a root directory."));
-
-                        foreach (var file in files)
-                        {
-                            if (IsOwnedByMedia(_namingOptions, file.FullName, filename))
-                            {
-                                return null;
-                            }
-                        }
-
-                        return new Photo
-                        {
-                            Path = args.Path
-                        };
-                    }
+                    return null;
                 }
             }
 
-            return null;
+            return new Photo
+            {
+                Path = args.Path
+            };
         }
 
         internal static bool IsOwnedByMedia(NamingOptions namingOptions, string file, ReadOnlySpan<char> imageFilename)
