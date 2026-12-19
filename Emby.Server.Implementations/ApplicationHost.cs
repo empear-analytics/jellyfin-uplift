@@ -782,12 +782,17 @@ namespace Emby.Server.Implementations
 
                 foreach (Type type in exportedTypes)
                 {
-                    if (type.IsClass && !type.IsAbstract && !type.IsInterface && !type.IsGenericType)
+                    if (IsConcreteNonGenericClass(type))
                     {
                         yield return type;
                     }
                 }
             }
+        }
+
+        private static bool IsConcreteNonGenericClass(Type type)
+        {
+            return type.IsClass && !type.IsAbstract && !type.IsInterface && !type.IsGenericType;
         }
 
         /// <summary>
