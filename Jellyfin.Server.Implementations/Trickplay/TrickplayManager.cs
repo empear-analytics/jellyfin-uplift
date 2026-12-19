@@ -20,6 +20,7 @@ using MediaBrowser.Controller.IO;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Trickplay;
 using MediaBrowser.Model.Configuration;
+using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.IO;
 using Microsoft.EntityFrameworkCore;
@@ -458,15 +459,7 @@ public partial class TrickplayManager : ITrickplayManager
                     return;
                 }
 
-                // The width has to be even, otherwise a lot of filters will not be able to sample it
-                var actualWidth = 2 * (width / 2);
-
-                // Force using the video width when the trickplay setting has a too large width
-                if (mediaSource.VideoStream.Width is not null && mediaSource.VideoStream.Width < width)
-                {
-                    _logger.LogWarning("Video width {VideoWidth} is smaller than trickplay setting {TrickPlayWidth}, using video width for thumbnails", mediaSource.VideoStream.Width, width);
-                    actualWidth = 2 * ((int)mediaSource.VideoStream.Width / 2);
-                }
+                var actualWidth = GetEvenThumbnailWidth(mediaSource, width);
 
                 var tileWidth = options.TileWidth;
                 var tileHeight = options.TileHeight;
@@ -486,29 +479,8 @@ public partial class TrickplayManager : ITrickplayManager
                         }
 
                         // Import tiles
-                        var localTrickplayInfo = new TrickplayInfo
-                        {
-                            ItemId = video.Id,
-                            Width = width,
-                            Interval = options.Interval,
-                            TileWidth = options.TileWidth,
-                            TileHeight = options.TileHeight,
-                            ThumbnailCount = existingFiles.Length,
-                            Height = 0,
-                            Bandwidth = 0
-                        };
+                        await ImportExistingTrickplayTilesAsync(video, width, options, existingFiles).ConfigureAwait(false);
 
-                        foreach (var tile in existingFiles)
-                        {
-                            var image = _imageEncoder.GetImageSize(tile.FullName);
-                            localTrickplayInfo.Height = Math.Max(localTrickplayInfo.Height, (int)Math.Ceiling((double)image.Height / localTrickplayInfo.TileHeight));
-                            var bitrate = (int)Math.Ceiling((decimal)tile.Length * 8 / localTrickplayInfo.TileWidth / localTrickplayInfo.TileHeight / (localTrickplayInfo.Interval / 1000));
-                            localTrickplayInfo.Bandwidth = Math.Max(localTrickplayInfo.Bandwidth, bitrate);
-                        }
-
-                        await SaveTrickplayInfo(localTrickplayInfo).ConfigureAwait(false);
-
-                        _logger.LogDebug("Imported existing trickplay files for {ItemId}.", video.Id);
                         return;
                     }
                 }
@@ -556,28 +528,7 @@ public partial class TrickplayManager : ITrickplayManager
                 var trickplayInfo = CreateTiles(images, actualWidth, options, outputDir.FullName);
 
                 // Save tiles info
-                try
-                {
-                    if (trickplayInfo is not null)
-                    {
-                        trickplayInfo.ItemId = video.Id;
-                        await SaveTrickplayInfo(trickplayInfo).ConfigureAwait(false);
-
-                        _logger.LogInformation("Finished creation of trickplay files for {0}", mediaPath);
-                    }
-                    else
-                    {
-                        throw new InvalidOperationException("Null trickplay tiles info from CreateTiles.");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error while saving trickplay tiles info.");
-
-                    // Make sure no files stay in metadata folders on failure
-                    // if tiles info wasn't saved.
-                    outputDir.Delete(true);
-                }
+                await SaveTrickplayTilesInfoAsync(video, trickplayInfo, mediaPath, outputDir).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -590,6 +541,74 @@ public partial class TrickplayManager : ITrickplayManager
                     Directory.Delete(imgTempDir, true);
                 }
             }
+        }
+    }
+
+    private int GetEvenThumbnailWidth(MediaSourceInfo mediaSource, int width)
+    {
+        // The width has to be even, otherwise a lot of filters will not be able to sample it
+        var actualWidth = 2 * (width / 2);
+
+        // Force using the video width when the trickplay setting has a too large width
+        if (mediaSource.VideoStream.Width is not null && mediaSource.VideoStream.Width < width)
+        {
+            _logger.LogWarning("Video width {VideoWidth} is smaller than trickplay setting {TrickPlayWidth}, using video width for thumbnails", mediaSource.VideoStream.Width, width);
+            actualWidth = 2 * ((int)mediaSource.VideoStream.Width / 2);
+        }
+
+        return actualWidth;
+    }
+
+    private async Task ImportExistingTrickplayTilesAsync(Video video, int width, TrickplayOptions options, FileInfo[] existingFiles)
+    {
+        var localTrickplayInfo = new TrickplayInfo
+        {
+            ItemId = video.Id,
+            Width = width,
+            Interval = options.Interval,
+            TileWidth = options.TileWidth,
+            TileHeight = options.TileHeight,
+            ThumbnailCount = existingFiles.Length,
+            Height = 0,
+            Bandwidth = 0
+        };
+
+        foreach (var tile in existingFiles)
+        {
+            var image = _imageEncoder.GetImageSize(tile.FullName);
+            localTrickplayInfo.Height = Math.Max(localTrickplayInfo.Height, (int)Math.Ceiling((double)image.Height / localTrickplayInfo.TileHeight));
+            var bitrate = (int)Math.Ceiling((decimal)tile.Length * 8 / localTrickplayInfo.TileWidth / localTrickplayInfo.TileHeight / (localTrickplayInfo.Interval / 1000));
+            localTrickplayInfo.Bandwidth = Math.Max(localTrickplayInfo.Bandwidth, bitrate);
+        }
+
+        await SaveTrickplayInfo(localTrickplayInfo).ConfigureAwait(false);
+
+        _logger.LogDebug("Imported existing trickplay files for {ItemId}.", video.Id);
+    }
+
+    private async Task SaveTrickplayTilesInfoAsync(Video video, TrickplayInfo trickplayInfo, string mediaPath, DirectoryInfo outputDir)
+    {
+        try
+        {
+            if (trickplayInfo is not null)
+            {
+                trickplayInfo.ItemId = video.Id;
+                await SaveTrickplayInfo(trickplayInfo).ConfigureAwait(false);
+
+                _logger.LogInformation("Finished creation of trickplay files for {0}", mediaPath);
+            }
+            else
+            {
+                throw new InvalidOperationException("Null trickplay tiles info from CreateTiles.");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error while saving trickplay tiles info.");
+
+            // Make sure no files stay in metadata folders on failure
+            // if tiles info wasn't saved.
+            outputDir.Delete(true);
         }
     }
 
