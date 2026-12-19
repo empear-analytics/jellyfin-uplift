@@ -448,28 +448,9 @@ public class ItemsController : BaseJellyfinApiController
             query.BlockUnratedItems = blockedUnratedItems;
         }
 
-        // ExcludeLocationTypes
-        if (excludeLocationTypes.Any(t => t == LocationType.Virtual))
-        {
-            query.IsVirtualItem = false;
-        }
+        ApplyLocationTypeFilters(query, excludeLocationTypes, locationTypes);
 
-        if (locationTypes.Length > 0 && locationTypes.Length < 4)
-        {
-            query.IsVirtualItem = locationTypes.Contains(LocationType.Virtual);
-        }
-
-        // Min official rating
-        if (!string.IsNullOrWhiteSpace(minOfficialRating))
-        {
-            query.MinParentalRating = _localization.GetRatingScore(minOfficialRating);
-        }
-
-        // Max official rating
-        if (!string.IsNullOrWhiteSpace(maxOfficialRating))
-        {
-            query.MaxParentalRating = _localization.GetRatingScore(maxOfficialRating);
-        }
+        ApplyOfficialRatingRange(query, minOfficialRating, maxOfficialRating);
 
         // Artists
         ApplyArtistNames(query, artists);
@@ -491,15 +472,7 @@ public class ItemsController : BaseJellyfinApiController
         // Studios
         ApplyStudioNames(query, studios);
 
-        // Apply default sorting if none requested
-        if (query.OrderBy.Count == 0)
-        {
-            // Albums by artist
-            if (IsAlbumsByArtistQuery(query))
-            {
-                query.OrderBy = [(ItemSortBy.ProductionYear, SortOrder.Descending), (ItemSortBy.SortName, SortOrder.Ascending)];
-            }
-        }
+        ApplyDefaultSorting(query);
 
         query.Parent = null;
 
@@ -1262,6 +1235,48 @@ public class ItemsController : BaseJellyfinApiController
             context.StartIndex,
             result.TotalRecordCount,
             _dtoService.GetBaseItemDtos(result.Items, context.DtoOptions, context.User, skipVisibilityCheck: true));
+    }
+
+    private static void ApplyLocationTypeFilters(InternalItemsQuery query, LocationType[] excludeLocationTypes, LocationType[] locationTypes)
+    {
+        // ExcludeLocationTypes
+        if (excludeLocationTypes.Any(t => t == LocationType.Virtual))
+        {
+            query.IsVirtualItem = false;
+        }
+
+        if (locationTypes.Length > 0 && locationTypes.Length < 4)
+        {
+            query.IsVirtualItem = locationTypes.Contains(LocationType.Virtual);
+        }
+    }
+
+    private void ApplyOfficialRatingRange(InternalItemsQuery query, string? minOfficialRating, string? maxOfficialRating)
+    {
+        // Min official rating
+        if (!string.IsNullOrWhiteSpace(minOfficialRating))
+        {
+            query.MinParentalRating = _localization.GetRatingScore(minOfficialRating);
+        }
+
+        // Max official rating
+        if (!string.IsNullOrWhiteSpace(maxOfficialRating))
+        {
+            query.MaxParentalRating = _localization.GetRatingScore(maxOfficialRating);
+        }
+    }
+
+    private static void ApplyDefaultSorting(InternalItemsQuery query)
+    {
+        // Apply default sorting if none requested
+        if (query.OrderBy.Count == 0)
+        {
+            // Albums by artist
+            if (IsAlbumsByArtistQuery(query))
+            {
+                query.OrderBy = [(ItemSortBy.ProductionYear, SortOrder.Descending), (ItemSortBy.SortName, SortOrder.Ascending)];
+            }
+        }
     }
 
     private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
