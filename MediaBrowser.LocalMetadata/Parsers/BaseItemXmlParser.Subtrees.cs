@@ -39,12 +39,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
                     {
                         case "Person":
                         case "Actor":
-                            var person = reader.GetPersonFromXmlNode();
-                            if (person is not null)
-                            {
-                                item.AddPerson(person);
-                            }
-
+                            FetchPerson(reader, item);
                             break;
                         default:
                             reader.Skip();

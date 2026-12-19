@@ -103,5 +103,14 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 item.AddStudio(studio);
             }
         }
+
+        private static void FetchPerson(XmlReader reader, MetadataResult<T> item)
+        {
+            var person = reader.GetPersonFromXmlNode();
+            if (person is not null)
+            {
+                item.AddPerson(person);
+            }
+        }
     }
 }
