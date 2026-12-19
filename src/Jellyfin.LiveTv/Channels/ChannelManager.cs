@@ -1117,14 +1117,7 @@ namespace Jellyfin.LiveTv.Channels
 
             if ((isNew || forceUpdate) && info.Type == ChannelItemType.Media)
             {
-                if (enableMediaProbe && !info.IsLiveStream && item.HasPathProtocol)
-                {
-                    await SaveMediaSources(item, new List<MediaSourceInfo>()).ConfigureAwait(false);
-                }
-                else
-                {
-                    await SaveMediaSources(item, info.MediaSources).ConfigureAwait(false);
-                }
+                await SaveChannelMediaSourcesAsync(item, info, enableMediaProbe).ConfigureAwait(false);
             }
 
             if (isNew || forceUpdate || item.DateLastRefreshed == DateTime.MinValue)
@@ -1215,6 +1208,18 @@ namespace Jellyfin.LiveTv.Channels
 
                 var mediaSource = info.MediaSources.FirstOrDefault();
                 item.Path = mediaSource?.Path;
+            }
+        }
+
+        private async Task SaveChannelMediaSourcesAsync(BaseItem item, ChannelItemInfo info, bool enableMediaProbe)
+        {
+            if (enableMediaProbe && !info.IsLiveStream && item.HasPathProtocol)
+            {
+                await SaveMediaSources(item, new List<MediaSourceInfo>()).ConfigureAwait(false);
+            }
+            else
+            {
+                await SaveMediaSources(item, info.MediaSources).ConfigureAwait(false);
             }
         }
 
