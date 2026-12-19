@@ -144,17 +144,7 @@ public partial class TrickplayManager : ITrickplayManager
 
         // Remove DB rows whose on-disk folder no longer exists in either possible location.
         // Checking both locations avoids dropping rows mid-`SaveTrickplayWithMedia` migration.
-        var orphanedWidths = new List<int>();
-        foreach (var (width, info) in existing)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var localDir = GetTrickplayDirectory(video, info.TileWidth, info.TileHeight, info.Width, false);
-            var mediaDir = GetTrickplayDirectory(video, info.TileWidth, info.TileHeight, info.Width, true);
-            if (!HasTrickplayTiles(localDir) && !HasTrickplayTiles(mediaDir))
-            {
-                orphanedWidths.Add(width);
-            }
-        }
+        var orphanedWidths = FindOrphanedTrickplayWidths(video, existing, cancellationToken);
 
         if (orphanedWidths.Count > 0)
         {
