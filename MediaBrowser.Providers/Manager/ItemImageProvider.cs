@@ -185,12 +185,17 @@ namespace MediaBrowser.Providers.Manager
             }
 
             // Only delete existing multi-images if new ones were added
-            if (oldBackdropImages.Length > 0 && oldBackdropImages.Length < item.GetImages(ImageType.Backdrop).Count())
+            if (HasNewBackdropImages(item, oldBackdropImages))
             {
                 PruneImages(item, oldBackdropImages);
             }
 
             return result;
+        }
+
+        private static bool HasNewBackdropImages(BaseItem item, ItemImageInfo[] oldBackdropImages)
+        {
+            return oldBackdropImages.Length > 0 && oldBackdropImages.Length < item.GetImages(ImageType.Backdrop).Count();
         }
 
         /// <summary>
