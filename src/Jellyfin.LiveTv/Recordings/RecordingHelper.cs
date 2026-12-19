@@ -56,6 +56,13 @@ namespace Jellyfin.LiveTv.Recordings
                 name += " " + GetDateString(info.StartDate);
             }
 
+            name = AppendEpisodeTitle(info, name, addHyphen);
+
+            return name;
+        }
+
+        private static string AppendEpisodeTitle(TimerInfo info, string name, bool addHyphen)
+        {
             if (!string.IsNullOrWhiteSpace(info.EpisodeTitle))
             {
                 var tmpName = name;
