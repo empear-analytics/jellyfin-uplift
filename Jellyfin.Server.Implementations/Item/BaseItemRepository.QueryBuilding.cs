@@ -278,21 +278,7 @@ public sealed partial class BaseItemRepository
         // CollectionFolder for manual linking; every video type for alternate versions).
         // When IncludeItemTypes is empty (any type may be returned), always include them to ensure
         // LinkedChildren are loaded before items are saved back, preventing accidental deletion.
-        var linkedChildTypes = new[]
-        {
-            BaseItemKind.BoxSet,
-            BaseItemKind.Playlist,
-            BaseItemKind.CollectionFolder,
-            BaseItemKind.Video,
-            BaseItemKind.Movie,
-            BaseItemKind.Episode,
-            BaseItemKind.MusicVideo,
-            BaseItemKind.Trailer
-        };
-        if (filter.IncludeItemTypes.Length == 0 || filter.IncludeItemTypes.Any(linkedChildTypes.Contains))
-        {
-            dbQuery = dbQuery.Include(e => e.LinkedChildEntities!.OrderBy(l => l.SortOrder));
-        }
+        dbQuery = ApplyLinkedChildIncludes(dbQuery, filter);
 
         if (filter.IncludeExtras)
         {
