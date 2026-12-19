@@ -229,6 +229,7 @@ public class GuideManager : IGuideManager
         _logger.LogInformation("Refreshing guide with {Days} days of guide data", guideDays);
 
         var maxCacheDate = DateTime.UtcNow.AddDays(MaxCacheDays);
+        var context = new ChannelRefreshContext(service, guideDays, programIds, maxCacheDate);
         foreach (var currentChannel in list)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -236,58 +237,7 @@ public class GuideManager : IGuideManager
 
             try
             {
-                var start = DateTime.UtcNow.AddHours(-1);
-                var end = start.AddDays(guideDays);
-
-                var isMovie = false;
-                var isSports = false;
-                var isNews = false;
-                var isKids = false;
-                var isSeries = false;
-
-                var channelPrograms = (await service.GetProgramsAsync(currentChannel.ExternalId, start, end, cancellationToken).ConfigureAwait(false)).ToList();
-
-                var existingPrograms = _libraryManager.GetItemList(new InternalItemsQuery
-                {
-                    IncludeItemTypes = [BaseItemKind.LiveTvProgram],
-                    ChannelIds = [currentChannel.Id],
-                    DtoOptions = new DtoOptions(true)
-                }).Cast<LiveTvProgram>().ToDictionary(i => i.Id);
-
-                var newPrograms = new List<LiveTvProgram>();
-                var updatedPrograms = new List<LiveTvProgram>();
-
-                foreach (var program in channelPrograms)
-                {
-                    var (programItem, isNew, isUpdated) = GetProgram(program, existingPrograms, currentChannel);
-                    var id = programItem.Id;
-                    if (isNew)
-                    {
-                        newPrograms.Add(programItem);
-                    }
-                    else if (isUpdated)
-                    {
-                        updatedPrograms.Add(programItem);
-                    }
-
-                    programIds.Add(programItem.Id);
-
-                    isMovie |= program.IsMovie;
-                    isSeries |= program.IsSeries;
-                    isSports |= program.IsSports;
-                    isNews |= program.IsNews;
-                    isKids |= program.IsKids;
-                }
-
-                LogProgramCounts(currentChannel, newPrograms, updatedPrograms);
-
-                await SaveNewProgramsAsync(newPrograms, currentChannel, maxCacheDate, cancellationToken).ConfigureAwait(false);
-
-                await SaveUpdatedProgramsAsync(updatedPrograms, currentChannel, maxCacheDate, cancellationToken).ConfigureAwait(false);
-
-                ApplyChannelFlags(currentChannel, new ChannelFlags(isMovie, isNews, isSports, isSeries, isKids));
-
-                await SaveChannelAndRefreshMetadataAsync(currentChannel, cancellationToken).ConfigureAwait(false);
+                await RefreshChannelProgramsAsync(context, currentChannel, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -307,6 +257,62 @@ public class GuideManager : IGuideManager
 
         progress.Report(100);
         return (channels, programIds, hasErrors);
+    }
+
+    private async Task RefreshChannelProgramsAsync(ChannelRefreshContext context, LiveTvChannel currentChannel, CancellationToken cancellationToken)
+    {
+        var start = DateTime.UtcNow.AddHours(-1);
+        var end = start.AddDays(context.GuideDays);
+
+        var isMovie = false;
+        var isSports = false;
+        var isNews = false;
+        var isKids = false;
+        var isSeries = false;
+
+        var channelPrograms = (await context.Service.GetProgramsAsync(currentChannel.ExternalId, start, end, cancellationToken).ConfigureAwait(false)).ToList();
+
+        var existingPrograms = _libraryManager.GetItemList(new InternalItemsQuery
+        {
+            IncludeItemTypes = [BaseItemKind.LiveTvProgram],
+            ChannelIds = [currentChannel.Id],
+            DtoOptions = new DtoOptions(true)
+        }).Cast<LiveTvProgram>().ToDictionary(i => i.Id);
+
+        var newPrograms = new List<LiveTvProgram>();
+        var updatedPrograms = new List<LiveTvProgram>();
+
+        foreach (var program in channelPrograms)
+        {
+            var (programItem, isNew, isUpdated) = GetProgram(program, existingPrograms, currentChannel);
+            var id = programItem.Id;
+            if (isNew)
+            {
+                newPrograms.Add(programItem);
+            }
+            else if (isUpdated)
+            {
+                updatedPrograms.Add(programItem);
+            }
+
+            context.ProgramIds.Add(programItem.Id);
+
+            isMovie |= program.IsMovie;
+            isSeries |= program.IsSeries;
+            isSports |= program.IsSports;
+            isNews |= program.IsNews;
+            isKids |= program.IsKids;
+        }
+
+        LogProgramCounts(currentChannel, newPrograms, updatedPrograms);
+
+        await SaveNewProgramsAsync(newPrograms, currentChannel, context.MaxCacheDate, cancellationToken).ConfigureAwait(false);
+
+        await SaveUpdatedProgramsAsync(updatedPrograms, currentChannel, context.MaxCacheDate, cancellationToken).ConfigureAwait(false);
+
+        ApplyChannelFlags(currentChannel, new ChannelFlags(isMovie, isNews, isSports, isSeries, isKids));
+
+        await SaveChannelAndRefreshMetadataAsync(currentChannel, cancellationToken).ConfigureAwait(false);
     }
 
     private static void ApplyChannelFlags(LiveTvChannel currentChannel, ChannelFlags flags)
@@ -939,6 +945,8 @@ public class GuideManager : IGuideManager
         return program.ImageInfos.All(
             img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase));
     }
+
+    private readonly record struct ChannelRefreshContext(ILiveTvService Service, double GuideDays, List<Guid> ProgramIds, DateTime MaxCacheDate);
 
     private readonly record struct ChannelFlags(bool IsMovie, bool IsNews, bool IsSports, bool IsSeries, bool IsKids);
 }
