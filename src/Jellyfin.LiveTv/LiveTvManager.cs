@@ -715,31 +715,20 @@ namespace Jellyfin.LiveTv
 
         private static IEnumerable<Tuple<TimerInfo, ILiveTvService>> FilterTimersByStatus(IEnumerable<Tuple<TimerInfo, ILiveTvService>> timers, TimerQuery query)
         {
-            if (query.IsActive.HasValue)
+            timers = FilterTimersByStatus(timers, query.IsActive, RecordingStatus.InProgress);
+            return FilterTimersByStatus(timers, query.IsScheduled, RecordingStatus.New);
+        }
+
+        private static IEnumerable<Tuple<TimerInfo, ILiveTvService>> FilterTimersByStatus(IEnumerable<Tuple<TimerInfo, ILiveTvService>> timers, bool? matches, RecordingStatus status)
+        {
+            if (!matches.HasValue)
             {
-                if (query.IsActive.Value)
-                {
-                    timers = timers.Where(i => i.Item1.Status == RecordingStatus.InProgress);
-                }
-                else
-                {
-                    timers = timers.Where(i => i.Item1.Status != RecordingStatus.InProgress);
-                }
+                return timers;
             }
 
-            if (query.IsScheduled.HasValue)
-            {
-                if (query.IsScheduled.Value)
-                {
-                    timers = timers.Where(i => i.Item1.Status == RecordingStatus.New);
-                }
-                else
-                {
-                    timers = timers.Where(i => i.Item1.Status != RecordingStatus.New);
-                }
-            }
-
-            return timers;
+            return matches.Value
+                ? timers.Where(i => i.Item1.Status == status)
+                : timers.Where(i => i.Item1.Status != status);
         }
 
         private async Task<QueryResult<TimerInfo>> GetTimersInternal(TimerQuery query, CancellationToken cancellationToken)
