@@ -436,89 +436,71 @@ namespace Emby.Server.Implementations.Playlists
             }
             else if (extension.Equals(".m3u", StringComparison.OrdinalIgnoreCase))
             {
-                var playlist = new M3uPlaylist
-                {
-                    IsExtended = true
-                };
-                foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
-                {
-                    var entry = new M3uPlaylistEntry()
-                    {
-                        Path = NormalizeItemPath(playlistPath, child.Path),
-                        Title = child.Name,
-                        Album = child.Album
-                    };
-
-                    if (child is IHasAlbumArtist hasAlbumArtist)
-                    {
-                        entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
-                    }
-
-                    if (child.RunTimeTicks.HasValue)
-                    {
-                        entry.Duration = TimeSpan.FromTicks(child.RunTimeTicks.Value);
-                    }
-
-                    playlist.PlaylistEntries.Add(entry);
-                }
-
-                string text = new M3uContent().ToText(playlist);
-                File.WriteAllText(playlistPath, text);
+                SaveM3uFile(item, playlistPath);
             }
             else if (extension.Equals(".m3u8", StringComparison.OrdinalIgnoreCase))
             {
-                var playlist = new M3uPlaylist
-                {
-                    IsExtended = true
-                };
-
-                foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
-                {
-                    var entry = new M3uPlaylistEntry()
-                    {
-                        Path = NormalizeItemPath(playlistPath, child.Path),
-                        Title = child.Name,
-                        Album = child.Album
-                    };
-
-                    if (child is IHasAlbumArtist hasAlbumArtist)
-                    {
-                        entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
-                    }
-
-                    if (child.RunTimeTicks.HasValue)
-                    {
-                        entry.Duration = TimeSpan.FromTicks(child.RunTimeTicks.Value);
-                    }
-
-                    playlist.PlaylistEntries.Add(entry);
-                }
-
-                string text = new M3uContent().ToText(playlist);
-                File.WriteAllText(playlistPath, text);
+                SaveM3uFile(item, playlistPath);
             }
             else if (extension.Equals(".pls", StringComparison.OrdinalIgnoreCase))
             {
-                var playlist = new PlsPlaylist();
-                foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
+                SavePlsFile(item, playlistPath);
+            }
+        }
+
+        private static void SaveM3uFile(Playlist item, string playlistPath)
+        {
+            var playlist = new M3uPlaylist
+            {
+                IsExtended = true
+            };
+            foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
+            {
+                var entry = new M3uPlaylistEntry()
                 {
-                    var entry = new PlsPlaylistEntry()
-                    {
-                        Path = NormalizeItemPath(playlistPath, child.Path),
-                        Title = child.Name
-                    };
+                    Path = NormalizeItemPath(playlistPath, child.Path),
+                    Title = child.Name,
+                    Album = child.Album
+                };
 
-                    if (child.RunTimeTicks.HasValue)
-                    {
-                        entry.Length = TimeSpan.FromTicks(child.RunTimeTicks.Value);
-                    }
-
-                    playlist.PlaylistEntries.Add(entry);
+                if (child is IHasAlbumArtist hasAlbumArtist)
+                {
+                    entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
                 }
 
-                string text = new PlsContent().ToText(playlist);
-                File.WriteAllText(playlistPath, text);
+                if (child.RunTimeTicks.HasValue)
+                {
+                    entry.Duration = TimeSpan.FromTicks(child.RunTimeTicks.Value);
+                }
+
+                playlist.PlaylistEntries.Add(entry);
             }
+
+            string text = new M3uContent().ToText(playlist);
+            File.WriteAllText(playlistPath, text);
+        }
+
+        private static void SavePlsFile(Playlist item, string playlistPath)
+        {
+            var playlist = new PlsPlaylist();
+            foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
+            {
+                var entry = new PlsPlaylistEntry()
+                {
+                    Path = NormalizeItemPath(playlistPath, child.Path),
+                    Title = child.Name
+                };
+
+                if (child.RunTimeTicks.HasValue)
+                {
+                    entry.Length = TimeSpan.FromTicks(child.RunTimeTicks.Value);
+                }
+
+                playlist.PlaylistEntries.Add(entry);
+            }
+
+            string text = new PlsContent().ToText(playlist);
+            File.WriteAllText(playlistPath, text);
         }
 
         private static string NormalizeItemPath(string playlistPath, string itemPath)
