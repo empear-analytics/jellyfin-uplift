@@ -756,10 +756,7 @@ namespace Emby.Server.Implementations.Session
         /// <returns>The item to track progress against.</returns>
         private BaseItem GetProgressItem(BaseItem libraryItem, string mediaSourceId)
         {
-            if (libraryItem is Video libraryVideo
-                && !string.IsNullOrEmpty(mediaSourceId)
-                && Guid.TryParse(mediaSourceId, out var mediaSourceItemId)
-                && !mediaSourceItemId.Equals(libraryVideo.Id))
+            if (IsAlternateVersionSource(libraryItem, mediaSourceId, out var libraryVideo, out var mediaSourceItemId))
             {
                 var versionItem = libraryVideo.GetAlternateVersion(mediaSourceItemId);
                 if (versionItem is not null)
@@ -769,6 +766,16 @@ namespace Emby.Server.Implementations.Session
             }
 
             return libraryItem;
+        }
+
+        private static bool IsAlternateVersionSource(BaseItem libraryItem, string mediaSourceId, out Video libraryVideo, out Guid mediaSourceItemId)
+        {
+            libraryVideo = libraryItem as Video;
+            mediaSourceItemId = default;
+            return libraryVideo is not null
+                && !string.IsNullOrEmpty(mediaSourceId)
+                && Guid.TryParse(mediaSourceId, out mediaSourceItemId)
+                && !mediaSourceItemId.Equals(libraryVideo.Id);
         }
 
         /// <summary>
