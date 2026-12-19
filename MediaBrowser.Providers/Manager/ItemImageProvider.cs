@@ -527,7 +527,7 @@ namespace MediaBrowser.Providers.Manager
 
             // If date changed then we need to reset saved image dimensions. Stores such as PostgreSQL keep
             // only microseconds, so an exact comparison would treat every unchanged image as modified.
-            if (Math.Abs((currentImage.DateModified - newDateModified).TotalSeconds) > 1 && (currentImage.Width > 0 || currentImage.Height > 0))
+            if (IsDateChangedWithDimensions(currentImage, newDateModified))
             {
                 currentImage.Width = 0;
                 currentImage.Height = 0;
@@ -537,6 +537,11 @@ namespace MediaBrowser.Providers.Manager
             currentImage.DateModified = newDateModified;
 
             return changed;
+        }
+
+        private static bool IsDateChangedWithDimensions(ItemImageInfo currentImage, DateTime newDateModified)
+        {
+            return Math.Abs((currentImage.DateModified - newDateModified).TotalSeconds) > 1 && (currentImage.Width > 0 || currentImage.Height > 0);
         }
 
         private static LocalImageInfo GetFirstLocalImageInfoByType(IReadOnlyList<LocalImageInfo> images, ImageType type)
