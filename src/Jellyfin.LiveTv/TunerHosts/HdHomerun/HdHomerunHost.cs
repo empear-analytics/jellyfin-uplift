@@ -277,16 +277,9 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             int? audioBitrate = isHd ? 448000 : 192000;
 
             // normalize
-            if (string.Equals(videoCodec, "mpeg2", StringComparison.OrdinalIgnoreCase))
-            {
-                videoCodec = "mpeg2video";
-            }
+            videoCodec = NormalizeVideoCodec(videoCodec);
 
-            string nal = null;
-            if (string.Equals(videoCodec, "h264", StringComparison.OrdinalIgnoreCase))
-            {
-                nal = "0";
-            }
+            var nal = GetNalLengthSize(videoCodec);
 
             var url = GetApiUrl(info);
 
@@ -344,6 +337,27 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             mediaSource.InferTotalBitrate();
 
             return mediaSource;
+        }
+
+        private static string NormalizeVideoCodec(string videoCodec)
+        {
+            if (string.Equals(videoCodec, "mpeg2", StringComparison.OrdinalIgnoreCase))
+            {
+                videoCodec = "mpeg2video";
+            }
+
+            return videoCodec;
+        }
+
+        private static string GetNalLengthSize(string videoCodec)
+        {
+            string nal = null;
+            if (string.Equals(videoCodec, "h264", StringComparison.OrdinalIgnoreCase))
+            {
+                nal = "0";
+            }
+
+            return nal;
         }
 
         protected override async Task<List<MediaSourceInfo>> GetChannelStreamMediaSources(TunerHostInfo tuner, ChannelInfo channel, CancellationToken cancellationToken)
