@@ -25,6 +25,7 @@ using Episode = MediaBrowser.Controller.Entities.TV.Episode;
 using MusicAlbum = MediaBrowser.Controller.Entities.Audio.MusicAlbum;
 using Person = MediaBrowser.Controller.Entities.Person;
 using Season = MediaBrowser.Controller.Entities.TV.Season;
+using Series = MediaBrowser.Controller.Entities.TV.Series;
 
 namespace MediaBrowser.Providers.Manager
 {
@@ -90,7 +91,7 @@ namespace MediaBrowser.Providers.Manager
         {
             ArgumentException.ThrowIfNullOrEmpty(mimeType);
 
-            var saveLocally = item.SupportsLocalMetadata && item.IsSaveLocalMetadataEnabled() && !item.ExtraType.HasValue && (item is AudioBook || item is not Audio);
+            var saveLocally = SupportsLocalImageSaving(item);
 
             if (type != ImageType.Primary && item is Episode)
             {
@@ -106,7 +107,7 @@ namespace MediaBrowser.Providers.Manager
                 {
                     var series = season.Series;
 
-                    if (series is not null && series.SupportsLocalMetadata && series.IsSaveLocalMetadataEnabled())
+                    if (SavesSeriesMetadataLocally(series))
                     {
                         saveLocally = true;
                     }
@@ -175,9 +176,7 @@ namespace MediaBrowser.Providers.Manager
             SetImagePath(item, type, imageIndex, savedPaths[0]);
 
             // Delete the current path
-            if (currentImageIsLocalFile
-                && !savedPaths.Contains(currentImagePath, StringComparison.OrdinalIgnoreCase)
-                && (saveLocally || currentImagePath.Contains(_config.ApplicationPaths.InternalMetadataPath, StringComparison.OrdinalIgnoreCase)))
+            if (ShouldDeleteCurrentImage(currentImageIsLocalFile, currentImagePath, savedPaths, saveLocally))
             {
                 var currentPath = currentImagePath;
 
@@ -225,6 +224,23 @@ namespace MediaBrowser.Providers.Manager
         public async Task SaveImage(Stream source, string path)
         {
             await SaveImageToLocation(source, path, path, CancellationToken.None).ConfigureAwait(false);
+        }
+
+        private static bool SupportsLocalImageSaving(BaseItem item)
+        {
+            return item.SupportsLocalMetadata && item.IsSaveLocalMetadataEnabled() && !item.ExtraType.HasValue && (item is AudioBook || item is not Audio);
+        }
+
+        private static bool SavesSeriesMetadataLocally(Series series)
+        {
+            return series is not null && series.SupportsLocalMetadata && series.IsSaveLocalMetadataEnabled();
+        }
+
+        private bool ShouldDeleteCurrentImage(bool currentImageIsLocalFile, string currentImagePath, List<string> savedPaths, bool saveLocally)
+        {
+            return currentImageIsLocalFile
+                && !savedPaths.Contains(currentImagePath, StringComparison.OrdinalIgnoreCase)
+                && (saveLocally || currentImagePath.Contains(_config.ApplicationPaths.InternalMetadataPath, StringComparison.OrdinalIgnoreCase));
         }
 
         private async Task<string> SaveImageToLocation(Stream source, string path, string retryPath, CancellationToken cancellationToken)
