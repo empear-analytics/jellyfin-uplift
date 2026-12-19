@@ -2586,16 +2586,7 @@ namespace MediaBrowser.Controller.Entities
 
             if (image.Type == ImageType.Chapter)
             {
-                var chapters = ChapterManager.GetChapters(Id);
-                for (var i = 0; i < chapters.Count; i++)
-                {
-                    if (chapters[i].ImagePath == image.Path)
-                    {
-                        return i;
-                    }
-                }
-
-                throw new ArgumentException("No chapter index found for image path", image.Path);
+                return GetChapterImageIndex(image);
             }
 
             var images = GetImages(image.Type).ToArray();
@@ -2608,6 +2599,20 @@ namespace MediaBrowser.Controller.Entities
             }
 
             throw new ArgumentException("No image index found for image path", image.Path);
+        }
+
+        private int GetChapterImageIndex(ItemImageInfo image)
+        {
+            var chapters = ChapterManager.GetChapters(Id);
+            for (var i = 0; i < chapters.Count; i++)
+            {
+                if (chapters[i].ImagePath == image.Path)
+                {
+                    return i;
+                }
+            }
+
+            throw new ArgumentException("No chapter index found for image path", image.Path);
         }
 
         public IEnumerable<ItemImageInfo> GetImages(ImageType imageType)
