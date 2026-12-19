@@ -170,3 +170,63 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-023 (MediaBrowser.Providers/Manager/ImageSaver.cs)
+Baseline score: 5.60
+Final score:    10.00 (ImageSaver.cs); ProviderManager.cs, changed at two call sites by the last step: 6.84 -> 6.84
+Steps completed: 4 of 4, plus the file-level Primitive Obsession group (14 refactor commits)
+Steps reverted:  none committed and reverted; measured and not kept: PO of GetSavePaths and GetStandardSavePath
+                 alone (FLAT 5.87: the frozen public SaveImage overloads kept Excess Number of Function
+                 Arguments; later committed as a pair, see Unsure about); the first shape of the ET chain in
+                 GetStandardSavePath, one tail per season block (6.27 but WORSE: the Fanart, Banner and Logo
+                 tails brought Code Duplication); reshaped so that the Logo tail keeps the generic naming part
+                 (6.18 -> 6.90 UP)
+Smells left without a recipe: NONE
+Recipes used: D, E, P, PO, ET
+Build: PASS (Jellyfin.sln: 0 errors, 211 warnings = base)
+Tests: PASS (Jellyfin.Providers.Tests 513/513 per step; Jellyfin.Server.Integration.Tests under the integration
+       lock: 1007 pass, 0 fail, 3 skipped, 39 min). Known-flaky
+       MergeImages_StoredTimeTruncatedToMicroseconds_NoChange(Backdrop, 2) failed once in a per-step run
+       (after the first commit) and passed alone.
+Commits: 48f1fd1c6b c7a3ed1fec aeed7b0612 c0094d0c24 f0dcccceff 42142a3c75 c1da6b821d bec37313fd a158d1c584
+         375b96828c 88e4c10357 3dc2b46ca9 03e8367194 7935e275c0
+Candidate recipes: (1) merge a nested `if` whose outer body is only the inner `if` into one condition
+  (`if (a) { if (b) { S } }` -> `if (a && b) { S }`): the season blocks of GetStandardSavePath each made a
+  bump that only a chain of ET tails could remove (four methods called one from the next); with such a
+  recipe plus P they could have stayed one flat sequence. (2) Amendment to rule 1 or PO: a PO step that is
+  FLAT only because a frozen method keeps Excess Number of Function Arguments in the file may be kept as a
+  pair with the step it enables, measured against the score before it, as Recipe S allows for a FLAT split
+  (GetSavePaths / GetStandardSavePath, 42142a3c75).
+Unsure about:
+  - 42142a3c75 pairs PO (FLAT alone) with two Recipe E extractions (GetStandardFilename, GetLocalSavePath)
+    that need its struct: without it each takes five parameters (WORSE). Rule 1 allows a two-recipe commit
+    only when each step alone is FLAT; here the second is WORSE alone. For review.
+  - 7935e275c0 uses PO's public-method exception on both public SaveImage overloads (ImageSaveTarget,
+    ImageSaveOptions, public nested structs with the CA1034 pragma; ProviderManager's two calls build them).
+    MediaBrowser.Providers is no plugin package and ImageSaver implements no package member, but the
+    recipe's check `git grep -n "SaveImage(" -- tests` is not empty: its three hits are Moq setups of
+    IProviderManager.SaveImage, a different method; no test calls ImageSaver.SaveImage. mimeType stays a
+    plain parameter, because ArgumentException.ThrowIfNullOrEmpty takes its argument expression as the
+    parameter name; imageIndex, which the method assigns, is copied into a local first (PO step 5). A
+    CancellationToken travels inside each struct.
+  - nameof(imageIndex) in GetCompatibleSavePaths: that method was left out of the PO runs so the exception's
+    parameter name stays "imageIndex" (the guard does not see nameof).
+  - ET in GetCompatibleSavePaths moves nested blocks that return on every path (the shape of ET's own
+    Before/After), not the method's last statements; ET in GetStandardSavePath is applied four times in one
+    commit, each time to the tail of the method the previous application created.
+  - Recipe D (48f1fd1c6b): seven season-path copies differing in the suffix literal; in
+    GetCompatibleSavePaths the copies were wrapped in `new[] { ... }`, so only the shared statements and the
+    Path.Combine expression moved, the array creation stayed at the call site.
+  - The Primitive Obsession group (03e8367194) adds eight small private structs; the smell cleared only with
+    the eighth run (measured one run at a time from the fifth on).
+  - Functional bug noticed, not fixed: when there is more than one save path and the source stream cannot
+    seek, it is copied into a MemoryStream whose Position is left at the end; the save loop resets Position
+    only for the second and later paths, so the first path is written from the end of the stream (an empty
+    file). Now in GetSeekableSourceAsync / SaveImageToLocationsAsync, unchanged. The retry path of
+    SaveImageToLocation likewise rewrites from wherever the failed attempt left the stream.
+  - ImageSaver had no mutation score; the integration acceptance suites (ImageSaving, LocalImage,
+    ImageSavePaths among them) pass.
+```
