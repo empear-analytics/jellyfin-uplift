@@ -773,9 +773,7 @@ namespace Jellyfin.LiveTv.Listings
                 _logger.LogError("Schedules Direct metadata download limit hit (code {SdCode}). Disabling metadata acquisition until SD reset.", sdCode);
                 SetMetadataLimitHit();
             }
-            else if (enableRetry
-                && (int)response.StatusCode < 500
-                && (sdCode == SdErrorCode.TokenExpired || (response.StatusCode == HttpStatusCode.Forbidden && sdCode is null)))
+            else if (IsTokenRetryable(enableRetry, response, sdCode))
             {
                 // Token expired — clear tokens and retry with a fresh token.
                 // Also retry on 403 with no parseable SD code (legacy/unexpected auth failure).
@@ -814,6 +812,13 @@ namespace Jellyfin.LiveTv.Listings
             }
 
             return sdCode;
+        }
+
+        private static bool IsTokenRetryable(bool enableRetry, HttpResponseMessage response, SdErrorCode? sdCode)
+        {
+            return enableRetry
+                && (int)response.StatusCode < 500
+                && (sdCode == SdErrorCode.TokenExpired || (response.StatusCode == HttpStatusCode.Forbidden && sdCode is null));
         }
 
         private async Task<string> GetTokenInternal(
