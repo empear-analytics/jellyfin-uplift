@@ -708,7 +708,7 @@ namespace MediaBrowser.Providers.Manager
                     using var response = await provider.GetImageResponse(url, cancellationToken).ConfigureAwait(false);
 
                     // Sometimes providers send back bad urls. Just move to the next image
-                    if (response.StatusCode == HttpStatusCode.NotFound || response.StatusCode == HttpStatusCode.Forbidden)
+                    if (IsIgnoredStatusCode(response))
                     {
                         _logger.LogDebug("{Url} returned {StatusCode}, ignoring", url, response.StatusCode);
                         continue;
@@ -777,6 +777,11 @@ namespace MediaBrowser.Providers.Manager
                     null,
                     cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        private static bool IsIgnoredStatusCode(HttpResponseMessage response)
+        {
+            return response.StatusCode == HttpStatusCode.NotFound || response.StatusCode == HttpStatusCode.Forbidden;
         }
     }
 }
