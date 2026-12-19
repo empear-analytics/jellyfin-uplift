@@ -127,7 +127,7 @@ public partial class UniversalAudioController : BaseJellyfinApiController
             return NotFound();
         }
 
-        var deviceProfile = GetDeviceProfile(container, transcodingContainer, audioCodec, transcodingProtocol, transcodingAudioChannels, maxAudioSampleRate, maxAudioBitDepth, maxAudioChannels);
+        var deviceProfile = GetDeviceProfile(container, new TranscodingChoice(transcodingContainer, audioCodec, transcodingProtocol, transcodingAudioChannels), new AudioLimits(maxAudioSampleRate, maxAudioBitDepth, maxAudioChannels));
 
         _logger.LogInformation("GetPostedPlaybackInfo profile: {@Profile}", deviceProfile);
 

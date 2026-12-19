@@ -28,15 +28,7 @@ namespace Jellyfin.Api.Controllers;
 
 public partial class UniversalAudioController
 {
-    private DeviceProfile GetDeviceProfile(
-        string[] containers,
-        string? transcodingContainer,
-        string? audioCodec,
-        MediaStreamProtocol? transcodingProtocol,
-        int? transcodingAudioChannels,
-        int? maxAudioSampleRate,
-        int? maxAudioBitDepth,
-        int? maxAudioChannels)
+    private DeviceProfile GetDeviceProfile(string[] containers, TranscodingChoice transcodingChoice, AudioLimits audioLimits)
     {
         var deviceProfile = new DeviceProfile();
 
@@ -50,32 +42,32 @@ public partial class UniversalAudioController
             {
                 Type = DlnaProfileType.Audio,
                 Context = EncodingContext.Streaming,
-                Container = transcodingContainer ?? "mp3",
-                AudioCodec = audioCodec ?? "mp3",
-                Protocol = transcodingProtocol ?? MediaStreamProtocol.http,
-                MaxAudioChannels = transcodingAudioChannels?.ToString(CultureInfo.InvariantCulture)
+                Container = transcodingChoice.TranscodingContainer ?? "mp3",
+                AudioCodec = transcodingChoice.AudioCodec ?? "mp3",
+                Protocol = transcodingChoice.TranscodingProtocol ?? MediaStreamProtocol.http,
+                MaxAudioChannels = transcodingChoice.TranscodingAudioChannels?.ToString(CultureInfo.InvariantCulture)
             }
         };
 
         var codecProfiles = new List<CodecProfile>();
         var conditions = new List<ProfileCondition>();
 
-        if (maxAudioSampleRate.HasValue)
+        if (audioLimits.MaxAudioSampleRate.HasValue)
         {
             // codec profile
-            AddLessThanEqualCondition(conditions, ProfileConditionValue.AudioSampleRate, maxAudioSampleRate.Value);
+            AddLessThanEqualCondition(conditions, ProfileConditionValue.AudioSampleRate, audioLimits.MaxAudioSampleRate.Value);
         }
 
-        if (maxAudioBitDepth.HasValue)
+        if (audioLimits.MaxAudioBitDepth.HasValue)
         {
             // codec profile
-            AddLessThanEqualCondition(conditions, ProfileConditionValue.AudioBitDepth, maxAudioBitDepth.Value);
+            AddLessThanEqualCondition(conditions, ProfileConditionValue.AudioBitDepth, audioLimits.MaxAudioBitDepth.Value);
         }
 
-        if (maxAudioChannels.HasValue)
+        if (audioLimits.MaxAudioChannels.HasValue)
         {
             // codec profile
-            AddLessThanEqualCondition(conditions, ProfileConditionValue.AudioChannels, maxAudioChannels.Value);
+            AddLessThanEqualCondition(conditions, ProfileConditionValue.AudioChannels, audioLimits.MaxAudioChannels.Value);
         }
 
         if (conditions.Count > 0)
@@ -247,4 +239,8 @@ public partial class UniversalAudioController
     private readonly record struct UniversalStreamContext(Guid ItemId, string? MediaSourceId, string? DeviceId, string? AudioCodec, int? MaxAudioSampleRate, int? MaxAudioChannels, int? MaxAudioBitDepth, int? AudioBitRate, int? MaxStreamingBitrate, long? StartTimeTicks, bool EnableAudioVbrEncoding, string? TranscodingContainer);
 
     private readonly record struct DeviceDataContext(BaseItem Item, DeviceProfile DeviceProfile, string? TranscodingContainer, MediaStreamProtocol? TranscodingProtocol, int? MaxStreamingBitrate, long? StartTimeTicks, string? MediaSourceId, int? MaxAudioChannels, Guid? UserId);
+
+    private readonly record struct TranscodingChoice(string? TranscodingContainer, string? AudioCodec, MediaStreamProtocol? TranscodingProtocol, int? TranscodingAudioChannels);
+
+    private readonly record struct AudioLimits(int? MaxAudioSampleRate, int? MaxAudioBitDepth, int? MaxAudioChannels);
 }
