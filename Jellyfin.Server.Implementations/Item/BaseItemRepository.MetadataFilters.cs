@@ -261,27 +261,7 @@ public sealed partial class BaseItemRepository
 
     private static IQueryable<BaseItemEntity> ApplyPersonAndNameFilters(IQueryable<BaseItemEntity> baseQuery, JellyfinDbContext context, InternalItemsQuery filter)
     {
-        if (filter.PersonIds.Length > 0)
-        {
-            var peopleEntityIds = context.BaseItems
-                .WhereOneOrMany(filter.PersonIds, b => b.Id)
-                .Join(
-                    context.Peoples,
-                    b => b.Name,
-                    p => p.Name,
-                    (b, p) => p.Id);
-
-            var personTypes = filter.PersonTypes;
-            baseQuery = baseQuery
-                .Where(e => context.PeopleBaseItemMap
-                    .Any(m => m.ItemId == e.Id && peopleEntityIds.Contains(m.PeopleId) && (personTypes.Length == 0 || personTypes.Contains(m.People.PersonType))));
-        }
-
-        if (!string.IsNullOrWhiteSpace(filter.Person))
-        {
-            var personTypes = filter.PersonTypes;
-            baseQuery = baseQuery.Where(e => e.Peoples!.Any(f => f.People.Name == filter.Person && (personTypes.Length == 0 || personTypes.Contains(f.People.PersonType))));
-        }
+        baseQuery = ApplyPersonFilters(baseQuery, context, filter);
 
         baseQuery = ApplyExternalIdAndNameFilters(baseQuery, filter);
 
