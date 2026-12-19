@@ -328,7 +328,7 @@ public class LibraryStructureController : BaseJellyfinApiController
                 continue;
             }
 
-            var isReplaced = map.TryGetValue(parsed, out var replacement) && !replacement.Equals(parsed);
+            var isReplaced = TryGetReplacement(map, parsed, out var replacement);
             if (isReplaced)
             {
                 parsed = replacement;
@@ -484,5 +484,10 @@ public class LibraryStructureController : BaseJellyfinApiController
             await Task.Delay(1000).ConfigureAwait(false);
             _libraryMonitor.Start();
         }
+    }
+
+    private static bool TryGetReplacement(Dictionary<Guid, Guid> map, Guid parsed, out Guid replacement)
+    {
+        return map.TryGetValue(parsed, out replacement) && !replacement.Equals(parsed);
     }
 }
