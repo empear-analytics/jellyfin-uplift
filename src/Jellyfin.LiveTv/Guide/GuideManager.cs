@@ -801,16 +801,14 @@ public class GuideManager : IGuideManager
         await Parallel.ForEachAsync(
             programs
                 .Where(p => p.EndDate.HasValue && p.EndDate.Value < maxCacheDate)
-                .Where(p => !sdLimitActive || !p.ImageInfos.All(
-                    img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)))
+                .Where(p => !sdLimitActive || !HasOnlyLocalOrSchedulesDirectImages(p))
                 .DistinctBy(p => p.Id),
             _cacheParallelOptions,
             async (program, cancellationToken) =>
             {
                 // Re-check: limit may have been set by a parallel task since the LINQ filter ran.
                 if (_schedulesDirectService.IsImageDailyLimitActive()
-                    && program.ImageInfos.All(
-                        img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)))
+                    && HasOnlyLocalOrSchedulesDirectImages(program))
                 {
                     return;
                 }
@@ -851,5 +849,11 @@ public class GuideManager : IGuideManager
                     }
                 }
             }).ConfigureAwait(false);
+    }
+
+    private static bool HasOnlyLocalOrSchedulesDirectImages(BaseItem program)
+    {
+        return program.ImageInfos.All(
+            img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase));
     }
 }
