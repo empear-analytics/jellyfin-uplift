@@ -136,37 +136,42 @@ public class CollectionPostScanTask : ILibraryPostScanTask
                 continue;
             }
 
-            var startIndex = 0;
-            var pagesize = 1000;
-
-            while (true)
-            {
-                var movies = _libraryManager.GetItemList(new InternalItemsQuery
-                {
-                    MediaTypes = [MediaType.Video],
-                    IncludeItemTypes = [BaseItemKind.Movie],
-                    IsVirtualItem = false,
-                    OrderBy = [(ItemSortBy.SortName, SortOrder.Ascending)],
-                    Parent = library,
-                    StartIndex = startIndex,
-                    Limit = pagesize,
-                    Recursive = true
-                });
-
-                foreach (var m in movies)
-                {
-                    AddMovieToCollectionMap(m, collectionNameMoviesMap);
-                }
-
-                if (movies.Count < pagesize)
-                {
-                    break;
-                }
-
-                startIndex += pagesize;
-            }
+            AddLibraryMoviesToCollectionMap(library, collectionNameMoviesMap);
         }
 
         return collectionNameMoviesMap;
+    }
+
+    private void AddLibraryMoviesToCollectionMap(BaseItem library, Dictionary<string, HashSet<Guid>> collectionNameMoviesMap)
+    {
+        var startIndex = 0;
+        var pagesize = 1000;
+
+        while (true)
+        {
+            var movies = _libraryManager.GetItemList(new InternalItemsQuery
+            {
+                MediaTypes = [MediaType.Video],
+                IncludeItemTypes = [BaseItemKind.Movie],
+                IsVirtualItem = false,
+                OrderBy = [(ItemSortBy.SortName, SortOrder.Ascending)],
+                Parent = library,
+                StartIndex = startIndex,
+                Limit = pagesize,
+                Recursive = true
+            });
+
+            foreach (var m in movies)
+            {
+                AddMovieToCollectionMap(m, collectionNameMoviesMap);
+            }
+
+            if (movies.Count < pagesize)
+            {
+                break;
+            }
+
+            startIndex += pagesize;
+        }
     }
 }
