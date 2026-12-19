@@ -67,6 +67,15 @@ public partial class ItemPersistenceService
             .Select(g => g.OrderBy(c => c.Type == LinkedChildType.LocalAlternateVersion ? 0 : 1).First())
             .ToList();
 
+        var existingChildIds = AddAlternateVersionLinks(context, video, newLinkedChildren);
+
+        DemoteAlternateVersions(context, video, newLinkedChildren, existingChildIds);
+
+        DeleteOrphanedVersions(context, video, newLinkedChildren, allLinkedChildrenByParent);
+    }
+
+    private HashSet<Guid> AddAlternateVersionLinks(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren)
+    {
         var childIdsToCheck = newLinkedChildren.Select(c => c.ChildId).ToList();
         var existingChildIds = childIdsToCheck.Count > 0
             ? context.BaseItems
@@ -99,9 +108,7 @@ public partial class ItemPersistenceService
             sortOrder++;
         }
 
-        DemoteAlternateVersions(context, video, newLinkedChildren, existingChildIds);
-
-        DeleteOrphanedVersions(context, video, newLinkedChildren, allLinkedChildrenByParent);
+        return existingChildIds;
     }
 
     private void DemoteAlternateVersions(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren, HashSet<Guid> existingChildIds)
