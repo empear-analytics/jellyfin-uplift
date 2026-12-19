@@ -407,6 +407,14 @@ public class ListingsManager : IListingsManager
             }
         }
 
+        return GetEpgChannelFromTunerChannelId(mappings, tunerChannel, epgChannelData);
+    }
+
+    private static ChannelInfo? GetEpgChannelFromTunerChannelId(
+        NameValuePair[] mappings,
+        ChannelInfo tunerChannel,
+        EpgChannelData epgChannelData)
+    {
         if (!string.IsNullOrWhiteSpace(tunerChannel.TunerChannelId))
         {
             var tunerChannelId = tunerChannel.TunerChannelId;
@@ -451,6 +459,13 @@ public class ListingsManager : IListingsManager
             }
         }
 
+        return GetEpgChannelFromName(tunerChannel, epgChannelData);
+    }
+
+    private static ChannelInfo? GetEpgChannelFromName(
+        ChannelInfo tunerChannel,
+        EpgChannelData epgChannelData)
+    {
         if (!string.IsNullOrWhiteSpace(tunerChannel.Name))
         {
             var normalizedName = EpgChannelData.NormalizeName(tunerChannel.Name);
