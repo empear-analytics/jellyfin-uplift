@@ -29,7 +29,7 @@ namespace MediaBrowser.Providers.Manager
     /// <summary>
     /// Utilities for managing images attached to items.
     /// </summary>
-    public class ItemImageProvider
+    public partial class ItemImageProvider
     {
         private readonly ILogger _logger;
         private readonly IProviderManager _providerManager;
@@ -75,23 +75,12 @@ namespace MediaBrowser.Providers.Manager
         {
             var singular = new List<ItemImageInfo>();
             var itemMetadataPath = item.GetInternalMetadataPath();
-            for (var i = 0; i < _singularImages.Length; i++)
-            {
-                var currentImage = item.GetImageInfo(_singularImages[i], 0);
-                if (currentImage is not null)
-                {
-                    var imageInMetadataFolder = currentImage.Path.StartsWith(itemMetadataPath, StringComparison.OrdinalIgnoreCase);
-                    if (imageInMetadataFolder || canDeleteLocal || item.IsSaveLocalMetadataEnabled())
-                    {
-                        singular.Add(currentImage);
-                    }
-                }
-            }
+            AddRemovableSingularImages(item, itemMetadataPath, canDeleteLocal, singular);
 
             foreach (var backdrop in item.GetImages(ImageType.Backdrop))
             {
                 var imageInMetadataFolder = backdrop.Path.StartsWith(itemMetadataPath, StringComparison.OrdinalIgnoreCase);
-                if (imageInMetadataFolder || canDeleteLocal || item.IsSaveLocalMetadataEnabled())
+                if (IsRemovableImage(imageInMetadataFolder, canDeleteLocal, item))
                 {
                     singular.Add(backdrop);
                 }
@@ -100,6 +89,27 @@ namespace MediaBrowser.Providers.Manager
             PruneImages(item, singular);
 
             return singular.Count > 0;
+        }
+
+        private static void AddRemovableSingularImages(BaseItem item, string itemMetadataPath, bool canDeleteLocal, List<ItemImageInfo> singular)
+        {
+            for (var i = 0; i < _singularImages.Length; i++)
+            {
+                var currentImage = item.GetImageInfo(_singularImages[i], 0);
+                if (currentImage is not null)
+                {
+                    var imageInMetadataFolder = currentImage.Path.StartsWith(itemMetadataPath, StringComparison.OrdinalIgnoreCase);
+                    if (IsRemovableImage(imageInMetadataFolder, canDeleteLocal, item))
+                    {
+                        singular.Add(currentImage);
+                    }
+                }
+            }
+        }
+
+        private static bool IsRemovableImage(bool imageInMetadataFolder, bool canDeleteLocal, BaseItem item)
+        {
+            return imageInMetadataFolder || canDeleteLocal || item.IsSaveLocalMetadataEnabled();
         }
 
         /// <summary>
@@ -175,12 +185,17 @@ namespace MediaBrowser.Providers.Manager
             }
 
             // Only delete existing multi-images if new ones were added
-            if (oldBackdropImages.Length > 0 && oldBackdropImages.Length < item.GetImages(ImageType.Backdrop).Count())
+            if (HasNewBackdropImages(item, oldBackdropImages))
             {
                 PruneImages(item, oldBackdropImages);
             }
 
             return result;
+        }
+
+        private static bool HasNewBackdropImages(BaseItem item, ItemImageInfo[] oldBackdropImages)
+        {
+            return oldBackdropImages.Length > 0 && oldBackdropImages.Length < item.GetImages(ImageType.Backdrop).Count();
         }
 
         /// <summary>
@@ -199,6 +214,7 @@ namespace MediaBrowser.Providers.Manager
             {
                 var images = provider.GetSupportedImages(item);
 
+                var context = new DynamicImageRefreshContext(item, provider, refreshOptions, downloadedImages, result);
                 foreach (var imageType in images)
                 {
                     if (!savedOptions.IsEnabled(imageType))
@@ -206,46 +222,7 @@ namespace MediaBrowser.Providers.Manager
                         continue;
                     }
 
-                    if (!item.HasImage(imageType) || (refreshOptions.IsReplacingImage(imageType) && !downloadedImages.Contains(imageType)))
-                    {
-                        _logger.LogDebug("Running {Provider} for {Item}", provider.GetType().Name, item.Path ?? item.Name);
-
-                        var response = await provider.GetImage(item, imageType, cancellationToken).ConfigureAwait(false);
-
-                        if (response.HasImage)
-                        {
-                            if (string.IsNullOrEmpty(response.Path))
-                            {
-                                var mimeType = response.Format.GetMimeType();
-
-                                await _providerManager.SaveImage(item, response.Stream, mimeType, imageType, null, cancellationToken).ConfigureAwait(false);
-                            }
-                            else
-                            {
-                                if (response.Protocol == MediaProtocol.Http)
-                                {
-                                    _logger.LogDebug("Setting image url into item {Item}", item.Id);
-                                    var index = item.AllowsMultipleImages(imageType) ? item.GetImages(imageType).Count() : 0;
-                                    item.SetImage(
-                                        new ItemImageInfo
-                                        {
-                                            Path = response.Path,
-                                            Type = imageType
-                                        },
-                                        index);
-                                }
-                                else
-                                {
-                                    var mimeType = MimeTypes.GetMimeType(response.Path);
-
-                                    await _providerManager.SaveImage(item, response.Path, mimeType, imageType, null, null, cancellationToken).ConfigureAwait(false);
-                                }
-                            }
-
-                            downloadedImages.Add(imageType);
-                            result.UpdateType |= ItemUpdateType.ImageUpdate;
-                        }
-                    }
+                    await RefreshDynamicImage(context, imageType, cancellationToken).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -257,6 +234,55 @@ namespace MediaBrowser.Providers.Manager
                 result.Failures++;
                 result.ErrorMessage = ex.Message;
                 _logger.LogError(ex, "Error in {Provider} for {Item}", provider.Name, item.Path ?? item.Name);
+            }
+        }
+
+        private async Task RefreshDynamicImage(DynamicImageRefreshContext context, ImageType imageType, CancellationToken cancellationToken)
+        {
+            if (IsImageMissingOrReplaced(context.Item, imageType, context.RefreshOptions, context.DownloadedImages))
+            {
+                _logger.LogDebug("Running {Provider} for {Item}", context.Provider.GetType().Name, context.Item.Path ?? context.Item.Name);
+
+                var response = await context.Provider.GetImage(context.Item, imageType, cancellationToken).ConfigureAwait(false);
+
+                if (response.HasImage)
+                {
+                    await SaveDynamicImageResponse(context.Item, response, imageType, cancellationToken).ConfigureAwait(false);
+
+                    context.DownloadedImages.Add(imageType);
+                    context.Result.UpdateType |= ItemUpdateType.ImageUpdate;
+                }
+            }
+        }
+
+        private async Task SaveDynamicImageResponse(BaseItem item, DynamicImageResponse response, ImageType imageType, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrEmpty(response.Path))
+            {
+                var mimeType = response.Format.GetMimeType();
+
+                await _providerManager.SaveImage(item, response.Stream, mimeType, imageType, null, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                if (response.Protocol == MediaProtocol.Http)
+                {
+                    _logger.LogDebug("Setting image url into item {Item}", item.Id);
+                    var index = item.AllowsMultipleImages(imageType) ? item.GetImages(imageType).Count() : 0;
+                    item.SetImage(
+                        new ItemImageInfo
+                        {
+                            Path = response.Path,
+                            Type = imageType
+                        },
+                        index);
+                }
+                else
+                {
+                    var mimeType = MimeTypes.GetMimeType(response.Path);
+
+                    await _providerManager.SaveImage(item, response.Path, mimeType, imageType, null, null, cancellationToken).ConfigureAwait(false);
+                }
             }
         }
 
@@ -289,8 +315,7 @@ namespace MediaBrowser.Providers.Manager
                     return;
                 }
 
-                if (!refreshOptions.ReplaceAllImages &&
-                    refreshOptions.ReplaceImages.Count == 0 &&
+                if (IsNotReplacingAnyImages(refreshOptions) &&
                     ContainsImages(item, provider.GetSupportedImages(item).ToList(), savedOptions, backdropLimit))
                 {
                     return;
@@ -317,10 +342,10 @@ namespace MediaBrowser.Providers.Manager
                         continue;
                     }
 
-                    if (!item.HasImage(imageType) || (refreshOptions.IsReplacingImage(imageType) && !downloadedImages.Contains(imageType)))
+                    if (IsImageMissingOrReplaced(item, imageType, refreshOptions, downloadedImages))
                     {
                         minWidth = savedOptions.GetMinWidth(imageType);
-                        var downloaded = await DownloadImage(item, provider, result, list, minWidth, imageType, cancellationToken).ConfigureAwait(false);
+                        var downloaded = await DownloadImage(item, provider, new ImageDownloadParts(result, list, minWidth, imageType), cancellationToken).ConfigureAwait(false);
 
                         if (downloaded)
                         {
@@ -331,7 +356,7 @@ namespace MediaBrowser.Providers.Manager
 
                 minWidth = savedOptions.GetMinWidth(ImageType.Backdrop);
                 var listWithNoLangFirst = list.OrderByDescending(i => string.IsNullOrEmpty(i.Language));
-                await DownloadMultiImages(item, ImageType.Backdrop, refreshOptions, backdropLimit, provider, result, listWithNoLangFirst, minWidth, cancellationToken).ConfigureAwait(false);
+                await DownloadMultiImages(item, new MultiImageDownloadParts(ImageType.Backdrop, refreshOptions, backdropLimit, provider, result, listWithNoLangFirst, minWidth), cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -339,10 +364,26 @@ namespace MediaBrowser.Providers.Manager
             }
             catch (Exception ex)
             {
-                result.Failures++;
-                result.ErrorMessage = ex.Message;
-                _logger.LogError(ex, "Error in {Provider} for {Item}", provider.Name, item.Path ?? item.Name);
+                RecordProviderFailure(result, ex, provider, item);
             }
+        }
+
+        private static bool IsImageMissingOrReplaced(BaseItem item, ImageType imageType, ImageRefreshOptions refreshOptions, List<ImageType> downloadedImages)
+        {
+            return !item.HasImage(imageType) || (refreshOptions.IsReplacingImage(imageType) && !downloadedImages.Contains(imageType));
+        }
+
+        private void RecordProviderFailure(RefreshResult result, Exception ex, IImageProvider provider, BaseItem item)
+        {
+            result.Failures++;
+            result.ErrorMessage = ex.Message;
+            _logger.LogError(ex, "Error in {Provider} for {Item}", provider.Name, item.Path ?? item.Name);
+        }
+
+        private static bool IsNotReplacingAnyImages(ImageRefreshOptions refreshOptions)
+        {
+            return !refreshOptions.ReplaceAllImages &&
+                refreshOptions.ReplaceImages.Count == 0;
         }
 
         /// <summary>
@@ -359,7 +400,7 @@ namespace MediaBrowser.Providers.Manager
             for (var i = 0; i < _singularImages.Length; i++)
             {
                 var type = _singularImages[i];
-                if (images.Contains(type) && !item.HasImage(type) && savedOptions.GetLimit(type) > 0)
+                if (IsMissingEnabledImage(item, images, savedOptions, type))
                 {
                     return false;
                 }
@@ -373,29 +414,16 @@ namespace MediaBrowser.Providers.Manager
             return true;
         }
 
+        private static bool IsMissingEnabledImage(BaseItem item, List<ImageType> images, TypeOptions savedOptions, ImageType type)
+        {
+            return images.Contains(type) && !item.HasImage(type) && savedOptions.GetLimit(type) > 0;
+        }
+
         private void PruneImages(BaseItem item, IReadOnlyList<ItemImageInfo> images)
         {
             foreach (var image in images)
             {
-                if (image.IsLocalFile)
-                {
-                    try
-                    {
-                        _fileSystem.DeleteFile(image.Path);
-                    }
-                    catch (FileNotFoundException)
-                    {
-                        // Nothing to do, already gone
-                    }
-                    catch (DirectoryNotFoundException)
-                    {
-                        // Nothing to do, already gone
-                    }
-                    catch (UnauthorizedAccessException ex)
-                    {
-                        _logger.LogWarning(ex, "Unable to delete {Image}", image.Path);
-                    }
-                }
+                DeleteLocalImageFile(image);
             }
 
             item.RemoveImages(images);
@@ -407,6 +435,29 @@ namespace MediaBrowser.Providers.Manager
                 if (_fileSystem.DirectoryExists(oldLocalMetadataDirectory) && !_fileSystem.GetFiles(oldLocalMetadataDirectory).Any())
                 {
                     Directory.Delete(oldLocalMetadataDirectory);
+                }
+            }
+        }
+
+        private void DeleteLocalImageFile(ItemImageInfo image)
+        {
+            if (image.IsLocalFile)
+            {
+                try
+                {
+                    _fileSystem.DeleteFile(image.Path);
+                }
+                catch (FileNotFoundException)
+                {
+                    // Nothing to do, already gone
+                }
+                catch (DirectoryNotFoundException)
+                {
+                    // Nothing to do, already gone
+                }
+                catch (UnauthorizedAccessException ex)
+                {
+                    _logger.LogWarning(ex, "Unable to delete {Image}", image.Path);
                 }
             }
         }
@@ -441,6 +492,86 @@ namespace MediaBrowser.Providers.Manager
         {
             var changed = item.ValidateImages();
             var foundImageTypes = new List<ImageType>();
+            changed = MergeSingularImages(item, images, foundImageTypes, changed);
+
+            bool hasBackdrop = false;
+            bool backdropStoredWithMedia = false;
+
+            foreach (var image in images)
+            {
+                if (image.Type != ImageType.Backdrop)
+                {
+                    continue;
+                }
+
+                hasBackdrop = true;
+
+                if (IsStoredWithMedia(item, image))
+                {
+                    backdropStoredWithMedia = true;
+                    break;
+                }
+            }
+
+            var backdropContext = new BackdropMergeContext(item, images, hasBackdrop, backdropStoredWithMedia);
+            changed = MergeBackdropImages(backdropContext, foundImageTypes, changed);
+
+            if (foundImageTypes.Count > 0)
+            {
+                UpdateReplaceImages(refreshOptions, foundImageTypes);
+            }
+
+            return changed;
+        }
+
+        private static bool IsStoredWithMedia(BaseItem item, LocalImageInfo image)
+        {
+            return item.ContainingFolderPath is not null && item.ContainingFolderPath.Contains(Path.GetDirectoryName(image.FileInfo.FullName), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private bool RefreshImageDateModified(ItemImageInfo currentImage, LocalImageInfo image, bool changed)
+        {
+            var newDateModified = _fileSystem.GetLastWriteTimeUtc(image.FileInfo);
+
+            // If date changed then we need to reset saved image dimensions. Stores such as PostgreSQL keep
+            // only microseconds, so an exact comparison would treat every unchanged image as modified.
+            if (IsDateChangedWithDimensions(currentImage, newDateModified))
+            {
+                currentImage.Width = 0;
+                currentImage.Height = 0;
+                changed = true;
+            }
+
+            currentImage.DateModified = newDateModified;
+
+            return changed;
+        }
+
+        private static bool IsDateChangedWithDimensions(ItemImageInfo currentImage, DateTime newDateModified)
+        {
+            return Math.Abs((currentImage.DateModified - newDateModified).TotalSeconds) > 1 && (currentImage.Width > 0 || currentImage.Height > 0);
+        }
+
+        private bool MergeBackdropImages(BackdropMergeContext context, List<ImageType> foundImageTypes, bool changed)
+        {
+            if (context.HasBackdrop)
+            {
+                if (UpdateMultiImages(context.Item, context.Images, ImageType.Backdrop))
+                {
+                    changed = true;
+                }
+
+                if (context.BackdropStoredWithMedia)
+                {
+                    foundImageTypes.Add(ImageType.Backdrop);
+                }
+            }
+
+            return changed;
+        }
+
+        private bool MergeSingularImages(BaseItem item, IReadOnlyList<LocalImageInfo> images, List<ImageType> foundImageTypes, bool changed)
+        {
             for (var i = 0; i < _singularImages.Length; i++)
             {
                 var type = _singularImages[i];
@@ -461,57 +592,9 @@ namespace MediaBrowser.Providers.Manager
                     }
                     else
                     {
-                        var newDateModified = _fileSystem.GetLastWriteTimeUtc(image.FileInfo);
-
-                        // If date changed then we need to reset saved image dimensions. Stores such as PostgreSQL keep
-                        // only microseconds, so an exact comparison would treat every unchanged image as modified.
-                        if (Math.Abs((currentImage.DateModified - newDateModified).TotalSeconds) > 1 && (currentImage.Width > 0 || currentImage.Height > 0))
-                        {
-                            currentImage.Width = 0;
-                            currentImage.Height = 0;
-                            changed = true;
-                        }
-
-                        currentImage.DateModified = newDateModified;
+                        changed = RefreshImageDateModified(currentImage, image, changed);
                     }
                 }
-            }
-
-            bool hasBackdrop = false;
-            bool backdropStoredWithMedia = false;
-
-            foreach (var image in images)
-            {
-                if (image.Type != ImageType.Backdrop)
-                {
-                    continue;
-                }
-
-                hasBackdrop = true;
-
-                if (item.ContainingFolderPath is not null && item.ContainingFolderPath.Contains(Path.GetDirectoryName(image.FileInfo.FullName), StringComparison.OrdinalIgnoreCase))
-                {
-                    backdropStoredWithMedia = true;
-                    break;
-                }
-            }
-
-            if (hasBackdrop)
-            {
-                if (UpdateMultiImages(item, images, ImageType.Backdrop))
-                {
-                    changed = true;
-                }
-
-                if (backdropStoredWithMedia)
-                {
-                    foundImageTypes.Add(ImageType.Backdrop);
-                }
-            }
-
-            if (foundImageTypes.Count > 0)
-            {
-                UpdateReplaceImages(refreshOptions, foundImageTypes);
             }
 
             return changed;
@@ -549,204 +632,8 @@ namespace MediaBrowser.Providers.Manager
             return changed;
         }
 
-        private async Task<bool> DownloadImage(
-            BaseItem item,
-            IRemoteImageProvider provider,
-            RefreshResult result,
-            IEnumerable<RemoteImageInfo> images,
-            int minWidth,
-            ImageType type,
-            CancellationToken cancellationToken)
-        {
-            var eligibleImages = images
-                .Where(i => i.Type == type && (i.Width is null || i.Width >= minWidth))
-                .ToList();
+        private readonly record struct BackdropMergeContext(BaseItem Item, IReadOnlyList<LocalImageInfo> Images, bool HasBackdrop, bool BackdropStoredWithMedia);
 
-            if (EnableImageStub(item) && eligibleImages.Count > 0)
-            {
-                SaveImageStub(item, type, eligibleImages.Select(i => i.Url));
-                result.UpdateType |= ItemUpdateType.ImageUpdate;
-                return true;
-            }
-
-            foreach (var image in eligibleImages)
-            {
-                var url = image.Url;
-
-                try
-                {
-                    using var response = await provider.GetImageResponse(url, cancellationToken).ConfigureAwait(false);
-
-                    // Sometimes providers send back bad urls. Just move to the next image
-                    if (response.StatusCode == HttpStatusCode.NotFound || response.StatusCode == HttpStatusCode.Forbidden)
-                    {
-                        _logger.LogDebug("{Url} returned {StatusCode}, ignoring", url, response.StatusCode);
-                        continue;
-                    }
-
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        _logger.LogWarning("{Url} returned {StatusCode}, skipping all remaining requests", url, response.StatusCode);
-                        break;
-                    }
-
-                    var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-                    await using (stream.ConfigureAwait(false))
-                    {
-                        var mimetype = response.Content.Headers.ContentType?.MediaType;
-                        if (mimetype is null || mimetype.Equals(MediaTypeNames.Application.Octet, StringComparison.OrdinalIgnoreCase))
-                        {
-                            mimetype = MimeTypes.GetMimeType(response.RequestMessage.RequestUri.GetLeftPart(UriPartial.Path));
-                        }
-
-                        await _providerManager.SaveImage(
-                            item,
-                            stream,
-                            mimetype,
-                            type,
-                            null,
-                            cancellationToken).ConfigureAwait(false);
-                    }
-
-                    result.UpdateType |= ItemUpdateType.ImageUpdate;
-                    return true;
-                }
-                catch (HttpRequestException)
-                {
-                    break;
-                }
-            }
-
-            return false;
-        }
-
-        private bool EnableImageStub(BaseItem item)
-        {
-            if (item is LiveTvProgram)
-            {
-                return true;
-            }
-
-            if (!item.IsFileProtocol)
-            {
-                return true;
-            }
-
-            if (item is IItemByName and not MusicArtist)
-            {
-                var hasDualAccess = item as IHasDualAccess;
-                if (hasDualAccess is null || hasDualAccess.IsAccessedByName)
-                {
-                    return true;
-                }
-            }
-
-            // We always want to use prefetched images
-            return false;
-        }
-
-        private void SaveImageStub(BaseItem item, ImageType imageType, IEnumerable<string> urls)
-        {
-            var newIndex = item.AllowsMultipleImages(imageType) ? item.GetImages(imageType).Count() : 0;
-
-            SaveImageStub(item, imageType, urls, newIndex);
-        }
-
-        private void SaveImageStub(BaseItem item, ImageType imageType, IEnumerable<string> urls, int newIndex)
-        {
-            var path = string.Join('|', urls.Take(1));
-
-            item.SetImage(
-                new ItemImageInfo
-                {
-                    Path = path,
-                    Type = imageType
-                },
-                newIndex);
-        }
-
-        private async Task DownloadMultiImages(BaseItem item, ImageType imageType, ImageRefreshOptions refreshOptions, int limit, IRemoteImageProvider provider, RefreshResult result, IEnumerable<RemoteImageInfo> images, int minWidth, CancellationToken cancellationToken)
-        {
-            foreach (var image in images.Where(i => i.Type == imageType))
-            {
-                if (item.GetImages(imageType).Count() >= limit)
-                {
-                    break;
-                }
-
-                if (image.Width.HasValue && image.Width.Value < minWidth)
-                {
-                    continue;
-                }
-
-                var url = image.Url;
-
-                if (EnableImageStub(item))
-                {
-                    SaveImageStub(item, imageType, new[] { url });
-                    result.UpdateType |= ItemUpdateType.ImageUpdate;
-                    continue;
-                }
-
-                try
-                {
-                    using var response = await provider.GetImageResponse(url, cancellationToken).ConfigureAwait(false);
-
-                    // Sometimes providers send back bad urls. Just move to the next image
-                    if (response.StatusCode == HttpStatusCode.NotFound || response.StatusCode == HttpStatusCode.Forbidden)
-                    {
-                        _logger.LogDebug("{Url} returned {StatusCode}, ignoring", url, response.StatusCode);
-                        continue;
-                    }
-
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        _logger.LogWarning("{Url} returned {StatusCode}, skipping all remaining requests", url, response.StatusCode);
-                        break;
-                    }
-
-                    // If there's already an image of the same file size, skip it unless doing a full refresh
-                    if (response.Content.Headers.ContentLength.HasValue && !refreshOptions.IsReplacingImage(imageType))
-                    {
-                        try
-                        {
-                            if (item.GetImages(imageType).Any(i => _fileSystem.GetFileInfo(i.Path).Length == response.Content.Headers.ContentLength.Value))
-                            {
-                                response.Content.Dispose();
-                                continue;
-                            }
-                        }
-                        catch (IOException ex)
-                        {
-                            _logger.LogError(ex, "Error examining images");
-                        }
-                    }
-
-                    var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-                    await using (stream.ConfigureAwait(false))
-                    {
-                        var mimetype = response.Content.Headers.ContentType?.MediaType;
-                        if (mimetype is null || mimetype.Equals(MediaTypeNames.Application.Octet, StringComparison.OrdinalIgnoreCase))
-                        {
-                            mimetype = MimeTypes.GetMimeType(response.RequestMessage.RequestUri.GetLeftPart(UriPartial.Path));
-                        }
-
-                        await _providerManager.SaveImage(
-                            item,
-                            stream,
-                            mimetype,
-                            imageType,
-                            null,
-                            cancellationToken).ConfigureAwait(false);
-                    }
-
-                    result.UpdateType |= ItemUpdateType.ImageUpdate;
-                }
-                catch (HttpRequestException)
-                {
-                    break;
-                }
-            }
-        }
+        private readonly record struct DynamicImageRefreshContext(BaseItem Item, IDynamicImageProvider Provider, ImageRefreshOptions RefreshOptions, List<ImageType> DownloadedImages, RefreshResult Result);
     }
 }

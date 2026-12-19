@@ -58,12 +58,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void SessionJoined(IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             if (prevState.Equals(GroupStateType.Playing))
             {
@@ -96,12 +91,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void SessionLeaving(IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             context.SetBuffering(session, false);
 
@@ -131,12 +121,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void HandleRequest(PlayGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             ResumePlaying = true;
 
@@ -147,14 +132,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
                 _logger.LogError("Unable to set playing queue in group {GroupId}.", context.GroupId.ToString());
 
                 // Ignore request and return to previous state.
-                IGroupState newState = prevState switch
-                {
-                    GroupStateType.Playing => new PlayingGroupState(LoggerFactory),
-                    GroupStateType.Paused => new PausedGroupState(LoggerFactory),
-                    _ => new IdleGroupState(LoggerFactory)
-                };
-
-                context.SetState(newState);
+                ReturnToPreviousState(context, prevState);
                 return;
             }
 
@@ -171,12 +149,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void HandleRequest(SetPlaylistItemGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             ResumePlaying = true;
 
@@ -194,14 +167,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
             else
             {
                 // Return to old state.
-                IGroupState newState = prevState switch
-                {
-                    GroupStateType.Playing => new PlayingGroupState(LoggerFactory),
-                    GroupStateType.Paused => new PausedGroupState(LoggerFactory),
-                    _ => new IdleGroupState(LoggerFactory)
-                };
-
-                context.SetState(newState);
+                ReturnToPreviousState(context, prevState);
 
                 _logger.LogDebug("Unable to change current playing item in group {GroupId}.", context.GroupId.ToString());
             }
@@ -210,12 +176,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void HandleRequest(UnpauseGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             if (prevState.Equals(GroupStateType.Idle))
             {
@@ -263,12 +224,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void HandleRequest(PauseGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             // Wait for sessions to be ready, then switch to paused state.
             ResumePlaying = false;
@@ -280,12 +236,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void HandleRequest(StopGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             // Change state.
             var idleState = new IdleGroupState(LoggerFactory);
@@ -296,12 +247,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void HandleRequest(SeekGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             if (prevState.Equals(GroupStateType.Playing))
             {
@@ -333,12 +279,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void HandleRequest(BufferGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             // Make sure the client is playing the correct item.
             if (!request.PlaylistItemId.Equals(context.PlayQueue.GetPlayingItemPlaylistId()))
@@ -407,12 +348,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void HandleRequest(ReadyGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             // Make sure the client is playing the correct item.
             if (!request.PlaylistItemId.Equals(context.PlayQueue.GetPlayingItemPlaylistId()))
@@ -433,20 +369,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
             // However, to avoid waiting indefinitely when a client is not reporting a correct time,
             // the elapsed time is ignored after a certain threshold.
             var currentTime = DateTime.UtcNow;
-            var elapsedTime = currentTime.Subtract(request.When);
-            var timeSyncThresholdTicks = TimeSpan.FromMilliseconds(context.TimeSyncOffset).Ticks;
-            if (Math.Abs(elapsedTime.Ticks) > timeSyncThresholdTicks)
-            {
-                _logger.LogWarning("Session {SessionId} is not time syncing properly. Ignoring elapsed time.", session.Id);
-
-                elapsedTime = TimeSpan.Zero;
-            }
-
-            // Ignore elapsed time if client is paused.
-            if (!request.IsPlaying)
-            {
-                elapsedTime = TimeSpan.Zero;
-            }
+            var elapsedTime = GetElapsedTimeSinceReport(context, request, session, currentTime);
 
             var requestTicks = context.SanitizePositionTicks(request.PositionTicks);
             var clientPosition = TimeSpan.FromTicks(requestTicks) + elapsedTime;
@@ -455,84 +378,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
 
             _logger.LogDebug("Session {SessionId} is at {PositionTicks} (delay of {Delay} seconds) in group {GroupId}.", session.Id, clientPosition, TimeSpan.FromTicks(delayTicks).TotalSeconds, context.GroupId.ToString());
 
-            if (ResumePlaying)
-            {
-                // Handle case where session reported as ready but in reality
-                // it has no clue of the real position nor the playback state.
-                // A jump means the session has not applied the new position; without one it is
-                // catching up after buffering and is allowed to lag.
-                var maxOffsetTicks = request.IsPlaying && !PositionJumped
-                    ? TimeSpan.FromMilliseconds(context.MaxCatchUpOffset).Ticks
-                    : maxPlaybackOffsetTicks;
-
-                if (Math.Abs(delayTicks) > maxOffsetTicks)
-                {
-                    // Session not ready at all.
-                    context.SetBuffering(session, true);
-
-                    // Correcting session's position.
-                    var command = context.NewSyncPlayCommand(SendCommandType.Seek);
-                    context.SendCommand(session, SyncPlayBroadcastType.CurrentSession, command, cancellationToken);
-
-                    // Notify relevant state change event.
-                    SendGroupStateUpdate(context, request, session, cancellationToken);
-
-                    _logger.LogWarning("Session {SessionId} got lost in time, correcting.", session.Id);
-                    return;
-                }
-
-                // Session is ready.
-                context.SetBuffering(session, false);
-
-                if (context.IsBuffering())
-                {
-                    // Others are still buffering, tell this client to pause when ready.
-                    var command = context.NewSyncPlayCommand(SendCommandType.Pause);
-                    command.When = currentTime.AddTicks(delayTicks);
-                    context.SendCommand(session, SyncPlayBroadcastType.CurrentSession, command, cancellationToken);
-
-                    _logger.LogInformation("Session {SessionId} will pause when ready in {Delay} seconds. Group {GroupId} is waiting for all ready events.", session.Id, TimeSpan.FromTicks(delayTicks).TotalSeconds, context.GroupId.ToString());
-                }
-                else
-                {
-                    // If all ready, then start playback.
-                    // Let other clients resume as soon as the buffering client catches up.
-                    if (delayTicks > context.GetHighestPing() * 2 * TimeSpan.TicksPerMillisecond)
-                    {
-                        // Client that was buffering is recovering, notifying others to resume.
-                        context.LastActivity = currentTime.AddTicks(delayTicks);
-                        var command = context.NewSyncPlayCommand(SendCommandType.Unpause);
-                        var filter = SyncPlayBroadcastType.AllExceptCurrentSession;
-                        if (!request.IsPlaying)
-                        {
-                            filter = SyncPlayBroadcastType.AllGroup;
-                        }
-
-                        context.SendCommand(session, filter, command, cancellationToken);
-
-                        _logger.LogInformation("Session {SessionId} is recovering, group {GroupId} will resume in {Delay} seconds.", session.Id, context.GroupId.ToString(), TimeSpan.FromTicks(delayTicks).TotalSeconds);
-                    }
-                    else
-                    {
-                        // Client, that was buffering, resumed playback but did not update others in time.
-                        delayTicks = context.GetHighestPing() * 2 * TimeSpan.TicksPerMillisecond;
-                        delayTicks = Math.Max(delayTicks, TimeSpan.FromMilliseconds(context.DefaultPing).Ticks);
-
-                        context.LastActivity = currentTime.AddTicks(delayTicks);
-
-                        var command = context.NewSyncPlayCommand(SendCommandType.Unpause);
-                        context.SendCommand(session, SyncPlayBroadcastType.AllGroup, command, cancellationToken);
-
-                        _logger.LogWarning("Session {SessionId} resumed playback, group {GroupId} has {Delay} seconds to recover.", session.Id, context.GroupId.ToString(), TimeSpan.FromTicks(delayTicks).TotalSeconds);
-                    }
-
-                    // Change state.
-                    var playingState = new PlayingGroupState(LoggerFactory);
-                    context.SetState(playingState);
-                    playingState.HandleRequest(request, context, Type, session, cancellationToken);
-                }
-            }
-            else
+            if (!ResumePlaying)
             {
                 // Check that session is really ready, tolerate player imperfections under a certain threshold.
                 if (Math.Abs(context.PositionTicks - requestTicks) > maxPlaybackOffsetTicks)
@@ -553,37 +399,44 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
                 // Session is ready.
                 context.SetBuffering(session, false);
 
-                if (!context.IsBuffering())
-                {
-                    _logger.LogDebug("Session {SessionId} is ready, group {GroupId} is ready.", session.Id, context.GroupId.ToString());
+                ReturnToPausedStateWhenReady(context, request, session, cancellationToken);
 
-                    // Group is ready, returning to previous state.
-                    var pausedState = new PausedGroupState(LoggerFactory);
-                    context.SetState(pausedState);
-
-                    if (InitialState.Equals(GroupStateType.Playing))
-                    {
-                        // Group went from playing to waiting state and a pause request occurred while waiting.
-                        var pauseRequest = new PauseGroupRequest();
-                        pausedState.HandleRequest(pauseRequest, context, Type, session, cancellationToken);
-                    }
-                    else if (InitialState.Equals(GroupStateType.Paused))
-                    {
-                        pausedState.HandleRequest(request, context, Type, session, cancellationToken);
-                    }
-                }
+                return;
             }
+
+            // Handle case where session reported as ready but in reality
+            // it has no clue of the real position nor the playback state.
+            // A jump means the session has not applied the new position; without one it is
+            // catching up after buffering and is allowed to lag.
+            var maxOffsetTicks = GetMaxOffsetTicks(context, request, maxPlaybackOffsetTicks);
+
+            if (Math.Abs(delayTicks) > maxOffsetTicks)
+            {
+                // Session not ready at all.
+                context.SetBuffering(session, true);
+
+                // Correcting session's position.
+                var command = context.NewSyncPlayCommand(SendCommandType.Seek);
+                context.SendCommand(session, SyncPlayBroadcastType.CurrentSession, command, cancellationToken);
+
+                // Notify relevant state change event.
+                SendGroupStateUpdate(context, request, session, cancellationToken);
+
+                _logger.LogWarning("Session {SessionId} got lost in time, correcting.", session.Id);
+                return;
+            }
+
+            // Session is ready.
+            context.SetBuffering(session, false);
+
+            var ready = new ReadySessionContext(request, session, currentTime, cancellationToken);
+            PauseOrStartPlayback(context, ready, delayTicks);
         }
 
         /// <inheritdoc />
         public override void HandleRequest(NextItemGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             ResumePlaying = true;
 
@@ -609,14 +462,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
             else
             {
                 // Return to old state.
-                IGroupState newState = prevState switch
-                {
-                    GroupStateType.Playing => new PlayingGroupState(LoggerFactory),
-                    GroupStateType.Paused => new PausedGroupState(LoggerFactory),
-                    _ => new IdleGroupState(LoggerFactory)
-                };
-
-                context.SetState(newState);
+                ReturnToPreviousState(context, prevState);
 
                 _logger.LogDebug("No next item available in group {GroupId}.", context.GroupId.ToString());
             }
@@ -625,12 +471,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         /// <inheritdoc />
         public override void HandleRequest(PreviousItemGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
-            // Save state if first event.
-            if (!InitialStateSet)
-            {
-                InitialState = prevState;
-                InitialStateSet = true;
-            }
+            SaveInitialState(prevState);
 
             ResumePlaying = true;
 
@@ -656,14 +497,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
             else
             {
                 // Return to old state.
-                IGroupState newState = prevState switch
-                {
-                    GroupStateType.Playing => new PlayingGroupState(LoggerFactory),
-                    GroupStateType.Paused => new PausedGroupState(LoggerFactory),
-                    _ => new IdleGroupState(LoggerFactory)
-                };
-
-                context.SetState(newState);
+                ReturnToPreviousState(context, prevState);
 
                 _logger.LogDebug("No previous item available in group {GroupId}.", context.GroupId.ToString());
             }
@@ -694,5 +528,130 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
                 }
             }
         }
+
+        private void ReturnToPausedStateWhenReady(IGroupStateContext context, ReadyGroupRequest request, SessionInfo session, CancellationToken cancellationToken)
+        {
+            if (!context.IsBuffering())
+            {
+                _logger.LogDebug("Session {SessionId} is ready, group {GroupId} is ready.", session.Id, context.GroupId.ToString());
+
+                // Group is ready, returning to previous state.
+                var pausedState = new PausedGroupState(LoggerFactory);
+                context.SetState(pausedState);
+
+                if (InitialState.Equals(GroupStateType.Playing))
+                {
+                    // Group went from playing to waiting state and a pause request occurred while waiting.
+                    var pauseRequest = new PauseGroupRequest();
+                    pausedState.HandleRequest(pauseRequest, context, Type, session, cancellationToken);
+                }
+                else if (InitialState.Equals(GroupStateType.Paused))
+                {
+                    pausedState.HandleRequest(request, context, Type, session, cancellationToken);
+                }
+            }
+        }
+
+        private TimeSpan GetElapsedTimeSinceReport(IGroupStateContext context, ReadyGroupRequest request, SessionInfo session, DateTime currentTime)
+        {
+            var elapsedTime = currentTime.Subtract(request.When);
+            var timeSyncThresholdTicks = TimeSpan.FromMilliseconds(context.TimeSyncOffset).Ticks;
+            if (Math.Abs(elapsedTime.Ticks) > timeSyncThresholdTicks)
+            {
+                _logger.LogWarning("Session {SessionId} is not time syncing properly. Ignoring elapsed time.", session.Id);
+
+                elapsedTime = TimeSpan.Zero;
+            }
+
+            // Ignore elapsed time if client is paused.
+            if (!request.IsPlaying)
+            {
+                elapsedTime = TimeSpan.Zero;
+            }
+
+            return elapsedTime;
+        }
+
+        private long GetMaxOffsetTicks(IGroupStateContext context, ReadyGroupRequest request, long maxPlaybackOffsetTicks)
+        {
+            return request.IsPlaying && !PositionJumped
+                ? TimeSpan.FromMilliseconds(context.MaxCatchUpOffset).Ticks
+                : maxPlaybackOffsetTicks;
+        }
+
+        private void PauseOrStartPlayback(IGroupStateContext context, ReadySessionContext ready, long delayTicks)
+        {
+            if (context.IsBuffering())
+            {
+                // Others are still buffering, tell this client to pause when ready.
+                var command = context.NewSyncPlayCommand(SendCommandType.Pause);
+                command.When = ready.CurrentTime.AddTicks(delayTicks);
+                context.SendCommand(ready.Session, SyncPlayBroadcastType.CurrentSession, command, ready.CancellationToken);
+
+                _logger.LogInformation("Session {SessionId} will pause when ready in {Delay} seconds. Group {GroupId} is waiting for all ready events.", ready.Session.Id, TimeSpan.FromTicks(delayTicks).TotalSeconds, context.GroupId.ToString());
+            }
+            else
+            {
+                // If all ready, then start playback.
+                // Let other clients resume as soon as the buffering client catches up.
+                if (delayTicks > context.GetHighestPing() * 2 * TimeSpan.TicksPerMillisecond)
+                {
+                    // Client that was buffering is recovering, notifying others to resume.
+                    context.LastActivity = ready.CurrentTime.AddTicks(delayTicks);
+                    var command = context.NewSyncPlayCommand(SendCommandType.Unpause);
+                    var filter = SyncPlayBroadcastType.AllExceptCurrentSession;
+                    if (!ready.Request.IsPlaying)
+                    {
+                        filter = SyncPlayBroadcastType.AllGroup;
+                    }
+
+                    context.SendCommand(ready.Session, filter, command, ready.CancellationToken);
+
+                    _logger.LogInformation("Session {SessionId} is recovering, group {GroupId} will resume in {Delay} seconds.", ready.Session.Id, context.GroupId.ToString(), TimeSpan.FromTicks(delayTicks).TotalSeconds);
+                }
+                else
+                {
+                    // Client, that was buffering, resumed playback but did not update others in time.
+                    delayTicks = context.GetHighestPing() * 2 * TimeSpan.TicksPerMillisecond;
+                    delayTicks = Math.Max(delayTicks, TimeSpan.FromMilliseconds(context.DefaultPing).Ticks);
+
+                    context.LastActivity = ready.CurrentTime.AddTicks(delayTicks);
+
+                    var command = context.NewSyncPlayCommand(SendCommandType.Unpause);
+                    context.SendCommand(ready.Session, SyncPlayBroadcastType.AllGroup, command, ready.CancellationToken);
+
+                    _logger.LogWarning("Session {SessionId} resumed playback, group {GroupId} has {Delay} seconds to recover.", ready.Session.Id, context.GroupId.ToString(), TimeSpan.FromTicks(delayTicks).TotalSeconds);
+                }
+
+                // Change state.
+                var playingState = new PlayingGroupState(LoggerFactory);
+                context.SetState(playingState);
+                playingState.HandleRequest(ready.Request, context, Type, ready.Session, ready.CancellationToken);
+            }
+        }
+
+        private void SaveInitialState(GroupStateType prevState)
+        {
+            // Save state if first event.
+            if (!InitialStateSet)
+            {
+                InitialState = prevState;
+                InitialStateSet = true;
+            }
+        }
+
+        private void ReturnToPreviousState(IGroupStateContext context, GroupStateType prevState)
+        {
+            IGroupState newState = prevState switch
+            {
+                GroupStateType.Playing => new PlayingGroupState(LoggerFactory),
+                GroupStateType.Paused => new PausedGroupState(LoggerFactory),
+                _ => new IdleGroupState(LoggerFactory)
+            };
+
+            context.SetState(newState);
+        }
+
+        private readonly record struct ReadySessionContext(ReadyGroupRequest Request, SessionInfo Session, DateTime CurrentTime, CancellationToken CancellationToken);
     }
 }

@@ -274,3 +274,39 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-002 (MediaBrowser.Providers/Manager/MetadataService.cs)
+Baseline score: 2.18 in this file; measured 2.16 at the start commit d60688ecb8 (CodeScene version drift: the file is unchanged since the backlog commit c38993adb6, which also measures 2.16 now)
+Final score:    7.78 (MetadataService.cs); MetadataService.Merge.cs 7.66 (split off at 7.33)
+Steps completed: 12 of 16 (1-12; 13 MergeData and 16 the constructor have no applicable recipe; 14 MergeVideoInfo and 15 RunCustomProvider not reached: the 25-commit limit)
+Steps reverted:  MergeBaseItemData with Studios, Tags and ProductionLocations as three helpers (WORSE, new Code Duplication; regrouped into one helper, 3.15); UpdateDateLastMediaAdded XR (DOWN, Number of Functions in a Single Module, 4.86 -> 4.73; retried after the split: FLAT 6.30; committed after the BeforeSaveInternal step: UP 6.85); UpdateFolderAggregates E alone (FLAT 4.60; the D step scored UP alone, so no pair; D committed first, then E UP)
+Smells left:
+  MetadataService.cs
+  - Low Cohesion: no recipe
+  - Constructor Over-Injection (7): no recipe
+  - Overall Code Complexity: follows the functions; not worked further (commit limit)
+  - Excess Number of Function Arguments: GetProviders 5 (protected), RefreshWithProviders 7 (protected virtual) - frozen; RefreshMetadata.SaveInternal 8 - a local function, Recipe PO covers private methods only; RunCustomProvider 6 and ExecuteRemoteProviders 6 - private, Recipe PO applies, not tried (commit limit)
+  MetadataService.Merge.cs
+  - Bumpy Road (3 bumps) and Complex Method (cc 10): MergeStudiosTagsAndProductionLocations - no recipe: as three helpers CodeScene reports Code Duplication; the blocks differ in a MetadataField value and a property, which Recipe D cannot pass
+  - Complex Conditional: MergeCast, MergeRunTime, MergeProviderIds, MergeVideoInfo - Recipe P applies, not tried (commit limit)
+  - Excess Number of Function Arguments: MergeData 5 (protected virtual), MergeBaseItemData 5 (internal, called by the tests) - frozen
+  - Overall Code Complexity: follows the functions
+Recipes used: CX, P, E, XR, G, D, S
+Build: PASS (Jellyfin.sln --no-incremental: 0 errors, 211 warnings, as at the base; none in MetadataService*.cs)
+Tests: Jellyfin.Providers.Tests 513 pass after every step; Jellyfin.Server.Integration.Tests 1005 pass, 2 fail, 3 skipped (1 h 19 min, three lanes on the machine): LiveTvBrowsingAcceptanceTests.LiveTvBrowsing_MatchesRecording (TimeoutException in WaitForLibraryScanAsync after 5 min) and WebSocketAcceptanceTests.WebSocket_MatchRecording (subscription list differs: ScheduledTasksInfo still subscribed); both pass rerun alone at HEAD, twice, with 17 library and refresh acceptance tests: load and timing, not this change
+Commits: 6c8664da80 9afb92027a 08890a9ee3 c4c045cc6d 923fe8dcf6 7dfdba9b72 0e80b67443 6a3da76f3c 78e2ab1919 a1275fa9f6 9784ad9c0c 56f0f2a70f a70cd14c55 8a25136b66 0e39e74123 b4406f33f9 a1dabe7818 ce3e387eea bafa6e1b8a a6be848e91 d6b14c4ac9 2ec8f1b159 7904a1f844 a4a6d205fc 6ab2b1fdfd
+Unsure about:
+  - RefreshMetadata (6a3da76f3c): the provider, image and stamp blocks move into three local functions chained by consecutive-statement runs (E step 8, local functions because the runs call the SaveInternal local function), each producing updateType; hasRefreshedMetadata and hasRefreshedImages are only read inside the runs. The inputs travel in a MetadataRefreshContext. First use of E step 8's local-function clause with a context; please review.
+  - RefreshWithProviders (9afb92027a): the guards of the remote and merge blocks stay at the call site (CX step 7), because isLocalLocked and hasRemoteMetadata are computed after the context is built and cannot be members.
+  - b4406f33f9 is Recipe D reusing a predicate (IsFullOrChangedRefresh) that a P step extracted.
+  - Flaky test, not caused by this task: ItemImageProviderTests.MergeImages_StoredTimeTruncatedToMicroseconds_NoChange(imageType: Backdrop, imageCount: 2) failed once (on a step that was reverted for DOWN anyway) and passed three reruns at HEAD; it sets the static BaseItem.FileSystem, so it likely races with other tests.
+  - Functional observation (not fixed): MergeBaseItemData reads sourceResult.Item and targetResult.Item before ArgumentNullException.ThrowIfNull, so a null result throws NullReferenceException, not the documented ArgumentException.
+Candidate recipes (not added tonight):
+  - XR with await: a block that writes two locals and contains await (RefreshMetadata provider and image blocks write updateType and hasRefreshedMetadata / hasRefreshedImages), as async Task<FooResult>; worked around here with E step 8 runs.
+  - A merge helper for blocks that differ in a MetadataField value and the property they merge (MergeStudiosTagsAndProductionLocations: Studios, Tags, ProductionLocations), e.g. with getter/setter delegates; Recipe D cannot pass a property.
+  - Recipe PO for local functions (RefreshMetadata.SaveInternal, 8 parameters).
+  - Rule 1: three P steps in three methods each scored UP alone (7.32) but 7.78 together, which cleared Complex Conditional from the file; they cost three of the 25 commits.
+```

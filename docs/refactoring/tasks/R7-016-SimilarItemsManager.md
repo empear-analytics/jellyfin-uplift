@@ -188,3 +188,20 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-016 (Emby.Server.Implementations/Library/SimilarItems/SimilarItemsManager.cs)
+Baseline score: 4.94
+Final score:    9.38
+Steps completed: 4 of 6 (steps 1-4; step 5 measured FLAT; step 6, constructor over-injection, has no recipe)
+Steps reverted:  4   (G on ResolveRemoteReferences: WORSE, cc 18 -> 19; G on GetMovieRecommendationsAsync before the extractions: WORSE, Large Method 100 -> 101 lines, applied later once the method was 66 lines; PO on ResolveRemoteReferences alone: FLAT; PO on ResolveRemoteReferences and GetPersonRecommendations together: FLAT)
+Smells left without a recipe: Excess Number of Function Arguments on GetSimilarItemsAsync (7) and GetMovieRecommendationsAsync (6), both ISimilarItemsManager members from MediaBrowser.Controller (frozen; Recipe PO's public exception does not apply); Constructor Over-Injection (7). The private ResolveRemoteReferences (7) and GetPersonRecommendations (6) have a PO step, but it is FLAT, alone and together, while the two frozen methods keep the category, so it was not committed.
+Recipes used: P, E, CX, CI, D, G, ET, XR
+Build: PASS (Jellyfin.sln --no-incremental: 0 errors, 211 warnings, none in this file)
+Tests: PASS (Jellyfin.Server.Implementations.Tests 1075 pass, 44 skipped, after every step; the covering acceptance suites RemoteSimilar, SimilarItemsGaps, Recommendation, ControllerRead, MusicVideo, AutoCollection and BookMetadata, 129 tests, pass after step 2; Jellyfin.Server.Integration.Tests at the end: 1006 pass, 3 skipped, 1 fail, WebSocketAcceptanceTests.WebSocket_MatchRecording, the known flaky test, which passes when rerun alone)
+Commits: e4183fe3b2 f264633bcf 55decad8a9 823ad2abcd 117c476b50 abaed7e42a 70992ef0c3 2dcb7e0655 1391f4ba74 81724fc02c 60dae165a0 e9d88920e5 6faa3a4e57 7adad6e5b3
+Unsure about: (1) 117c476b50 built its CX struct RemoteProviderCall (provider, remoteProvider, providerOrder, cachePath) inside the provider loop, once per iteration, directly before the block; CX says "constructed once", which this reads as once per execution of the block (no member is assigned after the construction). The next commit (abaed7e42a, CI) moved that construction into AddProviderResultsAsync, outside any loop. (2) abaed7e42a (CI) passes the existing SimilarSearchContext under its own name, searchContext, so the moved call AddLocalProviderResultsAsync(localProvider, providerOrder, searchContext) is unchanged; the other reads became searchContext.X. (3) 60dae165a0 (D): the two baseline caps are identical apart from the list passed in (no differing value), so the helper takes only that list and categoryLimit.
+Candidate recipes (not added tonight): none needed for this file. Observation for the owner: CodeScene counted the exact complement !(A && B) of Recipe G as one more branch (ResolveRemoteReferences cc 18 -> 19), so G on an && condition inside a Complex Method scores WORSE.
+```

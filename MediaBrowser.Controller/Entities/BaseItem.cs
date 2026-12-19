@@ -1172,10 +1172,7 @@ namespace MediaBrowser.Controller.Entities
 
             if (IsActiveRecording())
             {
-                foreach (var mediaSource in result)
-                {
-                    mediaSource.Type = MediaSourceType.Placeholder;
-                }
+                MarkAsPlaceholders(result);
             }
 
             // The source belonging to the item being queried sorts first so it is the default the client plays.
@@ -1187,6 +1184,14 @@ namespace MediaBrowser.Controller.Entities
                 .ThenBy(i => i.Video3DFormat.HasValue ? 1 : 0)
                 .ThenByDescending(i => i, new MediaSourceWidthComparator())
                 .ToArray();
+        }
+
+        private static void MarkAsPlaceholders(List<MediaSourceInfo> result)
+        {
+            foreach (var mediaSource in result)
+            {
+                mediaSource.Type = MediaSourceType.Placeholder;
+            }
         }
 
         protected virtual IEnumerable<(BaseItem Item, MediaSourceType MediaSourceType)> GetAllItemsForMediaSources()
@@ -1231,37 +1236,59 @@ namespace MediaBrowser.Controller.Entities
             var video = item as Video;
             if (video is not null)
             {
-                info.IsoType = video.IsoType;
-                info.VideoType = video.VideoType;
-                info.Video3DFormat = video.Video3DFormat;
-                info.Timestamp = video.Timestamp;
+                ApplyVideoSourceInfo(info, video, item, protocol);
+            }
 
-                if (video.IsShortcut && !string.IsNullOrEmpty(video.ShortcutPath))
+            SetContainerFromFilePath(info, item, protocol);
+
+            ApplyDirectStreamSupport(info, video);
+
+            info.Bitrate = item.TotalBitrate;
+            info.InferTotalBitrate();
+
+            return info;
+        }
+
+        private static void ApplyVideoSourceInfo(MediaSourceInfo info, Video video, BaseItem item, MediaProtocol? protocol)
+        {
+            info.IsoType = video.IsoType;
+            info.VideoType = video.VideoType;
+            info.Video3DFormat = video.Video3DFormat;
+            info.Timestamp = video.Timestamp;
+
+            ApplyShortcutPath(info, video);
+
+            if (string.IsNullOrEmpty(info.Container))
+            {
+                if (video.VideoType == VideoType.VideoFile || video.VideoType == VideoType.Iso)
                 {
-                    var shortcutProtocol = MediaSourceManager.GetPathProtocol(video.ShortcutPath);
-
-                    // Only allow remote shortcut paths — local file paths in .strm files
-                    // could be used to read arbitrary files from the server.
-                    if (shortcutProtocol != MediaProtocol.File)
+                    if (protocol.HasValue && protocol.Value == MediaProtocol.File)
                     {
-                        info.IsRemote = true;
-                        info.Path = video.ShortcutPath;
-                        info.Protocol = shortcutProtocol;
-                    }
-                }
-
-                if (string.IsNullOrEmpty(info.Container))
-                {
-                    if (video.VideoType == VideoType.VideoFile || video.VideoType == VideoType.Iso)
-                    {
-                        if (protocol.HasValue && protocol.Value == MediaProtocol.File)
-                        {
-                            info.Container = System.IO.Path.GetExtension(item.Path).TrimStart('.');
-                        }
+                        info.Container = System.IO.Path.GetExtension(item.Path).TrimStart('.');
                     }
                 }
             }
+        }
 
+        private static void ApplyShortcutPath(MediaSourceInfo info, Video video)
+        {
+            if (video.IsShortcut && !string.IsNullOrEmpty(video.ShortcutPath))
+            {
+                var shortcutProtocol = MediaSourceManager.GetPathProtocol(video.ShortcutPath);
+
+                // Only allow remote shortcut paths — local file paths in .strm files
+                // could be used to read arbitrary files from the server.
+                if (shortcutProtocol != MediaProtocol.File)
+                {
+                    info.IsRemote = true;
+                    info.Path = video.ShortcutPath;
+                    info.Protocol = shortcutProtocol;
+                }
+            }
+        }
+
+        private static void SetContainerFromFilePath(MediaSourceInfo info, BaseItem item, MediaProtocol? protocol)
+        {
             if (string.IsNullOrEmpty(info.Container))
             {
                 if (protocol.HasValue && protocol.Value == MediaProtocol.File)
@@ -1269,7 +1296,10 @@ namespace MediaBrowser.Controller.Entities
                     info.Container = System.IO.Path.GetExtension(item.Path).TrimStart('.');
                 }
             }
+        }
 
+        private static void ApplyDirectStreamSupport(MediaSourceInfo info, Video video)
+        {
             if (info.SupportsDirectStream && !string.IsNullOrEmpty(info.Path))
             {
                 info.SupportsDirectStream = MediaSourceManager.SupportsDirectStream(info.Path, info.Protocol);
@@ -1279,11 +1309,6 @@ namespace MediaBrowser.Controller.Entities
             {
                 info.SupportsDirectStream = false;
             }
-
-            info.Bitrate = item.TotalBitrate;
-            info.InferTotalBitrate();
-
-            return info;
         }
 
         internal string GetMediaSourceName(BaseItem item, string commonPrefix = null)
@@ -1293,43 +1318,7 @@ namespace MediaBrowser.Controller.Entities
             var path = item.Path;
             if (item.IsFileProtocol && !string.IsNullOrEmpty(path))
             {
-                var displayName = System.IO.Path.GetFileNameWithoutExtension(path);
-
-                // Prefer the suffix that differs from the other versions: strip the prefix shared by
-                // all sibling files. This works regardless of folder layout, so it also labels episode
-                // versions that share a season folder (e.g. "Greyscale" instead of the full
-                // "Show - S01E02 - Title - Greyscale"). The prefix is already retreated to a delimiter
-                // boundary (see GetCommonVersionPrefix).
-                if (!string.IsNullOrEmpty(commonPrefix)
-                    && displayName.Length > commonPrefix.Length
-                    && displayName.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    var name = displayName.AsSpan(commonPrefix.Length).TrimStart([' ', .. VersionDelimiters]);
-                    if (!name.IsWhiteSpace())
-                    {
-                        terms.Add(name.ToString());
-                    }
-                }
-
-                // Fall back to the containing folder name (the common layout for movie versions, and
-                // the path taken when no common prefix could be derived).
-                if (terms.Count == 0 && HasLocalAlternateVersions)
-                {
-                    var containingFolderName = System.IO.Path.GetFileName(ContainingFolderPath);
-                    if (displayName.Length > containingFolderName.Length && displayName.StartsWith(containingFolderName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        var name = displayName.AsSpan(containingFolderName.Length).TrimStart([' ', .. VersionDelimiters]);
-                        if (!name.IsWhiteSpace())
-                        {
-                            terms.Add(name.ToString());
-                        }
-                    }
-                }
-
-                if (terms.Count == 0)
-                {
-                    terms.Add(displayName);
-                }
+                AddFileNameVersionTerms(terms, path, commonPrefix);
             }
 
             if (terms.Count == 0)
@@ -1339,40 +1328,92 @@ namespace MediaBrowser.Controller.Entities
 
             if (item is Video video)
             {
-                if (video.Video3DFormat.HasValue)
-                {
-                    terms.Add("3D");
-                }
-
-                if (video.VideoType == VideoType.BluRay)
-                {
-                    terms.Add("Bluray");
-                }
-                else if (video.VideoType == VideoType.Dvd)
-                {
-                    terms.Add("DVD");
-                }
-                else if (video.VideoType == VideoType.Iso)
-                {
-                    if (video.IsoType.HasValue)
-                    {
-                        if (video.IsoType.Value == IsoType.BluRay)
-                        {
-                            terms.Add("Bluray");
-                        }
-                        else if (video.IsoType.Value == IsoType.Dvd)
-                        {
-                            terms.Add("DVD");
-                        }
-                    }
-                    else
-                    {
-                        terms.Add("ISO");
-                    }
-                }
+                AddVideoFormatTerms(terms, video);
             }
 
             return string.Join('/', terms);
+        }
+
+        private void AddFileNameVersionTerms(List<string> terms, string path, string commonPrefix)
+        {
+            var displayName = System.IO.Path.GetFileNameWithoutExtension(path);
+
+            // Prefer the suffix that differs from the other versions: strip the prefix shared by
+            // all sibling files. This works regardless of folder layout, so it also labels episode
+            // versions that share a season folder (e.g. "Greyscale" instead of the full
+            // "Show - S01E02 - Title - Greyscale"). The prefix is already retreated to a delimiter
+            // boundary (see GetCommonVersionPrefix).
+            if (IsLabelledByCommonPrefix(displayName, commonPrefix))
+            {
+                AddVersionLabelTerm(terms, displayName, commonPrefix);
+            }
+
+            // Fall back to the containing folder name (the common layout for movie versions, and
+            // the path taken when no common prefix could be derived).
+            if (terms.Count == 0 && HasLocalAlternateVersions)
+            {
+                var containingFolderName = System.IO.Path.GetFileName(ContainingFolderPath);
+                if (displayName.Length > containingFolderName.Length && displayName.StartsWith(containingFolderName, StringComparison.OrdinalIgnoreCase))
+                {
+                    AddVersionLabelTerm(terms, displayName, containingFolderName);
+                }
+            }
+
+            if (terms.Count == 0)
+            {
+                terms.Add(displayName);
+            }
+        }
+
+        private static bool IsLabelledByCommonPrefix(string displayName, string commonPrefix)
+        {
+            return !string.IsNullOrEmpty(commonPrefix)
+                && displayName.Length > commonPrefix.Length
+                && displayName.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void AddVersionLabelTerm(List<string> terms, string displayName, string prefix)
+        {
+            var name = displayName.AsSpan(prefix.Length).TrimStart([' ', .. VersionDelimiters]);
+            if (!name.IsWhiteSpace())
+            {
+                terms.Add(name.ToString());
+            }
+        }
+
+        private static void AddVideoFormatTerms(List<string> terms, Video video)
+        {
+            if (video.Video3DFormat.HasValue)
+            {
+                terms.Add("3D");
+            }
+
+            if (video.VideoType == VideoType.BluRay)
+            {
+                terms.Add("Bluray");
+            }
+            else if (video.VideoType == VideoType.Dvd)
+            {
+                terms.Add("DVD");
+            }
+            else if (video.VideoType == VideoType.Iso)
+            {
+                if (video.IsoType.HasValue)
+                {
+                    if (video.IsoType.Value == IsoType.BluRay)
+                    {
+                        terms.Add("Bluray");
+                    }
+                    else if (video.IsoType.Value == IsoType.Dvd)
+                    {
+                        terms.Add("DVD");
+                    }
+                }
+                else
+                {
+                    terms.Add("ISO");
+                }
+            }
         }
 
         /// <summary>
@@ -1418,6 +1459,22 @@ namespace MediaBrowser.Controller.Entities
         /// <returns>The shared prefix retreated to a separator boundary, or an empty string when none is shared.</returns>
         internal static string GetCommonVersionPrefix(IReadOnlyList<string> fileNames)
         {
+            var prefix = GetCaseInsensitiveCommonPrefix(fileNames);
+
+            // If the common prefix is itself a whole file name then one version is unlabelled (the
+            // base name); the boundary already sits at the end of that name, so don't retreat into it.
+            var prefixIsWholeName = IsWholeFileName(prefix, fileNames);
+
+            if (!prefixIsWholeName)
+            {
+                prefix = RetreatToVersionDelimiter(prefix, fileNames);
+            }
+
+            return prefix;
+        }
+
+        private static string GetCaseInsensitiveCommonPrefix(IReadOnlyList<string> fileNames)
+        {
             var prefix = fileNames[0];
             for (var i = 1; i < fileNames.Count && prefix.Length > 0; i++)
             {
@@ -1432,8 +1489,11 @@ namespace MediaBrowser.Controller.Entities
                 prefix = prefix[..common];
             }
 
-            // If the common prefix is itself a whole file name then one version is unlabelled (the
-            // base name); the boundary already sits at the end of that name, so don't retreat into it.
+            return prefix;
+        }
+
+        private static bool IsWholeFileName(string prefix, IReadOnlyList<string> fileNames)
+        {
             var prefixIsWholeName = false;
             for (var i = 0; i < fileNames.Count; i++)
             {
@@ -1444,36 +1504,47 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
-            if (!prefixIsWholeName)
+            return prefixIsWholeName;
+        }
+
+        private static string RetreatToVersionDelimiter(string prefix, IReadOnlyList<string> fileNames)
+        {
+            // Retreat to the last structural delimiter ('-', '_', '.'), skipping dots that are
+            // decimal points within a number rather than delimiters (see IsDecimalPoint).
+            var cut = prefix.Length;
+            while (ShouldRetreatPast(prefix, cut, fileNames))
             {
-                // Retreat to the last structural delimiter ('-', '_', '.'), skipping dots that are
-                // decimal points within a number rather than delimiters (see IsDecimalPoint).
-                var cut = prefix.Length;
-                while (cut > 0
-                    && (Array.IndexOf(VersionDelimiters, prefix[cut - 1]) < 0
-                        || IsDecimalPoint(prefix, cut - 1, fileNames)))
+                cut--;
+            }
+
+            if (cut == 0)
+            {
+                cut = prefix.Length;
+                while (cut > 0 && prefix[cut - 1] != ' ')
                 {
                     cut--;
                 }
-
-                if (cut == 0)
-                {
-                    cut = prefix.Length;
-                    while (cut > 0 && prefix[cut - 1] != ' ')
-                    {
-                        cut--;
-                    }
-                }
-
-                prefix = prefix[..cut];
             }
 
+            prefix = prefix[..cut];
             return prefix;
+        }
+
+        private static bool ShouldRetreatPast(string prefix, int cut, IReadOnlyList<string> fileNames)
+        {
+            return cut > 0
+                && (Array.IndexOf(VersionDelimiters, prefix[cut - 1]) < 0
+                    || IsDecimalPoint(prefix, cut - 1, fileNames));
+        }
+
+        private static bool IsNotDigitBeforeDot(string prefix, int index)
+        {
+            return index == 0 || prefix[index] != '.' || !char.IsDigit(prefix[index - 1]);
         }
 
         private static bool IsDecimalPoint(string prefix, int index, IReadOnlyList<string> fileNames)
         {
-            if (index == 0 || prefix[index] != '.' || !char.IsDigit(prefix[index - 1]))
+            if (IsNotDigitBeforeDot(prefix, index))
             {
                 return false;
             }
@@ -1551,43 +1622,50 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            if (checkFolders)
+            if (!checkFolders)
             {
-                var topParent = parents.Count > 0 ? parents[^1] : this;
+                return true;
+            }
 
-                if (string.IsNullOrEmpty(topParent.Path))
+            var topParent = parents.Count > 0 ? parents[^1] : this;
+
+            if (string.IsNullOrEmpty(topParent.Path))
+            {
+                return true;
+            }
+
+            return IsInUserCollectionFolders(user);
+        }
+
+        private bool IsInUserCollectionFolders(User user)
+        {
+            var itemCollectionFolders = LibraryManager.GetCollectionFolders(this).Select(i => i.Id).ToList();
+
+            if (itemCollectionFolders.Count > 0)
+            {
+                var blockedMediaFolders = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedMediaFolders);
+                IEnumerable<Guid> userCollectionFolderIds;
+                if (blockedMediaFolders.Length > 0)
                 {
+                    // User has blocked folders - get all library folders and exclude blocked ones
+                    userCollectionFolderIds = LibraryManager.GetUserRootFolder().Children
+                        .Select(i => i.Id)
+                        .Where(id => !blockedMediaFolders.Contains(id));
+                }
+                else if (user.HasPermission(PermissionKind.EnableAllFolders))
+                {
+                    // User can access all folders - no need to filter
                     return true;
                 }
-
-                var itemCollectionFolders = LibraryManager.GetCollectionFolders(this).Select(i => i.Id).ToList();
-
-                if (itemCollectionFolders.Count > 0)
+                else
                 {
-                    var blockedMediaFolders = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedMediaFolders);
-                    IEnumerable<Guid> userCollectionFolderIds;
-                    if (blockedMediaFolders.Length > 0)
-                    {
-                        // User has blocked folders - get all library folders and exclude blocked ones
-                        userCollectionFolderIds = LibraryManager.GetUserRootFolder().Children
-                            .Select(i => i.Id)
-                            .Where(id => !blockedMediaFolders.Contains(id));
-                    }
-                    else if (user.HasPermission(PermissionKind.EnableAllFolders))
-                    {
-                        // User can access all folders - no need to filter
-                        return true;
-                    }
-                    else
-                    {
-                        // User has specific enabled folders
-                        userCollectionFolderIds = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders);
-                    }
+                    // User has specific enabled folders
+                    userCollectionFolderIds = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders);
+                }
 
-                    if (!itemCollectionFolders.Any(userCollectionFolderIds.Contains))
-                    {
-                        return false;
-                    }
+                if (!itemCollectionFolders.Any(userCollectionFolderIds.Contains))
+                {
+                    return false;
                 }
             }
 
@@ -1614,14 +1692,19 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            if (GetParent() is Folder container
-                && container.SearchesContainingFolderForExtras
-                && string.Equals(container.Path, ContainingFolderPath, StringComparison.OrdinalIgnoreCase))
+            if (IsOwnedByExtrasSearchingContainer())
             {
                 return false;
             }
 
             return await RefreshExtras(this, options, fileSystemChildren, cancellationToken).ConfigureAwait(false);
+        }
+
+        private bool IsOwnedByExtrasSearchingContainer()
+        {
+            return GetParent() is Folder container
+                && container.SearchesContainingFolderForExtras
+                && string.Equals(container.Path, ContainingFolderPath, StringComparison.OrdinalIgnoreCase);
         }
 
         protected virtual FileSystemMetadata[] GetFileSystemChildren(IDirectoryService directoryService)
@@ -1657,17 +1740,11 @@ namespace MediaBrowser.Controller.Entities
 
             var extrasChanged = !currentExtraIds.OrderBy(x => x).SequenceEqual(newExtraIds.OrderBy(x => x));
 
-            if (!extrasChanged && renamedExtraIds.Count == 0 && !options.ReplaceAllMetadata && options.MetadataRefreshMode != MetadataRefreshMode.FullRefresh)
+            if (IsExtrasRefreshSkippable(extrasChanged, renamedExtraIds, options))
             {
                 // The owner's dates may only have become known after its extras were created, so keep
                 // them in sync even when there is nothing to refresh.
-                foreach (var extra in currentExtras)
-                {
-                    if (extra.ExtraType is not null && InheritDatesFromOwner(item, extra))
-                    {
-                        await extra.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-                    }
-                }
+                await SyncExtraDates(item, currentExtras, cancellationToken).ConfigureAwait(false);
 
                 return false;
             }
@@ -1676,7 +1753,7 @@ namespace MediaBrowser.Controller.Entities
             {
                 var ownerId = item.GetOwnerIdForExtra(i);
                 var subOptions = new MetadataRefreshOptions(options);
-                if (!i.OwnerId.Equals(ownerId) || !i.ParentId.IsEmpty() || renamedExtraIds.Contains(i.Id))
+                if (RequiresForcedSave(i, ownerId, renamedExtraIds))
                 {
                     subOptions.ForceSave = true;
                 }
@@ -1687,6 +1764,36 @@ namespace MediaBrowser.Controller.Entities
                 return RefreshMetadataForOwnedItem(i, true, subOptions, cancellationToken);
             });
 
+            DeleteRemovedExtras(currentExtraIds, newExtraIds);
+
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+
+            return true;
+        }
+
+        private static bool IsExtrasRefreshSkippable(bool extrasChanged, HashSet<Guid> renamedExtraIds, MetadataRefreshOptions options)
+        {
+            return !extrasChanged && renamedExtraIds.Count == 0 && !options.ReplaceAllMetadata && options.MetadataRefreshMode != MetadataRefreshMode.FullRefresh;
+        }
+
+        private static bool RequiresForcedSave(BaseItem extra, Guid ownerId, HashSet<Guid> renamedExtraIds)
+        {
+            return !extra.OwnerId.Equals(ownerId) || !extra.ParentId.IsEmpty() || renamedExtraIds.Contains(extra.Id);
+        }
+
+        private static async Task SyncExtraDates(BaseItem item, List<BaseItem> currentExtras, CancellationToken cancellationToken)
+        {
+            foreach (var extra in currentExtras)
+            {
+                if (extra.ExtraType is not null && InheritDatesFromOwner(item, extra))
+                {
+                    await extra.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+
+        private static void DeleteRemovedExtras(Guid[] currentExtraIds, Guid[] newExtraIds)
+        {
             var removedExtraIds = currentExtraIds.Where(e => !newExtraIds.Contains(e)).ToArray();
             if (removedExtraIds.Length > 0)
             {
@@ -1707,10 +1814,6 @@ namespace MediaBrowser.Controller.Entities
                     }
                 }
             }
-
-            await Task.WhenAll(tasks).ConfigureAwait(false);
-
-            return true;
         }
 
         public string GetPresentationUniqueKey()
@@ -1900,6 +2003,11 @@ namespace MediaBrowser.Controller.Entities
                 return isAllowed;
             }
 
+            return IsRatingScoreWithinLimit(ratingScore, maxAllowedRating, maxAllowedSubRating);
+        }
+
+        private static bool IsRatingScoreWithinLimit(ParentalRatingScore ratingScore, int? maxAllowedRating, int? maxAllowedSubRating)
+        {
             if (!maxAllowedRating.HasValue)
             {
                 return true;
@@ -1980,6 +2088,11 @@ namespace MediaBrowser.Controller.Entities
                 return true;
             }
 
+            return IsVisibleViaAllowedTags(skipAllowedTagsCheck, allowedTags, normalizedItemTags);
+        }
+
+        private static bool IsVisibleViaAllowedTags(bool skipAllowedTagsCheck, string[] allowedTags, HashSet<string> normalizedItemTags)
+        {
             // Check allowed tags - item must have at least one allowed tag
             if (!skipAllowedTagsCheck && allowedTags.Length > 0)
             {
@@ -2051,12 +2164,17 @@ namespace MediaBrowser.Controller.Entities
 
         public virtual string GetClientTypeName()
         {
-            if (IsFolder && SourceType == SourceType.Channel && this is not Channel && this is not Season && this is not Series)
+            if (IsChannelSourcedFolder())
             {
                 return "ChannelFolderItem";
             }
 
             return GetType().Name;
+        }
+
+        private bool IsChannelSourcedFolder()
+        {
+            return IsFolder && SourceType == SourceType.Channel && this is not Channel && this is not Season && this is not Series;
         }
 
         public BaseItemKind GetBaseItemKind()
@@ -2119,6 +2237,11 @@ namespace MediaBrowser.Controller.Entities
                 Logger.LogWarning("Unable to find linked item by ItemId {0}", info.ItemId);
             }
 
+            return FindLinkedChildByPath(info);
+        }
+
+        private BaseItem FindLinkedChildByPath(LinkedChild info)
+        {
             // Fall back to Path (legacy method)
             var path = info.Path;
             if (!string.IsNullOrEmpty(path))
@@ -2135,6 +2258,11 @@ namespace MediaBrowser.Controller.Entities
                 return itemByPath;
             }
 
+            return FindLinkedChildByLibraryItemId(info);
+        }
+
+        private static BaseItem FindLinkedChildByLibraryItemId(LinkedChild info)
+        {
             // Fall back to LibraryItemId (legacy method)
             if (!string.IsNullOrEmpty(info.LibraryItemId))
             {
@@ -2478,16 +2606,7 @@ namespace MediaBrowser.Controller.Entities
 
             if (image.Type == ImageType.Chapter)
             {
-                var chapters = ChapterManager.GetChapters(Id);
-                for (var i = 0; i < chapters.Count; i++)
-                {
-                    if (chapters[i].ImagePath == image.Path)
-                    {
-                        return i;
-                    }
-                }
-
-                throw new ArgumentException("No chapter index found for image path", image.Path);
+                return GetChapterImageIndex(image);
             }
 
             var images = GetImages(image.Type).ToArray();
@@ -2500,6 +2619,20 @@ namespace MediaBrowser.Controller.Entities
             }
 
             throw new ArgumentException("No image index found for image path", image.Path);
+        }
+
+        private int GetChapterImageIndex(ItemImageInfo image)
+        {
+            var chapters = ChapterManager.GetChapters(Id);
+            for (var i = 0; i < chapters.Count; i++)
+            {
+                if (chapters[i].ImagePath == image.Path)
+                {
+                    return i;
+                }
+            }
+
+            throw new ArgumentException("No chapter index found for image path", image.Path);
         }
 
         public IEnumerable<ItemImageInfo> GetImages(ImageType imageType)
@@ -2556,21 +2689,7 @@ namespace MediaBrowser.Controller.Entities
                 }
                 else
                 {
-                    if (existing.IsLocalFile)
-                    {
-                        var newDateModified = FileSystem.GetLastWriteTimeUtc(newImage);
-
-                        // If date changed then we need to reset saved image dimensions. Stores such as PostgreSQL keep
-                        // only microseconds, so an exact comparison would treat every unchanged image as modified.
-                        if (Math.Abs((existing.DateModified - newDateModified).TotalSeconds) > 1 && (existing.Width > 0 || existing.Height > 0))
-                        {
-                            existing.Width = 0;
-                            existing.Height = 0;
-                            imageUpdated = true;
-                        }
-
-                        existing.DateModified = newDateModified;
-                    }
+                    imageUpdated = RefreshExistingImage(existing, newImage, imageUpdated);
                 }
             }
 
@@ -2580,6 +2699,32 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return imageUpdated || newImageList.Count > 0;
+        }
+
+        private static bool RefreshExistingImage(ItemImageInfo existing, FileSystemMetadata newImage, bool imageUpdated)
+        {
+            if (existing.IsLocalFile)
+            {
+                var newDateModified = FileSystem.GetLastWriteTimeUtc(newImage);
+
+                // If date changed then we need to reset saved image dimensions. Stores such as PostgreSQL keep
+                // only microseconds, so an exact comparison would treat every unchanged image as modified.
+                if (HasStaleDimensions(existing, newDateModified))
+                {
+                    existing.Width = 0;
+                    existing.Height = 0;
+                    imageUpdated = true;
+                }
+
+                existing.DateModified = newDateModified;
+            }
+
+            return imageUpdated;
+        }
+
+        private static bool HasStaleDimensions(ItemImageInfo existing, DateTime newDateModified)
+        {
+            return Math.Abs((existing.DateModified - newDateModified).TotalSeconds) > 1 && (existing.Width > 0 || existing.Height > 0);
         }
 
         private ItemImageInfo GetImageInfo(FileSystemMetadata file, ImageType type)
@@ -2805,53 +2950,8 @@ namespace MediaBrowser.Controller.Entities
             if (copyTitleMetadata)
             {
                 // Take some data from the main item, for querying purposes
-                if (!item.Genres.SequenceEqual(ownedItem.Genres, StringComparer.Ordinal))
-                {
-                    newOptions.ForceSave = true;
-                    ownedItem.Genres = item.Genres;
-                }
-
-                if (!item.Studios.SequenceEqual(ownedItem.Studios, StringComparer.Ordinal))
-                {
-                    newOptions.ForceSave = true;
-                    ownedItem.Studios = item.Studios;
-                }
-
-                if (!item.ProductionLocations.SequenceEqual(ownedItem.ProductionLocations, StringComparer.Ordinal))
-                {
-                    newOptions.ForceSave = true;
-                    ownedItem.ProductionLocations = item.ProductionLocations;
-                }
-
-                if (item.CommunityRating != ownedItem.CommunityRating)
-                {
-                    ownedItem.CommunityRating = item.CommunityRating;
-                    newOptions.ForceSave = true;
-                }
-
-                if (item.CriticRating != ownedItem.CriticRating)
-                {
-                    ownedItem.CriticRating = item.CriticRating;
-                    newOptions.ForceSave = true;
-                }
-
-                if (!string.Equals(item.Overview, ownedItem.Overview, StringComparison.Ordinal))
-                {
-                    ownedItem.Overview = item.Overview;
-                    newOptions.ForceSave = true;
-                }
-
-                if (!string.Equals(item.OfficialRating, ownedItem.OfficialRating, StringComparison.Ordinal))
-                {
-                    ownedItem.OfficialRating = item.OfficialRating;
-                    newOptions.ForceSave = true;
-                }
-
-                if (!string.Equals(item.CustomRating, ownedItem.CustomRating, StringComparison.Ordinal))
-                {
-                    ownedItem.CustomRating = item.CustomRating;
-                    newOptions.ForceSave = true;
-                }
+                CopyOwnerListMetadata(item, ownedItem, newOptions);
+                CopyOwnerRatingMetadata(item, ownedItem, newOptions);
 
                 if (InheritDatesFromOwner(item, ownedItem))
                 {
@@ -2860,6 +2960,60 @@ namespace MediaBrowser.Controller.Entities
             }
 
             await ownedItem.RefreshMetadata(newOptions, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static void CopyOwnerListMetadata(BaseItem item, BaseItem ownedItem, MetadataRefreshOptions newOptions)
+        {
+            if (!item.Genres.SequenceEqual(ownedItem.Genres, StringComparer.Ordinal))
+            {
+                newOptions.ForceSave = true;
+                ownedItem.Genres = item.Genres;
+            }
+
+            if (!item.Studios.SequenceEqual(ownedItem.Studios, StringComparer.Ordinal))
+            {
+                newOptions.ForceSave = true;
+                ownedItem.Studios = item.Studios;
+            }
+
+            if (!item.ProductionLocations.SequenceEqual(ownedItem.ProductionLocations, StringComparer.Ordinal))
+            {
+                newOptions.ForceSave = true;
+                ownedItem.ProductionLocations = item.ProductionLocations;
+            }
+        }
+
+        private static void CopyOwnerRatingMetadata(BaseItem item, BaseItem ownedItem, MetadataRefreshOptions newOptions)
+        {
+            if (item.CommunityRating != ownedItem.CommunityRating)
+            {
+                ownedItem.CommunityRating = item.CommunityRating;
+                newOptions.ForceSave = true;
+            }
+
+            if (item.CriticRating != ownedItem.CriticRating)
+            {
+                ownedItem.CriticRating = item.CriticRating;
+                newOptions.ForceSave = true;
+            }
+
+            if (!string.Equals(item.Overview, ownedItem.Overview, StringComparison.Ordinal))
+            {
+                ownedItem.Overview = item.Overview;
+                newOptions.ForceSave = true;
+            }
+
+            if (!string.Equals(item.OfficialRating, ownedItem.OfficialRating, StringComparison.Ordinal))
+            {
+                ownedItem.OfficialRating = item.OfficialRating;
+                newOptions.ForceSave = true;
+            }
+
+            if (!string.Equals(item.CustomRating, ownedItem.CustomRating, StringComparison.Ordinal))
+            {
+                ownedItem.CustomRating = item.CustomRating;
+                newOptions.ForceSave = true;
+            }
         }
 
         protected async Task RefreshMetadataForOwnedVideo(MetadataRefreshOptions options, bool copyTitleMetadata, string path, CancellationToken cancellationToken)
@@ -2941,26 +3095,40 @@ namespace MediaBrowser.Controller.Entities
             var rating = item.GetParentalRatingScore();
             if (rating is not null)
             {
-                if (rating.Score != item.InheritedParentalRatingValue)
-                {
-                    item.InheritedParentalRatingValue = rating.Score;
-                    updateType |= ItemUpdateType.MetadataImport;
-                }
-
-                if (rating.SubScore != item.InheritedParentalRatingSubValue)
-                {
-                    item.InheritedParentalRatingSubValue = rating.SubScore;
-                    updateType |= ItemUpdateType.MetadataImport;
-                }
+                updateType = ApplyInheritedParentalRating(item, rating, updateType);
             }
             else
             {
-                if (item.InheritedParentalRatingValue is not null)
-                {
-                    item.InheritedParentalRatingValue = null;
-                    item.InheritedParentalRatingSubValue = null;
-                    updateType |= ItemUpdateType.MetadataImport;
-                }
+                updateType = ClearInheritedParentalRating(item, updateType);
+            }
+
+            return updateType;
+        }
+
+        private static ItemUpdateType ApplyInheritedParentalRating(BaseItem item, ParentalRatingScore rating, ItemUpdateType updateType)
+        {
+            if (rating.Score != item.InheritedParentalRatingValue)
+            {
+                item.InheritedParentalRatingValue = rating.Score;
+                updateType |= ItemUpdateType.MetadataImport;
+            }
+
+            if (rating.SubScore != item.InheritedParentalRatingSubValue)
+            {
+                item.InheritedParentalRatingSubValue = rating.SubScore;
+                updateType |= ItemUpdateType.MetadataImport;
+            }
+
+            return updateType;
+        }
+
+        private static ItemUpdateType ClearInheritedParentalRating(BaseItem item, ItemUpdateType updateType)
+        {
+            if (item.InheritedParentalRatingValue is not null)
+            {
+                item.InheritedParentalRatingValue = null;
+                item.InheritedParentalRatingSubValue = null;
+                updateType |= ItemUpdateType.MetadataImport;
             }
 
             return updateType;

@@ -245,3 +245,37 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-001 (Emby.Server.Implementations/Dto/DtoService.cs)
+Baseline score: 1.61
+Final score:    9.38 (DtoService.cs); DtoService.Fields.cs 8.26, DtoService.Images.cs 7.82
+Steps completed: 11 of 12 (step 12, constructor over-injection, has no recipe); stopped at the 25-commit cap
+Steps reverted:  5 trials, none committed: CX of all four inherited-image blocks (WORSE, Code Duplication; the backdrop block alone went in as E); AttachBasicFields with Width, Height and IsHD as three helpers (WORSE, Code Duplication; Width and Height now share AttachSize); PO on AddInheritedImages (FLAT while it sat in DtoService.cs; after the image split it measured 7.82 -> 8.06 UP on DtoService.Images.cs but was not committed, commit cap); E batches on GetBaseItemDtos (WORSE, Number of Functions in a Single Module) and GetBaseItemDtoInternal (WORSE, Lines of Code in a Single File), each re-applied UP after a split
+Smells left without a recipe:
+  DtoService.cs: Constructor Over-Injection (11, no recipe); Excess Number of Function Arguments on GetBaseItemDtos (5, public interface member, frozen), GetBaseItemDtoInternal (12) and AttachUserSpecificInfo (8) (PO blocked: their parameters have default values)
+  DtoService.Fields.cs: Excess Number of Function Arguments on AttachBasicFields (7, defaults, PO blocked); AttachEpisodeInfo Bumpy Road 3 / cc 12, AttachSize Bumpy Road 2 (Width and Height blocks; separate helpers bring Code Duplication), AttachMediaSourceCount cc 11, Overall Code Complexity: not tried (commit cap)
+  DtoService.Images.cs: AddInheritedImages Bumpy Road 4 / cc 15 (the logo, art and thumb blocks become Code Duplication as soon as they are separate methods), Excess Number of Function Arguments 5 (PO measured UP, not committed), Complex Conditional in AddParentBackdropImages (P not tried, cap) and AddPlaylistsViewParentPrimaryImage (property pattern with a designation, not covered by P), Overall Code Complexity
+Recipes used: E, CX, P, D, S, ET, G
+Build: PASS (Jellyfin.sln --no-incremental: 0 errors, 211 warnings, as at the start; none in the Dto files)
+Tests: PASS (Jellyfin.Server.Implementations.Tests 1075 pass, 44 skipped, after every step); Jellyfin.Server.Integration.Tests 1006 pass, 3 skipped, 1 fail in the full run (1 h 7 min, three lanes testing at once): Acceptance.WebSocketAcceptanceTests.WebSocket_MatchRecording (subscription list "ActivityLogEntry, ScheduledTasksInfo" where the recording has "ActivityLogEntry"). Rerun alone it passes at the final commit and at the start commit d60688ecb8, so it is load-dependent and not caused by this task (WebSockets do not reach DtoService).
+Commits: 63a3d388c5 78ca67b9ab c14f05d84b 73e54fccd2 faa528fef0 eb4c93f9c3 879db11868 313d041d51 77899341e4 1d2e0182f1 cf208eb160 ea48cd23d6 65c069551b fb688b0e2d 8e0673d902 47e2c5cdd0 d9f71785a1 40ffb62b0e 8455005371 aba8bcb5e9 4eb6c115a1 4564fdfea5 dd45bdad87 5df71b3c51 df4ec9c853
+Unsure about:
+  - E step 8 with a declaration: a run "T x = null; if (...) { x = ...; }" moved whole into a helper that declares x, fills it and returns it, the call site becoming "T x = Helper(...);" (GetBaseItemDtos prefetches, GetPrefetchedPeople, GetFileExtensionContainer, GetChildCountSources). Read as E step 8 (a run producing one value) with step 3 (return it).
+  - AttachSeriesAndSeasonInfo moves the run "Series? series; if (item is Series tmp) {...} if (item is Season season) {...}", whose local is not read after it.
+  - CX: UserDataContext is built once before "if (item.IsFolder)" (both branches use it) and also serves the child-count block, which needs the same four values plus two plain parameters.
+  - D across two methods with no duplication report (AttachSeriesPrimaryImage, the identical series-poster blocks of AttachEpisodeInfo and AttachSeriesAndSeasonInfo); D on the two artist-name loops of GetBaseItemDtos (differ only in the list).
+  - The G commit on AttachImageTags and AttachMediaStreams uses rule 1's several-methods exception (each alone FLAT 7.77, together 8.26 UP).
+  - Two S commits, one new file each (Fields, then Images); the Images file got "#pragma warning disable CS1591" like the original because GetPrimaryImageAspectRatio (public) has no XML doc.
+  - The split files copy the original's using list unchanged (some usings are unused there).
+Candidate recipes (not added tonight):
+  - PO amendment: a run whose parameters have default values, when every call site passes all of them positionally (AttachUserSpecificInfo: one call site, 8 args; AttachBasicFields: one call site, 7 args). GetBaseItemDtoInternal (12, call sites pass 3, 5 and 12 arguments) would need more than that.
+  - Same-shape guarded field blocks that differ in an option flag, a source and a target property (AttachBasicFields Width/Height/IsHD; AddInheritedImages logo/art/thumb): CodeScene reports Code Duplication once they are separate methods, and Recipe D cannot merge them (the target property is not a value). Same finding as R7-026's report.
+  - Recipe P for a property pattern with a designation in the first term (`item is UserView { ViewType: CollectionType.playlists } playlistsView && ...`, AddPlaylistsViewParentPrimaryImage).
+Observations (behaviour kept as is):
+  - GetFileExtensionContainer (was NormalizeMediaSourceContainers) calls Path.GetExtension twice on the path; the second call is a no-op on an extension.
+  - In the series/season run, "series = tmp" in the Series branch is never read (the Season branch resets series to null first).
+  - AddInheritedImages forces artLimit = 0 ("Emby apps are not using this"), so the art branch and NeedsParentArt never fire.
+```
