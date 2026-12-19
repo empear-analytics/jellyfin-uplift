@@ -192,11 +192,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 switch (reader.Name)
                 {
                     case "Tag":
-                        var tag = reader.ReadNormalizedString();
-                        if (!string.IsNullOrEmpty(tag))
-                        {
-                            tags.Add(tag);
-                        }
+                        FetchTag(reader, tags);
 
                         break;
                     default:

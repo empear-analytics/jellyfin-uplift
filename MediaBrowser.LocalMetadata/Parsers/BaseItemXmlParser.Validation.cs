@@ -76,5 +76,14 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 item.AddGenre(genre);
             }
         }
+
+        private static void FetchTag(XmlReader reader, List<string> tags)
+        {
+            var tag = reader.ReadNormalizedString();
+            if (!string.IsNullOrEmpty(tag))
+            {
+                tags.Add(tag);
+            }
+        }
     }
 }
