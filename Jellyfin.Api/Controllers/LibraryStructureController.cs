@@ -191,15 +191,7 @@ public class LibraryStructureController : BaseJellyfinApiController
 
         try
         {
-            // Changing capitalization. Handle windows case insensitivity
-            if (string.Equals(currentPath, newPath, StringComparison.OrdinalIgnoreCase))
-            {
-                var tempPath = Path.Combine(
-                    rootFolderPath,
-                    Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture));
-                _directoryService.Move(currentPath, tempPath);
-                currentPath = tempPath;
-            }
+            currentPath = MoveToTempPathWhenChangingCase(rootFolderPath, currentPath, newPath);
 
             _directoryService.Move(currentPath, newPath);
 
@@ -489,5 +481,20 @@ public class LibraryStructureController : BaseJellyfinApiController
     private static bool TryGetReplacement(Dictionary<Guid, Guid> map, Guid parsed, out Guid replacement)
     {
         return map.TryGetValue(parsed, out replacement) && !replacement.Equals(parsed);
+    }
+
+    private string MoveToTempPathWhenChangingCase(string rootFolderPath, string currentPath, string newPath)
+    {
+        // Changing capitalization. Handle windows case insensitivity
+        if (string.Equals(currentPath, newPath, StringComparison.OrdinalIgnoreCase))
+        {
+            var tempPath = Path.Combine(
+                rootFolderPath,
+                Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture));
+            _directoryService.Move(currentPath, tempPath);
+            currentPath = tempPath;
+        }
+
+        return currentPath;
     }
 }
