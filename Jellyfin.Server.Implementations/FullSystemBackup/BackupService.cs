@@ -311,13 +311,7 @@ public class BackupService : IBackupService
             Directory.CreateDirectory(backupFolder);
         }
 
-        var backupStorageSpace = StorageHelper.GetFreeSpaceOf(_applicationPaths.BackupPath);
-
-        const long FiveGigabyte = 5_368_709_115;
-        if (backupStorageSpace.FreeSpace < FiveGigabyte)
-        {
-            throw new InvalidOperationException($"The backup directory '{backupStorageSpace.Path}' does not have at least '{StorageHelper.HumanizeStorageSize(FiveGigabyte)}' free space. Cannot create backup.");
-        }
+        EnsureBackupStorageSpace();
 
         var backupPath = Path.Combine(backupFolder, $"jellyfin-backup-{manifest.DateCreated.ToLocalTime():yyyyMMddHHmmss}.zip");
 
@@ -329,95 +323,7 @@ public class BackupService : IBackupService
             using (var zipArchive = new ZipArchive(fileStream, ZipArchiveMode.Create, false))
             {
                 _logger.LogInformation("Starting backup process");
-                var dbContext = await _dbProvider.CreateDbContextAsync().ConfigureAwait(false);
-                await using (dbContext.ConfigureAwait(false))
-                {
-                    dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
-
-                    static IAsyncEnumerable<object> GetValues(IQueryable dbSet)
-                    {
-                        var method = dbSet.GetType().GetMethod(nameof(DbSet<object>.AsAsyncEnumerable))!;
-                        var enumerable = method.Invoke(dbSet, null)!;
-                        return (IAsyncEnumerable<object>)enumerable;
-                    }
-
-                    // include the migration history as well
-                    var historyRepository = dbContext.GetService<IHistoryRepository>();
-                    var migrations = await historyRepository.GetAppliedMigrationsAsync().ConfigureAwait(false);
-
-                    ICollection<(Type Type, string SourceName, Func<IAsyncEnumerable<object>> ValueFactory)> entityTypes =
-                    [
-                        .. typeof(JellyfinDbContext)
-                            .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
-                            .Where(e => e.PropertyType.IsAssignableTo(typeof(IQueryable)))
-                            .Select(e => (Type: e.PropertyType, dbContext.Model.FindEntityType(e.PropertyType.GetGenericArguments()[0])!.GetSchemaQualifiedTableName()!, ValueFactory: new Func<IAsyncEnumerable<object>>(() => GetValues((IQueryable)e.GetValue(dbContext)!)))),
-                        (Type: typeof(HistoryRow), SourceName: nameof(HistoryRow), ValueFactory: () => migrations.ToAsyncEnumerable())
-                    ];
-                    manifest.DatabaseTables = entityTypes.Select(e => e.Type.Name).ToArray();
-                    var transaction = await dbContext.Database.BeginTransactionAsync().ConfigureAwait(false);
-
-                    await using (transaction.ConfigureAwait(false))
-                    {
-                        _logger.LogInformation("Begin Database backup");
-
-                        foreach (var entityType in entityTypes)
-                        {
-                            _logger.LogInformation("Begin backup of entity {Table}", entityType.SourceName);
-                            var zipEntry = zipArchive.CreateEntry(NormalizePathSeparator(Path.Combine("Database", $"{entityType.SourceName}.json")));
-                            var entities = 0;
-                            var zipEntryStream = await zipEntry.OpenAsync().ConfigureAwait(false);
-                            await using (zipEntryStream.ConfigureAwait(false))
-                            {
-                                var jsonSerializer = new Utf8JsonWriter(zipEntryStream);
-                                await using (jsonSerializer.ConfigureAwait(false))
-                                {
-                                    jsonSerializer.WriteStartArray();
-
-                                    var set = entityType.ValueFactory().ConfigureAwait(false);
-                                    var enumerator = set.GetAsyncEnumerator();
-                                    await using (enumerator)
-                                    {
-                                        while (true)
-                                        {
-                                            bool hasNext;
-                                            try
-                                            {
-                                                hasNext = await enumerator.MoveNextAsync();
-                                            }
-                                            catch (Exception ex)
-                                            {
-                                                _logger.LogError(ex, "Could not read next entity of type {Table}, the underlying data appears to be corrupt. Skipping this row and continuing backup; the affected database row should be inspected and fixed manually", entityType.SourceName);
-                                                continue;
-                                            }
-
-                                            if (!hasNext)
-                                            {
-                                                break;
-                                            }
-
-                                            var item = enumerator.Current;
-                                            entities++;
-                                            try
-                                            {
-                                                using var document = JsonSerializer.SerializeToDocument(item, _serializerSettings);
-                                                document.WriteTo(jsonSerializer);
-                                            }
-                                            catch (Exception ex)
-                                            {
-                                                _logger.LogError(ex, "Could not load entity {Entity}", item);
-                                                throw;
-                                            }
-                                        }
-                                    }
-
-                                    jsonSerializer.WriteEndArray();
-                                }
-                            }
-
-                            _logger.LogInformation("Backup of entity {Table} with {Number} created", entityType.SourceName, entities);
-                        }
-                    }
-                }
+                await BackupDatabaseAsync(zipArchive, manifest).ConfigureAwait(false);
 
                 _logger.LogInformation("Backup of folder {Table}", _applicationPaths.ConfigurationDirectoryPath);
                 foreach (var item in Directory.EnumerateFiles(_applicationPaths.ConfigurationDirectoryPath, "*.xml", SearchOption.TopDirectoryOnly)
@@ -485,20 +391,129 @@ public class BackupService : IBackupService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to create backup, removing {BackupPath}", backupPath);
-            try
-            {
-                if (File.Exists(backupPath))
-                {
-                    File.Delete(backupPath);
-                }
-            }
-            catch (Exception innerEx)
-            {
-                _logger.LogWarning(innerEx, "Unable to remove failed backup");
-            }
+            TryRemoveFailedBackup(backupPath);
 
             throw;
         }
+    }
+
+    private async Task BackupDatabaseAsync(ZipArchive zipArchive, BackupManifest manifest)
+    {
+        var dbContext = await _dbProvider.CreateDbContextAsync().ConfigureAwait(false);
+        await using (dbContext.ConfigureAwait(false))
+        {
+            dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+
+            static IAsyncEnumerable<object> GetValues(IQueryable dbSet)
+            {
+                var method = dbSet.GetType().GetMethod(nameof(DbSet<object>.AsAsyncEnumerable))!;
+                var enumerable = method.Invoke(dbSet, null)!;
+                return (IAsyncEnumerable<object>)enumerable;
+            }
+
+            // include the migration history as well
+            var historyRepository = dbContext.GetService<IHistoryRepository>();
+            var migrations = await historyRepository.GetAppliedMigrationsAsync().ConfigureAwait(false);
+
+            ICollection<(Type Type, string SourceName, Func<IAsyncEnumerable<object>> ValueFactory)> entityTypes =
+            [
+                .. typeof(JellyfinDbContext)
+                    .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+                    .Where(e => e.PropertyType.IsAssignableTo(typeof(IQueryable)))
+                    .Select(e => (Type: e.PropertyType, dbContext.Model.FindEntityType(e.PropertyType.GetGenericArguments()[0])!.GetSchemaQualifiedTableName()!, ValueFactory: new Func<IAsyncEnumerable<object>>(() => GetValues((IQueryable)e.GetValue(dbContext)!)))),
+                (Type: typeof(HistoryRow), SourceName: nameof(HistoryRow), ValueFactory: () => migrations.ToAsyncEnumerable())
+            ];
+            manifest.DatabaseTables = entityTypes.Select(e => e.Type.Name).ToArray();
+            var transaction = await dbContext.Database.BeginTransactionAsync().ConfigureAwait(false);
+
+            await using (transaction.ConfigureAwait(false))
+            {
+                _logger.LogInformation("Begin Database backup");
+
+                foreach (var entityType in entityTypes)
+                {
+                    _logger.LogInformation("Begin backup of entity {Table}", entityType.SourceName);
+                    var zipEntry = zipArchive.CreateEntry(NormalizePathSeparator(Path.Combine("Database", $"{entityType.SourceName}.json")));
+                    var entities = 0;
+                    var zipEntryStream = await zipEntry.OpenAsync().ConfigureAwait(false);
+                    await using (zipEntryStream.ConfigureAwait(false))
+                    {
+                        var jsonSerializer = new Utf8JsonWriter(zipEntryStream);
+                        await using (jsonSerializer.ConfigureAwait(false))
+                        {
+                            jsonSerializer.WriteStartArray();
+
+                            var set = entityType.ValueFactory().ConfigureAwait(false);
+                            var enumerator = set.GetAsyncEnumerator();
+                            await using (enumerator)
+                            {
+                                while (true)
+                                {
+                                    bool hasNext;
+                                    try
+                                    {
+                                        hasNext = await enumerator.MoveNextAsync();
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        _logger.LogError(ex, "Could not read next entity of type {Table}, the underlying data appears to be corrupt. Skipping this row and continuing backup; the affected database row should be inspected and fixed manually", entityType.SourceName);
+                                        continue;
+                                    }
+
+                                    if (!hasNext)
+                                    {
+                                        break;
+                                    }
+
+                                    var item = enumerator.Current;
+                                    entities++;
+                                    try
+                                    {
+                                        using var document = JsonSerializer.SerializeToDocument(item, _serializerSettings);
+                                        document.WriteTo(jsonSerializer);
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        _logger.LogError(ex, "Could not load entity {Entity}", item);
+                                        throw;
+                                    }
+                                }
+                            }
+
+                            jsonSerializer.WriteEndArray();
+                        }
+                    }
+
+                    _logger.LogInformation("Backup of entity {Table} with {Number} created", entityType.SourceName, entities);
+                }
+            }
+        }
+    }
+
+    private void EnsureBackupStorageSpace()
+    {
+        var backupStorageSpace = StorageHelper.GetFreeSpaceOf(_applicationPaths.BackupPath);
+
+        const long FiveGigabyte = 5_368_709_115;
+        if (backupStorageSpace.FreeSpace < FiveGigabyte)
+        {
+            throw new InvalidOperationException($"The backup directory '{backupStorageSpace.Path}' does not have at least '{StorageHelper.HumanizeStorageSize(FiveGigabyte)}' free space. Cannot create backup.");
+        }
+    }
+
+    private void TryRemoveFailedBackup(string backupPath)
+    {
+    try
+    {
+        if (File.Exists(backupPath))
+        {
+            File.Delete(backupPath);
+        }
+    }
+    catch (Exception innerEx)
+    {
+        _logger.LogWarning(innerEx, "Unable to remove failed backup");
+    }
     }
 
     /// <inheritdoc/>
