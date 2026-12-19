@@ -90,37 +90,45 @@ public class ItemCountService : IItemCountService
             {
                 result.MovieCount = count.Count;
             }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.MusicVideo], StringComparison.Ordinal))
+            else
             {
-                result.MusicVideoCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.LiveTvProgram], StringComparison.Ordinal))
-            {
-                result.ProgramCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.Series], StringComparison.Ordinal))
-            {
-                result.SeriesCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.Audio], StringComparison.Ordinal))
-            {
-                result.SongCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.Trailer], StringComparison.Ordinal))
-            {
-                result.TrailerCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.BoxSet], StringComparison.Ordinal))
-            {
-                result.BoxSetCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.Book], StringComparison.Ordinal))
-            {
-                result.BookCount = count.Count;
+                SetRemainingTypeCount(result, lookup, count.Key, count.Count);
             }
         }
 
         return result;
+    }
+
+    private static void SetRemainingTypeCount(ItemCounts result, IReadOnlyDictionary<BaseItemKind, string> lookup, string key, int count)
+    {
+        if (string.Equals(key, lookup[BaseItemKind.MusicVideo], StringComparison.Ordinal))
+        {
+            result.MusicVideoCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.LiveTvProgram], StringComparison.Ordinal))
+        {
+            result.ProgramCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.Series], StringComparison.Ordinal))
+        {
+            result.SeriesCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.Audio], StringComparison.Ordinal))
+        {
+            result.SongCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.Trailer], StringComparison.Ordinal))
+        {
+            result.TrailerCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.BoxSet], StringComparison.Ordinal))
+        {
+            result.BoxSetCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.Book], StringComparison.Ordinal))
+        {
+            result.BookCount = count;
+        }
     }
 
     /// <inheritdoc />
