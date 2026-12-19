@@ -555,7 +555,7 @@ public class SimilarItemsManager : ISimilarItemsManager
             {
                 providerLookup[lookupKey] = (match.Score, position);
             }
-            else if (match.Score > existing.Score || (match.Score == existing.Score && position < existing.Position))
+            else if (IsBetterMatch(match, position, existing))
             {
                 providerLookup[lookupKey] = (match.Score, position);
             }
@@ -609,6 +609,11 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
 
         return [.. resolvedByKey.Values];
+    }
+
+    private static bool IsBetterMatch(SimilarItemReference match, int position, (float? Score, int Position) existing)
+    {
+        return match.Score > existing.Score || (match.Score == existing.Score && position < existing.Position);
     }
 
     private static float CalculateScore(float? matchScore, int providerOrder, int position)
