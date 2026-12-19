@@ -171,26 +171,7 @@ namespace Jellyfin.LiveTv.Channels
                     .ToList();
             }
 
-            if (user is not null)
-            {
-                var userId = user.Id.ToString("N", CultureInfo.InvariantCulture);
-                channels = channels.Where(i =>
-                {
-                    if (!i.IsVisible(user))
-                    {
-                        return false;
-                    }
-
-                    try
-                    {
-                        return GetChannelProvider(i).IsEnabledFor(userId);
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                }).ToList();
-            }
+            channels = FilterByUserAccess(channels, user);
 
             var all = channels;
             var totalCount = all.Count;
@@ -261,6 +242,32 @@ namespace Jellyfin.LiveTv.Channels
                     try
                     {
                         return GetChannelProvider(i) is ISupportsDelete == val;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }).ToList();
+            }
+
+            return channels;
+        }
+
+        private List<Channel> FilterByUserAccess(List<Channel> channels, User user)
+        {
+            if (user is not null)
+            {
+                var userId = user.Id.ToString("N", CultureInfo.InvariantCulture);
+                channels = channels.Where(i =>
+                {
+                    if (!i.IsVisible(user))
+                    {
+                        return false;
+                    }
+
+                    try
+                    {
+                        return GetChannelProvider(i).IsEnabledFor(userId);
                     }
                     catch
                     {
