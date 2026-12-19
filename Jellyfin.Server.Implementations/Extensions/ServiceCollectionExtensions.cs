@@ -81,27 +81,7 @@ public static class ServiceCollectionExtensions
         var efCoreConfiguration = configurationManager.GetConfiguration<DatabaseConfigurationOptions>("database");
         JellyfinDbProviderFactory? providerFactory = null;
 
-        if (efCoreConfiguration?.DatabaseType is null)
-        {
-            var cmdMigrationArgument = configuration.GetValue<string>("migration-provider");
-            if (!string.IsNullOrWhiteSpace(cmdMigrationArgument))
-            {
-                efCoreConfiguration = new DatabaseConfigurationOptions()
-                {
-                    DatabaseType = cmdMigrationArgument,
-                };
-            }
-            else
-            {
-                // when nothing is setup via new Database configuration, fallback to SQLite with default settings.
-                efCoreConfiguration = new DatabaseConfigurationOptions()
-                {
-                    DatabaseType = "Jellyfin-SQLite",
-                    LockingBehavior = DatabaseLockingBehaviorTypes.NoLock
-                };
-                configurationManager.SaveConfiguration("database", efCoreConfiguration);
-            }
-        }
+        efCoreConfiguration = ResolveDatabaseConfiguration(efCoreConfiguration, configurationManager, configuration);
 
         if (efCoreConfiguration.DatabaseType.Equals("PLUGIN_PROVIDER", StringComparison.OrdinalIgnoreCase))
         {
@@ -145,5 +125,32 @@ public static class ServiceCollectionExtensions
         });
 
         return serviceCollection;
+    }
+
+    private static DatabaseConfigurationOptions ResolveDatabaseConfiguration(DatabaseConfigurationOptions? efCoreConfiguration, IServerConfigurationManager configurationManager, IConfiguration configuration)
+    {
+        if (efCoreConfiguration?.DatabaseType is null)
+        {
+            var cmdMigrationArgument = configuration.GetValue<string>("migration-provider");
+            if (!string.IsNullOrWhiteSpace(cmdMigrationArgument))
+            {
+                efCoreConfiguration = new DatabaseConfigurationOptions()
+                {
+                    DatabaseType = cmdMigrationArgument,
+                };
+            }
+            else
+            {
+                // when nothing is setup via new Database configuration, fallback to SQLite with default settings.
+                efCoreConfiguration = new DatabaseConfigurationOptions()
+                {
+                    DatabaseType = "Jellyfin-SQLite",
+                    LockingBehavior = DatabaseLockingBehaviorTypes.NoLock
+                };
+                configurationManager.SaveConfiguration("database", efCoreConfiguration);
+            }
+        }
+
+        return efCoreConfiguration;
     }
 }
