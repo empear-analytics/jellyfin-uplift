@@ -37,15 +37,7 @@ public sealed partial class BaseItemRepository
 
         if (filter.HasParentalRating ?? false)
         {
-            if (minParentalRatingFilter != null)
-            {
-                baseQuery = baseQuery.Where(minParentalRatingFilter);
-            }
-
-            if (maxParentalRatingFilter != null)
-            {
-                baseQuery = baseQuery.Where(maxParentalRatingFilter);
-            }
+            baseQuery = ApplyParentalRatingBounds(baseQuery, minParentalRatingFilter, maxParentalRatingFilter);
         }
         else if (filter.BlockUnratedItems.Length > 0)
         {
@@ -53,15 +45,7 @@ public sealed partial class BaseItemRepository
         }
         else if (minParentalRatingFilter != null || maxParentalRatingFilter != null)
         {
-            if (minParentalRatingFilter != null)
-            {
-                baseQuery = baseQuery.Where(minParentalRatingFilter);
-            }
-
-            if (maxParentalRatingFilter != null)
-            {
-                baseQuery = baseQuery.Where(maxParentalRatingFilter);
-            }
+            baseQuery = ApplyParentalRatingBounds(baseQuery, minParentalRatingFilter, maxParentalRatingFilter);
         }
         else if (!filter.HasParentalRating ?? false)
         {

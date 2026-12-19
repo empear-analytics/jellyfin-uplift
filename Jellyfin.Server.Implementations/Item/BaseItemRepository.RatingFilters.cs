@@ -96,4 +96,19 @@ public sealed partial class BaseItemRepository
 
         return baseQuery;
     }
+
+    private static IQueryable<BaseItemEntity> ApplyParentalRatingBounds(IQueryable<BaseItemEntity> baseQuery, Expression<Func<BaseItemEntity, bool>>? minParentalRatingFilter, Expression<Func<BaseItemEntity, bool>>? maxParentalRatingFilter)
+    {
+        if (minParentalRatingFilter != null)
+        {
+            baseQuery = baseQuery.Where(minParentalRatingFilter);
+        }
+
+        if (maxParentalRatingFilter != null)
+        {
+            baseQuery = baseQuery.Where(maxParentalRatingFilter);
+        }
+
+        return baseQuery;
+    }
 }
