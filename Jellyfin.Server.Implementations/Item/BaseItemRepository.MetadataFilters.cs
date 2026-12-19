@@ -238,23 +238,7 @@ public sealed partial class BaseItemRepository
             baseQuery = baseQuery.Where(e => e.PremiereDate <= filter.MaxPremiereDate.Value);
         }
 
-        if (filter.TrailerTypes.Length > 0)
-        {
-            var trailerTypes = filter.TrailerTypes.Select(e => (int)e).ToArray();
-            baseQuery = baseQuery.Where(e => e.TrailerTypes!.Any(w => trailerTypes.Contains(w.Id)));
-        }
-
-        if (filter.IsAiring.HasValue)
-        {
-            if (filter.IsAiring.Value)
-            {
-                baseQuery = baseQuery.Where(e => e.StartDate <= now && e.EndDate >= now);
-            }
-            else
-            {
-                baseQuery = baseQuery.Where(e => e.StartDate > now || e.EndDate < now);
-            }
-        }
+        baseQuery = ApplyTrailerAndAiringFilters(baseQuery, filter, now);
 
         return baseQuery;
     }
