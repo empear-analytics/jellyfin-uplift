@@ -742,9 +742,7 @@ namespace Jellyfin.LiveTv.Channels
             var itemsResult = await GetChannelItems(
                 channelProvider,
                 query.User,
-                parentItem is Channel ? null : parentItem.ExternalId,
-                null,
-                false,
+                new ChannelFolderSort(parentItem is Channel ? null : parentItem.ExternalId, null, false),
                 cancellationToken)
                 .ConfigureAwait(false);
 
@@ -769,8 +767,7 @@ namespace Jellyfin.LiveTv.Channels
                     internalItems[i] = (await GetChannelItemEntityAsync(
                         items[i],
                         channelProvider,
-                        channel.Id,
-                        parentItem,
+                        new ChannelItemParent(channel.Id, parentItem),
                         cancellationToken).ConfigureAwait(false)).Id;
                 }
 
@@ -822,15 +819,13 @@ namespace Jellyfin.LiveTv.Channels
         private async Task<ChannelItemResult> GetChannelItems(
             IChannel channel,
             User user,
-            string externalFolderId,
-            ChannelItemSortField? sortField,
-            bool sortDescending,
+            ChannelFolderSort folderSort,
             CancellationToken cancellationToken)
         {
             var userId = user?.Id.ToString("N", CultureInfo.InvariantCulture);
 
             var cacheLength = CacheLength;
-            var cachePath = GetChannelDataCachePath(channel, userId, externalFolderId, sortField, sortDescending);
+            var cachePath = GetChannelDataCachePath(channel, userId, folderSort);
 
             if (await HasFreshCachedResultAsync(cachePath, cacheLength, cancellationToken).ConfigureAwait(false))
             {
@@ -847,12 +842,12 @@ namespace Jellyfin.LiveTv.Channels
                 var query = new InternalChannelItemQuery
                 {
                     UserId = user?.Id ?? Guid.Empty,
-                    SortBy = sortField,
-                    SortDescending = sortDescending,
-                    FolderId = externalFolderId
+                    SortBy = folderSort.SortField,
+                    SortDescending = folderSort.SortDescending,
+                    FolderId = folderSort.ExternalFolderId
                 };
 
-                query.FolderId = externalFolderId;
+                query.FolderId = folderSort.ExternalFolderId;
 
                 var result = await channel.GetChannelItems(query, cancellationToken).ConfigureAwait(false);
 
@@ -917,9 +912,7 @@ namespace Jellyfin.LiveTv.Channels
         private string GetChannelDataCachePath(
             IChannel channel,
             string userId,
-            string externalFolderId,
-            ChannelItemSortField? sortField,
-            bool sortDescending)
+            ChannelFolderSort folderSort)
         {
             var channelId = GetInternalChannelId(channel.Name).ToString("N", CultureInfo.InvariantCulture);
 
@@ -930,17 +923,17 @@ namespace Jellyfin.LiveTv.Channels
                 userCacheKey = hasCacheKey.GetCacheKey(userId) ?? string.Empty;
             }
 
-            var filename = string.IsNullOrEmpty(externalFolderId) ? "root" : externalFolderId.GetMD5().ToString("N", CultureInfo.InvariantCulture);
+            var filename = string.IsNullOrEmpty(folderSort.ExternalFolderId) ? "root" : folderSort.ExternalFolderId.GetMD5().ToString("N", CultureInfo.InvariantCulture);
             filename += userCacheKey;
 
             var version = ((channel.DataVersion ?? string.Empty) + "2").GetMD5().ToString("N", CultureInfo.InvariantCulture);
 
-            if (sortField.HasValue)
+            if (folderSort.SortField.HasValue)
             {
-                filename += "-sortField-" + sortField.Value;
+                filename += "-sortField-" + folderSort.SortField.Value;
             }
 
-            if (sortDescending)
+            if (folderSort.SortDescending)
             {
                 filename += "-sortDescending";
             }
@@ -992,9 +985,9 @@ namespace Jellyfin.LiveTv.Channels
             return item;
         }
 
-        private async Task<BaseItem> GetChannelItemEntityAsync(ChannelItemInfo info, IChannel channelProvider, Guid internalChannelId, BaseItem parentFolder, CancellationToken cancellationToken)
+        private async Task<BaseItem> GetChannelItemEntityAsync(ChannelItemInfo info, IChannel channelProvider, ChannelItemParent parent, CancellationToken cancellationToken)
         {
-            var parentFolderId = parentFolder.Id;
+            var parentFolderId = parent.ParentFolder.Id;
 
             BaseItem item;
             bool isNew;
@@ -1042,7 +1035,7 @@ namespace Jellyfin.LiveTv.Channels
 
             forceUpdate = ApplyDateModified(item, info, forceUpdate);
 
-            forceUpdate = ApplyChannelId(item, internalChannelId, forceUpdate);
+            forceUpdate = ApplyChannelId(item, parent.InternalChannelId, forceUpdate);
 
             if (!item.ParentId.Equals(parentFolderId))
             {
@@ -1083,7 +1076,7 @@ namespace Jellyfin.LiveTv.Channels
 
             if (isNew)
             {
-                _libraryManager.CreateItem(item, parentFolder);
+                _libraryManager.CreateItem(item, parent.ParentFolder);
 
                 if (info.People is not null && info.People.Count > 0)
                 {
@@ -1318,5 +1311,9 @@ namespace Jellyfin.LiveTv.Channels
 
             _disposed = true;
         }
+
+        private readonly record struct ChannelItemParent(Guid InternalChannelId, BaseItem ParentFolder);
+
+        private readonly record struct ChannelFolderSort(string ExternalFolderId, ChannelItemSortField? SortField, bool SortDescending);
     }
 }
