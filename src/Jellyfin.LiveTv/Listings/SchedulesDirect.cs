@@ -345,17 +345,7 @@ namespace Jellyfin.LiveTv.Listings
 
             ApplyOfficialRating(info, details);
 
-            if (details.Descriptions is not null)
-            {
-                if (details.Descriptions.Description1000 is not null && details.Descriptions.Description1000.Count > 0)
-                {
-                    info.Overview = details.Descriptions.Description1000[0].Description;
-                }
-                else if (details.Descriptions.Description100 is not null && details.Descriptions.Description100.Count > 0)
-                {
-                    info.Overview = details.Descriptions.Description100[0].Description;
-                }
-            }
+            ApplyOverview(info, details);
 
             ApplySeriesDetails(info, details, programId);
 
@@ -428,6 +418,21 @@ namespace Jellyfin.LiveTv.Listings
                 if (invalid.Contains(info.OfficialRating, StringComparison.OrdinalIgnoreCase))
                 {
                     info.OfficialRating = null;
+                }
+            }
+        }
+
+        private static void ApplyOverview(ProgramInfo info, ProgramDetailsDto details)
+        {
+            if (details.Descriptions is not null)
+            {
+                if (details.Descriptions.Description1000 is not null && details.Descriptions.Description1000.Count > 0)
+                {
+                    info.Overview = details.Descriptions.Description1000[0].Description;
+                }
+                else if (details.Descriptions.Description100 is not null && details.Descriptions.Description100.Count > 0)
+                {
+                    info.Overview = details.Descriptions.Description100[0].Description;
                 }
             }
         }
