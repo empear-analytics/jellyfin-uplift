@@ -381,14 +381,7 @@ public sealed partial class BaseItemRepository
         // These counts help determine whether to show Season or Series as the container
         var episodeType = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Episode];
         var seasonType = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Season];
-        var seasonEpisodeCounts = allSeasonIds.Count > 0
-            ? context.BaseItems
-                .AsNoTracking()
-                .Where(e => e.SeasonId.HasValue && allSeasonIds.Contains(e.SeasonId.Value) && e.Type == episodeType)
-                .GroupBy(e => e.SeasonId!.Value)
-                .Select(g => new { SeasonId = g.Key, Count = g.Count() })
-                .ToDictionary(x => x.SeasonId, x => x.Count)
-            : [];
+        var seasonEpisodeCounts = GetSeasonEpisodeCounts(context, allSeasonIds, episodeType);
 
         var seriesSeasonCounts = allSeriesIds.Count > 0
             ? context.BaseItems
@@ -537,6 +530,20 @@ public sealed partial class BaseItemRepository
             .Select(r => DeserializeBaseItem(r.Entity, filter.SkipDeserialization))
             .Where(dto => dto is not null)
             .ToArray()!;
+    }
+
+    private static Dictionary<Guid, int> GetSeasonEpisodeCounts(JellyfinDbContext context, HashSet<Guid> allSeasonIds, string episodeType)
+    {
+        var seasonEpisodeCounts = allSeasonIds.Count > 0
+            ? context.BaseItems
+                .AsNoTracking()
+                .Where(e => e.SeasonId.HasValue && allSeasonIds.Contains(e.SeasonId.Value) && e.Type == episodeType)
+                .GroupBy(e => e.SeasonId!.Value)
+                .Select(g => new { SeasonId = g.Key, Count = g.Count() })
+                .ToDictionary(x => x.SeasonId, x => x.Count)
+            : [];
+
+        return seasonEpisodeCounts;
     }
 
     /// <inheritdoc/>
