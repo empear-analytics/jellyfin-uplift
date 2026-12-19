@@ -238,3 +238,47 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (filled in by the task agent, round 7)
+
+```
+Task: R7-019 (MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs)
+Baseline score: 5.50
+Final score:    9.09 (no split; one file)
+Steps completed: 18 commits (the task's steps 1-13 in effect; step 14 has no recipe)
+Steps reverted:  see below (all FLAT, never committed)
+Smells left without a recipe or behind a frozen signature:
+  - Constructor Over-Injection (SubtitleEncoder ctor, 8 args): no recipe, public ctor frozen.
+  - Excess Number of Function Arguments: ISubtitleEncoder.GetSubtitles (8, public interface), ConvertSubtitles (6, internal, tests call it): frozen.
+  - Primitive Obsession (file level): comes from those frozen signatures (see below).
+Build: PASS (MediaEncoding project per step; Jellyfin.Server.Integration.Tests built, 0 errors)
+Tests: PASS (Jellyfin.MediaEncoding.Tests 280 passed per step; acceptance classes MksSubtitles, SubtitleExtraction, StandInFfmpeg, Subtitle, AttachmentFonts run after 8 and after 18 commits)
+Unsure about: the mutation net is only fair (about 88 %); every step kept evaluation order, logging, await flow and exception behaviour.
+```
+
+Commits (oldest first), score after each: 
+1158cb3b81 E ExtractMksFile out of ExtractAllExtractableSubtitlesMKS (5.50 to 5.68);
+e4a83c4cfe D output codec, format option and map arguments (5.74);
+9ed02b8e22 D calculated output directory (5.77);
+e2e5294c8b D failed-subtitle deletion (5.84);
+933c368f7f E VerifyExtractedSubtitles (5.99);
+e06db4ce9c E ThrowSubtitleExtractionFailed (6.08);
+2e891144c3 D WriteCacheMetaForAll (6.34);
+fa6c283a24 CX PendingExtraction and LockStaleExtractableStreams (6.37);
+fe240ce8e5 P ass/ssa/srt path and utf-16 charset (7.19);
+7ea2e6e63d P IsUtf8OrAsciiOrUndetected with `[NotNullWhen(false)]` (7.52);
+6e70e275fc P IsSamiPath, IsUtf16EncodingParam (7.88);
+e492518ea7 P IsAssSsaOrPgsCodec (8.12);
+79db6b9f17 P IsOutputFormatSatisfiedBy (8.38);
+a8bf885966 P IsSubRipFormat, IsWebVttFormat (8.59);
+f34d4cdf81 P IsMksSubtitleStream (8.62);
+0dde4d1115 P IsExternalNonMksStream (8.64);
+9e9e8cfe49 E GetSubtitleSourcePath (8.81);
+c9ac4a7a78 CX + XR (whole loop body, `SubtitleArguments`, `SubtitleExtractionContext`) on ExtractAllExtractableSubtitlesInternal (9.09).
+
+Recipes used: E, D (several forms: two- and four-copy identical, across methods), CX, XR (loop-body form), P (with `[NotNullWhen(false)]`).
+
+Tried and reverted (all FLAT at 9.09): D for the extractable cache-path expression (3 copies, FLAT at 5.77); PO on ExtractTextSubtitle (`TextSubtitleOutput`), on ExtractTextSubtitleInternal (`StreamOutputCodec`; `inputPath` and `outputPath` cannot move into a struct because `ArgumentException.ThrowIfNullOrEmpty` and `nameof(outputPath)` would change the exception parameter name), on ExtractSubtitlesForFile (`SubtitleExtractionCommand`) and on FormatSubtitleMapArguments (`MapOptions`), alone and all together: still FLAT, because ConvertSubtitles, GetSubtitles and the constructor keep both the Excess Number of Function Arguments and the Primitive Obsession finding.
+No split was needed (the file stayed at about 1160 lines; Overall Code Complexity cleared by itself after the first steps).
+
+Candidate recipe: XR with a single written local (a loop body that only appends to one string and `continue`s) needs a one-member struct today; a plain `args = Helper(...)` return would do (ExtractAllExtractableSubtitlesInternal). Also: a Recipe PO note that `CallerArgumentExpression` parameters (ThrowIfNullOrEmpty) and `nameof(param)` block moving a parameter into a struct.

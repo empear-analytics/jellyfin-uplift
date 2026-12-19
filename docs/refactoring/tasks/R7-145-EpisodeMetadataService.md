@@ -136,17 +136,18 @@ python tools/codehealth_check.py MediaBrowser.Providers/TV/EpisodeMetadataServic
 
 ## 9. Report back
 
-Reply with exactly this, filled in:
-
 ```
 Task: R7-145 (MediaBrowser.Providers/TV/EpisodeMetadataService.cs)
 Baseline score: 8.81
-Final score:    <x.xx>
-Steps completed: <n> of 3
-Steps reverted:  <n>   (list which, and why)
-Smells left without a recipe: <list, or NONE>
-Build: PASS / FAIL
-Tests: PASS / FAIL
-Commits: <sha list>
-Unsure about: <free text, or NONE>
+Final score:    9.38
+Steps completed: 2 of 3 (step 3, constructor, has no recipe)
+Steps reverted:  0
+Smells left without a recipe: Constructor Over-Injection (ctor, 7 args, frozen);
+  Excess Number of Function Arguments on MergeData (5 args; protected override, frozen signature, PO does not apply)
+Recipes used: P (MergeData, 8.81 -> 9.09), E (BeforeSaveInternal, 9.09 -> 9.38)
+Candidate new recipes: none
+Build: PASS (project build, 0 warnings)
+Tests: PASS (Jellyfin.Providers.Tests 513/513; acceptance NextUp, Naming, Channel, RecordingKeepUpTo each pass)
+Commits: see git log campaign/round7..HEAD
+Unsure about: full-solution build and full integration suite not run (per instructions: floor reached).
 ```

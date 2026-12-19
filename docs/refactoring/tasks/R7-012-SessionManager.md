@@ -258,3 +258,43 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-012 (Emby.Server.Implementations/Session/SessionManager.cs)
+Baseline score: 4.48
+Final score:    8.15 (no split: both groupings tried were WORSE, see below)
+Steps completed: 10 of 15 (steps 1-8, 11, 14). Step 9 and 12 (PO) FLAT; steps 10, 13, 15 have no applicable recipe (frozen signatures, constructor over-injection)
+Steps reverted:  4 trials, none committed:
+  - GetSessions, Recipe G on the user lookup (if user not null / else return []): FLAT 4.85
+  - CreateSessionInfo and GetSessionInfo, Recipe PO with one shared SessionClient struct (forwarded): FLAT 7.66 alone and together (the category stays for LogSessionActivity, GetAuthorizationToken and GetSessions, all frozen)
+  - Recipe S, grouping 1 (SessionManager.Playback.cs, 39 playback-reporting members): 8.15 -> 8.41 WORSE, Lines of Code in a Single File appears in the original (it was hidden behind Number of Functions); Playback.cs 9.68 (Primitive Obsession)
+  - Recipe S, grouping 2 (Playback.cs plus SessionManager.Commands.cs, 26 remote-control and messaging members): 8.15 -> 8.67 WORSE, String Heavy Function Arguments appears in the original; Commands.cs 10.00. With the SessionClient PO on top (uncommitted, measured only) still 8.67 WORSE on the same smell. Two groupings tried, so the split is blocked under Recipe S.
+Smells left without a recipe:
+  - Number of Functions in a Single Module: Recipe S blocked (two groupings WORSE, see above)
+  - Bumpy Road Ahead, GetSessions (2 bumps): the user-lookup block writes three locals read later and returns [] on one path; the controllable-user block assigns result and returns [] on one path. E, EH and XR exclude a block that both assigns a local read later and returns; G measured FLAT.
+  - Excess Number of Function Arguments: LogSessionActivity (6, public, ISessionManager, called from tests), GetAuthorizationToken (5, internal, called from tests), GetSessions (5, public interface member) are frozen; GetSessionInfo (6) and CreateSessionInfo (7) PO FLAT because the frozen ones keep the category
+  - Constructor Over-Injection (13): no recipe
+  - Primitive Obsession: the frozen string-heavy signatures dominate; the PO group above did not clear it
+Recipes used: E, P
+Build: PASS (Jellyfin.sln --no-incremental: 0 errors, 211 warnings, as at the start; the one SessionManager warning, CA1721 on Sessions/GetSessions, predates the task)
+Tests: Jellyfin.Server.Implementations.Tests 1075 pass, 44 skipped, after every step; Jellyfin.Server.Integration.Tests full run (3 h 9 min, four lanes testing at once, machine swapping): 1004 pass, 3 skipped, 3 fail: Acceptance.RecordingPathAcceptanceTests.RecordingPaths_MatchRecording (empty "airing" line), Acceptance.WebSocketAcceptanceTests.WebSocket_MatchRecording (ScheduledTasksInfo subscription, known flake), Acceptance.AudioNormalizationAcceptanceTests.AudioNormalization_MatchRecording (startup request aborted, timeout). The run also logged one xUnit "Catastrophic failure: ObjectDisposedException ... SessionManager" at 5 min 37 s, attached to no test. Rerun under the machine-wide lock at the final commit: the three failed tests plus every Session*, Playstate* and Playback* integration and acceptance test, 72 of 72 pass, no fatal error. The diff touches no disposal code; the likely source is described under Observations (not reproduced at the start commit: it is a timing race and the machine was locked for serial runs).
+Commits: 7ab7aac83e cde1090960 87a36653f0 0173766610 38ff902c32 e7e323538a 63927b00fc b47fe85602 a245f8b08b d1b66801b7 94488e6399 2d155898a2 b9b80b09c8 8d0300ad6d e31e6149cf 39eb0628cf 8260136ca1
+Unsure about:
+  - GetProgressItem (39eb0628cf): one predicate combines Recipe P's pattern-variable form (libraryVideo = libraryItem as Video) with its out-variable form (mediaSourceItemId = default, then TryParse); each form is in the playbook, their combination in one predicate is not shown there.
+  - E step 6 where the flag starts as a literal: "var changed = false; changed = UpdateProgressPosition(..., changed);" (OnPlaybackProgress) and the four stream-index helpers of UpdatePlaybackSettings.
+  - E step 8 with a declaration, as in R7-001: "List<BaseItem> items = GetPlayItems(command, user);", "User user = GetRequestedUser(request);", "var playedToCompletion = SaveStoppedUserData(users, libraryItem, info);", and "var result = FilterByDeviceId(Sessions, deviceId);".
+  - The GetSessions filters capture their parameters in deferred LINQ lambdas where the original captured locals; none of those locals (isApiKey, user, userId, minActiveDate) is assigned after the filter is built, so the enumeration sees the same values.
+  - ThrowIfNegativePositionAsync throws ArgumentOutOfRangeException(nameof(info)) from the helper; its parameter keeps the name info, so the ParamName is unchanged; the exception reaches the caller through the awaited task as before.
+  - UpdatePlaybackSettings: the inner-block form was chosen after measuring the whole-if/else form (7.00 UP, helpers kept two bumps each) against it (7.21).
+Candidate recipes (not added tonight):
+  - Recipe S: allow a third grouping (or the four-file exception) when the only smell a split reveals in the original is one that the split itself unmasked (Lines of Code in a Single File hidden behind Number of Functions; String Heavy Function Arguments when the moved members were the non-string ones). SessionManager: 8.15 -> 8.67 with Playback.cs 9.68 and Commands.cs 10.00.
+  - EH/XR combination for a block that assigns a local read later AND returns a constant on one path (GetSessions, both bumps; same finding as R7-026 ProbeVideo).
+Observations (behaviour kept as is):
+  - OnPlaybackStopped reports PlayedToCompletion from the last user of the session only (the loop overwrites the value per user), now in SaveStoppedUserData.
+  - The item-info resolution of the stop path (ResolveStoppedItemAsync) does not copy the media source's RunTimeTicks into the item, unlike UpdateNowPlayingItem (SetNowPlayingItemInfoAsync).
+  - GetItemInfo removes ItemFields.People twice (harmless).
+  - UserDataChangeNotifier.UpdateTimerCallback (async void, Emby.Server.Implementations/EntryPoints) calls SessionManager.SendMessageToUserSessions without a try/catch; if the debounce timer fires after the SessionManager is disposed (server shutdown, test-host teardown), CheckDisposed throws ObjectDisposedException unhandled. That matches the catastrophic failure logged in the loaded integration run. Not caused by this task; not fixed.
+  - R7-012 changes are covered by the SessionManager unit tests only in part (OnPlaybackStart/OnPlaybackStopped per-user overloads, idle playback, authentication argument checks); the rest relies on the integration and acceptance suites.
+```

@@ -106,6 +106,7 @@ numbered rules of this recipe; their text is unchanged:
 | a private method with too many parameters (a parameter object) | PO | rule 14 |
 | a block that writes two or three locals read later (a result struct) | XR | rule 15 |
 | a block that either leaves the method or falls through (an exit helper) | EH | rule 16 |
+| a block that writes locals read later and also returns early from the method (a result struct with an exit flag) | XF | - |
 | stacked case labels that do nothing (an `or` pattern) | OR | rule 17 |
 
 **Before:**
@@ -490,7 +491,7 @@ parameters in all (the three values and one more variable that the copies share)
 the values its own copy used. A copy that needs more than one shared variable stays as it is, unless the
 shared variables first travel in a context struct (Recipe CX). The values move to the call sites, so the
 guard runs with `--dedup` and every value must still occur; the log-template rule of the two-value form
-applies. Four or more differing values stay as they are. *Added 2026-12-18: see the changes table.*
+applies. Four or more differing values stay as they are. The context struct and the merge may be one commit when the struct has no other user (two `Recipe:` trailers, D and CX); the guard runs with `--dedup`. *Added 2026-12-18: see the changes table.*
 
 **Branches that differ in one value.** When the two branches of one `if` / `else` are identical
 character for character except for one value (the needle searched for, a prefix, a limit), the
@@ -522,6 +523,16 @@ operators. Anything that would need a conversion, a cast or a different overload
 private static bool Compare<T>(ProfileCondition condition, ProfileConditionType conditionType, T currentValue, T expected)
     where T : IEquatable<T>, IComparisonOperators<T, T, bool>
 ```
+
+**Copies that differ in a type and in the one method they call** (six `TryGet*` readers: the same
+`IsDBNull` guard, then `result = reader.GetInt32(index)` against `reader.GetInt64(index)`). One generic
+`private` helper takes the reader, the index, the `out` result and a `static` lambda that makes the one call:
+`private static bool TryReadValue<T>(SqliteDataReader reader, int index, out T result, Func<SqliteDataReader, int, T> read)`.
+The helper keeps the guard character for character (`result = default!;` for the generic type, where each copy had
+`default` of its own type, the same value), and each copy becomes `=> TryReadValue(reader, index, out result, static (r, i) => r.GetInt32(i));`.
+Only when the copies are identical apart from the type and that one call, each lambda makes exactly the call its copy
+made (same member, same overload, same arguments, nothing captured, so `static`), the helper has at most four
+parameters, and each public signature stays as it was. The guard runs with `--dedup`.
 
 Removing a copy removes its literals, so check this recipe with
 `python tools/refactor_guard.py --dedup <file>`: a literal may occur fewer times, as long as
@@ -1527,6 +1538,127 @@ owner's mandate. Made a recipe of its own on 2026-12-11, text unchanged (Claude 
 
 ---
 
+## Recipe XF - Extract Block Returning a Result Struct With an Exit Flag
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* or *Complex Method*, and the block that would fix
+it (an `if` whose body branches again) writes locals that are read after it **and** ends some paths
+in a `return` that leaves the method, so Recipe XR (no `return`) and Recipe EH (no locals read after
+the block) each refuse it.
+
+**Not covered by:** Recipe XR, whose block contains no `return` (its `Skipped` and `Stopped` flags are
+for loops); Recipe EH, which refuses a block that assigns a local read after it; Recipe E, which
+returns one value and moves no `return` out of the method.
+
+**How:**
+
+1. Declare one `private readonly record struct` (`FooResult`) with the locals the block writes (at
+   most two) and `bool Skipped`.
+2. The block moves to a new method that takes the values it reads (at most four parameters, or a
+   Recipe CX context). The new method is `async Task<FooResult>` when the block contains `await`
+   (Recipe E step 5: every `.ConfigureAwait(false)` stays). A local the block only writes is declared
+   inside the new method; each of its declarations moves with the block.
+3. Each `return e;` of the block that leaves the original method must return one constant (or
+   nothing) on every such path: it becomes `return new FooResult(...the locals as they stand..., true);`.
+   The end of the block is `return new FooResult(...the locals..., false);`.
+4. The call site is the original `if` with the block replaced by
+   `var result = Foo(...);` (awaited if async), then `if (result.Skipped) { return <that constant>; }`,
+   then the locals assigned from the result. When the locals are declared before the `if` with their
+   initial values, the struct itself may be declared there and replaced by the result
+   (`var probed = new FooResult(null, null, false);` ... `probed = Foo(...);`), and the later code
+   reads its members.
+5. A block that is itself a chain of `if` / `else if` / `else` may be split further the same way: one
+   helper per branch, and the chain's helper returns each branch's result.
+6. A statement of the block that must run after it on the fall-through path only (a
+   `ThrowIfCancellationRequested()` after the chain) stays at the call site, after the `Skipped`
+   check, in its original position.
+
+**Only when:** every path that leaves the original method returns the same constant (or the method
+is void); the block contains no `break`, `continue`, `goto` or `yield`; each written local is
+definitely assigned before the block, and none is captured by a lambda or local function, or passed
+as `ref` or `out`; the struct has at most three members.
+
+**Before** (`FFProbeVideoInfo.ProbeVideo`, two locals assigned in a chain of two branches, each with an
+early `return ItemUpdateType.MetadataImport;`):
+
+```csharp
+BlurayDiscInfo? blurayDiscInfo = null;
+Model.MediaInfo.MediaInfo? mediaInfoResult = null;
+
+if (!item.IsShortcut || options.EnableRemoteContentProbe)
+{
+    if (item.VideoType == VideoType.Dvd)
+    {
+        var vobs = _mediaEncoder.GetPrimaryPlaylistVobFiles(item.Path, null);
+        if (vobs.Count == 0)
+        {
+            _logger.LogError("No playable .vob files found in DVD structure, skipping FFprobe.");
+            return ItemUpdateType.MetadataImport;
+        }
+
+        mediaInfoResult = await GetMediaInfo(new Video { Path = vobs[0] }, cancellationToken).ConfigureAwait(false);
+        await AddRemainingVobRuntimesAsync(vobs, mediaInfoResult, cancellationToken).ConfigureAwait(false);
+    }
+    else if (item.VideoType == VideoType.BluRay) { ... }
+    else { mediaInfoResult = await GetMediaInfo(item, cancellationToken).ConfigureAwait(false); }
+
+    cancellationToken.ThrowIfCancellationRequested();
+}
+
+await Fetch(item, cancellationToken, mediaInfoResult, blurayDiscInfo, options).ConfigureAwait(false);
+```
+
+**After:**
+
+```csharp
+var probed = new ProbedSource(null, null, false);
+
+if (!item.IsShortcut || options.EnableRemoteContentProbe)
+{
+    probed = await ProbeSourceAsync(item, cancellationToken).ConfigureAwait(false);
+
+    if (probed.Skipped)
+    {
+        return ItemUpdateType.MetadataImport;
+    }
+
+    cancellationToken.ThrowIfCancellationRequested();
+}
+
+await Fetch(item, cancellationToken, probed.MediaInfo, probed.BlurayDiscInfo, options).ConfigureAwait(false);
+
+private async Task<ProbedSource> ProbeDvdAsync(Video item, CancellationToken cancellationToken)
+{
+    var vobs = _mediaEncoder.GetPrimaryPlaylistVobFiles(item.Path, null);
+    if (vobs.Count == 0)
+    {
+        _logger.LogError("No playable .vob files found in DVD structure, skipping FFprobe.");
+        return new ProbedSource(null, null, true);
+    }
+
+    var mediaInfoResult = await GetMediaInfo(new Video { Path = vobs[0] }, cancellationToken).ConfigureAwait(false);
+    await AddRemainingVobRuntimesAsync(vobs, mediaInfoResult, cancellationToken).ConfigureAwait(false);
+    return new ProbedSource(mediaInfoResult, null, false);
+}
+
+private readonly record struct ProbedSource(Model.MediaInfo.MediaInfo? MediaInfo, BlurayDiscInfo? BlurayDiscInfo, bool Skipped);
+```
+
+**Careful:** a skipped path returns the locals as they stood when it left (the Blu-ray helper returns
+the `BlurayDiscInfo` it had read), although the caller does not read them. Side effects (logging,
+reads) stay in the helper in their order. The struct is by value, so the caller sees nothing
+half-done.
+
+**Evidence:** build, tests, guard. Compiled under warnings as errors (a model of the DVD, Blu-ray and
+plain branches, with `await`, `ConfigureAwait`, a logged side effect at each call and an exception thrown
+at a random call) and compared with the original on 30,000 random inputs: 0 failures. Measured on
+`FFProbeVideoInfo.ProbeVideo` (9.24 to 9.38, the Bumpy Road gone).
+
+**Provenance:** 2026-12-18, `FFProbeVideoInfo.ProbeVideo` (R7-026): E, EH, XR, XL and P with
+`[NotNullWhen(false)]` each measured FLAT or not applicable; the combination had no recipe. Added by a
+task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -1716,3 +1848,6 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-11 | Phase 2 scope and fast loop: the scope becomes every production C# file except tests, fuzz, the generated EF migrations and the built-in plugins under `MediaBrowser.Providers/Plugins/` (`scope.json`; the phase-1 scope is kept as `scope-audio-tracks.json`). Public and protected signatures stay frozen. *The verification loop* builds and tests the touched project per step, the solution and the integration tests per task, and the full suite once per lane batch. | Owner's decision: phase 2 compares with 3SX (whole codebase) and ImageMagick (MagickCore), and should iterate faster than the ImageMagick campaign, whose repeated mutation and performance runs slowed it. The guard and the per-step measurement are unchanged. Not run yet; the first lane batch is its test. |
 | 2026-12-18 | Recipe D (amendment): copies that differ in three values may be merged into one helper of at most four parameters (the three values and one shared variable). | Blocked, independently, in the round-7 pilot: R7-010 `AudioFileProber.FetchDataFromTags` (five MusicBrainz id blocks differ in a provider and two tag-name literals; the agent expects the file to pass 8 with it) and R7-024 `LocalImageProvider` (`AddLogoImages` against `AddThumbImages`, differing in two names and an image type). Compiled under warnings as errors (a model of the three-value shape) and compared with the original on 30,000 random inputs: 0 failures. Added by the campaign owner's session on 2026-12-18 (Claude Code, Claude Sonnet 5.5); not yet measured on the real files, so its first uses are reported for review. |
 | 2026-12-18 | Recipe SS (rule 8): in a `switch` statement on constant labels, any whole sections may move to the helper, not only a suffix; the helper takes the original's `default:`. | Blocked in R7-006 `BaseNfoParser.FetchDataFromXmlNode`: the leading sections (`dateadded` to `sorttitle`) were a prefix and could not move, and the remaining watched, playcount and lastplayed blocks kept Bumpy Road (7.10). For constant labels the order of the sections decides nothing, so moving a prefix equals moving a suffix of a reordered switch. Compiled under warnings as errors and compared with the original on 30,000 random inputs, with stacked labels, a `break` inside a section and an unhandled label: 0 failures. Added by the campaign owner's session on 2026-12-18 (Claude Code, Claude Sonnet 5.5); not yet measured on the real file, so its first use is reported for review. |
+| 2026-12-18 | Wording from the round-7 second pass: Recipe D's context struct and merge may be one commit (D and CX trailers); a group of PO steps over several methods of one file may be one commit when the *Excess Number of Function Arguments* smell only clears after all of them (measured as a group, as rule 14 already allows for Primitive Obsession). | `AudioFileProber` (D + CX, 6.78 to 7.21), `BaseNfoSaver` (D + CX 8.81 to 9.09; PO over two methods FLAT alone, 8.81 together), `LocalImageProvider` (PO over four methods, 9.38 to 9.68, then 10.00). A struct with no user of its own would be pointless as a separate commit. Wording only, no new transformation shape. Made under the campaign owner's mandate, not individually reviewed. |
+| 2026-12-18 | Recipe XF (new): extract a block that writes locals read later and returns early from the method; result struct with a `Skipped` flag, `async` when the block awaits. | R7-026 `FFProbeVideoInfo.ProbeVideo`: Bumpy Road of 2 bumps that E, EH, XR, XL and P each left FLAT (the block assigns two locals and returns on two paths, with `await`). Compiled under warnings as errors and compared with the original on 30,000 random inputs (DVD, Blu-ray and plain branches, `await`, logged side effects, an exception at a random call): 0 failures. Measured 9.24 to 9.38. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-18 | Recipe D (amendment): copies that differ in a type and in the one method they call may merge into a generic helper that takes a `static` lambda for that call. | R7-142 `SqliteExtensions` (`TryGetBoolean`, `TryGetInt32`, `TryGetInt64`, `TryGetSingle`, `TryGetDouble`): 8.81 to 9.68 on a trial. Compared with the originals on 25,000 random database values (NULL, integers, reals, text, blobs) times the five methods, 125,000 comparisons of result, `out` value and exception type and message: 0 failures. Added by Claude Sonnet 5.5 (Claude Code task agent). |

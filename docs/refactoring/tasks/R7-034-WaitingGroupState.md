@@ -144,3 +144,42 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-034 (MediaBrowser.Controller/SyncPlay/GroupStates/WaitingGroupState.cs)
+Baseline score: 6.20
+Final score:    9.38
+Steps completed: 1 of 1 (HandleRequest(ReadyGroupRequest): E x3, CX, G; then D x2 over the handlers)
+Steps reverted:  1   (G on the Ready handler as the first step: 6.20 -> 7.44, but WORSE, because removing the
+                 nesting broke up Brain Method and revealed Complex Method (cc 16), a smell new to the file. Redone
+                 as the fifth step, after E and CX had lowered cc: 7.90 -> 8.03 UP)
+Smells left without a recipe: Excess Number of Function Arguments (5) on the eleven public override
+                 HandleRequest overloads: they implement the abstract members of AbstractGroupState / IGroupState in a
+                 plugin package, so their signatures are frozen and Recipe PO does not apply. No other smell is left.
+Build: PASS (Jellyfin.sln --no-incremental: 0 errors, 211 warnings, the base count; none in this file)
+Tests: PASS. Per step: Jellyfin.Controller.Tests 214 passed / 1197 skipped, and the SyncPlay unit tests of
+       Jellyfin.Server.Implementations.Tests (36, including the 12 WaitingGroupStateTests) passed after every step.
+       Integration (end of task): 1006 passed, 1 failed, 3 skipped; the failure was
+       WebSocketAcceptanceTests.WebSocket_MatchRecording (known flaky under load), which passed when rerun alone.
+       The SyncPlay, SyncPlayQueue, SyncPlayRecovery and SyncPlayWaiting acceptance suites passed in the full run.
+Commits: f341b5e2b6 66cd9ef138 6f0c5c5f2b 12507c6196 3667fb13bb e6cf1a668f 2a86c8efdc
+Scores per step: E ReturnToPausedStateWhenReady 6.25; E GetElapsedTimeSinceReport 6.28; E GetMaxOffsetTicks 6.29;
+       CX PauseOrStartPlayback + ReadySessionContext 7.90; G (paused branch returns early) 8.03;
+       D SaveInitialState (12 copies) 8.81; D ReturnToPreviousState (4 copies) 9.38.
+Coverage: WaitingGroupStateTests (12 unit tests, mostly on the Ready path) and the SyncPlayWaiting / SyncPlay
+       acceptance suites (suite-map: 63.6% of the file); mutation score unknown.
+Candidate recipes: none needed here. Notes for the playbook owner: (1) Recipe G on an if/else that ends a void
+       method (the else body becomes the guard, followed by return;) is the form used here; the recipe's Before shows
+       only ifs without else. (2) Breaking up Brain Method can reveal Complex Method, as breaking up Complex Method
+       reveals Large Method (Choosing the next step); lowering cc first (E, CX) avoided it.
+Unsure about:
+  - The two D steps keep the comments of each copy at its call site; the copies differed only in comments
+    ("Ignore request and return to previous state." / "Return to old state.").
+  - PauseOrStartPlayback takes delayTicks as a plain parameter and assigns it (in the late-resume branch), as the
+    original block did; delayTicks is not read after the block in HandleRequest, so the write was never visible there.
+  - Not deduplicated: the wrong-playlist-item block of the Buffer and Ready handlers (identical except the local
+    name update / updateSession) and the play-queue-update blocks that differ only in PlayQueueUpdateReason;
+    CodeScene no longer reports them, so they would score FLAT.
+```

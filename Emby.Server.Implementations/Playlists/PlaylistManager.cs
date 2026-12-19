@@ -87,39 +87,7 @@ namespace Emby.Server.Implementations.Playlists
                 throw new ArgumentException(nameof(parentFolder));
             }
 
-            if (request.MediaType is null || request.MediaType == MediaType.Unknown)
-            {
-                foreach (var itemId in request.ItemIdList)
-                {
-                    var item = _libraryManager.GetItemById(itemId) ?? throw new ArgumentException("No item exists with the supplied Id");
-                    if (item.MediaType != MediaType.Unknown)
-                    {
-                        request.MediaType = item.MediaType;
-                    }
-                    else if (item is MusicArtist || item is MusicAlbum || item is MusicGenre)
-                    {
-                        request.MediaType = MediaType.Audio;
-                    }
-                    else if (item is Genre)
-                    {
-                        request.MediaType = MediaType.Video;
-                    }
-                    else
-                    {
-                        if (item is Folder folder)
-                        {
-                            request.MediaType = folder.GetRecursiveChildren(i => !i.IsFolder && i.SupportsAddingToPlaylist)
-                                .Select(i => i.MediaType)
-                                .FirstOrDefault(i => i != MediaType.Unknown);
-                        }
-                    }
-
-                    if (request.MediaType is not null && request.MediaType != MediaType.Unknown)
-                    {
-                        break;
-                    }
-                }
-            }
+            SetMediaTypeFromItems(request);
 
             if (request.MediaType is null || request.MediaType == MediaType.Unknown)
             {
@@ -154,7 +122,7 @@ namespace Emby.Server.Implementations.Playlists
 
                 if (request.ItemIdList.Count > 0)
                 {
-                    await AddToPlaylistInternal(playlist.Id, request.ItemIdList, user, new DtoOptions(false)
+                    await AddToPlaylistInternal(new PlaylistItemIds(playlist.Id, request.ItemIdList), user, new DtoOptions(false)
                     {
                         EnableImages = true
                     }).ConfigureAwait(false);
@@ -167,6 +135,53 @@ namespace Emby.Server.Implementations.Playlists
                 // Refresh handled internally
                 _iLibraryMonitor.ReportFileSystemChangeComplete(path, false);
             }
+        }
+
+        private void SetMediaTypeFromItems(PlaylistCreationRequest request)
+        {
+            if (request.MediaType is null || request.MediaType == MediaType.Unknown)
+            {
+                foreach (var itemId in request.ItemIdList)
+                {
+                    var item = _libraryManager.GetItemById(itemId) ?? throw new ArgumentException("No item exists with the supplied Id");
+                    SetMediaTypeFromItem(request, item);
+
+                    if (request.MediaType is not null && request.MediaType != MediaType.Unknown)
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        private static void SetMediaTypeFromItem(PlaylistCreationRequest request, BaseItem item)
+        {
+            if (item.MediaType != MediaType.Unknown)
+            {
+                request.MediaType = item.MediaType;
+            }
+            else if (IsMusicArtistAlbumOrGenre(item))
+            {
+                request.MediaType = MediaType.Audio;
+            }
+            else if (item is Genre)
+            {
+                request.MediaType = MediaType.Video;
+            }
+            else
+            {
+                if (item is Folder folder)
+                {
+                    request.MediaType = folder.GetRecursiveChildren(i => !i.IsFolder && i.SupportsAddingToPlaylist)
+                        .Select(i => i.MediaType)
+                        .FirstOrDefault(i => i != MediaType.Unknown);
+                }
+            }
+        }
+
+        private static bool IsMusicArtistAlbumOrGenre(BaseItem item)
+        {
+            return item is MusicArtist || item is MusicAlbum || item is MusicGenre;
         }
 
         private List<Playlist> GetUserPlaylists(Guid userId)
@@ -203,8 +218,7 @@ namespace Emby.Server.Implementations.Playlists
             var user = userId.IsEmpty() ? null : _userManager.GetUserById(userId);
 
             return AddToPlaylistInternal(
-                playlistId,
-                itemIds,
+                new PlaylistItemIds(playlistId, itemIds),
                 user,
                 new DtoOptions(false)
                 {
@@ -213,14 +227,14 @@ namespace Emby.Server.Implementations.Playlists
                 position);
         }
 
-        private async Task AddToPlaylistInternal(Guid playlistId, IReadOnlyCollection<Guid> newItemIds, User user, DtoOptions options, int? position = null)
+        private async Task AddToPlaylistInternal(PlaylistItemIds parts, User user, DtoOptions options, int? position = null)
         {
             // Retrieve the existing playlist
-            var playlist = _libraryManager.GetItemById(playlistId) as Playlist
-                ?? throw new ArgumentException("No Playlist exists with Id " + playlistId);
+            var playlist = _libraryManager.GetItemById(parts.PlaylistId) as Playlist
+                ?? throw new ArgumentException("No Playlist exists with Id " + parts.PlaylistId);
 
             // Retrieve all the items to be added to the playlist.
-            var newItems = GetPlaylistItems(newItemIds, user, options)
+            var newItems = GetPlaylistItems(parts.NewItemIds, user, options)
                 .Where(i => i.SupportsAddingToPlaylist);
 
             // Create a list of the new linked children to add to the playlist
@@ -370,36 +384,7 @@ namespace Emby.Server.Implementations.Playlists
 
             if (extension.Equals(".wpl", StringComparison.OrdinalIgnoreCase))
             {
-                var playlist = new WplPlaylist();
-                foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
-                {
-                    var entry = new WplPlaylistEntry()
-                    {
-                        Path = NormalizeItemPath(playlistPath, child.Path),
-                        TrackTitle = child.Name,
-                        AlbumTitle = child.Album
-                    };
-
-                    if (child is IHasAlbumArtist hasAlbumArtist)
-                    {
-                        entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
-                    }
-
-                    if (child is IHasArtist hasArtist)
-                    {
-                        entry.TrackArtist = hasArtist.Artists.Count > 0 ? hasArtist.Artists[0] : null;
-                    }
-
-                    if (child.RunTimeTicks.HasValue)
-                    {
-                        entry.Duration = TimeSpan.FromTicks(child.RunTimeTicks.Value);
-                    }
-
-                    playlist.PlaylistEntries.Add(entry);
-                }
-
-                string text = new WplContent().ToText(playlist);
-                File.WriteAllText(playlistPath, text);
+                SaveWplFile(item, playlistPath);
             }
             else if (extension.Equals(".zpl", StringComparison.OrdinalIgnoreCase))
             {
@@ -413,15 +398,7 @@ namespace Emby.Server.Implementations.Playlists
                         AlbumTitle = child.Album
                     };
 
-                    if (child is IHasAlbumArtist hasAlbumArtist)
-                    {
-                        entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
-                    }
-
-                    if (child is IHasArtist hasArtist)
-                    {
-                        entry.TrackArtist = hasArtist.Artists.Count > 0 ? hasArtist.Artists[0] : null;
-                    }
+                    SetZplEntryArtists(entry, child);
 
                     if (child.RunTimeTicks.HasValue)
                     {
@@ -434,90 +411,127 @@ namespace Emby.Server.Implementations.Playlists
                 string text = new ZplContent().ToText(playlist);
                 File.WriteAllText(playlistPath, text);
             }
-            else if (extension.Equals(".m3u", StringComparison.OrdinalIgnoreCase))
+            else
             {
-                var playlist = new M3uPlaylist
+                SaveM3uOrPlsFile(item, playlistPath, extension);
+            }
+        }
+
+        private static void SaveM3uFile(Playlist item, string playlistPath)
+        {
+            var playlist = new M3uPlaylist
+            {
+                IsExtended = true
+            };
+            foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
+            {
+                var entry = new M3uPlaylistEntry()
                 {
-                    IsExtended = true
+                    Path = NormalizeItemPath(playlistPath, child.Path),
+                    Title = child.Name,
+                    Album = child.Album
                 };
-                foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
+
+                if (child is IHasAlbumArtist hasAlbumArtist)
                 {
-                    var entry = new M3uPlaylistEntry()
-                    {
-                        Path = NormalizeItemPath(playlistPath, child.Path),
-                        Title = child.Name,
-                        Album = child.Album
-                    };
-
-                    if (child is IHasAlbumArtist hasAlbumArtist)
-                    {
-                        entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
-                    }
-
-                    if (child.RunTimeTicks.HasValue)
-                    {
-                        entry.Duration = TimeSpan.FromTicks(child.RunTimeTicks.Value);
-                    }
-
-                    playlist.PlaylistEntries.Add(entry);
+                    entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
                 }
 
-                string text = new M3uContent().ToText(playlist);
-                File.WriteAllText(playlistPath, text);
+                if (child.RunTimeTicks.HasValue)
+                {
+                    entry.Duration = TimeSpan.FromTicks(child.RunTimeTicks.Value);
+                }
+
+                playlist.PlaylistEntries.Add(entry);
+            }
+
+            string text = new M3uContent().ToText(playlist);
+            File.WriteAllText(playlistPath, text);
+        }
+
+        private static void SavePlsFile(Playlist item, string playlistPath)
+        {
+            var playlist = new PlsPlaylist();
+            foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
+            {
+                var entry = new PlsPlaylistEntry()
+                {
+                    Path = NormalizeItemPath(playlistPath, child.Path),
+                    Title = child.Name
+                };
+
+                if (child.RunTimeTicks.HasValue)
+                {
+                    entry.Length = TimeSpan.FromTicks(child.RunTimeTicks.Value);
+                }
+
+                playlist.PlaylistEntries.Add(entry);
+            }
+
+            string text = new PlsContent().ToText(playlist);
+            File.WriteAllText(playlistPath, text);
+        }
+
+        private static void SaveWplFile(Playlist item, string playlistPath)
+        {
+            var playlist = new WplPlaylist();
+            foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
+            {
+                var entry = new WplPlaylistEntry()
+                {
+                    Path = NormalizeItemPath(playlistPath, child.Path),
+                    TrackTitle = child.Name,
+                    AlbumTitle = child.Album
+                };
+
+                if (child is IHasAlbumArtist hasAlbumArtist)
+                {
+                    entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
+                }
+
+                if (child is IHasArtist hasArtist)
+                {
+                    entry.TrackArtist = hasArtist.Artists.Count > 0 ? hasArtist.Artists[0] : null;
+                }
+
+                if (child.RunTimeTicks.HasValue)
+                {
+                    entry.Duration = TimeSpan.FromTicks(child.RunTimeTicks.Value);
+                }
+
+                playlist.PlaylistEntries.Add(entry);
+            }
+
+            string text = new WplContent().ToText(playlist);
+            File.WriteAllText(playlistPath, text);
+        }
+
+        private static void SaveM3uOrPlsFile(Playlist item, string playlistPath, ReadOnlySpan<char> extension)
+        {
+            if (extension.Equals(".m3u", StringComparison.OrdinalIgnoreCase))
+            {
+                SaveM3uFile(item, playlistPath);
             }
             else if (extension.Equals(".m3u8", StringComparison.OrdinalIgnoreCase))
             {
-                var playlist = new M3uPlaylist
-                {
-                    IsExtended = true
-                };
-
-                foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
-                {
-                    var entry = new M3uPlaylistEntry()
-                    {
-                        Path = NormalizeItemPath(playlistPath, child.Path),
-                        Title = child.Name,
-                        Album = child.Album
-                    };
-
-                    if (child is IHasAlbumArtist hasAlbumArtist)
-                    {
-                        entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
-                    }
-
-                    if (child.RunTimeTicks.HasValue)
-                    {
-                        entry.Duration = TimeSpan.FromTicks(child.RunTimeTicks.Value);
-                    }
-
-                    playlist.PlaylistEntries.Add(entry);
-                }
-
-                string text = new M3uContent().ToText(playlist);
-                File.WriteAllText(playlistPath, text);
+                SaveM3uFile(item, playlistPath);
             }
             else if (extension.Equals(".pls", StringComparison.OrdinalIgnoreCase))
             {
-                var playlist = new PlsPlaylist();
-                foreach (var child in item.GetLinkedChildren(DtoOptions.StoredColumnsOnly))
-                {
-                    var entry = new PlsPlaylistEntry()
-                    {
-                        Path = NormalizeItemPath(playlistPath, child.Path),
-                        Title = child.Name
-                    };
+                SavePlsFile(item, playlistPath);
+            }
+        }
 
-                    if (child.RunTimeTicks.HasValue)
-                    {
-                        entry.Length = TimeSpan.FromTicks(child.RunTimeTicks.Value);
-                    }
+        private static void SetZplEntryArtists(ZplPlaylistEntry entry, BaseItem child)
+        {
+            if (child is IHasAlbumArtist hasAlbumArtist)
+            {
+                entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
+            }
 
-                    playlist.PlaylistEntries.Add(entry);
-                }
-
-                string text = new PlsContent().ToText(playlist);
-                File.WriteAllText(playlistPath, text);
+            if (child is IHasArtist hasArtist)
+            {
+                entry.TrackArtist = hasArtist.Artists.Count > 0 ? hasArtist.Artists[0] : null;
             }
         }
 
@@ -611,7 +625,7 @@ namespace Emby.Server.Implementations.Playlists
                 await UpdatePlaylistInternal(playlist).ConfigureAwait(false);
 
                 var user = _userManager.GetUserById(request.UserId);
-                await AddToPlaylistInternal(request.Id, request.Ids, user, new DtoOptions(false)
+                await AddToPlaylistInternal(new PlaylistItemIds(request.Id, request.Ids), user, new DtoOptions(false)
                 {
                     EnableImages = true
                 }).ConfigureAwait(false);
@@ -671,5 +685,7 @@ namespace Emby.Server.Implementations.Playlists
                 SavePlaylistFile(playlist);
             }
         }
+
+        private readonly record struct PlaylistItemIds(Guid PlaylistId, IReadOnlyCollection<Guid> NewItemIds);
     }
 }

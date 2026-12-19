@@ -139,9 +139,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             // Return the original if the same format is being requested
             // Character encoding was already handled in GetSubtitleStream
             // ASS is a superset of SSA, skipping the conversion and preserving the styles
-            if (string.Equals(info.Format, outputFormat, StringComparison.OrdinalIgnoreCase)
-                || (string.Equals(info.Format, SubtitleFormat.SSA, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(outputFormat, SubtitleFormat.ASS, StringComparison.OrdinalIgnoreCase)))
+            if (IsOutputFormatSatisfiedBy(info.Format, outputFormat))
             {
                 return stream;
             }
@@ -150,6 +148,13 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             {
                 return ConvertSubtitles(stream, info, outputFormat, startTimeTicks, endTimeTicks, preserveOriginalTimestamps);
             }
+        }
+
+        private static bool IsOutputFormatSatisfiedBy(string infoFormat, string outputFormat)
+        {
+            return string.Equals(infoFormat, outputFormat, StringComparison.OrdinalIgnoreCase)
+                || (string.Equals(infoFormat, SubtitleFormat.SSA, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(outputFormat, SubtitleFormat.ASS, StringComparison.OrdinalIgnoreCase));
         }
 
         private async Task<(Stream Stream, SubtitleInfo Info)> GetSubtitleStream(
@@ -178,10 +183,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                     : AsyncFile.OpenRead(fileInfo.Path);
 
                 // Short-circuit when the file is already UTF-8/ASCII.
-                if (detected is null
-                    || string.Equals(detected.EncodingName, "utf-8", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(detected.EncodingName, "ascii", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(detected.EncodingName, "us-ascii", StringComparison.OrdinalIgnoreCase))
+                if (IsUtf8OrAsciiOrUndetected(detected))
                 {
                     return stream;
                 }
@@ -198,6 +200,14 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             }
 
             return AsyncFile.OpenRead(fileInfo.Path);
+        }
+
+        private static bool IsUtf8OrAsciiOrUndetected([NotNullWhen(false)] DetectionDetail? detected)
+        {
+            return detected is null
+                || string.Equals(detected.EncodingName, "utf-8", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(detected.EncodingName, "ascii", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(detected.EncodingName, "us-ascii", StringComparison.OrdinalIgnoreCase);
         }
 
         internal async Task<SubtitleInfo> GetReadableFile(
@@ -282,8 +292,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 return true;
             }
 
-            if (string.Equals(format, SubtitleFormat.SRT, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(format, SubtitleFormat.SUBRIP, StringComparison.OrdinalIgnoreCase))
+            if (IsSubRipFormat(format))
             {
                 value = new SubRip();
                 return true;
@@ -295,8 +304,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 return true;
             }
 
-            if (string.Equals(format, SubtitleFormat.VTT, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(format, SubtitleFormat.WEBVTT, StringComparison.OrdinalIgnoreCase))
+            if (IsWebVttFormat(format))
             {
                 value = new WebVTT();
                 return true;
@@ -310,6 +318,18 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             value = null;
             return false;
+        }
+
+        private static bool IsSubRipFormat(string format)
+        {
+            return string.Equals(format, SubtitleFormat.SRT, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(format, SubtitleFormat.SUBRIP, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsWebVttFormat(string format)
+        {
+            return string.Equals(format, SubtitleFormat.VTT, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(format, SubtitleFormat.WEBVTT, StringComparison.OrdinalIgnoreCase);
         }
 
         private Nikse.SubtitleEdit.Core.SubtitleFormats.SubtitleFormat GetWriter(string format)
@@ -443,9 +463,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             // FFmpeg automatically convert character encoding when it is UTF-16
             // If we specify character encoding, it rejects with "do not specify a character encoding" and "Unable to recode subtitle event"
-            if ((inputPath.EndsWith(".smi", StringComparison.Ordinal) || inputPath.EndsWith(".sami", StringComparison.Ordinal)) &&
-                (encodingParam.Equals("UTF-16BE", StringComparison.OrdinalIgnoreCase) ||
-                 encodingParam.Equals("UTF-16LE", StringComparison.OrdinalIgnoreCase)))
+            if (IsSamiPath(inputPath) && IsUtf16EncodingParam(encodingParam))
             {
                 encodingParam = string.Empty;
             }
@@ -465,11 +483,20 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             WriteCacheMeta(outputPath, inputPath);
         }
 
+        private static bool IsSamiPath(string inputPath)
+        {
+            return inputPath.EndsWith(".smi", StringComparison.Ordinal) || inputPath.EndsWith(".sami", StringComparison.Ordinal);
+        }
+
+        private static bool IsUtf16EncodingParam(string encodingParam)
+        {
+            return encodingParam.Equals("UTF-16BE", StringComparison.OrdinalIgnoreCase) ||
+                 encodingParam.Equals("UTF-16LE", StringComparison.OrdinalIgnoreCase);
+        }
+
         private string GetExtractableSubtitleFormat(MediaStream subtitleStream)
         {
-            if (string.Equals(subtitleStream.Codec, "ass", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(subtitleStream.Codec, "ssa", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(subtitleStream.Codec, "pgssub", StringComparison.OrdinalIgnoreCase))
+            if (IsAssSsaOrPgsCodec(subtitleStream))
             {
                 return subtitleStream.Codec;
             }
@@ -481,6 +508,13 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             {
                 return "srt";
             }
+        }
+
+        private static bool IsAssSsaOrPgsCodec(MediaStream subtitleStream)
+        {
+            return string.Equals(subtitleStream.Codec, "ass", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(subtitleStream.Codec, "ssa", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(subtitleStream.Codec, "pgssub", StringComparison.OrdinalIgnoreCase);
         }
 
         private string GetExtractableSubtitleFileExtension(MediaStream subtitleStream)
@@ -522,32 +556,8 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 var subtitleStreams = mediaSource.MediaStreams
                     .Where(stream => stream is { IsExtractableSubtitleStream: true, SupportsExternalStream: true });
 
-                foreach (var subtitleStream in subtitleStreams)
-                {
-                    if (subtitleStream.IsExternal
-                        && !subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
-                    if (outputPath is null)
-                    {
-                        continue;
-                    }
-
-                    var releaser = await _semaphoreLocks.LockAsync(outputPath, cancellationToken).ConfigureAwait(false);
-
-                    var sourcePath = string.IsNullOrEmpty(subtitleStream.Path) ? mediaSource.Path : subtitleStream.Path;
-                    if (IsCachedSubtitleFresh(outputPath, sourcePath))
-                    {
-                        releaser.Dispose();
-                        continue;
-                    }
-
-                    locks.Add(releaser);
-                    extractableStreams.Add(subtitleStream);
-                }
+                var pending = new PendingExtraction(locks, extractableStreams);
+                await LockStaleExtractableStreams(mediaSource, subtitleStreams, pending, cancellationToken).ConfigureAwait(false);
 
                 if (extractableStreams.Count > 0)
                 {
@@ -563,6 +573,50 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             {
                 locks.ForEach(x => x.Dispose());
             }
+        }
+
+        private async Task LockStaleExtractableStreams(
+            MediaSourceInfo mediaSource,
+            IEnumerable<MediaStream> subtitleStreams,
+            PendingExtraction pending,
+            CancellationToken cancellationToken)
+        {
+            foreach (var subtitleStream in subtitleStreams)
+            {
+                if (IsExternalNonMksStream(subtitleStream))
+                {
+                    continue;
+                }
+
+                var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
+                if (outputPath is null)
+                {
+                    continue;
+                }
+
+                var releaser = await _semaphoreLocks.LockAsync(outputPath, cancellationToken).ConfigureAwait(false);
+
+                var sourcePath = GetSubtitleSourcePath(mediaSource, subtitleStream);
+                if (IsCachedSubtitleFresh(outputPath, sourcePath))
+                {
+                    releaser.Dispose();
+                    continue;
+                }
+
+                pending.Locks.Add(releaser);
+                pending.Streams.Add(subtitleStream);
+            }
+        }
+
+        private static string GetSubtitleSourcePath(MediaSourceInfo mediaSource, MediaStream subtitleStream)
+        {
+            return string.IsNullOrEmpty(subtitleStream.Path) ? mediaSource.Path : subtitleStream.Path;
+        }
+
+        private static bool IsExternalNonMksStream(MediaStream subtitleStream)
+        {
+            return subtitleStream.IsExternal
+                && !subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase);
         }
 
         private async Task ExtractAllExtractableSubtitlesMKS(
@@ -592,56 +646,95 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             foreach (string mksFile in mksFiles)
             {
-                var inputPath = _mediaEncoder.GetInputArgument(mksFile, mediaSource);
-                var outputPaths = new List<string>();
-                var args = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "-y -i {0}",
-                    inputPath);
-
-                foreach (var subtitleStream in subtitleStreams)
-                {
-                    if (!subtitleStream.Path.Equals(mksFile, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
-                    if (outputPath is null)
-                    {
-                        continue;
-                    }
-
-                    var outputCodec = IsCodecCopyable(subtitleStream.Codec) ? "copy" : "srt";
-                    // FFmpeg does not provide an .idx/.sub muxer, so VobSub streams must be written as MKS files.
-                    var outputFormatOption = MediaStream.IsVobSubFormat(subtitleStream.Codec) ? " -f matroska" : string.Empty;
-                    var streamIndex = EncodingHelper.FindIndex(mediaSource.MediaStreams, subtitleStream);
-
-                    if (streamIndex == -1)
-                    {
-                        _logger.LogError("Cannot find subtitle stream index for {InputPath} ({Index}), skipping this stream", inputPath, subtitleStream.Index);
-                        continue;
-                    }
-
-                    Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
-
-                    outputPaths.Add(outputPath);
-                    args += string.Format(
-                        CultureInfo.InvariantCulture,
-                        " -map 0:{0} -an -vn -c:s {1}{2} -flush_packets 1 \"{3}\"",
-                        streamIndex,
-                        outputCodec,
-                        outputFormatOption,
-                        outputPath.EscapeProcessArgument());
-                }
-
-                await ExtractSubtitlesForFile(inputPath, args, outputPaths, cancellationToken).ConfigureAwait(false);
-
-                foreach (var outputPath in outputPaths)
-                {
-                    WriteCacheMeta(outputPath, mksFile);
-                }
+                await ExtractMksFile(mediaSource, subtitleStreams, mksFile, cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        private async Task ExtractMksFile(
+            MediaSourceInfo mediaSource,
+            List<MediaStream> subtitleStreams,
+            string mksFile,
+            CancellationToken cancellationToken)
+        {
+            var inputPath = _mediaEncoder.GetInputArgument(mksFile, mediaSource);
+            var outputPaths = new List<string>();
+            var args = string.Format(
+                CultureInfo.InvariantCulture,
+                "-y -i {0}",
+                inputPath);
+
+            foreach (var subtitleStream in subtitleStreams)
+            {
+                if (!subtitleStream.Path.Equals(mksFile, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
+                if (outputPath is null)
+                {
+                    continue;
+                }
+
+                var outputCodec = GetSubtitleOutputCodec(subtitleStream.Codec);
+                var outputFormatOption = GetSubtitleOutputFormatOption(subtitleStream.Codec);
+                var streamIndex = EncodingHelper.FindIndex(mediaSource.MediaStreams, subtitleStream);
+
+                if (streamIndex == -1)
+                {
+                    _logger.LogError("Cannot find subtitle stream index for {InputPath} ({Index}), skipping this stream", inputPath, subtitleStream.Index);
+                    continue;
+                }
+
+                CreateCalculatedOutputDirectory(outputPath);
+
+                outputPaths.Add(outputPath);
+                args += FormatSubtitleMapArguments(streamIndex, outputCodec, outputFormatOption, outputPath);
+            }
+
+            await ExtractSubtitlesForFile(inputPath, args, outputPaths, cancellationToken).ConfigureAwait(false);
+
+            WriteCacheMetaForAll(outputPaths, mksFile);
+        }
+
+        private void WriteCacheMetaForAll(List<string> outputPaths, string? sourcePath)
+        {
+            foreach (var outputPath in outputPaths)
+            {
+                WriteCacheMeta(outputPath, sourcePath);
+            }
+        }
+
+        private static void CreateCalculatedOutputDirectory(string outputPath)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
+        }
+
+        private static bool IsMksSubtitleStream(MediaStream subtitleStream)
+        {
+            return !string.IsNullOrEmpty(subtitleStream.Path) && subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private string GetSubtitleOutputCodec(string codec)
+        {
+            return IsCodecCopyable(codec) ? "copy" : "srt";
+        }
+
+        private static string GetSubtitleOutputFormatOption(string codec)
+        {
+            // FFmpeg does not provide an .idx/.sub muxer, so VobSub streams must be written as MKS files.
+            return MediaStream.IsVobSubFormat(codec) ? " -f matroska" : string.Empty;
+        }
+
+        private static string FormatSubtitleMapArguments(int streamIndex, string outputCodec, string outputFormatOption, string outputPath)
+        {
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                " -map 0:{0} -an -vn -c:s {1}{2} -flush_packets 1 \"{3}\"",
+                streamIndex,
+                outputCodec,
+                outputFormatOption,
+                outputPath.EscapeProcessArgument());
         }
 
         private async Task ExtractAllExtractableSubtitlesInternal(
@@ -656,52 +749,52 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 "-y -i {0}",
                 inputPath);
 
+            var context = new SubtitleExtractionContext(mediaSource, inputPath, outputPaths);
+
             foreach (var subtitleStream in subtitleStreams)
             {
-                if (!string.IsNullOrEmpty(subtitleStream.Path) && subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase))
-                {
-                    _logger.LogDebug("Subtitle {Index} for file {InputPath} is part in an MKS file. Skipping", inputPath, subtitleStream.Index);
-                    continue;
-                }
-
-                var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
-                if (outputPath is null)
-                {
-                    continue;
-                }
-
-                var outputCodec = IsCodecCopyable(subtitleStream.Codec) ? "copy" : "srt";
-                // FFmpeg does not provide an .idx/.sub muxer, so VobSub streams must be written as MKS files.
-                var outputFormatOption = MediaStream.IsVobSubFormat(subtitleStream.Codec) ? " -f matroska" : string.Empty;
-                var streamIndex = EncodingHelper.GetSubtitleStreamIndexForFfmpeg(mediaSource, subtitleStream);
-
-                if (streamIndex == -1)
-                {
-                    _logger.LogError("Cannot find subtitle stream index for {InputPath} ({Index}), skipping this stream", inputPath, subtitleStream.Index);
-                    continue;
-                }
-
-                Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
-
-                outputPaths.Add(outputPath);
-                args += string.Format(
-                    CultureInfo.InvariantCulture,
-                    " -map 0:{0} -an -vn -c:s {1}{2} -flush_packets 1 \"{3}\"",
-                    streamIndex,
-                    outputCodec,
-                    outputFormatOption,
-                    outputPath.EscapeProcessArgument());
+                args = AppendInternalStreamArguments(context, subtitleStream, new SubtitleArguments(args)).Args;
             }
 
             if (outputPaths.Count > 0)
             {
                 await ExtractSubtitlesForFile(inputPath, args, outputPaths, cancellationToken).ConfigureAwait(false);
 
-                foreach (var outputPath in outputPaths)
-                {
-                    WriteCacheMeta(outputPath, mediaSource.Path);
-                }
+                WriteCacheMetaForAll(outputPaths, mediaSource.Path);
             }
+        }
+
+        private SubtitleArguments AppendInternalStreamArguments(SubtitleExtractionContext context, MediaStream subtitleStream, SubtitleArguments current)
+        {
+            var args = current.Args;
+            if (IsMksSubtitleStream(subtitleStream))
+            {
+                _logger.LogDebug("Subtitle {Index} for file {InputPath} is part in an MKS file. Skipping", context.InputPath, subtitleStream.Index);
+                return new SubtitleArguments(args);
+            }
+
+            var outputPath = GetSubtitleCachePath(context.MediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
+            if (outputPath is null)
+            {
+                return new SubtitleArguments(args);
+            }
+
+            var outputCodec = GetSubtitleOutputCodec(subtitleStream.Codec);
+            var outputFormatOption = GetSubtitleOutputFormatOption(subtitleStream.Codec);
+            var streamIndex = EncodingHelper.GetSubtitleStreamIndexForFfmpeg(context.MediaSource, subtitleStream);
+
+            if (streamIndex == -1)
+            {
+                _logger.LogError("Cannot find subtitle stream index for {InputPath} ({Index}), skipping this stream", context.InputPath, subtitleStream.Index);
+                return new SubtitleArguments(args);
+            }
+
+            CreateCalculatedOutputDirectory(outputPath);
+
+            context.OutputPaths.Add(outputPath);
+            args += FormatSubtitleMapArguments(streamIndex, outputCodec, outputFormatOption, outputPath);
+
+            return new SubtitleArguments(args);
         }
 
         private async Task ExtractSubtitlesForFile(
@@ -720,65 +813,75 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
                 foreach (var outputPath in outputPaths)
                 {
-                    try
-                    {
-                        _logger.LogWarning("Deleting extracted subtitle due to failure: {Path}", outputPath);
-                        _fileSystem.DeleteFile(outputPath);
-                    }
-                    catch (FileNotFoundException)
-                    {
-                    }
-                    catch (IOException ex)
-                    {
-                        _logger.LogError(ex, "Error deleting extracted subtitle {Path}", outputPath);
-                    }
+                    DeleteFailedSubtitle(outputPath);
                 }
             }
             else
             {
-                foreach (var outputPath in outputPaths)
-                {
-                    if (!File.Exists(outputPath) || _fileSystem.GetFileInfo(outputPath).Length == 0)
-                    {
-                        _logger.LogError("ffmpeg subtitle extraction failed for {InputPath} to {OutputPath}", inputPath, outputPath);
-                        failed = true;
-
-                        try
-                        {
-                            _logger.LogWarning("Deleting extracted subtitle due to failure: {Path}", outputPath);
-                            _fileSystem.DeleteFile(outputPath);
-                        }
-                        catch (FileNotFoundException)
-                        {
-                        }
-                        catch (IOException ex)
-                        {
-                            _logger.LogError(ex, "Error deleting extracted subtitle {Path}", outputPath);
-                        }
-
-                        continue;
-                    }
-
-                    if (outputPath.EndsWith("ass", StringComparison.OrdinalIgnoreCase))
-                    {
-                        await SetAssFont(outputPath, cancellationToken).ConfigureAwait(false);
-                    }
-
-                    _logger.LogInformation("ffmpeg subtitle extraction completed for {InputPath} to {OutputPath}", inputPath, outputPath);
-                }
+                failed = await VerifyExtractedSubtitles(inputPath, outputPaths, failed, cancellationToken).ConfigureAwait(false);
             }
 
             if (failed)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                ThrowSubtitleExtractionFailed(inputPath, ffmpegError, cancellationToken);
+            }
+        }
 
-                if (!string.IsNullOrWhiteSpace(ffmpegError))
+        private void ThrowSubtitleExtractionFailed(string inputPath, string ffmpegError, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!string.IsNullOrWhiteSpace(ffmpegError))
+            {
+                _logger.LogError("ffmpeg subtitle extraction failed for {InputPath}: {FfmpegOutput}", inputPath, ffmpegError);
+            }
+
+            throw new FfmpegException(
+                string.Format(CultureInfo.InvariantCulture, "ffmpeg subtitle extraction failed for {0}", inputPath));
+        }
+
+        private async Task<bool> VerifyExtractedSubtitles(
+            string inputPath,
+            IReadOnlyList<string> outputPaths,
+            bool failed,
+            CancellationToken cancellationToken)
+        {
+            foreach (var outputPath in outputPaths)
+            {
+                if (!File.Exists(outputPath) || _fileSystem.GetFileInfo(outputPath).Length == 0)
                 {
-                    _logger.LogError("ffmpeg subtitle extraction failed for {InputPath}: {FfmpegOutput}", inputPath, ffmpegError);
+                    _logger.LogError("ffmpeg subtitle extraction failed for {InputPath} to {OutputPath}", inputPath, outputPath);
+                    failed = true;
+
+                    DeleteFailedSubtitle(outputPath);
+
+                    continue;
                 }
 
-                throw new FfmpegException(
-                    string.Format(CultureInfo.InvariantCulture, "ffmpeg subtitle extraction failed for {0}", inputPath));
+                if (outputPath.EndsWith("ass", StringComparison.OrdinalIgnoreCase))
+                {
+                    await SetAssFont(outputPath, cancellationToken).ConfigureAwait(false);
+                }
+
+                _logger.LogInformation("ffmpeg subtitle extraction completed for {InputPath} to {OutputPath}", inputPath, outputPath);
+            }
+
+            return failed;
+        }
+
+        private void DeleteFailedSubtitle(string outputPath)
+        {
+            try
+            {
+                _logger.LogWarning("Deleting extracted subtitle due to failure: {Path}", outputPath);
+                _fileSystem.DeleteFile(outputPath);
+            }
+            catch (FileNotFoundException)
+            {
+            }
+            catch (IOException ex)
+            {
+                _logger.LogError(ex, "Error deleting extracted subtitle {Path}", outputPath);
             }
         }
 
@@ -991,9 +1094,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             var charset = result.Detected?.EncodingName ?? string.Empty;
 
             // UTF16 is automatically converted to UTF8 by FFmpeg, do not specify a character encoding
-            if ((path.EndsWith(".ass", StringComparison.Ordinal) || path.EndsWith(".ssa", StringComparison.Ordinal) || path.EndsWith(".srt", StringComparison.Ordinal))
-                && (string.Equals(charset, "utf-16le", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(charset, "utf-16be", StringComparison.OrdinalIgnoreCase)))
+            if (IsAssSsaOrSrtPath(path) && IsUtf16Charset(charset))
             {
                 charset = string.Empty;
             }
@@ -1001,6 +1102,17 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             _logger.LogDebug("charset {0} detected for {Path}", charset, path);
 
             return charset;
+        }
+
+        private static bool IsAssSsaOrSrtPath(string path)
+        {
+            return path.EndsWith(".ass", StringComparison.Ordinal) || path.EndsWith(".ssa", StringComparison.Ordinal) || path.EndsWith(".srt", StringComparison.Ordinal);
+        }
+
+        private static bool IsUtf16Charset(string charset)
+        {
+            return string.Equals(charset, "utf-16le", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(charset, "utf-16be", StringComparison.OrdinalIgnoreCase);
         }
 
         private async Task<DetectionResult> DetectCharset(string path, CancellationToken cancellationToken)
@@ -1054,5 +1166,11 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             public bool IsExternal { get; init; }
         }
+
+        private readonly record struct SubtitleExtractionContext(MediaSourceInfo MediaSource, string InputPath, List<string> OutputPaths);
+
+        private readonly record struct SubtitleArguments(string Args);
+
+        private readonly record struct PendingExtraction(List<IDisposable> Locks, List<MediaStream> Streams);
     }
 }

@@ -126,12 +126,13 @@ Reply with exactly this, filled in:
 ```
 Task: R7-153 (Emby.Server.Implementations/Data/CleanDatabaseScheduledTask.cs)
 Baseline score: 8.95
-Final score:    <x.xx>
-Steps completed: <n> of 1
-Steps reverted:  <n>   (list which, and why)
-Smells left without a recipe: <list, or NONE>
-Build: PASS / FAIL
-Tests: PASS / FAIL
-Commits: <sha list>
-Unsure about: <free text, or NONE>
+Final score:    10.00
+Steps completed: 1 of 1 (two commits: 8.95 -> 9.84 -> 10.00)
+Steps reverted:  0
+Smells left without a recipe: NONE
+Build: PASS (project build 0 warnings; solution build not run, only this private-method change in one file)
+Tests: PASS (Jellyfin.Server.Implementations.Tests 1102 passed; acceptance XmlTvSource and WebSocket 1/1 each). Full integration suite not run, per instruction.
+Commits: see git log campaign/round7..HEAD (E: DeleteExtractedData; E: DeleteExtractedDataFolders)
+Recipes used: E twice. New recipes: none. Candidates: none.
+Unsure about: NONE
 ```

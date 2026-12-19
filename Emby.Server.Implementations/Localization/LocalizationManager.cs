@@ -134,29 +134,36 @@ namespace Emby.Server.Implementations.Localization
                 }
 
                 using var stream = _assembly.GetManifestResourceStream(resource);
-                if (stream is not null)
+                if (stream is null)
                 {
-                    var ratingSystem = await JsonSerializer.DeserializeAsync<ParentalRatingSystem>(stream, _jsonOptions).ConfigureAwait(false)
-                                ?? throw new InvalidOperationException($"Invalid resource path: '{CountriesPath}'");
+                    continue;
+                }
 
-                    // Rating strings are compared case insensitively, providers are not consistent about casing (e.g. "VM18" vs "vm18")
-                    var dict = new Dictionary<string, ParentalRatingScore?>(StringComparer.OrdinalIgnoreCase);
-                    if (ratingSystem.Ratings is not null)
-                    {
-                        foreach (var ratingEntry in ratingSystem.Ratings)
-                        {
-                            foreach (var ratingString in ratingEntry.RatingStrings)
-                            {
-                                dict[ratingString] = ratingEntry.RatingScore;
-                            }
-                        }
+                var ratingSystem = await JsonSerializer.DeserializeAsync<ParentalRatingSystem>(stream, _jsonOptions).ConfigureAwait(false)
+                            ?? throw new InvalidOperationException($"Invalid resource path: '{CountriesPath}'");
 
-                        _allParentalRatings[ratingSystem.CountryCode] = dict;
-                    }
+                // Rating strings are compared case insensitively, providers are not consistent about casing (e.g. "VM18" vs "vm18")
+                var dict = new Dictionary<string, ParentalRatingScore?>(StringComparer.OrdinalIgnoreCase);
+                if (ratingSystem.Ratings is not null)
+                {
+                    AddRatingStrings(dict, ratingSystem.Ratings);
+
+                    _allParentalRatings[ratingSystem.CountryCode] = dict;
                 }
             }
 
             await LoadCultures().ConfigureAwait(false);
+        }
+
+        private static void AddRatingStrings(Dictionary<string, ParentalRatingScore?> dict, IReadOnlyList<ParentalRatingEntry> ratings)
+        {
+            foreach (var ratingEntry in ratings)
+            {
+                foreach (var ratingString in ratingEntry.RatingStrings)
+                {
+                    dict[ratingString] = ratingEntry.RatingScore;
+                }
+            }
         }
 
         /// <summary>
@@ -181,55 +188,65 @@ namespace Emby.Server.Implementations.Localization
                 using var reader = new StreamReader(stream);
                 await foreach (var line in reader.ReadAllLinesAsync().ConfigureAwait(false))
                 {
-                    if (string.IsNullOrWhiteSpace(line))
+                    if (ReadCultureLine(line, list, iso6392BtoTdict))
                     {
                         continue;
                     }
-
-                    var parts = line.Split('|');
-                    if (parts.Length != 5)
-                    {
-                        throw new InvalidDataException($"Invalid culture data found at: '{line}'");
-                    }
-
-                    string name = parts[3];
-                    string displayname = parts[3];
-                    if (string.IsNullOrWhiteSpace(displayname))
-                    {
-                        continue;
-                    }
-
-                    string twoCharName = parts[2];
-                    if (string.IsNullOrWhiteSpace(twoCharName))
-                    {
-                        twoCharName = string.Empty;
-                    }
-                    else if (twoCharName.Contains('-', StringComparison.OrdinalIgnoreCase))
-                    {
-                        name = twoCharName;
-                    }
-
-                    string[] threeLetterNames;
-                    if (string.IsNullOrWhiteSpace(parts[1]))
-                    {
-                        threeLetterNames = [parts[0]];
-                    }
-                    else
-                    {
-                        threeLetterNames = [parts[0], parts[1]];
-
-                        // In cases where there are two TLN the first one is ISO 639-2/T and the second one is ISO 639-2/B
-                        // We need ISO 639-2/T for the .NET cultures so we cultivate a dictionary for the translation B->T
-                        iso6392BtoTdict.TryAdd(parts[1], parts[0]);
-                    }
-
-                    list.Add(new CultureDto(name, displayname, twoCharName, threeLetterNames));
                 }
 
                 _cultureCache.Clear();
                 _cultures = list;
                 _iso6392BtoT = iso6392BtoTdict.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
             }
+        }
+
+        private static bool ReadCultureLine(string line, List<CultureDto> list, Dictionary<string, string> iso6392BtoTdict)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                return true;
+            }
+
+            var parts = line.Split('|');
+            if (parts.Length != 5)
+            {
+                throw new InvalidDataException($"Invalid culture data found at: '{line}'");
+            }
+
+            string name = parts[3];
+            string displayname = parts[3];
+            if (string.IsNullOrWhiteSpace(displayname))
+            {
+                return true;
+            }
+
+            string twoCharName = parts[2];
+            if (string.IsNullOrWhiteSpace(twoCharName))
+            {
+                twoCharName = string.Empty;
+            }
+            else if (twoCharName.Contains('-', StringComparison.OrdinalIgnoreCase))
+            {
+                name = twoCharName;
+            }
+
+            string[] threeLetterNames;
+            if (string.IsNullOrWhiteSpace(parts[1]))
+            {
+                threeLetterNames = [parts[0]];
+            }
+            else
+            {
+                threeLetterNames = [parts[0], parts[1]];
+
+                // In cases where there are two TLN the first one is ISO 639-2/T and the second one is ISO 639-2/B
+                // We need ISO 639-2/T for the .NET cultures so we cultivate a dictionary for the translation B->T
+                iso6392BtoTdict.TryAdd(parts[1], parts[0]);
+            }
+
+            list.Add(new CultureDto(name, displayname, twoCharName, threeLetterNames));
+
+            return false;
         }
 
         /// <inheritdoc />
@@ -248,10 +265,7 @@ namespace Emby.Server.Implementations.Localization
                     for (var i = 0; i < cultures.Count; i++)
                     {
                         var culture = cultures[i];
-                        if (lang.Equals(culture.DisplayName, StringComparison.OrdinalIgnoreCase)
-                            || lang.Equals(culture.Name, StringComparison.OrdinalIgnoreCase)
-                            || culture.ThreeLetterISOLanguageNames.Contains(lang, StringComparison.OrdinalIgnoreCase)
-                            || lang.Equals(culture.TwoLetterISOLanguageName, StringComparison.OrdinalIgnoreCase))
+                        if (IsLanguageMatch(lang, culture))
                         {
                             return culture;
                         }
@@ -260,6 +274,14 @@ namespace Emby.Server.Implementations.Localization
                     return null;
                 },
                 _cultures);
+        }
+
+        private static bool IsLanguageMatch(string lang, CultureDto culture)
+        {
+            return lang.Equals(culture.DisplayName, StringComparison.OrdinalIgnoreCase)
+                || lang.Equals(culture.Name, StringComparison.OrdinalIgnoreCase)
+                || culture.ThreeLetterISOLanguageNames.Contains(lang, StringComparison.OrdinalIgnoreCase)
+                || lang.Equals(culture.TwoLetterISOLanguageName, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <inheritdoc />
@@ -327,6 +349,13 @@ namespace Emby.Server.Implementations.Localization
                 ratings.Add(new("14", new(14, null)));
             }
 
+            AddUpperBoundRatings(ratings);
+
+            return [.. ratings.OrderBy(r => r.RatingScore?.Score).ThenBy(r => r.RatingScore?.SubScore)];
+        }
+
+        private static void AddUpperBoundRatings(List<ParentalRating> ratings)
+        {
             // Catchall if max rating of country is less than 21
             // Using 21 instead of 18 to be sure to allow access to all rated content except adult and banned
             if (!ratings.Any(x => x.RatingScore?.Score >= 21))
@@ -345,8 +374,6 @@ namespace Emby.Server.Implementations.Localization
             {
                 ratings.Add(new ParentalRating("Banned", new(1001, null)));
             }
-
-            return [.. ratings.OrderBy(r => r.RatingScore?.Score).ThenBy(r => r.RatingScore?.SubScore)];
         }
 
         /// <summary>
@@ -390,6 +417,11 @@ namespace Emby.Server.Implementations.Localization
                 return wholeValueScore;
             }
 
+            return GetRatingListScore(rating, countryCode);
+        }
+
+        private ParentalRatingScore? GetRatingListScore(string rating, string? countryCode)
+        {
             // Some providers may list multiple ratings separated by '/' (e.g. "SE:15 / SE:15+ / SE:Från 15 år").
             // Try each one in order and use the first that resolves.
             var ratingValues = rating.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -462,10 +494,7 @@ namespace Emby.Server.Implementations.Localization
                     return value;
                 }
 
-                if (ratingsDictionary is not null && rating.Length > countryCode.Length
-                    && rating.StartsWith(countryCode, StringComparison.OrdinalIgnoreCase)
-                    && (rating[countryCode.Length] == '-' || rating[countryCode.Length] == ':')
-                    && ratingsDictionary.TryGetValue(rating[(countryCode.Length + 1)..].Trim(), out var normalizedValue))
+                if (TryGetCountryPrefixedRating(ratingsDictionary, rating, countryCode, out var normalizedValue))
                 {
                     return normalizedValue;
                 }
@@ -480,6 +509,11 @@ namespace Emby.Server.Implementations.Localization
                 }
             }
 
+            return GetRatingScoreFromAnySystem(rating, logUnknownRating);
+        }
+
+        private ParentalRatingScore? GetRatingScoreFromAnySystem(string rating, bool logUnknownRating)
+        {
             // If we don't find anything, check all ratings systems, starting with US
             if (_allParentalRatings.TryGetValue("us", out var usRatings) && usRatings.TryGetValue(rating, out var usValue))
             {
@@ -496,14 +530,29 @@ namespace Emby.Server.Implementations.Localization
 
             // Try splitting by country prefix separator to handle "US:PG-13", "Germany: FSK-18", "DE-FSK-18".
             // A '/' marks a list of ratings, which this would split into the first entry's country and the last entry's rating
-            if (!rating.Contains('/', StringComparison.Ordinal)
-                && (TryGetRatingScoreBySeparator(rating, ':', logUnknownRating, out var result)
-                    || TryGetRatingScoreBySeparator(rating, '-', logUnknownRating, out result)))
+            if (TryGetRatingScoreByCountrySeparator(rating, logUnknownRating, out var result))
             {
                 return result;
             }
 
             return null;
+        }
+
+        private bool TryGetRatingScoreByCountrySeparator(string rating, bool logUnknownRating, out ParentalRatingScore? result)
+        {
+            result = default;
+            return !rating.Contains('/', StringComparison.Ordinal)
+                && (TryGetRatingScoreBySeparator(rating, ':', logUnknownRating, out result)
+                    || TryGetRatingScoreBySeparator(rating, '-', logUnknownRating, out result));
+        }
+
+        private static bool TryGetCountryPrefixedRating(Dictionary<string, ParentalRatingScore?>? ratingsDictionary, string rating, string countryCode, out ParentalRatingScore? normalizedValue)
+        {
+            normalizedValue = default;
+            return ratingsDictionary is not null && rating.Length > countryCode.Length
+                    && rating.StartsWith(countryCode, StringComparison.OrdinalIgnoreCase)
+                    && (rating[countryCode.Length] == '-' || rating[countryCode.Length] == ':')
+                    && ratingsDictionary.TryGetValue(rating[(countryCode.Length + 1)..].Trim(), out normalizedValue);
         }
 
         private bool TryGetRatingScoreBySeparator(string rating, char separator, bool logUnknownRating, out ParentalRatingScore? result)
@@ -525,21 +574,9 @@ namespace Emby.Server.Implementations.Localization
 
             string? resolvedCountryCode = null;
 
-            if (_allParentalRatings.ContainsKey(countryPart))
-            {
-                resolvedCountryCode = countryPart;
-            }
-            else
-            {
-                var culture = FindLanguageInfo(countryPart);
-                if (culture is not null)
-                {
-                    resolvedCountryCode = culture.TwoLetterISOLanguageName;
-                }
-            }
+            resolvedCountryCode = ResolveRatingCountryCode(countryPart, resolvedCountryCode);
 
-            if (resolvedCountryCode is not null
-                && _allParentalRatings.TryGetValue(resolvedCountryCode, out var countryRatings))
+            if (TryGetCountryRatings(resolvedCountryCode, out var countryRatings))
             {
                 if (countryRatings.TryGetValue(ratingPart, out result))
                 {
@@ -574,6 +611,31 @@ namespace Emby.Server.Implementations.Localization
             result = GetRatingScore(ratingPart, resolvedCountryCode);
 
             return true;
+        }
+
+        private bool TryGetCountryRatings([NotNullWhen(true)] string? resolvedCountryCode, [NotNullWhen(true)] out Dictionary<string, ParentalRatingScore?>? countryRatings)
+        {
+            countryRatings = default;
+            return resolvedCountryCode is not null
+                && _allParentalRatings.TryGetValue(resolvedCountryCode, out countryRatings);
+        }
+
+        private string? ResolveRatingCountryCode(string countryPart, string? resolvedCountryCode)
+        {
+            if (_allParentalRatings.ContainsKey(countryPart))
+            {
+                resolvedCountryCode = countryPart;
+            }
+            else
+            {
+                var culture = FindLanguageInfo(countryPart);
+                if (culture is not null)
+                {
+                    resolvedCountryCode = culture.TwoLetterISOLanguageName;
+                }
+            }
+
+            return resolvedCountryCode;
         }
 
         /// <summary>

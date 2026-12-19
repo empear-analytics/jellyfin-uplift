@@ -148,3 +148,20 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (filled in by the agent, 2026-12-18)
+
+```
+Task: R7-149 (MediaBrowser.XbmcMetadata/Parsers/MovieNfoParser.cs)
+Baseline score: 8.91
+Final score:    9.68
+Steps completed: 5 commits (ParseSetXml x2, FetchDataFromXmlNode x3)
+Steps reverted:  4 probes (see below)
+Smells left without a recipe: Constructor Over-Injection (MovieNfoParser, 6 arguments; constructor frozen)
+Build: PASS (XbmcMetadata project and Jellyfin.Server.Integration.Tests, 0 warnings)
+Tests: PASS (Jellyfin.XbmcMetadata.Tests 38/38; acceptance classes AutoCollection, Nfo, MusicVideo green)
+Recipes used: E (ReadSetCollectionName, ReadSetElement, ReadSetElementContent), P (imdb id test, music video pattern predicate), P+E pair (album section)
+Reverted probes: E on the "id" section 9.36 -> 8.81 (Overall Code Complexity); E on artist+album with duplicated labels 9.36 -> 9.09; SS rule 8 moving artist/album/default to a helper 9.36 -> 9.09 (Overall Code Complexity); P on the set test alone FLAT (not needed once the album step was used).
+Candidate new recipes: none. Observation: CodeScene's Overall Code Complexity fires when a switch is duplicated or split into a second switch; extracting one section as a method (keeping its label) is the cheaper way to cut a switch's cc.
+Unsure about: the guard reports one added literal ("artist" again) only in a discarded probe, not in the kept commits.
+```

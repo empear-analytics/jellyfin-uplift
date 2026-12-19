@@ -169,3 +169,25 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## Report (filled in)
+
+```
+Task: R7-036 (Emby.Server.Implementations/Playlists/PlaylistManager.cs)
+Baseline score: 6.40
+Final score:    9.38 (one file, no split)
+Steps completed: 3 of 4 (steps 1-3; step 4 has no recipe)
+Steps reverted:  extract .wpl+.zpl+.m3u+.pls (WORSE, new Code Duplication); extract .zpl on top (DOWN 7.54 -> 7.33, Code Duplication);
+                 XL tail from .zpl (DOWN 7.61 -> 7.33, Code Duplication); PO group PlaylistFileTarget (FLAT 9.38);
+                 PO group + ItemPathParts/RelativePathParts (FLAT 9.38)
+Smells left without a recipe: Constructor Over-Injection (7 args, frozen public ctor); Primitive Obsession (primitives sit in frozen public IPlaylistManager methods; PO on the private ones was FLAT)
+Build: PASS (Emby.Server.Implementations project; Jellyfin.sln not built whole; integration test project built)
+Tests: PASS (Jellyfin.Server.Implementations.Tests 1102 passed each step; acceptance classes PlaylistFile, PlaylistSharing, QueryWildcards, PlaylistOwnerMigration, SavedListFiles, ControllerFlow all green after commit 8; full integration suite not run)
+Commits: 4e71361aaa a96e20ceca 30a704b883 548924c7ea 66ab1e968d 9f92d402e5 b01250b375 25d3e59074 (+ this report commit)
+Unsure about: mutation net only fair; acceptance run once, after commit 8, not after commit 4.
+```
+
+Scores: 6.40 -> 7.31 (E+D .m3u/.pls) -> 7.54 (E .wpl) -> 7.61 (XL) -> 7.89 (E SetMediaTypeFromItems) -> 8.54 (E SetMediaTypeFromItem) -> 8.81 (P) -> 9.09 (PO PlaylistItemIds) -> 9.38 (E SetZplEntryArtists).
+Recipes used: E, D, XL, P, PO. Candidate new recipe: none certain; the blocker is that near-duplicate
+extracted methods (.wpl/.zpl/.m3u entry loops, differing in several types and property names) raise Code Duplication,
+so the .zpl loop stays inline in SavePlaylistFile (now below cc 9 after the artists extraction).

@@ -153,62 +153,29 @@ namespace Emby.Server.Implementations.Data
         }
 
         public static bool TryGetBoolean(this SqliteDataReader reader, int index, out bool result)
-        {
-            if (reader.IsDBNull(index))
-            {
-                result = default;
-                return false;
-            }
-
-            result = reader.GetBoolean(index);
-            return true;
-        }
+            => TryReadValue(reader, index, out result, static (r, i) => r.GetBoolean(i));
 
         public static bool TryGetInt32(this SqliteDataReader reader, int index, out int result)
-        {
-            if (reader.IsDBNull(index))
-            {
-                result = default;
-                return false;
-            }
-
-            result = reader.GetInt32(index);
-            return true;
-        }
+            => TryReadValue(reader, index, out result, static (r, i) => r.GetInt32(i));
 
         public static bool TryGetInt64(this SqliteDataReader reader, int index, out long result)
-        {
-            if (reader.IsDBNull(index))
-            {
-                result = default;
-                return false;
-            }
-
-            result = reader.GetInt64(index);
-            return true;
-        }
+            => TryReadValue(reader, index, out result, static (r, i) => r.GetInt64(i));
 
         public static bool TryGetSingle(this SqliteDataReader reader, int index, out float result)
-        {
-            if (reader.IsDBNull(index))
-            {
-                result = default;
-                return false;
-            }
-
-            result = reader.GetFloat(index);
-            return true;
-        }
+            => TryReadValue(reader, index, out result, static (r, i) => r.GetFloat(i));
 
         public static bool TryGetDouble(this SqliteDataReader reader, int index, out double result)
+            => TryReadValue(reader, index, out result, static (r, i) => r.GetDouble(i));
+
+        private static bool TryReadValue<T>(SqliteDataReader reader, int index, out T result, Func<SqliteDataReader, int, T> read)
         {
             if (reader.IsDBNull(index))
             {
-                result = default;
+                result = default!;
                 return false;
             }
 
-            result = reader.GetDouble(index);
+            result = read(reader, index);
             return true;
         }
 

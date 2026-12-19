@@ -21,35 +21,9 @@ namespace MediaBrowser.Controller.Entities
             BaseItem item,
             User user,
             InternalItemsQuery query,
-            IUserDataManager userDataManager,
-            ILibraryManager libraryManager)
+            FilterServices services)
         {
-            if (DoesNotStartWithName(item, query))
-            {
-                return false;
-            }
-
-            if (IsBeforeNameStartsWithOrGreater(item, query))
-            {
-                return false;
-            }
-
-            if (IsNotAfterNameLessThan(item, query))
-            {
-                return false;
-            }
-
-            if (IsOutsideMediaTypes(item, query))
-            {
-                return false;
-            }
-
-            if (IsOutsideIncludeItemTypes(item, query))
-            {
-                return false;
-            }
-
-            if (IsInExcludeItemTypes(item, query))
+            if (IsOutsideNameOrTypeFilters(item, query))
             {
                 return false;
             }
@@ -64,149 +38,29 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            UserItemData userData = null;
-
-            if (query.IsLiked.HasValue)
+            if (IsUserDataMismatch(item, user, query, services.UserDataManager))
             {
-                userData = userDataManager.GetUserData(user, item);
-                if (!userData.Likes.HasValue || userData.Likes != query.IsLiked.Value)
-                {
-                    return false;
-                }
-            }
-
-            if (query.IsFavoriteOrLiked.HasValue)
-            {
-                userData ??= userDataManager.GetUserData(user, item);
-                var isFavoriteOrLiked = userData.IsFavorite || (userData.Likes ?? false);
-
-                if (isFavoriteOrLiked != query.IsFavoriteOrLiked.Value)
-                {
-                    return false;
-                }
-            }
-
-            if (query.IsFavorite.HasValue)
-            {
-                userData ??= userDataManager.GetUserData(user, item);
-                if (userData.IsFavorite != query.IsFavorite.Value)
-                {
-                    return false;
-                }
-            }
-
-            if (query.IsResumable.HasValue)
-            {
-                userData ??= userDataManager.GetUserData(user, item);
-                var isResumable = userData.PlaybackPositionTicks > 0;
-
-                if (isResumable != query.IsResumable.Value)
-                {
-                    return false;
-                }
+                return false;
             }
 
             // IsPlayed is answered by the collection Filter() overload for folders and leaves alike.
 
-            if (IsLockedMismatch(item, query))
+            if (IsLockedOrProviderIdMismatch(item, query))
             {
                 return false;
             }
 
-            if (IsOverviewPresenceMismatch(item, query))
+            if (IsParentalRatingMismatch(item, query))
             {
                 return false;
             }
 
-            if (IsProviderIdPresenceMismatch(item, query.HasImdbId, MetadataProvider.Imdb))
+            if (IsOutsideGenreStudioImageOrYear(item, query, services.LibraryManager))
             {
                 return false;
             }
 
-            if (IsProviderIdPresenceMismatch(item, query.HasTmdbId, MetadataProvider.Tmdb))
-            {
-                return false;
-            }
-
-            if (IsProviderIdPresenceMismatch(item, query.HasTvdbId, MetadataProvider.Tvdb))
-            {
-                return false;
-            }
-
-            if (query.HasParentalRating.HasValue)
-            {
-                var val = query.HasParentalRating.Value;
-
-                var rating = item.CustomRating;
-
-                if (string.IsNullOrEmpty(rating))
-                {
-                    rating = item.OfficialRating;
-                }
-
-                if (val)
-                {
-                    if (string.IsNullOrEmpty(rating))
-                    {
-                        return false;
-                    }
-                }
-                else
-                {
-                    if (!string.IsNullOrEmpty(rating))
-                    {
-                        return false;
-                    }
-                }
-            }
-
-            // Apply genre filter
-            if (IsOutsideGenres(item, query))
-            {
-                return false;
-            }
-
-            if (IsOutsideImageTypes(item, query))
-            {
-                return false;
-            }
-
-            // Apply studio filter
-            if (IsOutsideStudioIds(item, query, libraryManager))
-            {
-                return false;
-            }
-
-            // Apply genre filter
-            if (IsOutsideGenreIds(item, query, libraryManager))
-            {
-                return false;
-            }
-
-            // Apply year filter
-            if (IsOutsideYears(item, query))
-            {
-                return false;
-            }
-
-            // Apply official rating filter
-            if (IsOutsideOfficialRatings(item, query))
-            {
-                return false;
-            }
-
-            if (IsOutsideItemIds(item, query))
-            {
-                return false;
-            }
-
-            // Apply tag filter
-            if (IsOutsideTags(item, query))
-            {
-                return false;
-            }
-
-            if (IsBelowMinCommunityRating(item, query))
+            if (IsOutsideRatingIdOrTagFilters(item, query))
             {
                 return false;
             }
@@ -264,15 +118,60 @@ namespace MediaBrowser.Controller.Entities
             return true;
         }
 
-        private static bool IsOverviewPresenceMismatch(BaseItem item, InternalItemsQuery query)
+        private static bool IsUserDataMismatch(BaseItem item, User user, InternalItemsQuery query, IUserDataManager userDataManager)
         {
-            if (query.HasOverview.HasValue)
+            UserItemData userData = null;
+
+            if (query.IsLiked.HasValue)
             {
-                var filterValue = query.HasOverview.Value;
+                userData = userDataManager.GetUserData(user, item);
+                if (!userData.Likes.HasValue || userData.Likes != query.IsLiked.Value)
+                {
+                    return true;
+                }
+            }
 
-                var hasValue = !string.IsNullOrEmpty(item.Overview);
+            return IsFavoriteOrLikedMismatch(new UserDataContext(item, user, query, userDataManager), userData);
+        }
 
-                if (hasValue != filterValue)
+        private static bool IsFavoriteOrLikedMismatch(UserDataContext context, UserItemData userData)
+        {
+            if (context.Query.IsFavoriteOrLiked.HasValue)
+            {
+                userData ??= context.UserDataManager.GetUserData(context.User, context.Item);
+                var isFavoriteOrLiked = userData.IsFavorite || (userData.Likes ?? false);
+
+                if (isFavoriteOrLiked != context.Query.IsFavoriteOrLiked.Value)
+                {
+                    return true;
+                }
+            }
+
+            return IsFavoriteOrResumableMismatch(context, userData);
+        }
+
+        private static bool IsFavoriteOrResumableMismatch(UserDataContext context, UserItemData userData)
+        {
+            if (context.Query.IsFavorite.HasValue)
+            {
+                userData ??= context.UserDataManager.GetUserData(context.User, context.Item);
+                if (userData.IsFavorite != context.Query.IsFavorite.Value)
+                {
+                    return true;
+                }
+            }
+
+            return IsResumableMismatch(context, userData);
+        }
+
+        private static bool IsResumableMismatch(UserDataContext context, UserItemData userData)
+        {
+            if (context.Query.IsResumable.HasValue)
+            {
+                userData ??= context.UserDataManager.GetUserData(context.User, context.Item);
+                var isResumable = userData.PlaybackPositionTicks > 0;
+
+                if (isResumable != context.Query.IsResumable.Value)
                 {
                     return true;
                 }
@@ -281,60 +180,8 @@ namespace MediaBrowser.Controller.Entities
             return false;
         }
 
-        private static bool IsLockedMismatch(BaseItem item, InternalItemsQuery query)
-        {
-            if (query.IsLocked.HasValue)
-            {
-                var val = query.IsLocked.Value;
-                if (item.IsLocked != val)
-                {
-                    return true;
-                }
-            }
+        private readonly record struct FilterServices(IUserDataManager UserDataManager, ILibraryManager LibraryManager);
 
-            return false;
-        }
-
-        private static bool IsOutsideItemIds(BaseItem item, InternalItemsQuery query)
-        {
-            if (query.ItemIds.Length > 0)
-            {
-                if (!query.ItemIds.Contains(item.Id))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool IsOutsideTags(BaseItem item, InternalItemsQuery query)
-        {
-            var tags = query.Tags;
-            if (tags.Length > 0)
-            {
-                if (!tags.Any(v => item.Tags.Contains(v, StringComparison.OrdinalIgnoreCase)))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool IsBelowMinCommunityRating(BaseItem item, InternalItemsQuery query)
-        {
-            if (query.MinCommunityRating.HasValue)
-            {
-                var val = query.MinCommunityRating.Value;
-
-                if (!(item.CommunityRating.HasValue && item.CommunityRating >= val))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        private readonly record struct UserDataContext(BaseItem Item, User User, InternalItemsQuery Query, IUserDataManager UserDataManager);
     }
 }

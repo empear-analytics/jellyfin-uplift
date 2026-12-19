@@ -184,3 +184,18 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report block (round 7, pass 3)
+
+```
+Task: R7-029 (src/Jellyfin.Drawing.Skia/SkiaEncoder.cs)
+Baseline score: 8.28 measured on this branch (the 5.85 above is stale)
+Final score:    SkiaEncoder.cs 9.68; SkiaEncoder.ImageSize.cs, .Orient.cs, .Bitmap.cs, .Trickplay.cs 10.00 each
+Commits: 2ce3bf6a71 (S: ImageSize, Orient, Bitmap files; 8.28 -> 9.38 UP), 91ea5cdb38 (S, FLAT 9.38, enables PO: Trickplay file with trickplay, blur hash and typeface members), 849c9410f5 (PO group over five private methods; pair 9.38 -> 9.68 UP)
+Steps reverted: PO group alone on the unsplit file (FLAT, twice, including the six-struct group); the Trickplay move alone (FLAT)
+Smells left: Excess Number of Function Arguments on the public EncodeImage (8 arguments, frozen signature). Low Cohesion and Primitive Obsession are gone.
+Build: PASS (project, tests/Jellyfin.Server.Integration.Tests, 0 warnings). Tests: Jellyfin.Drawing.Skia.Tests 28/28; the nine acceptance classes of the mutation-table row (Photo, ImageDelivery, TrickplayEdges, Trickplay, Image, SvgImage, LibraryScan, ImageSaving, ItemAccess) all pass. Full integration suite and Stryker not run, as instructed.
+Recipes used: S (twice), PO. No new recipe.
+Candidate recipes: none. Note for Recipe S: a public member may move to another partial file (signature unchanged), which moves its primitive parameters out of the file that carries Primitive Obsession; that is what cleared the smell here, together with PO.
+Unsure about: nothing. Low Cohesion cleared by splitting Decode/Orient/ImageSize members from Encode/Compose, with the original keeping fields, encode, resize, collage and indicator members.
+```

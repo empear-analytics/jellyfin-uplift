@@ -64,20 +64,32 @@ namespace MediaBrowser.Controller.Entities
                 case CollectionType.books:
                     return GetBooks(queryParent, user, query);
 
-                case CollectionType.tvshows:
-                    return GetTvView(queryParent, user, query);
-
                 case CollectionType.movies:
                     return GetMovieFolders(queryParent, user, query);
+
+                case CollectionType.tvgenre:
+                    return GetTvGenreItems(queryParent, displayParent, user, query);
+
+                case CollectionType.moviegenre:
+                    return GetMovieGenreItems(queryParent, displayParent, user, query);
+
+                default:
+                    return GetTvViewItems(viewType, queryParent, user, query);
+            }
+        }
+
+        private QueryResult<BaseItem> GetTvViewItems(CollectionType? viewType, Folder queryParent, User user, InternalItemsQuery query)
+        {
+            switch (viewType)
+            {
+                case CollectionType.tvshows:
+                    return GetTvView(queryParent, user, query);
 
                 case CollectionType.tvshowseries:
                     return GetTvSeries(queryParent, user, query);
 
                 case CollectionType.tvgenres:
                     return GetTvGenres(queryParent, user, query);
-
-                case CollectionType.tvgenre:
-                    return GetTvGenreItems(queryParent, displayParent, user, query);
 
                 case CollectionType.tvresume:
                     return GetTvResume(queryParent, user, query);
@@ -88,6 +100,15 @@ namespace MediaBrowser.Controller.Entities
                 case CollectionType.tvlatest:
                     return GetTvLatest(queryParent, user, query);
 
+                default:
+                    return GetMovieViewItems(viewType, queryParent, user, query);
+            }
+        }
+
+        private QueryResult<BaseItem> GetMovieViewItems(CollectionType? viewType, Folder queryParent, User user, InternalItemsQuery query)
+        {
+            switch (viewType)
+            {
                 case CollectionType.moviefavorites:
                     return GetFavoriteMovies(queryParent, user, query);
 
@@ -96,9 +117,6 @@ namespace MediaBrowser.Controller.Entities
 
                 case CollectionType.moviegenres:
                     return GetMovieGenres(queryParent, user, query);
-
-                case CollectionType.moviegenre:
-                    return GetMovieGenreItems(queryParent, displayParent, user, query);
 
                 default:
                     return GetMovieResumeToFavoriteSeriesItems(viewType, queryParent, user, query);
@@ -440,7 +458,7 @@ namespace MediaBrowser.Controller.Entities
             IUserDataManager userDataManager,
             ILibraryManager libraryManager)
         {
-            var filtered = items.Where(i => Filter(i, user, query, userDataManager, libraryManager));
+            var filtered = items.Where(i => Filter(i, user, query, new FilterServices(userDataManager, libraryManager)));
 
             if (query.IsPlayed.HasValue && user is not null)
             {

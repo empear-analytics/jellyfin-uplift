@@ -170,3 +170,52 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-096 (MediaBrowser.Controller/Entities/Video.cs)
+Baseline score: 8.15
+Final score:    9.84
+Steps completed: 4 of 5 (steps 1 to 4 and the file-level Primitive Obsession; step 5, RefreshedOwnedItems, blocked)
+Steps reverted:  2   (step 4: also extracting the block that creates a missing alternate version brought Low
+                 Cohesion, 9.38 -> 8.41 DOWN, so only the linked-child block was kept; step 5: each E extraction
+                 of RefreshedOwnedItems, alone or both, brought Low Cohesion, 9.53 -> 8.54 and later 9.84 -> 8.81
+                 DOWN. A probe with a trivial private method showed that any one more method brings Low Cohesion.)
+Smells left without a recipe: Bumpy Road Ahead on RefreshedOwnedItems (2 bumps): every extracting recipe (E, ET,
+                 XL) adds a method, and one more method brings Low Cohesion (DOWN). No other smell is left.
+Build: PASS (Jellyfin.sln --no-incremental: 0 errors, 211 warnings, the base count; none in this file)
+Tests: Per step: Jellyfin.Controller.Tests 214 passed / 1197 skipped after every step.
+       Integration (end of task): 1006 passed, 1 failed, 3 skipped; the failure was
+       SchedulesDirectErrorAcceptanceTests.SchedulesDirectErrors_MatchRecording (a guide refresh "Cancelled"
+       instead of "Completed" in a 37-minute run under load; Live TV, which Video does not drive); it passed when rerun alone (1 passed).
+       The alternate-version, multi-part, media-source and library-scan acceptance suites passed in the full run.
+Commits: 67da007cb9 1a48fae360 c3e3f48b5f 0f6c9614c3 62c680c933 df0ba76b34 9f2f122af1 a421a75eec
+Scores per step: P HasNoAlternateVersions 8.23; CI ApplyPlayedStateToVersion 8.41 (chosen over E on the played
+       branch, 8.25, and E plus CI on the else branch, 8.25); E MarkVersionPlayed 8.54 (PropagatePlayedState done);
+       E RemoveOrphanedOwnedVideo + EnsureExpectedVideoType 8.95; PO OwnedVideoSource(copyTitleMetadata, path) on
+       the five-argument RefreshMetadataForOwnedVideo 9.24 (the run (path, itemType) measured the same; this one
+       can be shared); E GetUserDataKeys branches 9.38; E LinkLocalAlternateVersion 9.53; PO group
+       (RefreshMetadataForVersions shares OwnedVideoSource, RemoveOrphanedOwnedVideo takes OwnedVideoKey), each
+       alone FLAT 9.53, together 9.84 and Primitive Obsession cleared.
+Coverage: no unit test covers Video directly; the acceptance suites of the integration tests drive it.
+       Mutation score unknown.
+Candidate recipes (not added tonight; measured, not committed):
+  1. Recipe S for Low Cohesion: when every extraction scores DOWN only because one more method brings Low
+     Cohesion, a split. Measured: moving GetExtraOwnerIds, GetOwnedVersionIds, GetOwnerIdForExtra and
+     MatchedVersionNameLength to Video.Extras.cs (Video made partial) is FLAT (9.84), and with the first E step of
+     RefreshedOwnedItems on top Video.cs reaches 10.00 and Video.Extras.cs scores 10.00. Recipe S's Use when names
+     only Number of Functions and Overall Code Complexity, so this was not applied.
+  2. Recipe G for Bumpy Road on the tail of a method: the last bump of RefreshedOwnedItems is
+     if (IsFileProtocol && SupportsOwnedItems) { ... } return hasChanges; inverted to
+     if (!(IsFileProtocol && SupportsOwnedItems)) { return hasChanges; } it scores 10.00 with no new method. Not
+     applied: Recipe G's Use when is Deep, Nested Complexity, and the unnested local tasks then clashes with the
+     tasks of the earlier IsStacked block (CS0136), so it also needs a local renamed, which no recipe allows.
+Unsure about:
+  - The four-argument private RefreshMetadataForOwnedVideo hides the protected BaseItem method of the same
+    signature (new); it was left unchanged on purpose: changing its signature would make the calls in
+    RefreshMetadataForVersions bind to the base method. RefreshMetadataForVersions therefore still calls it with
+    parts.CopyTitleMetadata and parts.Path rather than forwarding the struct.
+  - Commits 3 and 8 change helpers created earlier in the task (ApplyPlayedStateToVersion,
+    RemoveOrphanedOwnedVideo); their messages name the step they belong to.
+```
