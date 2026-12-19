@@ -75,18 +75,7 @@ namespace MediaBrowser.Providers.Manager
         {
             var singular = new List<ItemImageInfo>();
             var itemMetadataPath = item.GetInternalMetadataPath();
-            for (var i = 0; i < _singularImages.Length; i++)
-            {
-                var currentImage = item.GetImageInfo(_singularImages[i], 0);
-                if (currentImage is not null)
-                {
-                    var imageInMetadataFolder = currentImage.Path.StartsWith(itemMetadataPath, StringComparison.OrdinalIgnoreCase);
-                    if (IsRemovableImage(imageInMetadataFolder, canDeleteLocal, item))
-                    {
-                        singular.Add(currentImage);
-                    }
-                }
-            }
+            AddRemovableSingularImages(item, itemMetadataPath, canDeleteLocal, singular);
 
             foreach (var backdrop in item.GetImages(ImageType.Backdrop))
             {
@@ -100,6 +89,22 @@ namespace MediaBrowser.Providers.Manager
             PruneImages(item, singular);
 
             return singular.Count > 0;
+        }
+
+        private static void AddRemovableSingularImages(BaseItem item, string itemMetadataPath, bool canDeleteLocal, List<ItemImageInfo> singular)
+        {
+            for (var i = 0; i < _singularImages.Length; i++)
+            {
+                var currentImage = item.GetImageInfo(_singularImages[i], 0);
+                if (currentImage is not null)
+                {
+                    var imageInMetadataFolder = currentImage.Path.StartsWith(itemMetadataPath, StringComparison.OrdinalIgnoreCase);
+                    if (IsRemovableImage(imageInMetadataFolder, canDeleteLocal, item))
+                    {
+                        singular.Add(currentImage);
+                    }
+                }
+            }
         }
 
         private static bool IsRemovableImage(bool imageInMetadataFolder, bool canDeleteLocal, BaseItem item)
