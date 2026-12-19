@@ -90,7 +90,7 @@ public partial class NextUpService : INextUpService
         var userId = filter.User.Id;
         var episodeTypeName = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Episode];
 
-        var scope = new NextUpScope(context, episodeTypeName, seriesKeys, userId, filter);
+        var scope = new NextUpScope(context, episodeTypeName, seriesKeys, userId, filter, includeSpecials, includeWatchedForRewatching);
         var lastWatchedInfo = GetLastWatchedInfo(scope);
 
         var lastWatchedByDateInfo = GetLastWatchedByDateInfo(scope, includeWatchedForRewatching);
@@ -106,64 +106,7 @@ public partial class NextUpService : INextUpService
 
         FindNextUnplayedEpisodes(scope, positionLookup, nextEpisodeIds, seriesNextIdMap);
 
-        var seriesNextPlayedIdMap = new Dictionary<string, Guid>();
-        if (includeWatchedForRewatching)
-        {
-            var allPlayedBase = context.BaseItems
-                .AsNoTracking()
-                .Where(e => e.Type == episodeTypeName)
-                .Where(e => e.SeriesPresentationUniqueKey != null && seriesKeys.Contains(e.SeriesPresentationUniqueKey))
-                .Where(e => e.ParentIndexNumber != 0)
-                .Where(e => !e.IsVirtualItem)
-                .Where(DescendantQueryHelper.IsPlayedBy(userId));
-            allPlayedBase = _queryHelpers.ApplyAccessFiltering(context, allPlayedBase, filter);
-            var allPlayedCandidates = allPlayedBase
-                .Select(e => new
-                {
-                    e.Id,
-                    e.SeriesPresentationUniqueKey,
-                    e.ParentIndexNumber,
-                    EpisodeNumber = e.IndexNumber
-                })
-                .ToList();
-
-            foreach (var seriesKey in seriesKeys)
-            {
-                if (!lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId))
-                {
-                    continue;
-                }
-
-                var lastByDateEntity = lastWatchedEpisodes.GetValueOrDefault(lastByDateId);
-                if (lastByDateEntity is null)
-                {
-                    continue;
-                }
-
-                var playedCandidates = allPlayedCandidates
-                    .Where(c => c.SeriesPresentationUniqueKey == seriesKey);
-
-                if (lastByDateEntity.ParentIndexNumber.HasValue && lastByDateEntity.IndexNumber.HasValue)
-                {
-                    var lastSeason = lastByDateEntity.ParentIndexNumber.Value;
-                    var lastEp = lastByDateEntity.IndexNumber.Value;
-                    playedCandidates = playedCandidates.Where(c =>
-                        c.ParentIndexNumber > lastSeason
-                        || (c.ParentIndexNumber == lastSeason && c.EpisodeNumber > lastEp));
-                }
-
-                var nextPlayedCandidate = playedCandidates
-                    .OrderBy(c => c.ParentIndexNumber)
-                    .ThenBy(c => c.EpisodeNumber)
-                    .FirstOrDefault();
-
-                if (nextPlayedCandidate is not null && nextPlayedCandidate.Id != Guid.Empty)
-                {
-                    nextEpisodeIds.Add(nextPlayedCandidate.Id);
-                    seriesNextPlayedIdMap[seriesKey] = nextPlayedCandidate.Id;
-                }
-            }
-        }
+        var seriesNextPlayedIdMap = FindNextPlayedEpisodes(scope, lastWatchedByDateInfo, lastWatchedEpisodes, nextEpisodeIds);
 
         var nextEpisodes = GetNextEpisodes(scope, nextEpisodeIds);
 
@@ -215,5 +158,5 @@ public partial class NextUpService : INextUpService
         return result;
     }
 
-    private readonly record struct NextUpScope(JellyfinDbContext Context, string EpisodeTypeName, IReadOnlyList<string> SeriesKeys, Guid UserId, InternalItemsQuery Filter);
+    private readonly record struct NextUpScope(JellyfinDbContext Context, string EpisodeTypeName, IReadOnlyList<string> SeriesKeys, Guid UserId, InternalItemsQuery Filter, bool IncludeSpecials, bool IncludeWatchedForRewatching);
 }
