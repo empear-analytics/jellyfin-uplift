@@ -644,37 +644,9 @@ public class ItemPersistenceService : IItemPersistenceService
     {
         var newLinkedChildren = new List<(Guid ChildId, LinkedChildType Type)>();
 
-        if (video.LocalAlternateVersions.Length > 0)
-        {
-            var pathsToResolve = video.LocalAlternateVersions.Where(p => !string.IsNullOrEmpty(p)).ToList();
-            if (pathsToResolve.Count > 0)
-            {
-                var pathToIdMap = context.BaseItems
-                    .Where(e => e.Path != null && pathsToResolve.Contains(e.Path))
-                    .Select(e => new { e.Path, e.Id })
-                    .GroupBy(e => e.Path!)
-                    .ToDictionary(g => g.Key, g => g.First().Id);
+        AddLocalAlternateVersions(context, video, newLinkedChildren);
 
-                foreach (var path in pathsToResolve)
-                {
-                    if (pathToIdMap.TryGetValue(path, out var childId))
-                    {
-                        newLinkedChildren.Add((childId, LinkedChildType.LocalAlternateVersion));
-                    }
-                }
-            }
-        }
-
-        if (video.LinkedAlternateVersions.Length > 0)
-        {
-            foreach (var linkedChild in video.LinkedAlternateVersions)
-            {
-                if (linkedChild.ItemId.HasValue && !linkedChild.ItemId.Value.IsEmpty())
-                {
-                    newLinkedChildren.Add((linkedChild.ItemId.Value, LinkedChildType.LinkedAlternateVersion));
-                }
-            }
-        }
+        AddLinkedAlternateVersions(video, newLinkedChildren);
 
         // Deduplicate; local (file-based) relationships take priority over linked (user-merged)
         // ones, matching the LinkedChildren migration.
@@ -813,18 +785,7 @@ public class ItemPersistenceService : IItemPersistenceService
         var resolvedChildren = new List<(LinkedChild Child, Guid ChildId)>();
         foreach (var linkedChild in folder.LinkedChildren)
         {
-            var childItemId = linkedChild.ItemId;
-            if (!childItemId.HasValue || childItemId.Value.IsEmpty() || !knownChildIds.Contains(childItemId.Value))
-            {
-                if (!string.IsNullOrEmpty(linkedChild.Path) && pathToIdMap.TryGetValue(linkedChild.Path, out var resolvedId))
-                {
-                    childItemId = resolvedId;
-                }
-                else if (Guid.TryParse(linkedChild.LibraryItemId, out var libraryItemId) && !libraryItemId.IsEmpty())
-                {
-                    childItemId = libraryItemId;
-                }
-            }
+            var childItemId = ResolveChildItemId(linkedChild, knownChildIds, pathToIdMap);
 #pragma warning restore CS0618
 
             if (childItemId.HasValue && !childItemId.Value.IsEmpty())
@@ -871,6 +832,64 @@ public class ItemPersistenceService : IItemPersistenceService
             });
 
             sortOrder++;
+        }
+    }
+
+    private static Guid? ResolveChildItemId(LinkedChild linkedChild, HashSet<Guid> knownChildIds, Dictionary<string, Guid> pathToIdMap)
+    {
+#pragma warning disable CS0618 // Type or member is obsolete - legacy path resolution for old data
+        var childItemId = linkedChild.ItemId;
+        if (!childItemId.HasValue || childItemId.Value.IsEmpty() || !knownChildIds.Contains(childItemId.Value))
+        {
+            if (!string.IsNullOrEmpty(linkedChild.Path) && pathToIdMap.TryGetValue(linkedChild.Path, out var resolvedId))
+            {
+                childItemId = resolvedId;
+            }
+            else if (Guid.TryParse(linkedChild.LibraryItemId, out var libraryItemId) && !libraryItemId.IsEmpty())
+            {
+                childItemId = libraryItemId;
+            }
+        }
+#pragma warning restore CS0618
+
+        return childItemId;
+    }
+
+    private static void AddLocalAlternateVersions(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren)
+    {
+        if (video.LocalAlternateVersions.Length > 0)
+        {
+            var pathsToResolve = video.LocalAlternateVersions.Where(p => !string.IsNullOrEmpty(p)).ToList();
+            if (pathsToResolve.Count > 0)
+            {
+                var pathToIdMap = context.BaseItems
+                    .Where(e => e.Path != null && pathsToResolve.Contains(e.Path))
+                    .Select(e => new { e.Path, e.Id })
+                    .GroupBy(e => e.Path!)
+                    .ToDictionary(g => g.Key, g => g.First().Id);
+
+                foreach (var path in pathsToResolve)
+                {
+                    if (pathToIdMap.TryGetValue(path, out var childId))
+                    {
+                        newLinkedChildren.Add((childId, LinkedChildType.LocalAlternateVersion));
+                    }
+                }
+            }
+        }
+    }
+
+    private static void AddLinkedAlternateVersions(Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren)
+    {
+        if (video.LinkedAlternateVersions.Length > 0)
+        {
+            foreach (var linkedChild in video.LinkedAlternateVersions)
+            {
+                if (linkedChild.ItemId.HasValue && !linkedChild.ItemId.Value.IsEmpty())
+                {
+                    newLinkedChildren.Add((linkedChild.ItemId.Value, LinkedChildType.LinkedAlternateVersion));
+                }
+            }
         }
     }
 
