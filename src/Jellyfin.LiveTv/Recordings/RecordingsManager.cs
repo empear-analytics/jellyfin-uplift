@@ -816,9 +816,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         var extension = Path.GetExtension(path);
 
         var index = 1;
-        while (File.Exists(path) || _activeRecordings.Any(i
-                   => string.Equals(i.Value.Path, path, StringComparison.OrdinalIgnoreCase)
-                      && !string.Equals(i.Value.Timer.Id, timerId, StringComparison.OrdinalIgnoreCase)))
+        while (File.Exists(path) || _activeRecordings.Any(i => IsRecordingToOtherTimerAtPath(i, path, timerId)))
         {
             name += " - " + index.ToString(CultureInfo.InvariantCulture);
 
@@ -827,6 +825,12 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         }
 
         return path;
+    }
+
+    private static bool IsRecordingToOtherTimerAtPath(KeyValuePair<string, ActiveRecordingInfo> i, string path, string timerId)
+    {
+        return string.Equals(i.Value.Path, path, StringComparison.OrdinalIgnoreCase)
+                      && !string.Equals(i.Value.Timer.Id, timerId, StringComparison.OrdinalIgnoreCase);
     }
 
     private IRecorder GetRecorder(MediaSourceInfo mediaSource)
