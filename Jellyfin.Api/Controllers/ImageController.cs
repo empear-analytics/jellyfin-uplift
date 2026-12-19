@@ -1970,16 +1970,7 @@ public class ImageController : BaseJellyfinApiController
     private ImageFormat[] GetClientSupportedFormats()
     {
         var supportedFormats = Request.Headers.GetCommaSeparatedValues(HeaderNames.Accept);
-        for (var i = 0; i < supportedFormats.Length; i++)
-        {
-            // Remove charsets etc. (anything after semi-colon)
-            var type = supportedFormats[i];
-            int index = type.IndexOf(';', StringComparison.Ordinal);
-            if (index != -1)
-            {
-                supportedFormats[i] = type.Substring(0, index);
-            }
-        }
+        StripFormatParameters(supportedFormats);
 
         var acceptParam = Request.Query[HeaderNames.Accept];
 
@@ -2011,6 +2002,20 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return formats.ToArray();
+    }
+
+    private static void StripFormatParameters(string[] supportedFormats)
+    {
+        for (var i = 0; i < supportedFormats.Length; i++)
+        {
+            // Remove charsets etc. (anything after semi-colon)
+            var type = supportedFormats[i];
+            int index = type.IndexOf(';', StringComparison.Ordinal);
+            if (index != -1)
+            {
+                supportedFormats[i] = type.Substring(0, index);
+            }
+        }
     }
 
     private bool SupportsFormat(IReadOnlyCollection<string> requestAcceptTypes, string? acceptParam, ImageFormat format, bool acceptAll)
