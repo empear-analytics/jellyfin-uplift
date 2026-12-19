@@ -271,17 +271,7 @@ public partial class TrickplayManager : ITrickplayManager
             if (!libraryOptions.EnableTrickplayImageExtraction || replace)
             {
                 // Prune existing data
-                if (Directory.Exists(trickplayDirectory))
-                {
-                    try
-                    {
-                        Directory.Delete(trickplayDirectory, true);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning("Unable to clear trickplay directory: {Directory}: {Exception}", trickplayDirectory, ex);
-                    }
-                }
+                DeleteTrickplayDirectory(trickplayDirectory);
 
                 await dbContext.TrickplayInfos
                         .Where(i => i.ItemId.Equals(video.Id))

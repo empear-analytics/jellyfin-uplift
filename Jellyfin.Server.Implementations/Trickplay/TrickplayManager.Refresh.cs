@@ -53,4 +53,19 @@ public partial class TrickplayManager
             options.Interval = 1000;
         }
     }
+
+    private void DeleteTrickplayDirectory(string trickplayDirectory)
+    {
+        if (Directory.Exists(trickplayDirectory))
+        {
+            try
+            {
+                Directory.Delete(trickplayDirectory, true);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("Unable to clear trickplay directory: {Directory}: {Exception}", trickplayDirectory, ex);
+            }
+        }
+    }
 }
