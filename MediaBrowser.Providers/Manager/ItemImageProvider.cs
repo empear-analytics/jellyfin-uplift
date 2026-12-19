@@ -647,23 +647,7 @@ namespace MediaBrowser.Providers.Manager
                         break;
                     }
 
-                    var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-                    await using (stream.ConfigureAwait(false))
-                    {
-                        var mimetype = response.Content.Headers.ContentType?.MediaType;
-                        if (mimetype is null || mimetype.Equals(MediaTypeNames.Application.Octet, StringComparison.OrdinalIgnoreCase))
-                        {
-                            mimetype = MimeTypes.GetMimeType(response.RequestMessage.RequestUri.GetLeftPart(UriPartial.Path));
-                        }
-
-                        await _providerManager.SaveImage(
-                            item,
-                            stream,
-                            mimetype,
-                            type,
-                            null,
-                            cancellationToken).ConfigureAwait(false);
-                    }
+                    await SaveImageResponse(item, response, type, cancellationToken).ConfigureAwait(false);
 
                     result.UpdateType |= ItemUpdateType.ImageUpdate;
                     return true;
