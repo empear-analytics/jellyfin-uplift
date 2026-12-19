@@ -271,19 +271,24 @@ namespace MediaBrowser.Providers.MediaInfo
                     continue;
                 }
 
-                var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.AsSpan());
-                if (IsExternalFileNameForPrefix(fileNameWithoutExtension, prefix))
-                {
-                    var externalPathInfo = _externalPathParser.ParseFile(file, fileNameWithoutExtension[prefix.Length..].ToString());
-
-                    if (externalPathInfo is not null)
-                    {
-                        externalPathInfos.Add(externalPathInfo);
-                    }
-                }
+                AddMatchingExternalFile(file, prefix, externalPathInfos);
             }
 
             return externalPathInfos;
+        }
+
+        private void AddMatchingExternalFile(string file, ReadOnlySpan<char> prefix, List<ExternalPathParserResult> externalPathInfos)
+        {
+            var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.AsSpan());
+            if (IsExternalFileNameForPrefix(fileNameWithoutExtension, prefix))
+            {
+                var externalPathInfo = _externalPathParser.ParseFile(file, fileNameWithoutExtension[prefix.Length..].ToString());
+
+                if (externalPathInfo is not null)
+                {
+                    externalPathInfos.Add(externalPathInfo);
+                }
+            }
         }
 
         private bool IsExternalFileNameForPrefix(ReadOnlySpan<char> fileNameWithoutExtension, ReadOnlySpan<char> prefix)
