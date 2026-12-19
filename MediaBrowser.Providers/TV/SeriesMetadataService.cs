@@ -364,22 +364,7 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
         // initial scan, so their ParentIndexNumber may still be unset. Resolve the season number
         // from the path first to avoid creating a premature "Season Unknown" instead of the real
         // season for episodes that live directly in a flat series folder.
-        foreach (var episode in seriesChildren.OfType<Episode>())
-        {
-            if (episode.ParentIndexNumber.HasValue)
-            {
-                continue;
-            }
-
-            try
-            {
-                LibraryManager.FillMissingEpisodeNumbersFromPath(episode, false);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Error resolving season number from path for {Path}", episode.Path);
-            }
-        }
+        FillMissingSeasonNumbersFromPath(seriesChildren);
 
         var seasons = seriesChildren.OfType<Season>().ToList();
         var episodes = seriesChildren.OfType<Episode>().ToList();
@@ -435,6 +420,26 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
             episode.SeasonId = season.Id;
             episode.SeasonName = season.Name;
             await episode.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private void FillMissingSeasonNumbersFromPath(IReadOnlyList<BaseItem> seriesChildren)
+    {
+        foreach (var episode in seriesChildren.OfType<Episode>())
+        {
+            if (episode.ParentIndexNumber.HasValue)
+            {
+                continue;
+            }
+
+            try
+            {
+                LibraryManager.FillMissingEpisodeNumbersFromPath(episode, false);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Error resolving season number from path for {Path}", episode.Path);
+            }
         }
     }
 
