@@ -170,12 +170,12 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
 
             if (collectionType == CollectionType.musicvideos)
             {
-                movie = FindMovie<MusicVideo>(args, args.Path, args.Parent, files, DirectoryService, collectionType, false);
+                movie = FindMovie<MusicVideo>(args, new MovieSource(args.Path, args.Parent, files), DirectoryService, new MovieNaming(collectionType, false));
             }
 
             if (collectionType == CollectionType.homevideos)
             {
-                movie = FindMovie<Video>(args, args.Path, args.Parent, files, DirectoryService, collectionType, false);
+                movie = FindMovie<Video>(args, new MovieSource(args.Path, args.Parent, files), DirectoryService, new MovieNaming(collectionType, false));
             }
 
             if (collectionType is null)
@@ -191,12 +191,12 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                     return null;
                 }
 
-                movie = FindMovie<Movie>(args, args.Path, args.Parent, files, DirectoryService, collectionType, true);
+                movie = FindMovie<Movie>(args, new MovieSource(args.Path, args.Parent, files), DirectoryService, new MovieNaming(collectionType, true));
             }
 
             if (collectionType == CollectionType.movies)
             {
-                movie = FindMovie<Movie>(args, args.Path, args.Parent, files, DirectoryService, collectionType, true);
+                movie = FindMovie<Movie>(args, new MovieSource(args.Path, args.Parent, files), DirectoryService, new MovieNaming(collectionType, true));
             }
 
             // ignore extras
@@ -215,12 +215,12 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
 
             if (collectionType is CollectionType.musicvideos)
             {
-                return ResolveVideos<MusicVideo>(parent, files, true, collectionType, false);
+                return ResolveVideos<MusicVideo>(parent, files, new VideoResolveOptions(true, collectionType, false));
             }
 
             if (IsHomeVideosOrPhotos(collectionType))
             {
-                return ResolveVideos<Video>(parent, files, false, collectionType, false);
+                return ResolveVideos<Video>(parent, files, new VideoResolveOptions(false, collectionType, false));
             }
 
             if (collectionType is null)
@@ -230,12 +230,12 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
 
             if (collectionType == CollectionType.movies)
             {
-                return ResolveVideos<Movie>(parent, files, true, collectionType, true);
+                return ResolveVideos<Movie>(parent, files, new VideoResolveOptions(true, collectionType, true));
             }
 
             if (collectionType == CollectionType.tvshows)
             {
-                return ResolveVideos<Episode>(parent, files, true, collectionType, true);
+                return ResolveVideos<Episode>(parent, files, new VideoResolveOptions(true, collectionType, true));
             }
 
             return null;
@@ -246,7 +246,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             // Owned items should just use the plain video type
             if (parent is null)
             {
-                return ResolveVideos<Video>(parent, files, false, collectionType, false);
+                return ResolveVideos<Video>(parent, files, new VideoResolveOptions(false, collectionType, false));
             }
 
             if (parent is Series || parent.GetParents().OfType<Series>().Any())
@@ -254,20 +254,18 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                 return null;
             }
 
-            return ResolveVideos<Movie>(parent, files, false, collectionType, true);
+            return ResolveVideos<Movie>(parent, files, new VideoResolveOptions(false, collectionType, true));
         }
 
         private MultiItemResolverResult ResolveVideos<T>(
             Folder parent,
             IEnumerable<FileSystemMetadata> fileSystemEntries,
-            bool supportMultiEditions,
-            CollectionType? collectionType,
-            bool parseName)
+            VideoResolveOptions options)
             where T : Video, new()
         {
             var files = new List<FileSystemMetadata>();
             var leftOver = new List<FileSystemMetadata>();
-            var hasCollectionType = collectionType is not null;
+            var hasCollectionType = options.CollectionType is not null;
 
             // Loop through each child file/folder and see if we find a video
             foreach (var child in fileSystemEntries)
@@ -279,13 +277,13 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             }
 
             var videoInfos = files
-                .Select(i => VideoResolver.Resolve(i.FullName, i.IsDirectory, NamingOptions, parseName, parent.ContainingFolderPath))
+                .Select(i => VideoResolver.Resolve(i.FullName, i.IsDirectory, NamingOptions, options.ParseName, parent.ContainingFolderPath))
                 .Where(f => f is not null)
                 .ToList();
 
-            var resolverResult = _videoListResolver.Resolve(videoInfos, supportMultiEditions, parseName, parent.ContainingFolderPath, collectionType);
+            var resolverResult = _videoListResolver.Resolve(videoInfos, options.SupportMultiEditions, options.ParseName, parent.ContainingFolderPath, options.CollectionType);
 
-            var context = new ResolvedVideosContext(parent, files, parseName);
+            var context = new ResolvedVideosContext(parent, files, options.ParseName);
             return BuildVideosResult<T>(context, resolverResult, leftOver);
         }
 
@@ -450,23 +448,23 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
         /// Finds a movie based on a child file system entries.
         /// </summary>
         /// <returns>Movie.</returns>
-        private T FindMovie<T>(ItemResolveArgs args, string path, Folder parent, List<FileSystemMetadata> fileSystemEntries, IDirectoryService directoryService, CollectionType? collectionType, bool parseName)
+        private T FindMovie<T>(ItemResolveArgs args, MovieSource source, IDirectoryService directoryService, MovieNaming naming)
             where T : Video, new()
         {
             var multiDiscFolders = new List<FileSystemMetadata>();
 
             var libraryOptions = args.LibraryOptions;
-            var supportPhotos = collectionType == CollectionType.homevideos && libraryOptions.EnablePhotos;
+            var supportPhotos = naming.CollectionType == CollectionType.homevideos && libraryOptions.EnablePhotos;
             var photos = new List<FileSystemMetadata>();
 
             // Search for a folder rip
-            foreach (var child in fileSystemEntries)
+            foreach (var child in source.FileSystemEntries)
             {
                 var filename = child.Name;
 
                 if (child.IsDirectory)
                 {
-                    var exit = ResolveFolderRip<T>(child, path, directoryService, multiDiscFolders);
+                    var exit = ResolveFolderRip<T>(child, source.Path, directoryService, multiDiscFolders);
                     if (exit.Returned)
                     {
                         return exit.Value;
@@ -476,7 +474,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                 {
                     var movie = new T
                     {
-                        Path = path,
+                        Path = source.Path,
                         VideoType = VideoType.Dvd
                     };
                     Set3DFormat(movie);
@@ -491,13 +489,13 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             // TODO: Allow GetMultiDiscMovie in here
             const bool SupportsMultiVersion = true;
 
-            var result = ResolveVideos<T>(parent, fileSystemEntries, SupportsMultiVersion, collectionType, parseName) ??
+            var result = ResolveVideos<T>(source.Parent, source.FileSystemEntries, new VideoResolveOptions(SupportsMultiVersion, naming.CollectionType, naming.ParseName)) ??
                 new MultiItemResolverResult();
 
-            var isPhotosCollection = IsHomeVideosOrPhotos(collectionType);
+            var isPhotosCollection = IsHomeVideosOrPhotos(naming.CollectionType);
             if (!isPhotosCollection && result.Items.Count == 1)
             {
-                return GetSingleResolvedMovie<T>(result, photos, multiDiscFolders, collectionType);
+                return GetSingleResolvedMovie<T>(result, photos, multiDiscFolders, naming.CollectionType);
             }
             else if (result.Items.Count == 0 && multiDiscFolders.Count > 0)
             {
@@ -665,5 +663,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
         private readonly record struct FolderRipExit<T>(bool Returned, T Value);
 
         private readonly record struct ResolvedVideosContext(Folder Parent, List<FileSystemMetadata> Files, bool ParseName);
+
+        private readonly record struct VideoResolveOptions(bool SupportMultiEditions, CollectionType? CollectionType, bool ParseName);
+
+        private readonly record struct MovieSource(string Path, Folder Parent, List<FileSystemMetadata> FileSystemEntries);
+
+        private readonly record struct MovieNaming(CollectionType? CollectionType, bool ParseName);
     }
 }
