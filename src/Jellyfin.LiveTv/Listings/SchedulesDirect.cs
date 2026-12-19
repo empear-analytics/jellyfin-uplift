@@ -1093,26 +1093,36 @@ namespace Jellyfin.LiveTv.Listings
 
             if (validateLogin)
             {
-                ArgumentException.ThrowIfNullOrEmpty(info.Username);
-                ArgumentException.ThrowIfNullOrEmpty(info.Password);
-
-                var token = await GetToken(info, CancellationToken.None).ConfigureAwait(false);
-                if (string.IsNullOrWhiteSpace(token))
-                {
-                    throw new AuthenticationException("Could not authenticate with Schedules Direct");
-                }
+                await ValidateLoginAsync(info).ConfigureAwait(false);
             }
 
             if (validateListings)
             {
-                ArgumentException.ThrowIfNullOrEmpty(info.ListingsId);
+                await ValidateListingsAsync(info).ConfigureAwait(false);
+            }
+        }
 
-                var hasLineup = await HasLineup(info, CancellationToken.None).ConfigureAwait(false);
+        private async Task ValidateLoginAsync(ListingsProviderInfo info)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(info.Username);
+            ArgumentException.ThrowIfNullOrEmpty(info.Password);
 
-                if (!hasLineup)
-                {
-                    await AddLineupToAccount(info, CancellationToken.None).ConfigureAwait(false);
-                }
+            var token = await GetToken(info, CancellationToken.None).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                throw new AuthenticationException("Could not authenticate with Schedules Direct");
+            }
+        }
+
+        private async Task ValidateListingsAsync(ListingsProviderInfo info)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(info.ListingsId);
+
+            var hasLineup = await HasLineup(info, CancellationToken.None).ConfigureAwait(false);
+
+            if (!hasLineup)
+            {
+                await AddLineupToAccount(info, CancellationToken.None).ConfigureAwait(false);
             }
         }
 
