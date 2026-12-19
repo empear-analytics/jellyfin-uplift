@@ -361,6 +361,45 @@ namespace MediaBrowser.LocalMetadata.Parsers
         {
             switch (reader.Name)
             {
+                case "Actors":
+                    foreach (var actor in reader.GetPersonArray(PersonKind.Actor))
+                    {
+                        itemResult.AddPerson(actor);
+                    }
+
+                    break;
+                case "GuestStars":
+                    foreach (var guestStar in reader.GetPersonArray(PersonKind.GuestStar))
+                    {
+                        itemResult.AddPerson(guestStar);
+                    }
+
+                    break;
+                case "Persons":
+                    {
+                        if (!reader.IsEmptyElement)
+                        {
+                            using var subtree = reader.ReadSubtree();
+                            FetchDataFromPersonsNode(subtree, itemResult);
+                        }
+                        else
+                        {
+                            reader.Read();
+                        }
+
+                        break;
+                    }
+
+                default:
+                    FetchTaglineDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchTaglineDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "LockedFields":
                     {
                         var val = reader.ReadElementContentAsString();
@@ -412,20 +451,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
-                case "Actors":
-                    foreach (var actor in reader.GetPersonArray(PersonKind.Actor))
-                    {
-                        itemResult.AddPerson(actor);
-                    }
-
-                    break;
-                case "GuestStars":
-                    foreach (var guestStar in reader.GetPersonArray(PersonKind.GuestStar))
-                    {
-                        itemResult.AddPerson(guestStar);
-                    }
-
-                    break;
                 case "Trailers":
                     {
                         if (!reader.IsEmptyElement)
@@ -469,21 +494,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         {
                             using var subtree = reader.ReadSubtree();
                             FetchFromTagsNode(subtree, item);
-                        }
-                        else
-                        {
-                            reader.Read();
-                        }
-
-                        break;
-                    }
-
-                case "Persons":
-                    {
-                        if (!reader.IsEmptyElement)
-                        {
-                            using var subtree = reader.ReadSubtree();
-                            FetchDataFromPersonsNode(subtree, itemResult);
                         }
                         else
                         {
