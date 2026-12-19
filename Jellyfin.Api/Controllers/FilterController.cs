@@ -64,9 +64,7 @@ public partial class FilterController : BaseJellyfinApiController
             : _userManager.GetUserById(userId.Value);
 
         BaseItem? item = null;
-        if (includeItemTypes.Length != 1
-            || !(includeItemTypes[0] == BaseItemKind.Trailer
-                 || includeItemTypes[0] == BaseItemKind.Program))
+        if (IsNotSingleTrailerOrProgram(includeItemTypes))
         {
             item = _libraryManager.GetParentItem(parentId, user?.Id);
         }
@@ -129,9 +127,7 @@ public partial class FilterController : BaseJellyfinApiController
             : _userManager.GetUserById(userId.Value);
 
         BaseItem? parentItem = null;
-        if (includeItemTypes.Length == 1
-            && (includeItemTypes[0] == BaseItemKind.Trailer
-                || includeItemTypes[0] == BaseItemKind.Program))
+        if (IsSingleTrailerOrProgram(includeItemTypes))
         {
             parentItem = null;
         }
@@ -195,7 +191,7 @@ public partial class FilterController : BaseJellyfinApiController
             IsSeries = isSeries
         };
 
-        if ((recursive ?? true) || parentItem is UserView || parentItem is ICollectionFolder)
+        if (IsRecursiveOrCollectionParent(recursive, parentItem))
         {
             var ancestorIds = parentItem is null ? Array.Empty<Guid>() : new[] { parentItem.Id };
             genreQuery.AncestorIds = ancestorIds;
@@ -209,8 +205,7 @@ public partial class FilterController : BaseJellyfinApiController
             tagQuery.Parent = parentItem;
         }
 
-        if ((includeItemTypes.Contains(BaseItemKind.Series) || includeItemTypes.Contains(BaseItemKind.Season))
-            && !includeItemTypes.Contains(BaseItemKind.Episode))
+        if (IsShowWithoutEpisodeType(includeItemTypes))
         {
             // streams are joined on epsiodes not shows or seasons
             streamLanguageQuery.IncludeItemTypes = [.. includeItemTypes, BaseItemKind.Episode];

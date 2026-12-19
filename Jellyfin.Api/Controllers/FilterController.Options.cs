@@ -72,4 +72,29 @@ public partial class FilterController
             }).ToArray();
         }
     }
+
+    private static bool IsNotSingleTrailerOrProgram(BaseItemKind[] includeItemTypes)
+    {
+        return includeItemTypes.Length != 1
+            || !(includeItemTypes[0] == BaseItemKind.Trailer
+                 || includeItemTypes[0] == BaseItemKind.Program);
+    }
+
+    private static bool IsSingleTrailerOrProgram(BaseItemKind[] includeItemTypes)
+    {
+        return includeItemTypes.Length == 1
+            && (includeItemTypes[0] == BaseItemKind.Trailer
+                || includeItemTypes[0] == BaseItemKind.Program);
+    }
+
+    private static bool IsRecursiveOrCollectionParent(bool? recursive, BaseItem? parentItem)
+    {
+        return (recursive ?? true) || parentItem is UserView || parentItem is ICollectionFolder;
+    }
+
+    private static bool IsShowWithoutEpisodeType(BaseItemKind[] includeItemTypes)
+    {
+        return (includeItemTypes.Contains(BaseItemKind.Series) || includeItemTypes.Contains(BaseItemKind.Season))
+            && !includeItemTypes.Contains(BaseItemKind.Episode);
+    }
 }
