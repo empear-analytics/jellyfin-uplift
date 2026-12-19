@@ -41,20 +41,7 @@ public partial class NextUpService
             batchResult.Specials = Array.Empty<BaseItemDto>();
         }
 
-        if (scope.IncludeWatchedForRewatching)
-        {
-            if (matches.LastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId) &&
-                matches.LastWatchedEpisodes.TryGetValue(lastByDateId, out var lastByDateEntity))
-            {
-                batchResult.LastWatchedForRewatching = _queryHelpers.DeserializeBaseItem(lastByDateEntity, scope.Filter.SkipDeserialization);
-            }
-
-            if (matches.SeriesNextPlayedIdMap.TryGetValue(seriesKey, out var nextPlayedId) &&
-                matches.NextEpisodes.TryGetValue(nextPlayedId, out var nextPlayedEntity))
-            {
-                batchResult.NextPlayedForRewatching = _queryHelpers.DeserializeBaseItem(nextPlayedEntity, scope.Filter.SkipDeserialization);
-            }
-        }
+        FillRewatchingResults(scope, matches, seriesKey, batchResult);
 
         return batchResult;
     }
