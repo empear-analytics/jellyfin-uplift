@@ -411,18 +411,7 @@ public class ItemsController : BaseJellyfinApiController
             LinkedChildAncestorIds = linkedChildAncestorIds,
         };
 
-        if (ids.Length != 0 || !string.IsNullOrWhiteSpace(searchTerm))
-        {
-            query.CollapseBoxSetItems = false;
-        }
-
-        ApplySubtitleLanguageFilter(query);
-
-        // for filter values that rely on media streams, we need to include alternative and linked versions
-        if (RelaxesToMediaStreamFilters(query))
-        {
-            query.IncludeOwnedItems = true;
-        }
+        ApplyExplicitIdAndMediaStreamRules(query, ids, searchTerm);
 
         query.ApplyFilters(filters);
 
@@ -1310,6 +1299,22 @@ public class ItemsController : BaseJellyfinApiController
         }
 
         return recursive;
+    }
+
+    private static void ApplyExplicitIdAndMediaStreamRules(InternalItemsQuery query, Guid[] ids, string? searchTerm)
+    {
+        if (ids.Length != 0 || !string.IsNullOrWhiteSpace(searchTerm))
+        {
+            query.CollapseBoxSetItems = false;
+        }
+
+        ApplySubtitleLanguageFilter(query);
+
+        // for filter values that rely on media streams, we need to include alternative and linked versions
+        if (RelaxesToMediaStreamFilters(query))
+        {
+            query.IncludeOwnedItems = true;
+        }
     }
 
     private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
