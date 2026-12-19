@@ -731,21 +731,7 @@ namespace Jellyfin.LiveTv.Listings
             var responseBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
             // Try to extract the Schedules Direct error code from the response body.
-            SdErrorCode? sdCode = null;
-            try
-            {
-                using var doc = JsonDocument.Parse(responseBody);
-                if (doc.RootElement.TryGetProperty("code", out var codeProp)
-                    && codeProp.TryGetInt32(out var parsedCode)
-                    && Enum.IsDefined((SdErrorCode)parsedCode))
-                {
-                    sdCode = (SdErrorCode)parsedCode;
-                }
-            }
-            catch (JsonException)
-            {
-                // Response body is not valid JSON; sdCode stays null.
-            }
+            SdErrorCode? sdCode = ParseSdErrorCode(responseBody);
 
             _logger.LogError(
                 "Request to {Url} failed with HTTP {StatusCode}, SD code {SdCode}: {Response}",
@@ -807,6 +793,27 @@ namespace Jellyfin.LiveTv.Listings
                 string.Format(CultureInfo.InvariantCulture, "Request failed: {0}", response.ReasonPhrase),
                 null,
                 response.StatusCode);
+        }
+
+        private static SdErrorCode? ParseSdErrorCode(string responseBody)
+        {
+            SdErrorCode? sdCode = null;
+            try
+            {
+                using var doc = JsonDocument.Parse(responseBody);
+                if (doc.RootElement.TryGetProperty("code", out var codeProp)
+                    && codeProp.TryGetInt32(out var parsedCode)
+                    && Enum.IsDefined((SdErrorCode)parsedCode))
+                {
+                    sdCode = (SdErrorCode)parsedCode;
+                }
+            }
+            catch (JsonException)
+            {
+                // Response body is not valid JSON; sdCode stays null.
+            }
+
+            return sdCode;
         }
 
         private async Task<string> GetTokenInternal(
