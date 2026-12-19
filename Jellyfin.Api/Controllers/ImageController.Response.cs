@@ -52,16 +52,7 @@ public partial class ImageController
         var disableCaching = Request.Headers[HeaderNames.CacheControl].Contains("no-cache");
         var hasTag = !string.IsNullOrEmpty(tag);
 
-        foreach (var (key, value) in headers)
-        {
-            Response.Headers.Append(key, value);
-        }
-
-        Response.ContentType = imageContentType ?? MediaTypeNames.Text.Plain;
-        Response.Headers.Append(HeaderNames.Age, Convert.ToInt64((DateTime.UtcNow - dateImageModified).TotalSeconds).ToString(CultureInfo.InvariantCulture));
-        Response.Headers.Append(HeaderNames.Vary, HeaderNames.Accept);
-
-        Response.Headers.ContentDisposition = "attachment";
+        AppendImageResponseHeaders(headers, imageContentType, dateImageModified);
 
         if (disableCaching)
         {
@@ -101,6 +92,20 @@ public partial class ImageController
         }
 
         return PhysicalFile(imagePath, imageContentType ?? MediaTypeNames.Text.Plain);
+    }
+
+    private void AppendImageResponseHeaders(IDictionary<string, string> headers, string? imageContentType, DateTime dateImageModified)
+    {
+        foreach (var (key, value) in headers)
+        {
+            Response.Headers.Append(key, value);
+        }
+
+        Response.ContentType = imageContentType ?? MediaTypeNames.Text.Plain;
+        Response.Headers.Append(HeaderNames.Age, Convert.ToInt64((DateTime.UtcNow - dateImageModified).TotalSeconds).ToString(CultureInfo.InvariantCulture));
+        Response.Headers.Append(HeaderNames.Vary, HeaderNames.Accept);
+
+        Response.Headers.ContentDisposition = "attachment";
     }
 
     private void AppendPublicCacheControl(TimeSpan? cacheDuration)
