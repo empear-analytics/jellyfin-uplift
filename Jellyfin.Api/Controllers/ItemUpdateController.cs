@@ -317,6 +317,11 @@ public class ItemUpdateController : BaseJellyfinApiController
         var propagation = new RatingPropagationContext(request, previousOfficialRating, previousCustomRating, addedTags, removedTags);
         await PropagateToDescendantsAsync(item, propagation).ConfigureAwait(false);
 
+        ApplyRemainingFields(request, item);
+    }
+
+    private void ApplyRemainingFields(BaseItemDto request, BaseItem item)
+    {
         if (request.ProductionLocations is not null)
         {
             item.ProductionLocations = request.ProductionLocations.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
