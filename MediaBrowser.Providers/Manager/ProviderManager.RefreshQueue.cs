@@ -34,15 +34,7 @@ namespace MediaBrowser.Providers.Manager
         {
             _logger.LogDebug("OnRefreshStart {Item:N}", item.Id);
             _activeRefreshes[item.Id] = 0;
-            try
-            {
-                RefreshStarted?.Invoke(this, new GenericEventArgs<BaseItem>(item));
-            }
-            catch (Exception ex)
-            {
-                // EventHandlers should never propagate exceptions, but we have little control over plugins...
-                _logger.LogError(ex, "Invoking {RefreshEvent} event handlers failed", nameof(RefreshStarted));
-            }
+            InvokeRefreshEvent(RefreshStarted, nameof(RefreshStarted), item);
         }
 
         /// <inheritdoc/>
@@ -51,14 +43,19 @@ namespace MediaBrowser.Providers.Manager
             _logger.LogDebug("OnRefreshComplete {Item:N}", item.Id);
             _activeRefreshes.TryRemove(item.Id, out _);
 
+            InvokeRefreshEvent(RefreshCompleted, nameof(RefreshCompleted), item);
+        }
+
+        private void InvokeRefreshEvent(EventHandler<GenericEventArgs<BaseItem>>? handler, string eventName, BaseItem item)
+        {
             try
             {
-                RefreshCompleted?.Invoke(this, new GenericEventArgs<BaseItem>(item));
+                handler?.Invoke(this, new GenericEventArgs<BaseItem>(item));
             }
             catch (Exception ex)
             {
                 // EventHandlers should never propagate exceptions, but we have little control over plugins...
-                _logger.LogError(ex, "Invoking {RefreshEvent} event handlers failed", nameof(RefreshCompleted));
+                _logger.LogError(ex, "Invoking {RefreshEvent} event handlers failed", eventName);
             }
         }
 
