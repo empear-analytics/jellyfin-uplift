@@ -389,7 +389,7 @@ namespace MediaBrowser.Providers.Manager
             for (var i = 0; i < _singularImages.Length; i++)
             {
                 var type = _singularImages[i];
-                if (images.Contains(type) && !item.HasImage(type) && savedOptions.GetLimit(type) > 0)
+                if (IsMissingEnabledImage(item, images, savedOptions, type))
                 {
                     return false;
                 }
@@ -401,6 +401,11 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return true;
+        }
+
+        private static bool IsMissingEnabledImage(BaseItem item, List<ImageType> images, TypeOptions savedOptions, ImageType type)
+        {
+            return images.Contains(type) && !item.HasImage(type) && savedOptions.GetLimit(type) > 0;
         }
 
         private void PruneImages(BaseItem item, IReadOnlyList<ItemImageInfo> images)
