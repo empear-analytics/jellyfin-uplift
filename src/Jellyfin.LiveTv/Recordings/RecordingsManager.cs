@@ -414,7 +414,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         _libraryMonitor.ReportFileSystemChangeComplete(recordingPath, false);
         _activeRecordings.TryRemove(timer.Id, out _);
 
-        if (recordingStatus != RecordingStatus.Completed && DateTime.UtcNow < timer.EndDate && timer.RetryCount < 10)
+        if (ShouldRetryRecording(timer, recordingStatus))
         {
             const int RetryIntervalSeconds = 60;
             _logger.LogInformation("Retrying recording in {0} seconds.", RetryIntervalSeconds);
@@ -436,6 +436,11 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         {
             _timerManager.Delete(timer);
         }
+    }
+
+    private static bool ShouldRetryRecording(TimerInfo timer, RecordingStatus recordingStatus)
+    {
+        return recordingStatus != RecordingStatus.Completed && DateTime.UtcNow < timer.EndDate && timer.RetryCount < 10;
     }
 
     /// <inheritdoc />
