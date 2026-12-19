@@ -991,6 +991,25 @@ namespace Emby.Server.Implementations.Session
 
             var changed = false;
 
+            changed = UpdateProgressPosition(item, data, positionTicks, changed);
+
+            var tracksChanged = UpdatePlaybackSettings(user, info, data);
+            if (tracksChanged)
+            {
+                changed = true;
+            }
+
+            SaveProgressIfChanged(user, item, data, changed);
+
+            if ((!user.RememberAudioSelections && info.AudioStreamIndex.HasValue)
+                || (!user.RememberSubtitleSelections && info.SubtitleStreamIndex.HasValue))
+            {
+                _userDataManager.ResetPlaybackStreamSelections(user, item);
+            }
+        }
+
+        private bool UpdateProgressPosition(BaseItem item, UserItemData data, long? positionTicks, bool changed)
+        {
             if (positionTicks.HasValue)
             {
                 var playedToCompletion = _userDataManager.UpdatePlayState(item, data, positionTicks.Value);
@@ -1002,12 +1021,11 @@ namespace Emby.Server.Implementations.Session
                 changed = true;
             }
 
-            var tracksChanged = UpdatePlaybackSettings(user, info, data);
-            if (tracksChanged)
-            {
-                changed = true;
-            }
+            return changed;
+        }
 
+        private void SaveProgressIfChanged(User user, BaseItem item, UserItemData data, bool changed)
+        {
             if (changed)
             {
                 _userDataManager.SaveUserData(user, item, data, UserDataSaveReason.PlaybackProgress, CancellationToken.None);
@@ -1019,12 +1037,6 @@ namespace Emby.Server.Implementations.Session
                 {
                     playedVideo.PropagatePlayedState(user, true);
                 }
-            }
-
-            if ((!user.RememberAudioSelections && info.AudioStreamIndex.HasValue)
-                || (!user.RememberSubtitleSelections && info.SubtitleStreamIndex.HasValue))
-            {
-                _userDataManager.ResetPlaybackStreamSelections(user, item);
             }
         }
 
