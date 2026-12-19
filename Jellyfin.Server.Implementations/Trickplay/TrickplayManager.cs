@@ -311,7 +311,7 @@ public partial class TrickplayManager : ITrickplayManager
     public async Task RefreshTrickplayDataAsync(Video video, bool replace, LibraryOptions libraryOptions, CancellationToken cancellationToken)
     {
         var options = _config.Configuration.TrickplayOptions;
-        if (!CanGenerateTrickplay(video, options.Interval) || libraryOptions is null)
+        if (IsTrickplayGenerationUnavailable(video, libraryOptions, options.Interval))
         {
             return;
         }
@@ -332,12 +332,12 @@ public partial class TrickplayManager : ITrickplayManager
 
             // When extraction is disabled and files live next to media, treat them as user-managed:
             // discovery above already catalogued whatever is on disk, leave it alone.
-            if (!libraryOptions.EnableTrickplayImageExtraction && !replace && saveWithMedia)
+            if (IsUserManagedTrickplay(libraryOptions, replace, saveWithMedia))
             {
                 return;
             }
 
-            if (!libraryOptions.EnableTrickplayImageExtraction || replace)
+            if (IsTrickplayPruneRequired(libraryOptions, replace))
             {
                 // Prune existing data
                 ClearTrickplayDirectory(trickplayDirectory);
@@ -387,6 +387,21 @@ public partial class TrickplayManager : ITrickplayManager
                 PruneTrickplayFolders(video, foldersToRemove);
             }
         }
+    }
+
+    private bool IsTrickplayGenerationUnavailable(Video video, LibraryOptions libraryOptions, int interval)
+    {
+        return !CanGenerateTrickplay(video, interval) || libraryOptions is null;
+    }
+
+    private static bool IsUserManagedTrickplay(LibraryOptions libraryOptions, bool replace, bool saveWithMedia)
+    {
+        return !libraryOptions.EnableTrickplayImageExtraction && !replace && saveWithMedia;
+    }
+
+    private static bool IsTrickplayPruneRequired(LibraryOptions libraryOptions, bool replace)
+    {
+        return !libraryOptions.EnableTrickplayImageExtraction || replace;
     }
 
     private void ClearTrickplayDirectory(string trickplayDirectory)
