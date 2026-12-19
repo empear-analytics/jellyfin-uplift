@@ -292,16 +292,7 @@ public class GuideManager : IGuideManager
                     await PreCacheImages(newPrograms, maxCacheDate).ConfigureAwait(false);
                 }
 
-                if (updatedPrograms.Count > 0)
-                {
-                    await _libraryManager.UpdateItemsAsync(
-                        updatedPrograms,
-                        currentChannel,
-                        ItemUpdateType.MetadataImport,
-                        cancellationToken).ConfigureAwait(false);
-
-                    await PreCacheImages(updatedPrograms, maxCacheDate).ConfigureAwait(false);
-                }
+                await SaveUpdatedProgramsAsync(updatedPrograms, currentChannel, maxCacheDate, cancellationToken).ConfigureAwait(false);
 
                 currentChannel.IsMovie = isMovie;
                 currentChannel.IsNews = isNews;
@@ -339,6 +330,20 @@ public class GuideManager : IGuideManager
 
         progress.Report(100);
         return (channels, programIds, hasErrors);
+    }
+
+    private async Task SaveUpdatedProgramsAsync(List<LiveTvProgram> updatedPrograms, LiveTvChannel currentChannel, DateTime maxCacheDate, CancellationToken cancellationToken)
+    {
+        if (updatedPrograms.Count > 0)
+        {
+            await _libraryManager.UpdateItemsAsync(
+                updatedPrograms,
+                currentChannel,
+                ItemUpdateType.MetadataImport,
+                cancellationToken).ConfigureAwait(false);
+
+            await PreCacheImages(updatedPrograms, maxCacheDate).ConfigureAwait(false);
+        }
     }
 
     private void CleanDatabase(Guid[] currentIdList, BaseItemKind[] validTypes, IProgress<double> progress, CancellationToken cancellationToken)
