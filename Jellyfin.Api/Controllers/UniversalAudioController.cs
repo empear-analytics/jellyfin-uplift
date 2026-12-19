@@ -305,40 +305,19 @@ public class UniversalAudioController : BaseJellyfinApiController
         if (maxAudioSampleRate.HasValue)
         {
             // codec profile
-            conditions.Add(
-                new ProfileCondition
-                {
-                    Condition = ProfileConditionType.LessThanEqual,
-                    IsRequired = false,
-                    Property = ProfileConditionValue.AudioSampleRate,
-                    Value = maxAudioSampleRate.Value.ToString(CultureInfo.InvariantCulture)
-                });
+            AddLessThanEqualCondition(conditions, ProfileConditionValue.AudioSampleRate, maxAudioSampleRate.Value);
         }
 
         if (maxAudioBitDepth.HasValue)
         {
             // codec profile
-            conditions.Add(
-                new ProfileCondition
-                {
-                    Condition = ProfileConditionType.LessThanEqual,
-                    IsRequired = false,
-                    Property = ProfileConditionValue.AudioBitDepth,
-                    Value = maxAudioBitDepth.Value.ToString(CultureInfo.InvariantCulture)
-                });
+            AddLessThanEqualCondition(conditions, ProfileConditionValue.AudioBitDepth, maxAudioBitDepth.Value);
         }
 
         if (maxAudioChannels.HasValue)
         {
             // codec profile
-            conditions.Add(
-                new ProfileCondition
-                {
-                    Condition = ProfileConditionType.LessThanEqual,
-                    IsRequired = false,
-                    Property = ProfileConditionValue.AudioChannels,
-                    Value = maxAudioChannels.Value.ToString(CultureInfo.InvariantCulture)
-                });
+            AddLessThanEqualCondition(conditions, ProfileConditionValue.AudioChannels, maxAudioChannels.Value);
         }
 
         if (conditions.Count > 0)
@@ -356,5 +335,17 @@ public class UniversalAudioController : BaseJellyfinApiController
         deviceProfile.CodecProfiles = codecProfiles.ToArray();
 
         return deviceProfile;
+    }
+
+    private static void AddLessThanEqualCondition(List<ProfileCondition> conditions, ProfileConditionValue property, int value)
+    {
+        conditions.Add(
+            new ProfileCondition
+            {
+                Condition = ProfileConditionType.LessThanEqual,
+                IsRequired = false,
+                Property = property,
+                Value = value.ToString(CultureInfo.InvariantCulture)
+            });
     }
 }
