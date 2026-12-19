@@ -430,28 +430,7 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             query = query.Where(e => context.BaseItems.Any(b => b.Type == personType && b.Name == e.Name));
         }
 
-        if (!filter.ItemId.IsEmpty())
-        {
-            var itemId = filter.ItemId;
-            query = query.Where(e => context.PeopleBaseItemMap
-                .Where(m => m.ItemId.Equals(itemId))
-                .Select(m => m.PeopleId)
-                .Contains(e.Id));
-        }
-
-        if (filter.ParentId != null)
-        {
-            query = query.Where(e => e.BaseItems!.Any(w => context.AncestorIds.Any(i => i.ParentItemId == filter.ParentId && i.ItemId == w.ItemId)));
-        }
-
-        if (!filter.AppearsInItemId.IsEmpty())
-        {
-            var appearsInItemId = filter.AppearsInItemId;
-            query = query.Where(e => context.PeopleBaseItemMap
-                .Where(m => m.ItemId.Equals(appearsInItemId))
-                .Select(m => m.PeopleId)
-                .Contains(e.Id));
-        }
+        query = ApplyItemFilters(query, context, filter);
 
         var queryPersonTypes = filter.PersonTypes.Where(IsValidPersonType).ToList();
         if (queryPersonTypes.Count > 0)
@@ -490,6 +469,34 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
         if (!string.IsNullOrWhiteSpace(filter.NameStartsWithOrGreater))
         {
             query = query.Where(e => e.Name.ToLower().CompareTo(filter.NameStartsWithOrGreater.ToLowerInvariant()) >= 0);
+        }
+
+        return query;
+    }
+
+    private IQueryable<People> ApplyItemFilters(IQueryable<People> query, JellyfinDbContext context, InternalPeopleQuery filter)
+    {
+        if (!filter.ItemId.IsEmpty())
+        {
+            var itemId = filter.ItemId;
+            query = query.Where(e => context.PeopleBaseItemMap
+                .Where(m => m.ItemId.Equals(itemId))
+                .Select(m => m.PeopleId)
+                .Contains(e.Id));
+        }
+
+        if (filter.ParentId != null)
+        {
+            query = query.Where(e => e.BaseItems!.Any(w => context.AncestorIds.Any(i => i.ParentItemId == filter.ParentId && i.ItemId == w.ItemId)));
+        }
+
+        if (!filter.AppearsInItemId.IsEmpty())
+        {
+            var appearsInItemId = filter.AppearsInItemId;
+            query = query.Where(e => context.PeopleBaseItemMap
+                .Where(m => m.ItemId.Equals(appearsInItemId))
+                .Select(m => m.PeopleId)
+                .Contains(e.Id));
         }
 
         return query;
