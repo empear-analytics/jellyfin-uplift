@@ -218,25 +218,7 @@ public sealed partial class BaseItemRepository
             baseQuery = baseQuery.Where(e => e.EndDate <= maxEndDate);
         }
 
-        if (filter.MinStartDate.HasValue)
-        {
-            baseQuery = baseQuery.Where(e => e.StartDate >= filter.MinStartDate.Value);
-        }
-
-        if (filter.MaxStartDate.HasValue)
-        {
-            baseQuery = baseQuery.Where(e => e.StartDate <= filter.MaxStartDate.Value);
-        }
-
-        if (filter.MinPremiereDate.HasValue)
-        {
-            baseQuery = baseQuery.Where(e => e.PremiereDate >= filter.MinPremiereDate.Value);
-        }
-
-        if (filter.MaxPremiereDate.HasValue)
-        {
-            baseQuery = baseQuery.Where(e => e.PremiereDate <= filter.MaxPremiereDate.Value);
-        }
+        baseQuery = ApplyStartAndPremiereDateFilters(baseQuery, filter);
 
         baseQuery = ApplyTrailerAndAiringFilters(baseQuery, filter, now);
 

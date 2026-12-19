@@ -95,4 +95,29 @@ public sealed partial class BaseItemRepository
 
         return baseQuery;
     }
+
+    private static IQueryable<BaseItemEntity> ApplyStartAndPremiereDateFilters(IQueryable<BaseItemEntity> baseQuery, InternalItemsQuery filter)
+    {
+        if (filter.MinStartDate.HasValue)
+        {
+            baseQuery = baseQuery.Where(e => e.StartDate >= filter.MinStartDate.Value);
+        }
+
+        if (filter.MaxStartDate.HasValue)
+        {
+            baseQuery = baseQuery.Where(e => e.StartDate <= filter.MaxStartDate.Value);
+        }
+
+        if (filter.MinPremiereDate.HasValue)
+        {
+            baseQuery = baseQuery.Where(e => e.PremiereDate >= filter.MinPremiereDate.Value);
+        }
+
+        if (filter.MaxPremiereDate.HasValue)
+        {
+            baseQuery = baseQuery.Where(e => e.PremiereDate <= filter.MaxPremiereDate.Value);
+        }
+
+        return baseQuery;
+    }
 }
