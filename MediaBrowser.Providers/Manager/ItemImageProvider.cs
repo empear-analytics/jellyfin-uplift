@@ -317,7 +317,7 @@ namespace MediaBrowser.Providers.Manager
                         continue;
                     }
 
-                    if (!item.HasImage(imageType) || (refreshOptions.IsReplacingImage(imageType) && !downloadedImages.Contains(imageType)))
+                    if (IsImageMissingOrReplaced(item, imageType, refreshOptions, downloadedImages))
                     {
                         minWidth = savedOptions.GetMinWidth(imageType);
                         var downloaded = await DownloadImage(item, provider, result, list, minWidth, imageType, cancellationToken).ConfigureAwait(false);
@@ -343,6 +343,11 @@ namespace MediaBrowser.Providers.Manager
                 result.ErrorMessage = ex.Message;
                 _logger.LogError(ex, "Error in {Provider} for {Item}", provider.Name, item.Path ?? item.Name);
             }
+        }
+
+        private static bool IsImageMissingOrReplaced(BaseItem item, ImageType imageType, ImageRefreshOptions refreshOptions, List<ImageType> downloadedImages)
+        {
+            return !item.HasImage(imageType) || (refreshOptions.IsReplacingImage(imageType) && !downloadedImages.Contains(imageType));
         }
 
         /// <summary>
