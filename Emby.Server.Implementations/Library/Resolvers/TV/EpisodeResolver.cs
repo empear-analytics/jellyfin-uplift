@@ -63,17 +63,9 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
 
                 var series = parent as Series ?? parent.GetParents().OfType<Series>().FirstOrDefault();
 
-                if (series is not null)
-                {
-                    episode.SeriesId = series.Id;
-                    episode.SeriesName = series.Name;
-                }
+                SetSeriesInfo(episode, series);
 
-                if (season is not null)
-                {
-                    episode.SeasonId = season.Id;
-                    episode.SeasonName = season.Name;
-                }
+                SetSeasonInfo(episode, season);
 
                 // Assume season 1 if there's no season folder and a season number could not be determined
                 if (IsSeasonOneAssumed(season, episode))
@@ -87,6 +79,24 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
             }
 
             return null;
+        }
+
+        private static void SetSeriesInfo(Episode episode, Series series)
+        {
+            if (series is not null)
+            {
+                episode.SeriesId = series.Id;
+                episode.SeriesName = series.Name;
+            }
+        }
+
+        private static void SetSeasonInfo(Episode episode, Season season)
+        {
+            if (season is not null)
+            {
+                episode.SeasonId = season.Id;
+                episode.SeasonName = season.Name;
+            }
         }
 
         private static bool IsEpisodeContext(Season season, ItemResolveArgs args)
