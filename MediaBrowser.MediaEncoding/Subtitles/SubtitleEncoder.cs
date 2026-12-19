@@ -596,7 +596,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
                 var releaser = await _semaphoreLocks.LockAsync(outputPath, cancellationToken).ConfigureAwait(false);
 
-                var sourcePath = string.IsNullOrEmpty(subtitleStream.Path) ? mediaSource.Path : subtitleStream.Path;
+                var sourcePath = GetSubtitleSourcePath(mediaSource, subtitleStream);
                 if (IsCachedSubtitleFresh(outputPath, sourcePath))
                 {
                     releaser.Dispose();
@@ -606,6 +606,11 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 pending.Locks.Add(releaser);
                 pending.Streams.Add(subtitleStream);
             }
+        }
+
+        private static string GetSubtitleSourcePath(MediaSourceInfo mediaSource, MediaStream subtitleStream)
+        {
+            return string.IsNullOrEmpty(subtitleStream.Path) ? mediaSource.Path : subtitleStream.Path;
         }
 
         private static bool IsExternalNonMksStream(MediaStream subtitleStream)
