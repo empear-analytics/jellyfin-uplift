@@ -275,8 +275,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                 // This is a hack but currently no better way to resolve a sometimes ambiguous situation
                 if (!hasCollectionType)
                 {
-                    if (string.Equals(child.Name, "tvshow.nfo", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(child.Name, "season.nfo", StringComparison.OrdinalIgnoreCase))
+                    if (IsSeriesOrSeasonNfo(child))
                     {
                         return null;
                     }
@@ -337,6 +336,12 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             result.ExtraFiles.AddRange(files.Where(i => !ContainsFile(resolverResult, i)));
 
             return result;
+        }
+
+        private static bool IsSeriesOrSeasonNfo(FileSystemMetadata child)
+        {
+            return string.Equals(child.Name, "tvshow.nfo", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(child.Name, "season.nfo", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool ContainsFile(IReadOnlyList<VideoInfo> result, FileSystemMetadata file)
