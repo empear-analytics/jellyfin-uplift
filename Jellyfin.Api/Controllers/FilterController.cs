@@ -137,59 +137,12 @@ public partial class FilterController : BaseJellyfinApiController
         }
 
         var filters = new QueryFilters();
-        var genreQuery = new InternalItemsQuery(user)
-        {
-            IncludeItemTypes = includeItemTypes,
-            DtoOptions = new DtoOptions
-            {
-                Fields = Array.Empty<ItemFields>(),
-                EnableImages = false,
-                EnableUserData = false
-            },
-            IsAiring = isAiring,
-            IsMovie = isMovie,
-            IsSports = isSports,
-            IsKids = isKids,
-            IsNews = isNews,
-            IsSeries = isSeries
-        };
+        var queryInputs = new FilterQueryInputs(user, includeItemTypes, isAiring, isMovie, isSports, isKids, isNews, isSeries);
+        var genreQuery = CreateItemsQuery(queryInputs);
 
-        var streamLanguageQuery = new InternalItemsQuery(user)
-        {
-            // It's possible that different langauges are only available on alternative versions.
-            // To fetch them all, owned items are included.
-            IncludeOwnedItems = true,
-            IncludeItemTypes = includeItemTypes,
-            DtoOptions = new DtoOptions
-            {
-                Fields = Array.Empty<ItemFields>(),
-                EnableImages = false,
-                EnableUserData = false
-            },
-            IsAiring = isAiring,
-            IsMovie = isMovie,
-            IsSports = isSports,
-            IsKids = isKids,
-            IsNews = isNews,
-            IsSeries = isSeries
-        };
+        var streamLanguageQuery = CreateStreamLanguageQuery(queryInputs);
 
-        var tagQuery = new InternalItemsQuery(user)
-        {
-            IncludeItemTypes = includeItemTypes,
-            DtoOptions = new DtoOptions
-            {
-                Fields = Array.Empty<ItemFields>(),
-                EnableImages = false,
-                EnableUserData = false
-            },
-            IsAiring = isAiring,
-            IsMovie = isMovie,
-            IsSports = isSports,
-            IsKids = isKids,
-            IsNews = isNews,
-            IsSeries = isSeries
-        };
+        var tagQuery = CreateItemsQuery(queryInputs);
 
         var filterContext = new FilterQueryContext(includeItemTypes, recursive, parentItem, genreQuery, streamLanguageQuery, tagQuery);
         return GetQueryFiltersResult(filterContext, filters);
@@ -228,6 +181,29 @@ public partial class FilterController : BaseJellyfinApiController
         }
 
         return filters;
+    }
+
+    private static InternalItemsQuery CreateStreamLanguageQuery(FilterQueryInputs inputs)
+    {
+        return new InternalItemsQuery(inputs.User)
+        {
+            // It's possible that different langauges are only available on alternative versions.
+            // To fetch them all, owned items are included.
+            IncludeOwnedItems = true,
+            IncludeItemTypes = inputs.IncludeItemTypes,
+            DtoOptions = new DtoOptions
+            {
+                Fields = Array.Empty<ItemFields>(),
+                EnableImages = false,
+                EnableUserData = false
+            },
+            IsAiring = inputs.IsAiring,
+            IsMovie = inputs.IsMovie,
+            IsSports = inputs.IsSports,
+            IsKids = inputs.IsKids,
+            IsNews = inputs.IsNews,
+            IsSeries = inputs.IsSeries
+        };
     }
 
     private readonly record struct FilterQueryContext(BaseItemKind[] IncludeItemTypes, bool? Recursive, BaseItem? ParentItem, InternalItemsQuery GenreQuery, InternalItemsQuery StreamLanguageQuery, InternalItemsQuery TagQuery);

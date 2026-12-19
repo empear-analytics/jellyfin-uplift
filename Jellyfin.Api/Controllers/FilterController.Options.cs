@@ -3,6 +3,7 @@ using System.Linq;
 using Jellyfin.Api.Helpers;
 using Jellyfin.Api.ModelBinders;
 using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Extensions;
 using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
@@ -97,4 +98,26 @@ public partial class FilterController
         return (includeItemTypes.Contains(BaseItemKind.Series) || includeItemTypes.Contains(BaseItemKind.Season))
             && !includeItemTypes.Contains(BaseItemKind.Episode);
     }
+
+    private static InternalItemsQuery CreateItemsQuery(FilterQueryInputs inputs)
+    {
+        return new InternalItemsQuery(inputs.User)
+        {
+            IncludeItemTypes = inputs.IncludeItemTypes,
+            DtoOptions = new DtoOptions
+            {
+                Fields = Array.Empty<ItemFields>(),
+                EnableImages = false,
+                EnableUserData = false
+            },
+            IsAiring = inputs.IsAiring,
+            IsMovie = inputs.IsMovie,
+            IsSports = inputs.IsSports,
+            IsKids = inputs.IsKids,
+            IsNews = inputs.IsNews,
+            IsSeries = inputs.IsSeries
+        };
+    }
+
+    private readonly record struct FilterQueryInputs(User? User, BaseItemKind[] IncludeItemTypes, bool? IsAiring, bool? IsMovie, bool? IsSports, bool? IsKids, bool? IsNews, bool? IsSeries);
 }
