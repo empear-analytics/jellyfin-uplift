@@ -586,7 +586,7 @@ namespace MediaBrowser.Providers.Manager
             }
 
             // If locked only allow local providers
-            if (item.IsLocked && provider is not ILocalMetadataProvider && provider is not IForcedProvider)
+            if (IsLockedAgainstProvider(item, provider))
             {
                 return false;
             }
@@ -612,6 +612,11 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return _baseItemManager.IsMetadataFetcherEnabled(item, libraryTypeOptions, provider.Name);
+        }
+
+        private static bool IsLockedAgainstProvider(BaseItem item, IMetadataProvider provider)
+        {
+            return item.IsLocked && provider is not ILocalMetadataProvider && provider is not IForcedProvider;
         }
 
         private static int GetConfiguredOrder(string[] order, string providerName)
