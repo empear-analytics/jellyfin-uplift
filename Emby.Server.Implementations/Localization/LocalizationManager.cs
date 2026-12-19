@@ -549,18 +549,7 @@ namespace Emby.Server.Implementations.Localization
 
             string? resolvedCountryCode = null;
 
-            if (_allParentalRatings.ContainsKey(countryPart))
-            {
-                resolvedCountryCode = countryPart;
-            }
-            else
-            {
-                var culture = FindLanguageInfo(countryPart);
-                if (culture is not null)
-                {
-                    resolvedCountryCode = culture.TwoLetterISOLanguageName;
-                }
-            }
+            resolvedCountryCode = ResolveRatingCountryCode(countryPart, resolvedCountryCode);
 
             if (resolvedCountryCode is not null
                 && _allParentalRatings.TryGetValue(resolvedCountryCode, out var countryRatings))
@@ -598,6 +587,24 @@ namespace Emby.Server.Implementations.Localization
             result = GetRatingScore(ratingPart, resolvedCountryCode);
 
             return true;
+        }
+
+        private string? ResolveRatingCountryCode(string countryPart, string? resolvedCountryCode)
+        {
+            if (_allParentalRatings.ContainsKey(countryPart))
+            {
+                resolvedCountryCode = countryPart;
+            }
+            else
+            {
+                var culture = FindLanguageInfo(countryPart);
+                if (culture is not null)
+                {
+                    resolvedCountryCode = culture.TwoLetterISOLanguageName;
+                }
+            }
+
+            return resolvedCountryCode;
         }
 
         /// <summary>
