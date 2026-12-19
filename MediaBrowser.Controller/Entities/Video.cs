@@ -671,11 +671,7 @@ namespace MediaBrowser.Controller.Entities
             if (!FileSystem.FileExists(path))
             {
                 // File was removed - clean up any orphaned database entry
-                if (LibraryManager.GetItemById(id) is Video orphanedVideo && orphanedVideo.OwnerId.Equals(Id))
-                {
-                    Logger.LogInformation("Owned video file no longer exists, removing orphaned item: {Path}", path);
-                    LibraryManager.DeleteItem(orphanedVideo, new DeleteOptions { DeleteFileLocation = false });
-                }
+                RemoveOrphanedOwnedVideo(id, path);
 
                 return;
             }
@@ -694,16 +690,7 @@ namespace MediaBrowser.Controller.Entities
                     return;
                 }
 
-                // Ensure parts use the expected base type (e.g. Video, not Movie)
-                if (video.GetType() != itemType && Activator.CreateInstance(itemType) is Video correctVideo)
-                {
-                    correctVideo.Path = video.Path;
-                    correctVideo.Name = video.Name;
-                    correctVideo.VideoType = video.VideoType;
-                    correctVideo.ProductionYear = video.ProductionYear;
-                    correctVideo.ExtraType = video.ExtraType;
-                    video = correctVideo;
-                }
+                video = EnsureExpectedVideoType(video, itemType);
 
                 video.Id = id;
                 video.OwnerId = Id;
@@ -718,6 +705,31 @@ namespace MediaBrowser.Controller.Entities
             }
 
             await RefreshMetadataForOwnedItem(video, copyTitleMetadata, newOptions, cancellationToken).ConfigureAwait(false);
+        }
+
+        private void RemoveOrphanedOwnedVideo(Guid id, string path)
+        {
+            if (LibraryManager.GetItemById(id) is Video orphanedVideo && orphanedVideo.OwnerId.Equals(Id))
+            {
+                Logger.LogInformation("Owned video file no longer exists, removing orphaned item: {Path}", path);
+                LibraryManager.DeleteItem(orphanedVideo, new DeleteOptions { DeleteFileLocation = false });
+            }
+        }
+
+        private static Video EnsureExpectedVideoType(Video video, Type itemType)
+        {
+            // Ensure parts use the expected base type (e.g. Video, not Movie)
+            if (video.GetType() != itemType && Activator.CreateInstance(itemType) is Video correctVideo)
+            {
+                correctVideo.Path = video.Path;
+                correctVideo.Name = video.Name;
+                correctVideo.VideoType = video.VideoType;
+                correctVideo.ProductionYear = video.ProductionYear;
+                correctVideo.ExtraType = video.ExtraType;
+                video = correctVideo;
+            }
+
+            return video;
         }
 
         /// <inheritdoc />
