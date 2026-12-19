@@ -87,39 +87,7 @@ namespace Emby.Server.Implementations.Playlists
                 throw new ArgumentException(nameof(parentFolder));
             }
 
-            if (request.MediaType is null || request.MediaType == MediaType.Unknown)
-            {
-                foreach (var itemId in request.ItemIdList)
-                {
-                    var item = _libraryManager.GetItemById(itemId) ?? throw new ArgumentException("No item exists with the supplied Id");
-                    if (item.MediaType != MediaType.Unknown)
-                    {
-                        request.MediaType = item.MediaType;
-                    }
-                    else if (item is MusicArtist || item is MusicAlbum || item is MusicGenre)
-                    {
-                        request.MediaType = MediaType.Audio;
-                    }
-                    else if (item is Genre)
-                    {
-                        request.MediaType = MediaType.Video;
-                    }
-                    else
-                    {
-                        if (item is Folder folder)
-                        {
-                            request.MediaType = folder.GetRecursiveChildren(i => !i.IsFolder && i.SupportsAddingToPlaylist)
-                                .Select(i => i.MediaType)
-                                .FirstOrDefault(i => i != MediaType.Unknown);
-                        }
-                    }
-
-                    if (request.MediaType is not null && request.MediaType != MediaType.Unknown)
-                    {
-                        break;
-                    }
-                }
-            }
+            SetMediaTypeFromItems(request);
 
             if (request.MediaType is null || request.MediaType == MediaType.Unknown)
             {
@@ -166,6 +134,43 @@ namespace Emby.Server.Implementations.Playlists
             {
                 // Refresh handled internally
                 _iLibraryMonitor.ReportFileSystemChangeComplete(path, false);
+            }
+        }
+
+        private void SetMediaTypeFromItems(PlaylistCreationRequest request)
+        {
+            if (request.MediaType is null || request.MediaType == MediaType.Unknown)
+            {
+                foreach (var itemId in request.ItemIdList)
+                {
+                    var item = _libraryManager.GetItemById(itemId) ?? throw new ArgumentException("No item exists with the supplied Id");
+                    if (item.MediaType != MediaType.Unknown)
+                    {
+                        request.MediaType = item.MediaType;
+                    }
+                    else if (item is MusicArtist || item is MusicAlbum || item is MusicGenre)
+                    {
+                        request.MediaType = MediaType.Audio;
+                    }
+                    else if (item is Genre)
+                    {
+                        request.MediaType = MediaType.Video;
+                    }
+                    else
+                    {
+                        if (item is Folder folder)
+                        {
+                            request.MediaType = folder.GetRecursiveChildren(i => !i.IsFolder && i.SupportsAddingToPlaylist)
+                                .Select(i => i.MediaType)
+                                .FirstOrDefault(i => i != MediaType.Unknown);
+                        }
+                    }
+
+                    if (request.MediaType is not null && request.MediaType != MediaType.Unknown)
+                    {
+                        break;
+                    }
+                }
             }
         }
 
