@@ -131,11 +131,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 switch (reader.Name)
                 {
                     case "Tagline":
-                        var val = reader.ReadNormalizedString();
-                        if (!string.IsNullOrEmpty(val))
-                        {
-                            item.Tagline = val;
-                        }
+                        FetchTagline(reader, item);
 
                         break;
                     default:

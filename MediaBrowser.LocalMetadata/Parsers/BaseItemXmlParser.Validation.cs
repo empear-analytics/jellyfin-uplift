@@ -58,5 +58,14 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 }
             }
         }
+
+        private static void FetchTagline(XmlReader reader, T item)
+        {
+            var val = reader.ReadNormalizedString();
+            if (!string.IsNullOrEmpty(val))
+            {
+                item.Tagline = val;
+            }
+        }
     }
 }
