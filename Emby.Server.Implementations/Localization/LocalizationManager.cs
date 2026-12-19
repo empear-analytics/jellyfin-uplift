@@ -551,8 +551,7 @@ namespace Emby.Server.Implementations.Localization
 
             resolvedCountryCode = ResolveRatingCountryCode(countryPart, resolvedCountryCode);
 
-            if (resolvedCountryCode is not null
-                && _allParentalRatings.TryGetValue(resolvedCountryCode, out var countryRatings))
+            if (TryGetCountryRatings(resolvedCountryCode, out var countryRatings))
             {
                 if (countryRatings.TryGetValue(ratingPart, out result))
                 {
@@ -587,6 +586,13 @@ namespace Emby.Server.Implementations.Localization
             result = GetRatingScore(ratingPart, resolvedCountryCode);
 
             return true;
+        }
+
+        private bool TryGetCountryRatings([NotNullWhen(true)] string? resolvedCountryCode, [NotNullWhen(true)] out Dictionary<string, ParentalRatingScore?>? countryRatings)
+        {
+            countryRatings = default;
+            return resolvedCountryCode is not null
+                && _allParentalRatings.TryGetValue(resolvedCountryCode, out countryRatings);
         }
 
         private string? ResolveRatingCountryCode(string countryPart, string? resolvedCountryCode)
