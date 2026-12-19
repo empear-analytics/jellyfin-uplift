@@ -178,9 +178,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private bool IsExternalSubtitleOrAudioChanged(BaseItem item, Video video, IDirectoryService directoryService)
         {
-            if (video is not null
-                && item.SupportsLocalMetadata
-                && !video.IsPlaceHolder)
+            if (IsLocalNonPlaceholderVideo(item, video))
             {
                 var externalFiles = new HashSet<string>(_subtitleResolver.GetExternalFiles(video, directoryService, false).Select(info => info.Path), StringComparer.OrdinalIgnoreCase);
                 if (!new HashSet<string>(video.SubtitleFiles, StringComparer.Ordinal).SetEquals(externalFiles))
@@ -198,6 +196,13 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             return false;
+        }
+
+        private static bool IsLocalNonPlaceholderVideo(BaseItem item, Video video)
+        {
+            return video is not null
+                && item.SupportsLocalMetadata
+                && !video.IsPlaceHolder;
         }
 
         private bool IsExternalLyricsChanged(BaseItem item, IDirectoryService directoryService)
