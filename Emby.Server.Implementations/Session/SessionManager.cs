@@ -896,23 +896,33 @@ namespace Emby.Server.Implementations.Session
 
             if (!string.IsNullOrEmpty(playSessionId))
             {
-                if (!activeSessionMappings.TryGetValue(sessionId, out var currentPlaySessionId) || currentPlaySessionId != playSessionId)
-                {
-                    if (!string.IsNullOrEmpty(currentPlaySessionId))
-                    {
-                        activeSessionMappings.TryRemove(currentPlaySessionId, out _);
-                    }
-
-                    activeSessionMappings[sessionId] = playSessionId;
-                    activeSessionMappings[playSessionId] = sessionId;
-                }
+                MapPlaySession(activeSessionMappings, sessionId, playSessionId);
             }
             else
             {
-                if (!activeSessionMappings.TryGetValue(sessionId, out _))
+                MapSessionWithoutPlaySession(activeSessionMappings, sessionId);
+            }
+        }
+
+        private static void MapPlaySession(ConcurrentDictionary<string, string> activeSessionMappings, string sessionId, string playSessionId)
+        {
+            if (!activeSessionMappings.TryGetValue(sessionId, out var currentPlaySessionId) || currentPlaySessionId != playSessionId)
+            {
+                if (!string.IsNullOrEmpty(currentPlaySessionId))
                 {
-                    activeSessionMappings[sessionId] = string.Empty;
+                    activeSessionMappings.TryRemove(currentPlaySessionId, out _);
                 }
+
+                activeSessionMappings[sessionId] = playSessionId;
+                activeSessionMappings[playSessionId] = sessionId;
+            }
+        }
+
+        private static void MapSessionWithoutPlaySession(ConcurrentDictionary<string, string> activeSessionMappings, string sessionId)
+        {
+            if (!activeSessionMappings.TryGetValue(sessionId, out _))
+            {
+                activeSessionMappings[sessionId] = string.Empty;
             }
         }
 
