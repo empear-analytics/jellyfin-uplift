@@ -157,12 +157,7 @@ namespace Emby.Server.Implementations.TV
 
                 if (includeRewatching)
                 {
-                    var nextPlayedEpisode = DetermineNextEpisodeForRewatching(result, user, includeSpecials);
-
-                    if (nextPlayedEpisode is not null)
-                    {
-                        AddNextUpEntry(nextUpList, nextPlayedEpisode, result.LastWatchedForRewatching, user);
-                    }
+                    AddRewatchingEntry(nextUpList, result, user, includeSpecials);
                 }
             }
 
@@ -171,6 +166,20 @@ namespace Emby.Server.Implementations.TV
                 .Select(x => (BaseItem)x.Episode);
 
             return GetResult(sortedEpisodes, request);
+        }
+
+        private void AddRewatchingEntry(
+            List<(DateTime LastWatchedDate, Episode Episode)> nextUpList,
+            MediaBrowser.Controller.Persistence.NextUpEpisodeBatchResult result,
+            User user,
+            bool includeSpecials)
+        {
+            var nextPlayedEpisode = DetermineNextEpisodeForRewatching(result, user, includeSpecials);
+
+            if (nextPlayedEpisode is not null)
+            {
+                AddNextUpEntry(nextUpList, nextPlayedEpisode, result.LastWatchedForRewatching, user);
+            }
         }
 
         private void AddNextUpEntry(List<(DateTime LastWatchedDate, Episode Episode)> nextUpList, Episode nextEpisode, BaseItem? lastWatched, User user)
