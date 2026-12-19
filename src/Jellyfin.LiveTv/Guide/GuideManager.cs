@@ -279,11 +279,7 @@ public class GuideManager : IGuideManager
                     isKids |= program.IsKids;
                 }
 
-                _logger.LogDebug(
-                    "Channel {Name} has {NewCount} new programs and {UpdatedCount} updated programs",
-                    currentChannel.Name,
-                    newPrograms.Count,
-                    updatedPrograms.Count);
+                LogProgramCounts(currentChannel, newPrograms, updatedPrograms);
 
                 await SaveNewProgramsAsync(newPrograms, currentChannel, maxCacheDate, cancellationToken).ConfigureAwait(false);
 
@@ -299,13 +295,7 @@ public class GuideManager : IGuideManager
                     currentChannel.AddTag("Kids");
                 }
 
-                await currentChannel.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
-                await currentChannel.RefreshMetadata(
-                    new MetadataRefreshOptions(new DirectoryService(_fileSystem))
-                    {
-                        ForceSave = true
-                    },
-                    cancellationToken).ConfigureAwait(false);
+                await SaveChannelAndRefreshMetadataAsync(currentChannel, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -325,6 +315,26 @@ public class GuideManager : IGuideManager
 
         progress.Report(100);
         return (channels, programIds, hasErrors);
+    }
+
+    private async Task SaveChannelAndRefreshMetadataAsync(LiveTvChannel currentChannel, CancellationToken cancellationToken)
+    {
+        await currentChannel.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
+        await currentChannel.RefreshMetadata(
+            new MetadataRefreshOptions(new DirectoryService(_fileSystem))
+            {
+                ForceSave = true
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private void LogProgramCounts(LiveTvChannel currentChannel, List<LiveTvProgram> newPrograms, List<LiveTvProgram> updatedPrograms)
+    {
+        _logger.LogDebug(
+            "Channel {Name} has {NewCount} new programs and {UpdatedCount} updated programs",
+            currentChannel.Name,
+            newPrograms.Count,
+            updatedPrograms.Count);
     }
 
     private async Task SaveUpdatedProgramsAsync(List<LiveTvProgram> updatedPrograms, LiveTvChannel currentChannel, DateTime maxCacheDate, CancellationToken cancellationToken)
