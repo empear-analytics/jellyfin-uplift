@@ -163,4 +163,49 @@ public partial class NextUpService
 
         return lastWatchedByDateInfo;
     }
+
+    private void FindNextUnplayedEpisodes(NextUpScope scope, Dictionary<string, (int Season, int Episode)> positionLookup, HashSet<Guid> nextEpisodeIds, Dictionary<string, Guid> seriesNextIdMap)
+    {
+        var allUnplayedBase = scope.Context.BaseItems
+            .AsNoTracking()
+            .Where(e => e.Type == scope.EpisodeTypeName)
+            .Where(e => e.SeriesPresentationUniqueKey != null && scope.SeriesKeys.Contains(e.SeriesPresentationUniqueKey))
+            .Where(e => e.ParentIndexNumber != 0)
+            .Where(e => !e.IsVirtualItem)
+            .Where(DescendantQueryHelper.IsUnplayedBy(scope.UserId));
+        allUnplayedBase = _queryHelpers.ApplyAccessFiltering(scope.Context, allUnplayedBase, scope.Filter);
+        var allUnplayedCandidates = allUnplayedBase
+            .Select(e => new
+            {
+                e.Id,
+                e.SeriesPresentationUniqueKey,
+                e.ParentIndexNumber,
+                EpisodeNumber = e.IndexNumber
+            })
+            .ToList();
+
+        foreach (var seriesKey in scope.SeriesKeys)
+        {
+            var candidates = allUnplayedCandidates
+                .Where(c => c.SeriesPresentationUniqueKey == seriesKey);
+
+            if (positionLookup.TryGetValue(seriesKey, out var pos))
+            {
+                candidates = candidates.Where(c =>
+                    c.ParentIndexNumber > pos.Season
+                    || (c.ParentIndexNumber == pos.Season && c.EpisodeNumber > pos.Episode));
+            }
+
+            var nextCandidate = candidates
+                .OrderBy(c => c.ParentIndexNumber)
+                .ThenBy(c => c.EpisodeNumber)
+                .FirstOrDefault();
+
+            if (nextCandidate is not null && nextCandidate.Id != Guid.Empty)
+            {
+                nextEpisodeIds.Add(nextCandidate.Id);
+                seriesNextIdMap[seriesKey] = nextCandidate.Id;
+            }
+        }
+    }
 }
