@@ -363,6 +363,13 @@ public class ItemUpdateController : BaseJellyfinApiController
             video.Video3DFormat = request.Video3DFormat;
         }
 
+        ApplyArtists(request, item);
+
+        ApplyAlbumOrSeriesFields(request, item);
+    }
+
+    private void ApplyArtists(BaseItemDto request, BaseItem item)
+    {
         if (request.AlbumArtists is not null)
         {
             if (item is IHasAlbumArtist hasAlbumArtists)
@@ -378,8 +385,6 @@ public class ItemUpdateController : BaseJellyfinApiController
                 hasArtists.Artists = Array.ConvertAll(request.ArtistItems, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             }
         }
-
-        ApplyAlbumOrSeriesFields(request, item);
     }
 
     private void ApplyAlbumOrSeriesFields(BaseItemDto request, BaseItem item)
