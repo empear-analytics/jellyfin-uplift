@@ -115,7 +115,7 @@ public class SimilarItemsManager : ISimilarItemsManager
         var searchContext = new SimilarSearchContext(item, itemType, itemKind, user, dtoOptions, requestedLimit, excludeArtistIds, excludeIds, excludeKeys, allResults, cancellationToken);
         foreach (var (providerOrder, provider) in orderedProviders.Index())
         {
-            if (allResults.Count >= requestedLimit || cancellationToken.IsCancellationRequested)
+            if (IsSearchFinished(allResults, requestedLimit, cancellationToken))
             {
                 break;
             }
@@ -144,6 +144,11 @@ public class SimilarItemsManager : ISimilarItemsManager
             .ToList();
 
         return await FilterByLibraryAccessAsync(ordered, user, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static bool IsSearchFinished(List<(BaseItem Item, float Score)> allResults, int requestedLimit, CancellationToken cancellationToken)
+    {
+        return allResults.Count >= requestedLimit || cancellationToken.IsCancellationRequested;
     }
 
     private static void EnsureProviderIdsField(DtoOptions dtoOptions)
