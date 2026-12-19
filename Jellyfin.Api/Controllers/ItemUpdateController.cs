@@ -238,6 +238,38 @@ public class ItemUpdateController : BaseJellyfinApiController
 
     internal async Task UpdateItem(BaseItemDto request, BaseItem item)
     {
+        ApplyGeneralFields(request, item);
+
+        var previousOfficialRating = item.OfficialRating;
+        var previousCustomRating = item.CustomRating;
+        request.OfficialRating = string.IsNullOrWhiteSpace(request.OfficialRating) ? null : request.OfficialRating;
+        item.OfficialRating = request.OfficialRating;
+        item.CustomRating = request.CustomRating;
+
+        var currentTags = item.Tags;
+        List<string> removedTags;
+        List<string> addedTags;
+        if (request.Tags is not null)
+        {
+            var newTags = request.Tags.Select(t => t.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            removedTags = currentTags.Except(newTags).ToList();
+            addedTags = newTags.Except(currentTags).ToList();
+            item.Tags = newTags;
+        }
+        else
+        {
+            removedTags = [];
+            addedTags = [];
+        }
+
+        var propagation = new RatingPropagationContext(request, previousOfficialRating, previousCustomRating, addedTags, removedTags);
+        await PropagateToDescendantsAsync(item, propagation).ConfigureAwait(false);
+
+        ApplyRemainingFields(request, item);
+    }
+
+    private void ApplyGeneralFields(BaseItemDto request, BaseItem item)
+    {
         item.Name = request.Name;
         item.ForcedSortName = request.ForcedSortName;
 
@@ -291,33 +323,6 @@ public class ItemUpdateController : BaseJellyfinApiController
         item.EndDate = request.EndDate.HasValue ? NormalizeDateTime(request.EndDate.Value) : null;
         item.PremiereDate = request.PremiereDate.HasValue ? NormalizeDateTime(request.PremiereDate.Value) : null;
         item.ProductionYear = request.ProductionYear;
-
-        var previousOfficialRating = item.OfficialRating;
-        var previousCustomRating = item.CustomRating;
-        request.OfficialRating = string.IsNullOrWhiteSpace(request.OfficialRating) ? null : request.OfficialRating;
-        item.OfficialRating = request.OfficialRating;
-        item.CustomRating = request.CustomRating;
-
-        var currentTags = item.Tags;
-        List<string> removedTags;
-        List<string> addedTags;
-        if (request.Tags is not null)
-        {
-            var newTags = request.Tags.Select(t => t.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            removedTags = currentTags.Except(newTags).ToList();
-            addedTags = newTags.Except(currentTags).ToList();
-            item.Tags = newTags;
-        }
-        else
-        {
-            removedTags = [];
-            addedTags = [];
-        }
-
-        var propagation = new RatingPropagationContext(request, previousOfficialRating, previousCustomRating, addedTags, removedTags);
-        await PropagateToDescendantsAsync(item, propagation).ConfigureAwait(false);
-
-        ApplyRemainingFields(request, item);
     }
 
     private void ApplyRemainingFields(BaseItemDto request, BaseItem item)
