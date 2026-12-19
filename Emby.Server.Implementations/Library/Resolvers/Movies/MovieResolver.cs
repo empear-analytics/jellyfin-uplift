@@ -218,7 +218,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                 return ResolveVideos<MusicVideo>(parent, files, true, collectionType, false);
             }
 
-            if (collectionType == CollectionType.homevideos || collectionType == CollectionType.photos)
+            if (IsHomeVideosOrPhotos(collectionType))
             {
                 return ResolveVideos<Video>(parent, files, false, collectionType, false);
             }
