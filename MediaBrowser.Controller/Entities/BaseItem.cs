@@ -2144,12 +2144,17 @@ namespace MediaBrowser.Controller.Entities
 
         public virtual string GetClientTypeName()
         {
-            if (IsFolder && SourceType == SourceType.Channel && this is not Channel && this is not Season && this is not Series)
+            if (IsChannelSourcedFolder())
             {
                 return "ChannelFolderItem";
             }
 
             return GetType().Name;
+        }
+
+        private bool IsChannelSourcedFolder()
+        {
+            return IsFolder && SourceType == SourceType.Channel && this is not Channel && this is not Season && this is not Series;
         }
 
         public BaseItemKind GetBaseItemKind()
