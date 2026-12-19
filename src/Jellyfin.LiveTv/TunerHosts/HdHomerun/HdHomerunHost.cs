@@ -33,6 +33,17 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
 {
     public class HdHomerunHost : BaseTunerHost, ITunerHost, IConfigurableTunerHost
     {
+        private static readonly Dictionary<string, (int Width, int Height, string VideoCodec, int VideoBitrate)> TranscodeProfiles = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["mobile"] = (1280, 720, "h264", 2000000),
+            ["heavy"] = (1920, 1080, "h264", 15000000),
+            ["internet720"] = (1280, 720, "h264", 8000000),
+            ["internet540"] = (960, 540, "h264", 2500000),
+            ["internet480"] = (848, 480, "h264", 2000000),
+            ["internet360"] = (640, 360, "h264", 1500000),
+            ["internet240"] = (432, 240, "h264", 1000000)
+        };
+
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IServerApplicationHost _appHost;
         private readonly ISocketFactory _socketFactory;
@@ -184,82 +195,24 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             return channelId.Split('_')[1];
         }
 
+        private static (int? Width, int? Height, bool IsInterlaced, string VideoCodec, int? VideoBitrate) GetProfileSettings(string profile, bool isHd)
+        {
+            if (profile is not null && TranscodeProfiles.TryGetValue(profile, out var settings))
+            {
+                return (settings.Width, settings.Height, false, settings.VideoCodec, settings.VideoBitrate);
+            }
+
+            // This is for android tv's 1200 condition. Remove once not needed anymore so that we can avoid possible side effects of dummying up this data
+            return isHd
+                ? (1920, 1080, true, null, null)
+                : (null, null, true, null, null);
+        }
+
         private MediaSourceInfo GetMediaSource(TunerHostInfo info, string channelId, ChannelInfo channelInfo, string profile)
         {
-            int? width = null;
-            int? height = null;
-            bool isInterlaced = true;
-            string videoCodec = null;
-
-            int? videoBitrate = null;
-
             var isHd = channelInfo.IsHD ?? true;
 
-            if (string.Equals(profile, "mobile", StringComparison.OrdinalIgnoreCase))
-            {
-                width = 1280;
-                height = 720;
-                isInterlaced = false;
-                videoCodec = "h264";
-                videoBitrate = 2000000;
-            }
-            else if (string.Equals(profile, "heavy", StringComparison.OrdinalIgnoreCase))
-            {
-                width = 1920;
-                height = 1080;
-                isInterlaced = false;
-                videoCodec = "h264";
-                videoBitrate = 15000000;
-            }
-            else if (string.Equals(profile, "internet720", StringComparison.OrdinalIgnoreCase))
-            {
-                width = 1280;
-                height = 720;
-                isInterlaced = false;
-                videoCodec = "h264";
-                videoBitrate = 8000000;
-            }
-            else if (string.Equals(profile, "internet540", StringComparison.OrdinalIgnoreCase))
-            {
-                width = 960;
-                height = 540;
-                isInterlaced = false;
-                videoCodec = "h264";
-                videoBitrate = 2500000;
-            }
-            else if (string.Equals(profile, "internet480", StringComparison.OrdinalIgnoreCase))
-            {
-                width = 848;
-                height = 480;
-                isInterlaced = false;
-                videoCodec = "h264";
-                videoBitrate = 2000000;
-            }
-            else if (string.Equals(profile, "internet360", StringComparison.OrdinalIgnoreCase))
-            {
-                width = 640;
-                height = 360;
-                isInterlaced = false;
-                videoCodec = "h264";
-                videoBitrate = 1500000;
-            }
-            else if (string.Equals(profile, "internet240", StringComparison.OrdinalIgnoreCase))
-            {
-                width = 432;
-                height = 240;
-                isInterlaced = false;
-                videoCodec = "h264";
-                videoBitrate = 1000000;
-            }
-            else
-            {
-                // This is for android tv's 1200 condition. Remove once not needed anymore so that we can avoid possible side effects of dummying up this data
-                if (isHd)
-                {
-                    width = 1920;
-                    height = 1080;
-                }
-            }
+            var (width, height, isInterlaced, videoCodec, videoBitrate) = GetProfileSettings(profile, isHd);
 
             if (string.IsNullOrWhiteSpace(videoCodec))
             {
