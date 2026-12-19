@@ -167,26 +167,7 @@ public sealed partial class BaseItemRepository
                 : baseQuery.Where(e => !likedIds.Contains(e.Id));
         }
 
-        if (filter.IsFavoriteOrLiked.HasValue || filter.IsFavorite.HasValue)
-        {
-            var favoriteIds = context.UserData
-                .Where(ud => ud.UserId == filter.User!.Id && ud.IsFavorite)
-                .Select(ud => ud.ItemId);
-
-            if (filter.IsFavoriteOrLiked.HasValue)
-            {
-                baseQuery = filter.IsFavoriteOrLiked.Value
-                    ? baseQuery.Where(e => favoriteIds.Contains(e.Id))
-                    : baseQuery.Where(e => !favoriteIds.Contains(e.Id));
-            }
-
-            if (filter.IsFavorite.HasValue)
-            {
-                baseQuery = filter.IsFavorite.Value
-                    ? baseQuery.Where(e => favoriteIds.Contains(e.Id))
-                    : baseQuery.Where(e => !favoriteIds.Contains(e.Id));
-            }
-        }
+        baseQuery = ApplyFavoriteFilters(baseQuery, context, filter);
 
         return baseQuery;
     }
