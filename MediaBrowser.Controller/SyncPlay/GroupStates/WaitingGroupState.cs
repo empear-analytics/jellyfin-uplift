@@ -433,20 +433,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
             // However, to avoid waiting indefinitely when a client is not reporting a correct time,
             // the elapsed time is ignored after a certain threshold.
             var currentTime = DateTime.UtcNow;
-            var elapsedTime = currentTime.Subtract(request.When);
-            var timeSyncThresholdTicks = TimeSpan.FromMilliseconds(context.TimeSyncOffset).Ticks;
-            if (Math.Abs(elapsedTime.Ticks) > timeSyncThresholdTicks)
-            {
-                _logger.LogWarning("Session {SessionId} is not time syncing properly. Ignoring elapsed time.", session.Id);
-
-                elapsedTime = TimeSpan.Zero;
-            }
-
-            // Ignore elapsed time if client is paused.
-            if (!request.IsPlaying)
-            {
-                elapsedTime = TimeSpan.Zero;
-            }
+            var elapsedTime = GetElapsedTimeSinceReport(context, request, session, currentTime);
 
             var requestTicks = context.SanitizePositionTicks(request.PositionTicks);
             var clientPosition = TimeSpan.FromTicks(requestTicks) + elapsedTime;
@@ -698,6 +685,26 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
                     pausedState.HandleRequest(request, context, Type, session, cancellationToken);
                 }
             }
+        }
+
+        private TimeSpan GetElapsedTimeSinceReport(IGroupStateContext context, ReadyGroupRequest request, SessionInfo session, DateTime currentTime)
+        {
+            var elapsedTime = currentTime.Subtract(request.When);
+            var timeSyncThresholdTicks = TimeSpan.FromMilliseconds(context.TimeSyncOffset).Ticks;
+            if (Math.Abs(elapsedTime.Ticks) > timeSyncThresholdTicks)
+            {
+                _logger.LogWarning("Session {SessionId} is not time syncing properly. Ignoring elapsed time.", session.Id);
+
+                elapsedTime = TimeSpan.Zero;
+            }
+
+            // Ignore elapsed time if client is paused.
+            if (!request.IsPlaying)
+            {
+                elapsedTime = TimeSpan.Zero;
+            }
+
+            return elapsedTime;
         }
     }
 }
