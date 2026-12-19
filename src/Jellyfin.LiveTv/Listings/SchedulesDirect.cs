@@ -166,49 +166,54 @@ namespace Jellyfin.LiveTv.Listings
                     continue;
                 }
 
-                // Only add images which will be pre-cached until we can implement dynamic token fetching
-                var endDate = schedule.AirDateTime?.AddSeconds(schedule.Duration);
-                var willBeCached = endDate.HasValue && endDate.Value < DateTime.UtcNow.AddDays(GuideManager.MaxCacheDays);
-                if (willBeCached && images is not null)
-                {
-                    var imageIndex = images.FindIndex(i =>
-                        i.ProgramId is not null && schedule.ProgramId.StartsWith(i.ProgramId, StringComparison.Ordinal));
-                    if (imageIndex > -1)
-                    {
-                        var programEntry = programDict[schedule.ProgramId];
-
-                        var allImages = images[imageIndex].Data;
-                        var imagesWithText = allImages.Where(i => string.Equals(i.Text, "yes", StringComparison.OrdinalIgnoreCase)).ToList();
-                        var imagesWithoutText = allImages.Where(i => string.Equals(i.Text, "no", StringComparison.OrdinalIgnoreCase)).ToList();
-
-                        const double DesiredAspect = 2.0 / 3;
-
-                        programEntry.PrimaryImage = GetProgramImage(ApiUrl, imagesWithText, DesiredAspect, token) ??
-                                                    GetProgramImage(ApiUrl, allImages, DesiredAspect, token);
-
-                        const double WideAspect = 16.0 / 9;
-
-                        programEntry.ThumbImage = GetProgramImage(ApiUrl, imagesWithText, WideAspect, token);
-
-                        // Don't supply the same image twice
-                        if (string.Equals(programEntry.PrimaryImage, programEntry.ThumbImage, StringComparison.Ordinal))
-                        {
-                            programEntry.ThumbImage = null;
-                        }
-
-                        programEntry.BackdropImage = GetProgramImage(ApiUrl, imagesWithoutText, WideAspect, token);
-
-                        // programEntry.bannerImage = GetProgramImage(ApiUrl, data, "Banner", false) ??
-                        //    GetProgramImage(ApiUrl, data, "Banner-L1", false) ??
-                        //    GetProgramImage(ApiUrl, data, "Banner-LO", false) ??
-                        //    GetProgramImage(ApiUrl, data, "Banner-LOT", false);
-                    }
-                }
+                AssignScheduleImages(images, schedule, programDict, token);
 
                 programsInfo.Add(GetProgram(channelId, schedule, programDict[schedule.ProgramId]));
             }
 
             return programsInfo;
+        }
+
+        private static void AssignScheduleImages(IReadOnlyList<ShowImagesDto> images, ProgramDto schedule, Dictionary<string, ProgramDetailsDto> programDict, string token)
+        {
+            // Only add images which will be pre-cached until we can implement dynamic token fetching
+            var endDate = schedule.AirDateTime?.AddSeconds(schedule.Duration);
+            var willBeCached = endDate.HasValue && endDate.Value < DateTime.UtcNow.AddDays(GuideManager.MaxCacheDays);
+            if (willBeCached && images is not null)
+            {
+                var imageIndex = images.FindIndex(i =>
+                    i.ProgramId is not null && schedule.ProgramId.StartsWith(i.ProgramId, StringComparison.Ordinal));
+                if (imageIndex > -1)
+                {
+                    var programEntry = programDict[schedule.ProgramId];
+
+                    var allImages = images[imageIndex].Data;
+                    var imagesWithText = allImages.Where(i => string.Equals(i.Text, "yes", StringComparison.OrdinalIgnoreCase)).ToList();
+                    var imagesWithoutText = allImages.Where(i => string.Equals(i.Text, "no", StringComparison.OrdinalIgnoreCase)).ToList();
+
+                    const double DesiredAspect = 2.0 / 3;
+
+                    programEntry.PrimaryImage = GetProgramImage(ApiUrl, imagesWithText, DesiredAspect, token) ??
+                                                GetProgramImage(ApiUrl, allImages, DesiredAspect, token);
+
+                    const double WideAspect = 16.0 / 9;
+
+                    programEntry.ThumbImage = GetProgramImage(ApiUrl, imagesWithText, WideAspect, token);
+
+                    // Don't supply the same image twice
+                    if (string.Equals(programEntry.PrimaryImage, programEntry.ThumbImage, StringComparison.Ordinal))
+                    {
+                        programEntry.ThumbImage = null;
+                    }
+
+                    programEntry.BackdropImage = GetProgramImage(ApiUrl, imagesWithoutText, WideAspect, token);
+
+                    // programEntry.bannerImage = GetProgramImage(ApiUrl, data, "Banner", false) ??
+                    //    GetProgramImage(ApiUrl, data, "Banner-L1", false) ??
+                    //    GetProgramImage(ApiUrl, data, "Banner-LO", false) ??
+                    //    GetProgramImage(ApiUrl, data, "Banner-LOT", false);
+                }
+            }
         }
 
         private static int GetSizeOrder(ImageDataDto image)
