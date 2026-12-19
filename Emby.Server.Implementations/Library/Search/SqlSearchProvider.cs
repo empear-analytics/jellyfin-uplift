@@ -120,19 +120,7 @@ public class SqlSearchProvider : IInternalSearchProvider
                 .Where(e => e.Id != _placeholderId)
                 .Where(e => !e.IsVirtualItem);
 
-            if (likeSortName is null)
-            {
-                dbQuery = dbQuery
-                    .Where(e => e.CleanName!.Contains(cleanSearchTerm)
-                        || (e.OriginalTitle != null && EF.Functions.Like(e.OriginalTitle, likeOriginal)));
-            }
-            else
-            {
-                dbQuery = dbQuery
-                    .Where(e => e.CleanName!.Contains(cleanSearchTerm)
-                        || (e.OriginalTitle != null && EF.Functions.Like(e.OriginalTitle, likeOriginal))
-                        || (e.SortName != null && EF.Functions.Like(e.SortName, likeSortName)));
-            }
+            dbQuery = ApplyNameMatchFilter(dbQuery, cleanSearchTerm, likeOriginal, likeSortName);
 
             dbQuery = ApplyTypeFilter(dbQuery, query.IncludeItemTypes, query.ExcludeItemTypes);
             dbQuery = ApplyMediaTypeFilter(dbQuery, query.MediaTypes);
@@ -181,6 +169,25 @@ public class SqlSearchProvider : IInternalSearchProvider
         }
 
         return query;
+    }
+
+    private static IQueryable<BaseItemEntity> ApplyNameMatchFilter(IQueryable<BaseItemEntity> dbQuery, string cleanSearchTerm, string likeOriginal, string? likeSortName)
+    {
+        if (likeSortName is null)
+        {
+            dbQuery = dbQuery
+                .Where(e => e.CleanName!.Contains(cleanSearchTerm)
+                    || (e.OriginalTitle != null && EF.Functions.Like(e.OriginalTitle, likeOriginal)));
+        }
+        else
+        {
+            dbQuery = dbQuery
+                .Where(e => e.CleanName!.Contains(cleanSearchTerm)
+                    || (e.OriginalTitle != null && EF.Functions.Like(e.OriginalTitle, likeOriginal))
+                    || (e.SortName != null && EF.Functions.Like(e.SortName, likeSortName)));
+        }
+
+        return dbQuery;
     }
 
     private IQueryable<BaseItemEntity> ApplyIncludedTypeNames(IQueryable<BaseItemEntity> query, BaseItemKind[] includeItemTypes)
