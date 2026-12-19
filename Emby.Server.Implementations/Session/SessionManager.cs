@@ -1056,36 +1056,64 @@ namespace Emby.Server.Implementations.Session
 
             if (user.RememberAudioSelections)
             {
-                if (info.AudioStreamIndex.HasValue && data.AudioStreamIndex != info.AudioStreamIndex)
-                {
-                    data.AudioStreamIndex = info.AudioStreamIndex;
-                    changed = true;
-                }
+                changed = RememberAudioStreamIndex(info, data, changed);
             }
             else
             {
-                if (data.AudioStreamIndex.HasValue)
-                {
-                    data.AudioStreamIndex = null;
-                    changed = true;
-                }
+                changed = ClearAudioStreamIndex(data, changed);
             }
 
             if (user.RememberSubtitleSelections)
             {
-                if (info.SubtitleStreamIndex.HasValue && data.SubtitleStreamIndex != info.SubtitleStreamIndex)
-                {
-                    data.SubtitleStreamIndex = info.SubtitleStreamIndex;
-                    changed = true;
-                }
+                changed = RememberSubtitleStreamIndex(info, data, changed);
             }
             else
             {
-                if (data.SubtitleStreamIndex.HasValue)
-                {
-                    data.SubtitleStreamIndex = null;
-                    changed = true;
-                }
+                changed = ClearSubtitleStreamIndex(data, changed);
+            }
+
+            return changed;
+        }
+
+        private static bool RememberAudioStreamIndex(PlaybackProgressInfo info, UserItemData data, bool changed)
+        {
+            if (info.AudioStreamIndex.HasValue && data.AudioStreamIndex != info.AudioStreamIndex)
+            {
+                data.AudioStreamIndex = info.AudioStreamIndex;
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        private static bool ClearAudioStreamIndex(UserItemData data, bool changed)
+        {
+            if (data.AudioStreamIndex.HasValue)
+            {
+                data.AudioStreamIndex = null;
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        private static bool RememberSubtitleStreamIndex(PlaybackProgressInfo info, UserItemData data, bool changed)
+        {
+            if (info.SubtitleStreamIndex.HasValue && data.SubtitleStreamIndex != info.SubtitleStreamIndex)
+            {
+                data.SubtitleStreamIndex = info.SubtitleStreamIndex;
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        private static bool ClearSubtitleStreamIndex(UserItemData data, bool changed)
+        {
+            if (data.SubtitleStreamIndex.HasValue)
+            {
+                data.SubtitleStreamIndex = null;
+                changed = true;
             }
 
             return changed;
