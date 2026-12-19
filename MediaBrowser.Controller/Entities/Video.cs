@@ -383,29 +383,39 @@ namespace MediaBrowser.Controller.Entities
                     continue;
                 }
 
-                if (played)
+                if (ApplyPlayedStateToVersion(user, item, played, resetPosition))
                 {
-                    var dto = new UpdateUserItemDataDto { Played = true };
-                    if (resetPosition)
-                    {
-                        dto.PlaybackPositionTicks = 0;
-                    }
-
-                    // SaveUserData only writes the fields set on the DTO, so play count and other state are preserved.
-                    UserDataManager.SaveUserData(user, item, dto, UserDataSaveReason.TogglePlayed);
-                }
-                else
-                {
-                    var data = UserDataManager.GetUserData(user, item);
-                    if (data is null)
-                    {
-                        continue;
-                    }
-
-                    ResetPlayedState(data);
-                    UserDataManager.SaveUserData(user, item, data, UserDataSaveReason.TogglePlayed, CancellationToken.None);
+                    continue;
                 }
             }
+        }
+
+        private bool ApplyPlayedStateToVersion(User user, BaseItem item, bool played, bool resetPosition)
+        {
+            if (played)
+            {
+                var dto = new UpdateUserItemDataDto { Played = true };
+                if (resetPosition)
+                {
+                    dto.PlaybackPositionTicks = 0;
+                }
+
+                // SaveUserData only writes the fields set on the DTO, so play count and other state are preserved.
+                UserDataManager.SaveUserData(user, item, dto, UserDataSaveReason.TogglePlayed);
+            }
+            else
+            {
+                var data = UserDataManager.GetUserData(user, item);
+                if (data is null)
+                {
+                    return true;
+                }
+
+                ResetPlayedState(data);
+                UserDataManager.SaveUserData(user, item, data, UserDataSaveReason.TogglePlayed, CancellationToken.None);
+            }
+
+            return false;
         }
 
         private bool HasNoAlternateVersions()
