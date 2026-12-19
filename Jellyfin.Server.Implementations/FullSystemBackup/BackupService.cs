@@ -432,62 +432,67 @@ public class BackupService : IBackupService
 
                 foreach (var entityType in entityTypes)
                 {
-                    _logger.LogInformation("Begin backup of entity {Table}", entityType.SourceName);
-                    var zipEntry = zipArchive.CreateEntry(NormalizePathSeparator(Path.Combine("Database", $"{entityType.SourceName}.json")));
-                    var entities = 0;
-                    var zipEntryStream = await zipEntry.OpenAsync().ConfigureAwait(false);
-                    await using (zipEntryStream.ConfigureAwait(false))
-                    {
-                        var jsonSerializer = new Utf8JsonWriter(zipEntryStream);
-                        await using (jsonSerializer.ConfigureAwait(false))
-                        {
-                            jsonSerializer.WriteStartArray();
-
-                            var set = entityType.ValueFactory().ConfigureAwait(false);
-                            var enumerator = set.GetAsyncEnumerator();
-                            await using (enumerator)
-                            {
-                                while (true)
-                                {
-                                    bool hasNext;
-                                    try
-                                    {
-                                        hasNext = await enumerator.MoveNextAsync();
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        _logger.LogError(ex, "Could not read next entity of type {Table}, the underlying data appears to be corrupt. Skipping this row and continuing backup; the affected database row should be inspected and fixed manually", entityType.SourceName);
-                                        continue;
-                                    }
-
-                                    if (!hasNext)
-                                    {
-                                        break;
-                                    }
-
-                                    var item = enumerator.Current;
-                                    entities++;
-                                    try
-                                    {
-                                        using var document = JsonSerializer.SerializeToDocument(item, _serializerSettings);
-                                        document.WriteTo(jsonSerializer);
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        _logger.LogError(ex, "Could not load entity {Entity}", item);
-                                        throw;
-                                    }
-                                }
-                            }
-
-                            jsonSerializer.WriteEndArray();
-                        }
-                    }
-
-                    _logger.LogInformation("Backup of entity {Table} with {Number} created", entityType.SourceName, entities);
+                    await BackupEntityAsync(zipArchive, entityType).ConfigureAwait(false);
                 }
             }
         }
+    }
+
+    private async Task BackupEntityAsync(ZipArchive zipArchive, (Type Type, string SourceName, Func<IAsyncEnumerable<object>> ValueFactory) entityType)
+    {
+        _logger.LogInformation("Begin backup of entity {Table}", entityType.SourceName);
+        var zipEntry = zipArchive.CreateEntry(NormalizePathSeparator(Path.Combine("Database", $"{entityType.SourceName}.json")));
+        var entities = 0;
+        var zipEntryStream = await zipEntry.OpenAsync().ConfigureAwait(false);
+        await using (zipEntryStream.ConfigureAwait(false))
+        {
+            var jsonSerializer = new Utf8JsonWriter(zipEntryStream);
+            await using (jsonSerializer.ConfigureAwait(false))
+            {
+                jsonSerializer.WriteStartArray();
+
+                var set = entityType.ValueFactory().ConfigureAwait(false);
+                var enumerator = set.GetAsyncEnumerator();
+                await using (enumerator)
+                {
+                    while (true)
+                    {
+                        bool hasNext;
+                        try
+                        {
+                            hasNext = await enumerator.MoveNextAsync();
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError(ex, "Could not read next entity of type {Table}, the underlying data appears to be corrupt. Skipping this row and continuing backup; the affected database row should be inspected and fixed manually", entityType.SourceName);
+                            continue;
+                        }
+
+                        if (!hasNext)
+                        {
+                            break;
+                        }
+
+                        var item = enumerator.Current;
+                        entities++;
+                        try
+                        {
+                            using var document = JsonSerializer.SerializeToDocument(item, _serializerSettings);
+                            document.WriteTo(jsonSerializer);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError(ex, "Could not load entity {Entity}", item);
+                            throw;
+                        }
+                    }
+                }
+
+                jsonSerializer.WriteEndArray();
+            }
+        }
+
+        _logger.LogInformation("Backup of entity {Table} with {Number} created", entityType.SourceName, entities);
     }
 
     private void EnsureBackupStorageSpace()
