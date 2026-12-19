@@ -640,9 +640,14 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             await ExtractSubtitlesForFile(inputPath, args, outputPaths, cancellationToken).ConfigureAwait(false);
 
+            WriteCacheMetaForAll(outputPaths, mksFile);
+        }
+
+        private void WriteCacheMetaForAll(List<string> outputPaths, string? sourcePath)
+        {
             foreach (var outputPath in outputPaths)
             {
-                WriteCacheMeta(outputPath, mksFile);
+                WriteCacheMeta(outputPath, sourcePath);
             }
         }
 
@@ -719,10 +724,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             {
                 await ExtractSubtitlesForFile(inputPath, args, outputPaths, cancellationToken).ConfigureAwait(false);
 
-                foreach (var outputPath in outputPaths)
-                {
-                    WriteCacheMeta(outputPath, mediaSource.Path);
-                }
+                WriteCacheMetaForAll(outputPaths, mediaSource.Path);
             }
         }
 
