@@ -460,6 +460,11 @@ public sealed partial class BaseItemRepository
             }
         }
 
+        return OrderAndDeserialize(results, filter, limit);
+    }
+
+    private IReadOnlyList<BaseItemDto> OrderAndDeserialize(List<(BaseItemEntity Entity, DateTime MaxDate)> results, InternalItemsQuery filter, int? limit)
+    {
         var finalResults = results
             .OrderByDescending(r => r.MaxDate)
             .ThenByDescending(r => r.Entity.Id);
