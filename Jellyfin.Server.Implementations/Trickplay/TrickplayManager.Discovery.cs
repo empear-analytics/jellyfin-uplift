@@ -45,4 +45,25 @@ public partial class TrickplayManager
 
         return orphanedWidths;
     }
+
+    private async Task RemoveOrphanedTrickplayAsync(Video video, Dictionary<int, TrickplayInfo> existing, List<int> orphanedWidths, CancellationToken cancellationToken)
+    {
+        if (orphanedWidths.Count > 0)
+        {
+            var dbContext = await _dbProvider.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+            await using (dbContext.ConfigureAwait(false))
+            {
+                await dbContext.TrickplayInfos
+                    .Where(i => i.ItemId.Equals(video.Id) && orphanedWidths.Contains(i.Width))
+                    .ExecuteDeleteAsync(cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            foreach (var width in orphanedWidths)
+            {
+                _logger.LogInformation("Removed orphaned trickplay DB entry width={Width} for {Path}", width, video.Path);
+                existing.Remove(width);
+            }
+        }
+    }
 }

@@ -146,23 +146,7 @@ public partial class TrickplayManager : ITrickplayManager
         // Checking both locations avoids dropping rows mid-`SaveTrickplayWithMedia` migration.
         var orphanedWidths = FindOrphanedTrickplayWidths(video, existing, cancellationToken);
 
-        if (orphanedWidths.Count > 0)
-        {
-            var dbContext = await _dbProvider.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            await using (dbContext.ConfigureAwait(false))
-            {
-                await dbContext.TrickplayInfos
-                    .Where(i => i.ItemId.Equals(video.Id) && orphanedWidths.Contains(i.Width))
-                    .ExecuteDeleteAsync(cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
-            foreach (var width in orphanedWidths)
-            {
-                _logger.LogInformation("Removed orphaned trickplay DB entry width={Width} for {Path}", width, video.Path);
-                existing.Remove(width);
-            }
-        }
+        await RemoveOrphanedTrickplayAsync(video, existing, orphanedWidths, cancellationToken).ConfigureAwait(false);
 
         var trickplayDirectory = _pathManager.GetTrickplayDirectory(video, saveWithMedia);
         if (!Directory.Exists(trickplayDirectory))
