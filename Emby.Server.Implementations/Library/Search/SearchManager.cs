@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -98,7 +99,7 @@ public class SearchManager : ISearchManager
         // libraries or items the user is otherwise blocked from. Filter them here to close
         // that gap. The Items controller's second roundtrip via folder.GetItems applies most
         // of these again, but it does not restrict by TopParentIds when ItemIds is set.
-        if (externalResults.Count > 0 && query.UserId.HasValue && !query.UserId.Value.IsEmpty())
+        if (externalResults.Count > 0 && HasNonEmptyUserId(query.UserId))
         {
             var user = _userManager.GetUserById(query.UserId.Value);
             if (user is not null)
@@ -118,6 +119,11 @@ public class SearchManager : ISearchManager
         }
 
         return await internalTask.ConfigureAwait(false);
+    }
+
+    private static bool HasNonEmptyUserId([NotNullWhen(true)] Guid? userId)
+    {
+        return userId.HasValue && !userId.Value.IsEmpty();
     }
 
     private async Task<IReadOnlyList<SearchResult>> FilterByUserAccessAsync(
