@@ -93,53 +93,9 @@ public partial class NextUpService : INextUpService
         var scope = new NextUpScope(context, episodeTypeName, seriesKeys, userId, filter);
         var lastWatchedInfo = GetLastWatchedInfo(scope);
 
-        Dictionary<string, Guid> lastWatchedByDateInfo = new();
-        if (includeWatchedForRewatching)
-        {
-            var lastWatchedByDateBase = context.BaseItems
-                .AsNoTracking()
-                .Where(e => e.Type == episodeTypeName)
-                .Where(e => e.SeriesPresentationUniqueKey != null && seriesKeys.Contains(e.SeriesPresentationUniqueKey))
-                .Where(e => e.ParentIndexNumber != 0);
-            lastWatchedByDateBase = _queryHelpers.ApplyAccessFiltering(context, lastWatchedByDateBase, filter);
+        var lastWatchedByDateInfo = GetLastWatchedByDateInfo(scope, includeWatchedForRewatching);
 
-            // Use an explicit Join (INNER JOIN) instead of SelectMany on a collection navigation.
-            // SelectMany on UserData with a correlated Where would translate to APPLY,
-            // which SQLite does not support.
-            // Access filtering leaves only primaries in the base query, but a play can be recorded
-            // against any version, so each row is attributed to its group's primary before the join.
-            var playedByGroupPrimary = context.UserData
-                .AsNoTracking()
-                .Where(ud => ud.ItemId != EF.Constant(BaseItemRepository.PlaceholderId))
-                .Where(ud => ud.Played)
-                .Join(
-                    context.BaseItems.AsNoTracking(),
-                    ud => ud.ItemId,
-                    bi => bi.Id,
-                    (ud, bi) => new { ud.UserId, ItemId = bi.PrimaryVersionId ?? bi.Id, ud.LastPlayedDate });
-
-            var playedWithDates = lastWatchedByDateBase
-                .Join(
-                    playedByGroupPrimary,
-                    e => new { UserId = userId, ItemId = e.Id },
-                    ud => new { ud.UserId, ud.ItemId },
-                    (e, ud) => new { EpisodeId = e.Id, e.SeriesPresentationUniqueKey, ud.LastPlayedDate })
-                .ToList();
-
-            lastWatchedByDateInfo = playedWithDates
-                .OrderByDescending(x => x.LastPlayedDate)
-                .DistinctBy(x => x.SeriesPresentationUniqueKey)
-                .ToDictionary(x => x.SeriesPresentationUniqueKey!, x => x.EpisodeId);
-        }
-
-        var allLastWatchedIds = lastWatchedInfo.Values
-            .Concat(lastWatchedByDateInfo.Values)
-            .Where(id => id != Guid.Empty)
-            .Distinct()
-            .ToList();
-        var lwQuery = context.BaseItems.AsNoTracking().Where(e => allLastWatchedIds.Contains(e.Id));
-        lwQuery = _queryHelpers.ApplyNavigations(lwQuery, filter);
-        var lastWatchedEpisodes = lwQuery.ToDictionary(e => e.Id);
+        var lastWatchedEpisodes = GetLastWatchedEpisodes(scope, lastWatchedInfo, lastWatchedByDateInfo);
 
         var specialsBySeriesKey = GetSpecialsBySeriesKey(scope, includeSpecials);
 
