@@ -392,54 +392,7 @@ public sealed partial class BaseItemRepository
         //   - Multiple episodes in 1 season (single-season series) → show the Series
         //   - Episodes across multiple seasons → show the Series
         var entitiesToFetch = new HashSet<Guid>();
-        var seriesResults = new List<(Guid? SeasonId, Guid? SeriesId, DateTime MaxDate, Guid MostRecentEpisodeId)>(analysisData.Count);
-
-        foreach (var (recentEpisodeCount, seasonIds, firstRecentSeriesId, maxDate, mostRecentEpisodeId) in analysisData)
-        {
-            Guid? seasonId = null;
-            Guid? seriesId = null;
-
-            if (seasonIds.Count == 1)
-            {
-                // All recent episodes are from a single season
-                var sid = seasonIds[0];
-                var totalEpisodes = seasonEpisodeCounts.GetValueOrDefault(sid, 0);
-                var totalSeasonsInSeries = firstRecentSeriesId.HasValue
-                    ? seriesSeasonCounts.GetValueOrDefault(firstRecentSeriesId.Value, 1)
-                    : 1;
-
-                // Check if multiple episodes were added, or if all episodes in the season were added
-                var hasMultipleOrAllEpisodes = recentEpisodeCount > 1 || recentEpisodeCount == totalEpisodes;
-
-                if (totalSeasonsInSeries > 1 && hasMultipleOrAllEpisodes)
-                {
-                    // Multi-season series with bulk additions: show the Season
-                    seasonId = sid;
-                    entitiesToFetch.Add(sid);
-                }
-                else if (hasMultipleOrAllEpisodes && firstRecentSeriesId.HasValue)
-                {
-                    // Single-season series with bulk additions: show the Series
-                    seriesId = firstRecentSeriesId;
-                    entitiesToFetch.Add(firstRecentSeriesId.Value);
-                }
-
-                // Otherwise: single episode, will fall through to show the Episode
-            }
-            else if (seasonIds.Count > 1 && firstRecentSeriesId.HasValue)
-            {
-                // Recent episodes span multiple seasons: show the Series
-                seriesId = firstRecentSeriesId;
-                entitiesToFetch.Add(seriesId!.Value);
-            }
-
-            if (seasonId is null && seriesId is null)
-            {
-                entitiesToFetch.Add(mostRecentEpisodeId);
-            }
-
-            seriesResults.Add((seasonId, seriesId, maxDate, mostRecentEpisodeId));
-        }
+        var seriesResults = BuildSeriesResults(analysisData, seasonEpisodeCounts, seriesSeasonCounts, entitiesToFetch);
 
         // Step 5b: A container is what gets returned, so it has to pass the user's access
         // filters on its own - a matching episode does not make a Season or Series the user
@@ -523,6 +476,60 @@ public sealed partial class BaseItemRepository
             .Select(r => DeserializeBaseItem(r.Entity, filter.SkipDeserialization))
             .Where(dto => dto is not null)
             .ToArray()!;
+    }
+
+    private static List<(Guid? SeasonId, Guid? SeriesId, DateTime MaxDate, Guid MostRecentEpisodeId)> BuildSeriesResults(List<(int RecentEpisodeCount, List<Guid> SeasonIds, Guid? FirstRecentSeriesId, DateTime MaxDate, Guid MostRecentEpisodeId)> analysisData, Dictionary<Guid, int> seasonEpisodeCounts, Dictionary<Guid, int> seriesSeasonCounts, HashSet<Guid> entitiesToFetch)
+    {
+        var seriesResults = new List<(Guid? SeasonId, Guid? SeriesId, DateTime MaxDate, Guid MostRecentEpisodeId)>(analysisData.Count);
+
+        foreach (var (recentEpisodeCount, seasonIds, firstRecentSeriesId, maxDate, mostRecentEpisodeId) in analysisData)
+        {
+            Guid? seasonId = null;
+            Guid? seriesId = null;
+
+            if (seasonIds.Count == 1)
+            {
+                // All recent episodes are from a single season
+                var sid = seasonIds[0];
+                var totalEpisodes = seasonEpisodeCounts.GetValueOrDefault(sid, 0);
+                var totalSeasonsInSeries = firstRecentSeriesId.HasValue
+                    ? seriesSeasonCounts.GetValueOrDefault(firstRecentSeriesId.Value, 1)
+                    : 1;
+
+                // Check if multiple episodes were added, or if all episodes in the season were added
+                var hasMultipleOrAllEpisodes = recentEpisodeCount > 1 || recentEpisodeCount == totalEpisodes;
+
+                if (totalSeasonsInSeries > 1 && hasMultipleOrAllEpisodes)
+                {
+                    // Multi-season series with bulk additions: show the Season
+                    seasonId = sid;
+                    entitiesToFetch.Add(sid);
+                }
+                else if (hasMultipleOrAllEpisodes && firstRecentSeriesId.HasValue)
+                {
+                    // Single-season series with bulk additions: show the Series
+                    seriesId = firstRecentSeriesId;
+                    entitiesToFetch.Add(firstRecentSeriesId.Value);
+                }
+
+                // Otherwise: single episode, will fall through to show the Episode
+            }
+            else if (seasonIds.Count > 1 && firstRecentSeriesId.HasValue)
+            {
+                // Recent episodes span multiple seasons: show the Series
+                seriesId = firstRecentSeriesId;
+                entitiesToFetch.Add(seriesId!.Value);
+            }
+
+            if (seasonId is null && seriesId is null)
+            {
+                entitiesToFetch.Add(mostRecentEpisodeId);
+            }
+
+            seriesResults.Add((seasonId, seriesId, maxDate, mostRecentEpisodeId));
+        }
+
+        return seriesResults;
     }
 
     private static Dictionary<Guid, int> GetSeriesSeasonCounts(JellyfinDbContext context, HashSet<Guid> allSeriesIds, string seasonType)
