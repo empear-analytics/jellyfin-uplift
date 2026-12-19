@@ -265,10 +265,7 @@ namespace Emby.Server.Implementations.Localization
                     for (var i = 0; i < cultures.Count; i++)
                     {
                         var culture = cultures[i];
-                        if (lang.Equals(culture.DisplayName, StringComparison.OrdinalIgnoreCase)
-                            || lang.Equals(culture.Name, StringComparison.OrdinalIgnoreCase)
-                            || culture.ThreeLetterISOLanguageNames.Contains(lang, StringComparison.OrdinalIgnoreCase)
-                            || lang.Equals(culture.TwoLetterISOLanguageName, StringComparison.OrdinalIgnoreCase))
+                        if (IsLanguageMatch(lang, culture))
                         {
                             return culture;
                         }
@@ -277,6 +274,14 @@ namespace Emby.Server.Implementations.Localization
                     return null;
                 },
                 _cultures);
+        }
+
+        private static bool IsLanguageMatch(string lang, CultureDto culture)
+        {
+            return lang.Equals(culture.DisplayName, StringComparison.OrdinalIgnoreCase)
+                || lang.Equals(culture.Name, StringComparison.OrdinalIgnoreCase)
+                || culture.ThreeLetterISOLanguageNames.Contains(lang, StringComparison.OrdinalIgnoreCase)
+                || lang.Equals(culture.TwoLetterISOLanguageName, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <inheritdoc />
