@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -613,7 +614,7 @@ namespace Emby.Server.Implementations.IO
 
             // On linux and macOS the search pattern is case-sensitive
             // If we're OK with case-sensitivity, and we're only filtering for one extension, then use the native method
-            if ((enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Count == 1)
+            if (IsSingleExtensionNativeSearch(enableCaseSensitiveExtensions, extensions))
             {
                 searchPattern = searchPattern.EndsWith(extensions[0], StringComparison.Ordinal) ? searchPattern : searchPattern + extensions[0];
 
@@ -651,6 +652,16 @@ namespace Emby.Server.Implementations.IO
             return ToMetadata(directoryInfo.EnumerateFileSystemInfos("*", enumerationOptions));
         }
 
+        private bool IsSingleExtensionNativeSearch(bool enableCaseSensitiveExtensions, [NotNullWhen(true)] IReadOnlyList<string>? extensions)
+        {
+            return (enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Count == 1;
+        }
+
+        private bool IsSingleExtensionNativePathSearch(bool enableCaseSensitiveExtensions, [NotNullWhen(true)] string[]? extensions)
+        {
+            return (enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Length == 1;
+        }
+
         private IEnumerable<FileSystemMetadata> ToMetadata(IEnumerable<FileSystemInfo> infos)
         {
             return infos.Select(GetFileSystemMetadata);
@@ -675,7 +686,7 @@ namespace Emby.Server.Implementations.IO
 
             // On linux and macOS the search pattern is case-sensitive
             // If we're OK with case-sensitivity, and we're only filtering for one extension, then use the native method
-            if ((enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Length == 1)
+            if (IsSingleExtensionNativePathSearch(enableCaseSensitiveExtensions, extensions))
             {
                 return Directory.EnumerateFiles(path, "*" + extensions[0], enumerationOptions);
             }
