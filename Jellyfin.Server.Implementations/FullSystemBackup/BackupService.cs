@@ -338,55 +338,9 @@ public class BackupService : IBackupService
                 _logger.LogInformation("Starting backup process");
                 await BackupDatabaseAsync(zipArchive, manifest).ConfigureAwait(false);
 
-                _logger.LogInformation("Backup of folder {Table}", _applicationPaths.ConfigurationDirectoryPath);
-                foreach (var item in Directory.EnumerateFiles(_applicationPaths.ConfigurationDirectoryPath, "*.xml", SearchOption.TopDirectoryOnly)
-                             .Union(Directory.EnumerateFiles(_applicationPaths.ConfigurationDirectoryPath, "*.json", SearchOption.TopDirectoryOnly)))
-                {
-                    await zipArchive.CreateEntryFromFileAsync(item, NormalizePathSeparator(Path.Combine("Config", Path.GetFileName(item)))).ConfigureAwait(false);
-                }
+                await BackupConfigurationFilesAsync(zipArchive).ConfigureAwait(false);
 
-                void CopyDirectory(string source, string target, string filter = "*")
-                {
-                    if (!Directory.Exists(source))
-                    {
-                        return;
-                    }
-
-                    _logger.LogInformation("Backup of folder {Table}", source);
-
-                    foreach (var item in Directory.EnumerateFiles(source, filter, SearchOption.AllDirectories))
-                    {
-                        // TODO: @bond make async
-                        zipArchive.CreateEntryFromFile(item, NormalizePathSeparator(Path.Combine(target, Path.GetRelativePath(source, item))));
-                    }
-                }
-
-                CopyDirectory(Path.Combine(_applicationPaths.ConfigurationDirectoryPath, "users"), Path.Combine("Config", "users"));
-                CopyDirectory(Path.Combine(_applicationPaths.ConfigurationDirectoryPath, "ScheduledTasks"), Path.Combine("Config", "ScheduledTasks"));
-                CopyDirectory(Path.Combine(_applicationPaths.RootFolderPath), "Root");
-                CopyDirectory(Path.Combine(_applicationPaths.DataPath, "collections"), Path.Combine("Data", "collections"));
-                CopyDirectory(Path.Combine(_applicationPaths.DataPath, "playlists"), Path.Combine("Data", "playlists"));
-                CopyDirectory(Path.Combine(_applicationPaths.DataPath, "ScheduledTasks"), Path.Combine("Data", "ScheduledTasks"));
-                if (backupOptions.Subtitles)
-                {
-                    CopyDirectory(Path.Combine(_applicationPaths.DataPath, "subtitles"), Path.Combine("Data", "subtitles"));
-                }
-
-                if (backupOptions.Trickplay)
-                {
-                    CopyDirectory(Path.Combine(_applicationPaths.DataPath, "trickplay"), Path.Combine("Data", "trickplay"));
-                }
-
-                if (backupOptions.Metadata)
-                {
-                    CopyDirectory(Path.Combine(_applicationPaths.InternalMetadataPath), Path.Combine("Data", "metadata"));
-
-                    // If a custom metadata path is configured, the default location may still contain data.
-                    if (HasCustomMetadataPath())
-                    {
-                        CopyDirectory(Path.Combine(_applicationPaths.DefaultInternalMetadataPath), Path.Combine("Data", "metadata-default"));
-                    }
-                }
+                BackupFolders(zipArchive, backupOptions);
 
                 var manifestStream = await zipArchive.CreateEntry(ManifestEntryName).OpenAsync().ConfigureAwait(false);
                 await using (manifestStream.ConfigureAwait(false))
@@ -503,6 +457,62 @@ public class BackupService : IBackupService
         }
 
         _logger.LogInformation("Backup of entity {Table} with {Number} created", entityType.SourceName, entities);
+    }
+
+    private void BackupFolders(ZipArchive zipArchive, BackupOptionsDto backupOptions)
+    {
+        void CopyDirectory(string source, string target, string filter = "*")
+        {
+            if (!Directory.Exists(source))
+            {
+                return;
+            }
+
+            _logger.LogInformation("Backup of folder {Table}", source);
+
+            foreach (var item in Directory.EnumerateFiles(source, filter, SearchOption.AllDirectories))
+            {
+                // TODO: @bond make async
+                zipArchive.CreateEntryFromFile(item, NormalizePathSeparator(Path.Combine(target, Path.GetRelativePath(source, item))));
+            }
+        }
+
+        CopyDirectory(Path.Combine(_applicationPaths.ConfigurationDirectoryPath, "users"), Path.Combine("Config", "users"));
+        CopyDirectory(Path.Combine(_applicationPaths.ConfigurationDirectoryPath, "ScheduledTasks"), Path.Combine("Config", "ScheduledTasks"));
+        CopyDirectory(Path.Combine(_applicationPaths.RootFolderPath), "Root");
+        CopyDirectory(Path.Combine(_applicationPaths.DataPath, "collections"), Path.Combine("Data", "collections"));
+        CopyDirectory(Path.Combine(_applicationPaths.DataPath, "playlists"), Path.Combine("Data", "playlists"));
+        CopyDirectory(Path.Combine(_applicationPaths.DataPath, "ScheduledTasks"), Path.Combine("Data", "ScheduledTasks"));
+        if (backupOptions.Subtitles)
+        {
+            CopyDirectory(Path.Combine(_applicationPaths.DataPath, "subtitles"), Path.Combine("Data", "subtitles"));
+        }
+
+        if (backupOptions.Trickplay)
+        {
+            CopyDirectory(Path.Combine(_applicationPaths.DataPath, "trickplay"), Path.Combine("Data", "trickplay"));
+        }
+
+        if (backupOptions.Metadata)
+        {
+            CopyDirectory(Path.Combine(_applicationPaths.InternalMetadataPath), Path.Combine("Data", "metadata"));
+
+            // If a custom metadata path is configured, the default location may still contain data.
+            if (HasCustomMetadataPath())
+            {
+                CopyDirectory(Path.Combine(_applicationPaths.DefaultInternalMetadataPath), Path.Combine("Data", "metadata-default"));
+            }
+        }
+    }
+
+    private async Task BackupConfigurationFilesAsync(ZipArchive zipArchive)
+    {
+        _logger.LogInformation("Backup of folder {Table}", _applicationPaths.ConfigurationDirectoryPath);
+        foreach (var item in Directory.EnumerateFiles(_applicationPaths.ConfigurationDirectoryPath, "*.xml", SearchOption.TopDirectoryOnly)
+                     .Union(Directory.EnumerateFiles(_applicationPaths.ConfigurationDirectoryPath, "*.json", SearchOption.TopDirectoryOnly)))
+        {
+            await zipArchive.CreateEntryFromFileAsync(item, NormalizePathSeparator(Path.Combine("Config", Path.GetFileName(item)))).ConfigureAwait(false);
+        }
     }
 
     private void EnsureBackupStorageSpace()
