@@ -139,9 +139,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             // Return the original if the same format is being requested
             // Character encoding was already handled in GetSubtitleStream
             // ASS is a superset of SSA, skipping the conversion and preserving the styles
-            if (string.Equals(info.Format, outputFormat, StringComparison.OrdinalIgnoreCase)
-                || (string.Equals(info.Format, SubtitleFormat.SSA, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(outputFormat, SubtitleFormat.ASS, StringComparison.OrdinalIgnoreCase)))
+            if (IsOutputFormatSatisfiedBy(info.Format, outputFormat))
             {
                 return stream;
             }
@@ -150,6 +148,13 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             {
                 return ConvertSubtitles(stream, info, outputFormat, startTimeTicks, endTimeTicks, preserveOriginalTimestamps);
             }
+        }
+
+        private static bool IsOutputFormatSatisfiedBy(string infoFormat, string outputFormat)
+        {
+            return string.Equals(infoFormat, outputFormat, StringComparison.OrdinalIgnoreCase)
+                || (string.Equals(infoFormat, SubtitleFormat.SSA, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(outputFormat, SubtitleFormat.ASS, StringComparison.OrdinalIgnoreCase));
         }
 
         private async Task<(Stream Stream, SubtitleInfo Info)> GetSubtitleStream(
