@@ -219,3 +219,33 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (filled in by the task agent)
+
+```
+Task: R7-014 (MediaBrowser.LocalMetadata/Parsers/BaseItemXmlParser.cs)
+Baseline score: 4.68
+Final score:    10.00 (BaseItemXmlParser.cs); new files Fields 10.00, Lists 10.00, Nodes 10.00,
+                Subtrees 10.00, Validation 10.00
+Steps completed: 11 of 11 (plus the split and the helper steps below)
+Steps reverted:  G on FetchDataFromPersonsNode and FetchFromSharesNode in the big file (DOWN 5.02 -> 4.83 / 4.93:
+                 the guard exposes a second bump and cc +1); SS split of the last four helpers one at a time
+                 (each DOWN, together UP, committed as one); G on FetchFromSharesNode in Nodes (WORSE, cc 10);
+                 G on FetchDataFromPersonsNode in Subtrees (WORSE, cc 9); FetchCommunityRating as a method of
+                 the Fields file (DOWN, Overall Code Complexity: placed in Validation instead).
+Smells left without a recipe: NONE
+Build: PASS (LocalMetadata project per step; tests/Jellyfin.Server.Integration.Tests, 0 warnings, 0 errors)
+Tests: PASS (acceptance classes LocalMetadata, CollectionXmlEdges, PlaylistSharing, UserView, ExternalLists,
+       PlaylistFile, run after the 16th commit and at the end; no unit-test project, full suite not run)
+Recipes used: G (5 loops), SS rule 8 (a chain of 13 helpers from FetchDataFromXmlNode), S (five new files),
+       XL (Format3D), CI (shares loop), P (GetLinkedChild, GetShare, with out parameter), PO (Fetch), E (rating,
+       run time and the six single-value readers)
+Candidate new recipes: (1) Recipe G on a `while` body whose else only reads (`reader.Read()`) leaves two bumps and
+       adds cc +1 where the case has an `if` (G is UP only in the smaller methods); (2) Recipe S: a file of many
+       tiny predicates and readers ("Validation") as a home that keeps the other files at six functions: it is
+       a fifth new file, beyond the four-file exception; (3) Recipe SS: a chain of helpers can be a DOWN step by
+       step and UP only as a whole (steps 10 to 13 were committed together).
+Unsure about: the fifth new file; helper names in BaseItemXmlParser.Validation.cs (FetchCommunityRating,
+       FetchRunTime, FetchTagline, FetchGenre, FetchTag, FetchTrailerUrl, FetchStudio, FetchPerson) are readers, not
+       validators; the mutation net for the file is only fair, so the only behavioural check is the acceptance classes.
+```
