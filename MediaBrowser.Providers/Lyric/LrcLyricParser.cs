@@ -87,26 +87,7 @@ public partial class LrcLyricParser : ILyricParser
         if (lyric.TimeTags.Count > 0)
         {
             var keys = lyric.TimeTags.Keys.ToList();
-            for (var tagIndex = 0; tagIndex < keys.Count - 1; tagIndex++)
-            {
-                var currentKey = keys[tagIndex];
-                var nextKey = keys[tagIndex + 1];
-
-                var currentPos = currentKey.State == IndexState.End ? currentKey.Index + 1 : currentKey.Index;
-                var nextPos = nextKey.State == IndexState.End ? nextKey.Index + 1 : nextKey.Index;
-                var currentMs = lyric.TimeTags[currentKey] ?? 0;
-                var nextMs = lyric.TimeTags[keys[tagIndex + 1]] ?? 0;
-                var currentSlice = lyric.Text[currentPos..nextPos];
-                var currentSliceTrimmed = currentSlice.Trim();
-                if (currentSliceTrimmed.Length > 0)
-                {
-                    cues.Add(new LyricLineCue(
-                        position: currentPos,
-                        endPosition: nextPos,
-                        start: TimeSpan.FromMilliseconds(currentMs).Ticks,
-                        end: TimeSpan.FromMilliseconds(nextMs).Ticks));
-                }
-            }
+            AddInnerCues(cues, lyric, keys);
 
             var lastKey = keys[^1];
             var lastPos = lastKey.State == IndexState.End ? lastKey.Index + 1 : lastKey.Index;
@@ -125,5 +106,29 @@ public partial class LrcLyricParser : ILyricParser
         }
 
         return cues;
+    }
+
+    private static void AddInnerCues(List<LyricLineCue> cues, LrcParser.Model.Lyric lyric, List<TextIndex> keys)
+    {
+        for (var tagIndex = 0; tagIndex < keys.Count - 1; tagIndex++)
+        {
+            var currentKey = keys[tagIndex];
+            var nextKey = keys[tagIndex + 1];
+
+            var currentPos = currentKey.State == IndexState.End ? currentKey.Index + 1 : currentKey.Index;
+            var nextPos = nextKey.State == IndexState.End ? nextKey.Index + 1 : nextKey.Index;
+            var currentMs = lyric.TimeTags[currentKey] ?? 0;
+            var nextMs = lyric.TimeTags[keys[tagIndex + 1]] ?? 0;
+            var currentSlice = lyric.Text[currentPos..nextPos];
+            var currentSliceTrimmed = currentSlice.Trim();
+            if (currentSliceTrimmed.Length > 0)
+            {
+                cues.Add(new LyricLineCue(
+                    position: currentPos,
+                    endPosition: nextPos,
+                    start: TimeSpan.FromMilliseconds(currentMs).Ticks,
+                    end: TimeSpan.FromMilliseconds(nextMs).Ticks));
+            }
+        }
     }
 }
