@@ -333,8 +333,7 @@ public class LibraryStructureController : BaseJellyfinApiController
                 continue;
             }
 
-            var format = value.Contains('-', StringComparison.Ordinal) ? "D" : "N";
-            rewritten.Add(isReplaced ? parsed.ToString(format, CultureInfo.InvariantCulture) : value);
+            AddRewrittenValue(rewritten, value, parsed, isReplaced);
         }
 
         if (touched)
@@ -496,5 +495,11 @@ public class LibraryStructureController : BaseJellyfinApiController
         }
 
         return currentPath;
+    }
+
+    private static void AddRewrittenValue(List<string> rewritten, string value, Guid parsed, bool isReplaced)
+    {
+            var format = value.Contains('-', StringComparison.Ordinal) ? "D" : "N";
+            rewritten.Add(isReplaced ? parsed.ToString(format, CultureInfo.InvariantCulture) : value);
     }
 }
