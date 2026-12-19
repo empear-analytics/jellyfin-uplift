@@ -400,7 +400,7 @@ namespace MediaBrowser.Providers.Manager
 
             if (type == ImageType.Primary && saveLocally)
             {
-                if (season is not null && season.IndexNumber.HasValue)
+                if (IsNumberedSeason(season))
                 {
                     return GetSeasonImagePath(season, "-poster", extension);
                 }
@@ -408,9 +408,7 @@ namespace MediaBrowser.Providers.Manager
 
             if (type == ImageType.Backdrop && saveLocally)
             {
-                if (season is not null
-                    && season.IndexNumber.HasValue
-                    && (imageIndex is null || imageIndex == 0))
+                if (IsNumberedSeasonFirstBackdrop(season, imageIndex))
                 {
                     return GetSeasonImagePath(season, "-fanart", extension);
                 }
@@ -418,7 +416,7 @@ namespace MediaBrowser.Providers.Manager
 
             if (type == ImageType.Thumb && saveLocally)
             {
-                if (season is not null && season.IndexNumber.HasValue)
+                if (IsNumberedSeason(season))
                 {
                     return GetSeasonImagePath(season, "-landscape", extension);
                 }
@@ -433,7 +431,7 @@ namespace MediaBrowser.Providers.Manager
 
             if (type == ImageType.Banner && saveLocally)
             {
-                if (season is not null && season.IndexNumber.HasValue)
+                if (IsNumberedSeason(season))
                 {
                     return GetSeasonImagePath(season, "-banner", extension);
                 }
@@ -441,7 +439,7 @@ namespace MediaBrowser.Providers.Manager
 
             if (type == ImageType.Logo && saveLocally)
             {
-                if (season is not null && season.IndexNumber.HasValue)
+                if (IsNumberedSeason(season))
                 {
                     return GetSeasonImagePath(season, "-logo", extension);
                 }
@@ -511,6 +509,18 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return path;
+        }
+
+        private static bool IsNumberedSeason(Season season)
+        {
+            return season is not null && season.IndexNumber.HasValue;
+        }
+
+        private static bool IsNumberedSeasonFirstBackdrop(Season season, int? imageIndex)
+        {
+            return season is not null
+                && season.IndexNumber.HasValue
+                && (imageIndex is null || imageIndex == 0);
         }
 
         private static string GetStandardImageExtension(string mimeType)
