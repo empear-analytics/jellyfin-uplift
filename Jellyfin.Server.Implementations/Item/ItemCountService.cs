@@ -505,17 +505,7 @@ public class ItemCountService : IItemCountService
 
         var includeVirtual = user is null || user.DisplayMissingEpisodes;
 
-        var accessibleItems = dbContext.BaseItems.AsNoTracking();
-        if (user is null)
-        {
-            // Access filtering is what would otherwise drop an alternate version, and a child count
-            // must not report a title twice just because no user was passed in.
-            accessibleItems = accessibleItems.Where(DescendantQueryHelper.IsDistinctLibraryItem);
-        }
-        else
-        {
-            accessibleItems = _queryHelpers.ApplyAccessFiltering(dbContext, accessibleItems, new InternalItemsQuery(user));
-        }
+        var accessibleItems = GetAccessibleItems(dbContext, user);
 
         var hierarchicalCounts = accessibleItems
             .Where(b => b.ParentId.HasValue && !b.SeasonId.HasValue && (includeVirtual || !b.IsVirtualItem))
@@ -546,6 +536,23 @@ public class ItemCountService : IItemCountService
 
         var sources = new ChildCountSources(mergedChildCounts, hierarchicalCounts, seasonCounts, linkedCounts);
         return CombineChildCounts(parentIds, sources);
+    }
+
+    private IQueryable<BaseItemEntity> GetAccessibleItems(JellyfinDbContext dbContext, User? user)
+    {
+        var accessibleItems = dbContext.BaseItems.AsNoTracking();
+        if (user is null)
+        {
+            // Access filtering is what would otherwise drop an alternate version, and a child count
+            // must not report a title twice just because no user was passed in.
+            accessibleItems = accessibleItems.Where(DescendantQueryHelper.IsDistinctLibraryItem);
+        }
+        else
+        {
+            accessibleItems = _queryHelpers.ApplyAccessFiltering(dbContext, accessibleItems, new InternalItemsQuery(user));
+        }
+
+        return accessibleItems;
     }
 
     private static Dictionary<Guid, int> CombineChildCounts(IReadOnlyList<Guid> parentIds, ChildCountSources sources)
