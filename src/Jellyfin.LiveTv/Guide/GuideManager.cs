@@ -643,17 +643,7 @@ public class GuideManager : IGuideManager
         // Restore the etag wiped by `item.ProviderIds = info.ProviderIds` above and
         // persist it on new items so they join the fast path on the next refresh
         // instead of taking an extra full processing cycle.
-        var isUpdated = forceUpdate;
-        var etag = info.Etag;
-        if (string.IsNullOrWhiteSpace(etag))
-        {
-            isUpdated = true;
-        }
-        else if (!string.Equals(etag, item.GetProviderId(EtagKey), StringComparison.OrdinalIgnoreCase))
-        {
-            item.SetProviderId(EtagKey, etag);
-            isUpdated = true;
-        }
+        var isUpdated = RestoreProgramEtag(item, info, forceUpdate);
 
         if (isNew)
         {
@@ -670,6 +660,23 @@ public class GuideManager : IGuideManager
         }
 
         return (item, false, false);
+    }
+
+    private static bool RestoreProgramEtag(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
+    {
+        var isUpdated = forceUpdate;
+        var etag = info.Etag;
+        if (string.IsNullOrWhiteSpace(etag))
+        {
+            isUpdated = true;
+        }
+        else if (!string.Equals(etag, item.GetProviderId(EtagKey), StringComparison.OrdinalIgnoreCase))
+        {
+            item.SetProviderId(EtagKey, etag);
+            isUpdated = true;
+        }
+
+        return isUpdated;
     }
 
     private static bool UpdateImages(BaseItem item, ProgramInfo info)
