@@ -195,30 +195,35 @@ namespace Jellyfin.Server.Implementations.Security
                     var key = await dbContext.ApiKeys.FirstOrDefaultAsync(apiKey => apiKey.AccessToken == token).ConfigureAwait(false);
                     if (key is not null)
                     {
-                        authInfo.IsAuthenticated = true;
-                        authInfo.Client = key.Name;
-                        authInfo.Token = key.AccessToken;
-                        if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
-                        {
-                            authInfo.DeviceId = _serverApplicationHost.SystemId;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(authInfo.Device))
-                        {
-                            authInfo.Device = _serverApplicationHost.Name;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(authInfo.Version))
-                        {
-                            authInfo.Version = _serverApplicationHost.ApplicationVersionString;
-                        }
-
-                        authInfo.IsApiKey = true;
+                        ApplyApiKey(authInfo, key);
                     }
                 }
 
                 return authInfo;
             }
+        }
+
+        private void ApplyApiKey(AuthorizationInfo authInfo, Jellyfin.Database.Implementations.Entities.Security.ApiKey key)
+        {
+            authInfo.IsAuthenticated = true;
+            authInfo.Client = key.Name;
+            authInfo.Token = key.AccessToken;
+            if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
+            {
+                authInfo.DeviceId = _serverApplicationHost.SystemId;
+            }
+
+            if (string.IsNullOrWhiteSpace(authInfo.Device))
+            {
+                authInfo.Device = _serverApplicationHost.Name;
+            }
+
+            if (string.IsNullOrWhiteSpace(authInfo.Version))
+            {
+                authInfo.Version = _serverApplicationHost.ApplicationVersionString;
+            }
+
+            authInfo.IsApiKey = true;
         }
 
         /// <summary>
