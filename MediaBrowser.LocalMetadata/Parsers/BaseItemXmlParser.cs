@@ -309,6 +309,27 @@ namespace MediaBrowser.LocalMetadata.Parsers
                     }
 
                     break;
+                case "RunningTime":
+                    var runtimeText = reader.ReadNormalizedString();
+                    if (!string.IsNullOrEmpty(runtimeText))
+                    {
+                        if (int.TryParse(runtimeText.AsSpan().LeftPart(' '), NumberStyles.Integer, CultureInfo.InvariantCulture, out var runtime))
+                        {
+                            item.RunTimeTicks = TimeSpan.FromMinutes(runtime).Ticks;
+                        }
+                    }
+
+                    break;
+                default:
+                    FetchCreditDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchCreditDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "LockedFields":
                     {
                         var val = reader.ReadElementContentAsString();
@@ -360,17 +381,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
-                case "RunningTime":
-                    var runtimeText = reader.ReadNormalizedString();
-                    if (!string.IsNullOrEmpty(runtimeText))
-                    {
-                        if (int.TryParse(runtimeText.AsSpan().LeftPart(' '), NumberStyles.Integer, CultureInfo.InvariantCulture, out var runtime))
-                        {
-                            item.RunTimeTicks = TimeSpan.FromMinutes(runtime).Ticks;
-                        }
-                    }
-
-                    break;
                 case "Network":
                     foreach (var name in reader.GetStringArray())
                     {
