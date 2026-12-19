@@ -583,8 +583,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
         {
             foreach (var subtitleStream in subtitleStreams)
             {
-                if (subtitleStream.IsExternal
-                    && !subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase))
+                if (IsExternalNonMksStream(subtitleStream))
                 {
                     continue;
                 }
@@ -607,6 +606,12 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 pending.Locks.Add(releaser);
                 pending.Streams.Add(subtitleStream);
             }
+        }
+
+        private static bool IsExternalNonMksStream(MediaStream subtitleStream)
+        {
+            return subtitleStream.IsExternal
+                && !subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase);
         }
 
         private async Task ExtractAllExtractableSubtitlesMKS(
