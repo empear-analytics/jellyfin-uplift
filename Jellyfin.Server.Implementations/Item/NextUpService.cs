@@ -166,17 +166,7 @@ public partial class NextUpService : INextUpService
             }
         }
 
-        var positionLookup = new Dictionary<string, (int Season, int Episode)>();
-        foreach (var kvp in lastWatchedInfo)
-        {
-            if (kvp.Value != Guid.Empty
-                && lastWatchedEpisodes.TryGetValue(kvp.Value, out var lw)
-                && lw.ParentIndexNumber.HasValue
-                && lw.IndexNumber.HasValue)
-            {
-                positionLookup[kvp.Key] = (lw.ParentIndexNumber.Value, lw.IndexNumber.Value);
-            }
-        }
+        var positionLookup = BuildPositionLookup(lastWatchedInfo, lastWatchedEpisodes);
 
         var allUnplayedBase = context.BaseItems
             .AsNoTracking()

@@ -58,4 +58,21 @@ public partial class NextUpService
 
         return nextEpisodes;
     }
+
+    private static Dictionary<string, (int Season, int Episode)> BuildPositionLookup(Dictionary<string, Guid> lastWatchedInfo, Dictionary<Guid, BaseItemEntity> lastWatchedEpisodes)
+    {
+        var positionLookup = new Dictionary<string, (int Season, int Episode)>();
+        foreach (var kvp in lastWatchedInfo)
+        {
+            if (kvp.Value != Guid.Empty
+                && lastWatchedEpisodes.TryGetValue(kvp.Value, out var lw)
+                && lw.ParentIndexNumber.HasValue
+                && lw.IndexNumber.HasValue)
+            {
+                positionLookup[kvp.Key] = (lw.ParentIndexNumber.Value, lw.IndexNumber.Value);
+            }
+        }
+
+        return positionLookup;
+    }
 }
