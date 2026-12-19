@@ -204,3 +204,52 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-021 (MediaBrowser.Providers/Manager/ItemImageProvider.cs)
+Baseline score: 5.54
+Final score:    8.65 (ItemImageProvider.cs); ItemImageProvider.Download.cs 9.04
+Steps completed: 8 of 8 (every method got at least one UP step; stopped at the 25-commit limit)
+Steps reverted:  none committed and reverted; measured and not kept: G on MergeImages (WORSE, cc 19 -> 20),
+                 Recipe D reuse of IsImageMissingOrReplaced in the dynamic RefreshFromProvider overload
+                 (DOWN 8.17 -> 7.97 and 8.28 -> 8.26, although it removed a Complex Conditional; it scored UP
+                 once the block sat in RefreshDynamicImage), CI on the stub block of DownloadMultiImages (FLAT),
+                 a second extraction from PruneImages (FLAT once the first had landed), PO on both
+                 RefreshFromProvider overloads (FLAT: the frozen RefreshImages keeps the category)
+Smells left without a recipe:
+  - RefreshFromProvider (remote overload): Bumpy Road 2 bumps, Complex Method cc 13. The singular-image loop
+    assigns `minWidth`, a local declared unassigned before the loop and reassigned after it; no recipe
+    moves a non-tail block that writes such a dead local (ET step 4 covers tails only).
+  - DownloadMultiImages (Download.cs): Complex Method cc 13. The loop body mixes `continue` and `break`
+    inside try/catch with `await`; CI forbids `break`, XR forbids `await`, EH forbids `break`.
+  - Excess Number of Function Arguments: RefreshImages 5 (public, called from tests: frozen);
+    RefreshFromProvider 7 and 8 (PO possible, but FLAT while RefreshImages keeps the category).
+  - Overall Code Complexity in both files (follows the functions above).
+Recipes used: P, E, CI, CX, D, S, PO
+Build: PASS (Jellyfin.sln --no-incremental: 0 errors, 211 warnings = base)
+Tests: PASS (Jellyfin.Providers.Tests 513/513 per step; Jellyfin.Server.Integration.Tests:
+       1001 pass, 6 fail, 3 skipped in 3 h 23 min with four lanes' integration runs on the machine at once
+       (memory exhausted): LinkedChildrenMigration_MatchRecording, EditedPlaylistFiles_MatchRecording,
+       ScannedPlaylists_MatchRecording, CollectionXml_MatchRecording, WebSocket_MatchRecording,
+       EncodedRecordings_MatchRecording; all six pass rerun at HEAD under the integration lock (6/6, 48 s):
+       load, not this change)
+Commits: 55f9a5bdc3 d8453e0d3f 8b584b8b9c 932d753f4b 377845f253 ef4535cedb d00fee74c6 e7909ff715 c6ab487382
+         24699b0a41 77007fcdf0 9a4e93bb1b 8c813b48a4 2b8abc50f5 c1cc292cd7 ab1c13747f 8d1ecbc519 20362c390a
+         1572b51354 fcdf1d7397 7c81c6ae5c 2586181a09 92bd2e4dd8 107da83be8 988d38ed45
+Candidate recipes: (1) a block that writes an outer local whose value is dead after it (reassigned before
+  any read) moves with the local declared inside the helper, as ET step 4 does for tails
+  (RefreshFromProvider remote, `minWidth`); (2) a loop-body block that mixes `continue` and `break` (with
+  `await`) returns a three-way result (fall through / continue / break) to the call site
+  (DownloadMultiImages, DownloadImage).
+Unsure about: Steps chosen by measuring candidates first ("Choosing the next step"), because single steps
+  in task order were often FLAT or DOWN (the score moves non-monotonically: removing a smell instance
+  sometimes scored DOWN). IsRemovableImage (P) replaces two identical conditions of RemoveImages with one
+  predicate in one commit. DynamicImageRefreshContext (CX) is built once before the loop that holds the
+  block, not inside it. The D step in RefreshDynamicImage passes context members, not plain variables, to
+  IsImageMissingOrReplaced. RecordProviderFailure takes IImageProvider (provider.Name is declared only
+  there). The split copies the original's using list. Known-flaky
+  MergeImages_StoredTimeTruncatedToMicroseconds_NoChange(Backdrop, 2) failed three times in per-step runs
+  (static BaseItem.FileSystem); it passed alone and in a full rerun each time.
+```
