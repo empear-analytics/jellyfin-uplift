@@ -156,15 +156,9 @@ public class LibraryController : BaseJellyfinApiController
         [FromQuery, ModelBinder(typeof(CommaDelimitedCollectionModelBinder))] SortOrder[]? sortOrder = null)
     {
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
+        var user = GetUserOrNull(userId);
 
-        var item = itemId.IsEmpty()
-            ? (userId.IsNullOrEmpty()
-                ? _libraryManager.RootFolder
-                : _libraryManager.GetUserRootFolder())
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
+        var item = GetThemeOwner(itemId, userId, user);
         if (item is null)
         {
             return NotFound();
@@ -194,17 +188,7 @@ public class LibraryController : BaseJellyfinApiController
             item = parent;
         }
 
-        var dtoOptions = new DtoOptions();
-        var items = themeItems
-            .Select(i => _dtoService.GetBaseItemDto(i, dtoOptions, user, item))
-            .ToArray();
-
-        return new ThemeMediaResult
-        {
-            Items = items,
-            TotalRecordCount = items.Length,
-            OwnerId = item.Id
-        };
+        return GetThemeMediaResult(themeItems, user, item);
     }
 
     /// <summary>
@@ -230,14 +214,8 @@ public class LibraryController : BaseJellyfinApiController
         [FromQuery, ModelBinder(typeof(CommaDelimitedCollectionModelBinder))] SortOrder[]? sortOrder = null)
     {
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
-        var item = itemId.IsEmpty()
-            ? (userId.IsNullOrEmpty()
-                ? _libraryManager.RootFolder
-                : _libraryManager.GetUserRootFolder())
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
+        var user = GetUserOrNull(userId);
+        var item = GetThemeOwner(itemId, userId, user);
         if (item is null)
         {
             return NotFound();
@@ -267,17 +245,7 @@ public class LibraryController : BaseJellyfinApiController
             item = parent;
         }
 
-        var dtoOptions = new DtoOptions();
-        var items = themeItems
-            .Select(i => _dtoService.GetBaseItemDto(i, dtoOptions, user, item))
-            .ToArray();
-
-        return new ThemeMediaResult
-        {
-            Items = items,
-            TotalRecordCount = items.Length,
-            OwnerId = item.Id
-        };
+        return GetThemeMediaResult(themeItems, user, item);
     }
 
     /// <summary>
@@ -458,9 +426,7 @@ public class LibraryController : BaseJellyfinApiController
         [FromQuery] bool? isFavorite)
     {
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
+        var user = GetUserOrNull(userId);
 
         var query = new InternalItemsQuery(user)
         {
@@ -491,9 +457,7 @@ public class LibraryController : BaseJellyfinApiController
     public ActionResult<IEnumerable<BaseItemDto>> GetAncestors([FromRoute, Required] Guid itemId, [FromQuery] Guid? userId)
     {
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
+        var user = GetUserOrNull(userId);
         var item = _libraryManager.GetItemById<BaseItem>(itemId, user);
         if (item is null)
         {
@@ -744,9 +708,7 @@ public class LibraryController : BaseJellyfinApiController
         [FromQuery, ModelBinder(typeof(CommaDelimitedCollectionModelBinder))] ItemFields[] fields)
     {
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
+        var user = GetUserOrNull(userId);
 
         if (user is null)
         {
@@ -814,9 +776,7 @@ public class LibraryController : BaseJellyfinApiController
         CancellationToken cancellationToken)
     {
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
+        var user = GetUserOrNull(userId);
         var item = itemId.IsEmpty()
             ? (user is null
                 ? _libraryManager.RootFolder
@@ -984,6 +944,37 @@ public class LibraryController : BaseJellyfinApiController
         result.TypeOptions = typeOptions.ToArray();
 
         return result;
+    }
+
+    private ThemeMediaResult GetThemeMediaResult(IEnumerable<BaseItem> themeItems, User? user, BaseItem item)
+    {
+        var dtoOptions = new DtoOptions();
+        var items = themeItems
+            .Select(i => _dtoService.GetBaseItemDto(i, dtoOptions, user, item))
+            .ToArray();
+
+        return new ThemeMediaResult
+        {
+            Items = items,
+            TotalRecordCount = items.Length,
+            OwnerId = item.Id
+        };
+    }
+
+    private User? GetUserOrNull(Guid? userId)
+    {
+        return userId.IsNullOrEmpty()
+            ? null
+            : _userManager.GetUserById(userId.Value);
+    }
+
+    private BaseItem? GetThemeOwner(Guid itemId, Guid? userId, User? user)
+    {
+        return itemId.IsEmpty()
+            ? (userId.IsNullOrEmpty()
+                ? _libraryManager.RootFolder
+                : _libraryManager.GetUserRootFolder())
+            : _libraryManager.GetItemById<BaseItem>(itemId, user);
     }
 
     private BaseItem? TranslateParentItem(BaseItem item, User user)
