@@ -405,17 +405,9 @@ namespace Emby.Server.Implementations.Playlists
                 string text = new ZplContent().ToText(playlist);
                 File.WriteAllText(playlistPath, text);
             }
-            else if (extension.Equals(".m3u", StringComparison.OrdinalIgnoreCase))
+            else
             {
-                SaveM3uFile(item, playlistPath);
-            }
-            else if (extension.Equals(".m3u8", StringComparison.OrdinalIgnoreCase))
-            {
-                SaveM3uFile(item, playlistPath);
-            }
-            else if (extension.Equals(".pls", StringComparison.OrdinalIgnoreCase))
-            {
-                SavePlsFile(item, playlistPath);
+                SaveM3uOrPlsFile(item, playlistPath, extension);
             }
         }
 
@@ -506,6 +498,22 @@ namespace Emby.Server.Implementations.Playlists
 
             string text = new WplContent().ToText(playlist);
             File.WriteAllText(playlistPath, text);
+        }
+
+        private static void SaveM3uOrPlsFile(Playlist item, string playlistPath, ReadOnlySpan<char> extension)
+        {
+            if (extension.Equals(".m3u", StringComparison.OrdinalIgnoreCase))
+            {
+                SaveM3uFile(item, playlistPath);
+            }
+            else if (extension.Equals(".m3u8", StringComparison.OrdinalIgnoreCase))
+            {
+                SaveM3uFile(item, playlistPath);
+            }
+            else if (extension.Equals(".pls", StringComparison.OrdinalIgnoreCase))
+            {
+                SavePlsFile(item, playlistPath);
+            }
         }
 
         private static string NormalizeItemPath(string playlistPath, string itemPath)
