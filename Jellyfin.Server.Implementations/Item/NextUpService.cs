@@ -146,48 +146,11 @@ public partial class NextUpService : INextUpService
 
         var nextEpisodes = LoadNextEpisodes(query, nextEpisodeIds);
 
+        var lookups = new NextUpLookups(lastWatchedInfo, lastWatchedEpisodes, seriesNextIdMap, nextEpisodes, specialsBySeriesKey, lastWatchedByDateInfo, seriesNextPlayedIdMap, includeSpecials, includeWatchedForRewatching);
         var result = new Dictionary<string, NextUpEpisodeBatchResult>();
         foreach (var seriesKey in seriesKeys)
         {
-            var batchResult = new NextUpEpisodeBatchResult();
-
-            if (lastWatchedInfo.TryGetValue(seriesKey, out var lwId) && lwId != Guid.Empty)
-            {
-                if (lastWatchedEpisodes.TryGetValue(lwId, out var entity))
-                {
-                    batchResult.LastWatched = _queryHelpers.DeserializeBaseItem(entity, filter.SkipDeserialization);
-                }
-            }
-
-            if (seriesNextIdMap.TryGetValue(seriesKey, out var nextId) && nextEpisodes.TryGetValue(nextId, out var nextEntity))
-            {
-                batchResult.NextUp = _queryHelpers.DeserializeBaseItem(nextEntity, filter.SkipDeserialization);
-            }
-
-            if (includeSpecials && specialsBySeriesKey.TryGetValue(seriesKey, out var specials))
-            {
-                batchResult.Specials = specials.Select(s => _queryHelpers.DeserializeBaseItem(s, filter.SkipDeserialization)!).ToList();
-            }
-            else
-            {
-                batchResult.Specials = Array.Empty<BaseItemDto>();
-            }
-
-            if (includeWatchedForRewatching)
-            {
-                if (lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId) &&
-                    lastWatchedEpisodes.TryGetValue(lastByDateId, out var lastByDateEntity))
-                {
-                    batchResult.LastWatchedForRewatching = _queryHelpers.DeserializeBaseItem(lastByDateEntity, filter.SkipDeserialization);
-                }
-
-                if (seriesNextPlayedIdMap.TryGetValue(seriesKey, out var nextPlayedId) &&
-                    nextEpisodes.TryGetValue(nextPlayedId, out var nextPlayedEntity))
-                {
-                    batchResult.NextPlayedForRewatching = _queryHelpers.DeserializeBaseItem(nextPlayedEntity, filter.SkipDeserialization);
-                }
-            }
-
+            var batchResult = BuildBatchResult(query, lookups, seriesKey);
             result[seriesKey] = batchResult;
         }
 
