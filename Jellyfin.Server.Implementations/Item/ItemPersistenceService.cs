@@ -333,28 +333,7 @@ public partial class ItemPersistenceService : IItemPersistenceService
 
         context.SaveChanges();
 
-        var folderIds = tuples
-            .Where(t => t.Item is Folder)
-            .Select(t => t.Item.Id)
-            .ToList();
-
-        var videoIds = tuples
-            .Where(t => t.Item is Video)
-            .Select(t => t.Item.Id)
-            .ToList();
-
-        var allLinkedChildrenByParent = new Dictionary<Guid, List<LinkedChildEntity>>();
-        if (folderIds.Count > 0 || videoIds.Count > 0)
-        {
-            var allParentIds = folderIds.Concat(videoIds).Distinct().ToList();
-            var allLinkedChildren = context.LinkedChildren
-                .Where(e => allParentIds.Contains(e.ParentId))
-                .ToList();
-
-            allLinkedChildrenByParent = allLinkedChildren
-                .GroupBy(e => e.ParentId)
-                .ToDictionary(g => g.Key, g => g.ToList());
-        }
+        var allLinkedChildrenByParent = LoadLinkedChildren(context, tuples);
 
         foreach (var item in tuples)
         {
