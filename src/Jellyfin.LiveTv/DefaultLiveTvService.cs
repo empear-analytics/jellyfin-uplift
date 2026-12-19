@@ -720,18 +720,7 @@ namespace Jellyfin.LiveTv
 
                 if (existingTimer is null)
                 {
-                    if (ShouldCancelTimerForSeriesTimer(seriesTimer, timer))
-                    {
-                        timer.Status = RecordingStatus.Cancelled;
-                    }
-                    else
-                    {
-                        enabledTimersForSeries.Add(timer);
-                    }
-
-                    _timerManager.Add(timer);
-
-                    TimerCreated?.Invoke(this, new GenericEventArgs<TimerInfo>(timer));
+                    AddNewTimerForSeries(seriesTimer, timer, enabledTimersForSeries);
                 }
 
                 // Only update if not currently active - test both new timer and existing in case Id's are different
@@ -739,38 +728,10 @@ namespace Jellyfin.LiveTv
                 else if (_recordingsManager.GetActiveRecordingPath(timer.Id) is null
                          && _recordingsManager.GetActiveRecordingPath(existingTimer.Id) is null)
                 {
-                    UpdateExistingTimerWithNewMetadata(existingTimer, timer);
-
-                    // Needed by ShouldCancelTimerForSeriesTimer
-                    timer.IsManual = existingTimer.IsManual;
-
-                    if (ShouldCancelTimerForSeriesTimer(seriesTimer, timer))
-                    {
-                        existingTimer.Status = RecordingStatus.Cancelled;
-                    }
-                    else if (!existingTimer.IsManual)
-                    {
-                        existingTimer.Status = RecordingStatus.New;
-                    }
-
-                    if (existingTimer.Status != RecordingStatus.Cancelled)
+                    if (UpdateExistingTimerForSeries(seriesTimer, timer, existingTimer, updateTimerSettings))
                     {
                         enabledTimersForSeries.Add(existingTimer);
                     }
-
-                    if (updateTimerSettings)
-                    {
-                        existingTimer.KeepUntil = seriesTimer.KeepUntil;
-                        existingTimer.IsPostPaddingRequired = seriesTimer.IsPostPaddingRequired;
-                        existingTimer.IsPrePaddingRequired = seriesTimer.IsPrePaddingRequired;
-                        existingTimer.PostPaddingSeconds = seriesTimer.PostPaddingSeconds;
-                        existingTimer.PrePaddingSeconds = seriesTimer.PrePaddingSeconds;
-                        existingTimer.Priority = seriesTimer.Priority;
-                        existingTimer.SeriesTimerId = seriesTimer.Id;
-                    }
-
-                    existingTimer.SeriesTimerId = seriesTimer.Id;
-                    _timerManager.Update(existingTimer);
                 }
             }
 
@@ -781,25 +742,79 @@ namespace Jellyfin.LiveTv
 
             if (deleteInvalidTimers)
             {
-                var allTimerIds = allTimers
-                    .Select(i => i.Id)
-                    .ToList();
+                DeleteInvalidTimersForSeries(seriesTimer, allTimers);
+            }
+        }
 
-                var deleteStatuses = new[]
-                {
-                    RecordingStatus.New
-                };
+        private void AddNewTimerForSeries(SeriesTimerInfo seriesTimer, TimerInfo timer, List<TimerInfo> enabledTimersForSeries)
+        {
+            if (ShouldCancelTimerForSeriesTimer(seriesTimer, timer))
+            {
+                timer.Status = RecordingStatus.Cancelled;
+            }
+            else
+            {
+                enabledTimersForSeries.Add(timer);
+            }
 
-                var deletes = _timerManager.GetAll()
-                    .Where(i => string.Equals(i.SeriesTimerId, seriesTimer.Id, StringComparison.OrdinalIgnoreCase))
-                    .Where(i => !allTimerIds.Contains(i.Id, StringComparison.OrdinalIgnoreCase) && i.StartDate > DateTime.UtcNow)
-                    .Where(i => deleteStatuses.Contains(i.Status))
-                    .ToList();
+            _timerManager.Add(timer);
 
-                foreach (var timer in deletes)
-                {
-                    CancelTimerInternal(timer.Id, false, false);
-                }
+            TimerCreated?.Invoke(this, new GenericEventArgs<TimerInfo>(timer));
+        }
+
+        private bool UpdateExistingTimerForSeries(SeriesTimerInfo seriesTimer, TimerInfo timer, TimerInfo existingTimer, bool updateTimerSettings)
+        {
+            UpdateExistingTimerWithNewMetadata(existingTimer, timer);
+
+            // Needed by ShouldCancelTimerForSeriesTimer
+            timer.IsManual = existingTimer.IsManual;
+
+            if (ShouldCancelTimerForSeriesTimer(seriesTimer, timer))
+            {
+                existingTimer.Status = RecordingStatus.Cancelled;
+            }
+            else if (!existingTimer.IsManual)
+            {
+                existingTimer.Status = RecordingStatus.New;
+            }
+
+            if (updateTimerSettings)
+            {
+                existingTimer.KeepUntil = seriesTimer.KeepUntil;
+                existingTimer.IsPostPaddingRequired = seriesTimer.IsPostPaddingRequired;
+                existingTimer.IsPrePaddingRequired = seriesTimer.IsPrePaddingRequired;
+                existingTimer.PostPaddingSeconds = seriesTimer.PostPaddingSeconds;
+                existingTimer.PrePaddingSeconds = seriesTimer.PrePaddingSeconds;
+                existingTimer.Priority = seriesTimer.Priority;
+                existingTimer.SeriesTimerId = seriesTimer.Id;
+            }
+
+            existingTimer.SeriesTimerId = seriesTimer.Id;
+            _timerManager.Update(existingTimer);
+
+            return existingTimer.Status != RecordingStatus.Cancelled;
+        }
+
+        private void DeleteInvalidTimersForSeries(SeriesTimerInfo seriesTimer, List<TimerInfo> allTimers)
+        {
+            var allTimerIds = allTimers
+                .Select(i => i.Id)
+                .ToList();
+
+            var deleteStatuses = new[]
+            {
+                RecordingStatus.New
+            };
+
+            var deletes = _timerManager.GetAll()
+                .Where(i => string.Equals(i.SeriesTimerId, seriesTimer.Id, StringComparison.OrdinalIgnoreCase))
+                .Where(i => !allTimerIds.Contains(i.Id, StringComparison.OrdinalIgnoreCase) && i.StartDate > DateTime.UtcNow)
+                .Where(i => deleteStatuses.Contains(i.Status))
+                .ToList();
+
+            foreach (var timer in deletes)
+            {
+                CancelTimerInternal(timer.Id, false, false);
             }
         }
 
