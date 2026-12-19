@@ -1071,21 +1071,7 @@ namespace Jellyfin.LiveTv.Channels
 
             item.ExternalId = info.Id;
 
-            if (item is Audio channelAudioItem)
-            {
-                channelAudioItem.ExtraType = info.ExtraType;
-
-                var mediaSource = info.MediaSources.FirstOrDefault();
-                item.Path = mediaSource?.Path;
-            }
-
-            if (item is Video channelVideoItem)
-            {
-                channelVideoItem.ExtraType = info.ExtraType;
-
-                var mediaSource = info.MediaSources.FirstOrDefault();
-                item.Path = mediaSource?.Path;
-            }
+            ApplyExtraTypeAndPath(item, info);
 
             if (!string.IsNullOrEmpty(info.ImageUrl) && !item.HasImage(ImageType.Primary))
             {
@@ -1211,6 +1197,25 @@ namespace Jellyfin.LiveTv.Channels
             }
 
             return forceUpdate;
+        }
+
+        private static void ApplyExtraTypeAndPath(BaseItem item, ChannelItemInfo info)
+        {
+            if (item is Audio channelAudioItem)
+            {
+                channelAudioItem.ExtraType = info.ExtraType;
+
+                var mediaSource = info.MediaSources.FirstOrDefault();
+                item.Path = mediaSource?.Path;
+            }
+
+            if (item is Video channelVideoItem)
+            {
+                channelVideoItem.ExtraType = info.ExtraType;
+
+                var mediaSource = info.MediaSources.FirstOrDefault();
+                item.Path = mediaSource?.Path;
+            }
         }
 
         internal IChannel GetChannelProvider(Channel channel)
