@@ -122,18 +122,9 @@ public class ChapterManager : IChapterManager
 
         var libraryOptions = _libraryManager.GetLibraryOptions(video);
 
-        if (!IsEligibleForChapterImageExtraction(video, libraryOptions))
-        {
-            extractImages = false;
-        }
+        extractImages = ApplyChapterImageEligibility(video, libraryOptions, extractImages);
 
-        var averageChapterDuration = GetAverageDurationBetweenChapters(chapters);
-        var threshold = TimeSpan.FromSeconds(1).Ticks;
-        if (chapters.Count >= 2 && averageChapterDuration < threshold)
-        {
-            _logger.LogInformation("Skipping chapter image extraction for {Video} as the average chapter duration {AverageDuration} was lower than the minimum threshold {Threshold}", video.Name, averageChapterDuration, threshold);
-            extractImages = false;
-        }
+        extractImages = ApplyMinimumChapterDuration(video, chapters, extractImages);
 
         var success = true;
         var changesMade = false;
@@ -161,39 +152,7 @@ public class ChapterManager : IChapterManager
 
                     try
                     {
-                        // Add some time for the first chapter to make sure we don't end up with a black image
-                        var time = chapter.StartPositionTicks == 0 ? TimeSpan.FromTicks(Math.Min(_firstChapterTicks, video.RunTimeTicks ?? 0)) : TimeSpan.FromTicks(chapter.StartPositionTicks);
-
-                        var inputPath = video.Path;
-                        var directoryPath = Path.GetDirectoryName(path);
-                        if (!string.IsNullOrEmpty(directoryPath))
-                        {
-                            Directory.CreateDirectory(directoryPath);
-                        }
-
-                        var container = video.Container;
-                        var mediaSource = new MediaSourceInfo
-                        {
-                            VideoType = video.VideoType,
-                            IsoType = video.IsoType,
-                            Protocol = video.PathProtocol ?? MediaProtocol.File,
-                        };
-
-                        _logger.LogDebug("Extracting chapter image for {Name} at {Time}", video.Name, time);
-                        var tempFile = await _encoder.ExtractVideoImage(inputPath, container, mediaSource, video.GetDefaultVideoStream(), video.Video3DFormat, time, cancellationToken).ConfigureAwait(false);
-                        File.Copy(tempFile, path, true);
-
-                        try
-                        {
-                            _fileSystem.DeleteFile(tempFile);
-                        }
-                        catch (IOException ex)
-                        {
-                            _logger.LogError(ex, "Error deleting temporary chapter image encoding file {Path}", tempFile);
-                        }
-
-                        chapter.ImagePath = path;
-                        chapter.ImageDateModified = _fileSystem.GetLastWriteTimeUtc(path);
+                        await ExtractChapterImageAsync(video, chapter, path, cancellationToken).ConfigureAwait(false);
                         changesMade = true;
                         extractedCount++;
                     }
@@ -204,39 +163,129 @@ public class ChapterManager : IChapterManager
                         break;
                     }
                 }
-                else if (!string.IsNullOrEmpty(chapter.ImagePath))
+                else
                 {
-                    chapter.ImagePath = null;
-                    changesMade = true;
+                    changesMade = ClearChapterImagePath(chapter, changesMade);
                 }
             }
-            else if (!string.Equals(path, chapter.ImagePath, StringComparison.OrdinalIgnoreCase))
+            else
             {
-                chapter.ImagePath = path;
-                chapter.ImageDateModified = _fileSystem.GetLastWriteTimeUtc(path);
-                changesMade = true;
-            }
-            else if (libraryOptions?.EnableChapterImageExtraction != true)
-            {
-                // We have an image for the current chapter but the user has disabled chapter image extraction -> delete this chapter's image
-                chapter.ImagePath = null;
-                changesMade = true;
+                changesMade = UpdateExistingChapterImage(chapter, path, libraryOptions, changesMade);
             }
         }
 
-        if (extractedCount > 0)
-        {
-            _logger.LogInformation("Extracted {Count} chapter images for {Name} at {Path}", extractedCount, video.Name, video.Path);
-        }
+        LogExtractedChapterImages(video, extractedCount);
 
-        if (saveChapters && changesMade)
-        {
-            SaveChapters(video, chapters);
-        }
+        SaveChangedChapters(video, chapters, new ChapterSaveFlags(saveChapters, changesMade));
 
         DeleteDeadImages(currentImages, chapters);
 
         return success;
+    }
+
+    private bool ApplyMinimumChapterDuration(Video video, IReadOnlyList<ChapterInfo> chapters, bool extractImages)
+    {
+        var averageChapterDuration = GetAverageDurationBetweenChapters(chapters);
+        var threshold = TimeSpan.FromSeconds(1).Ticks;
+        if (chapters.Count >= 2 && averageChapterDuration < threshold)
+        {
+            _logger.LogInformation("Skipping chapter image extraction for {Video} as the average chapter duration {AverageDuration} was lower than the minimum threshold {Threshold}", video.Name, averageChapterDuration, threshold);
+            extractImages = false;
+        }
+
+        return extractImages;
+    }
+
+    private bool ApplyChapterImageEligibility(Video video, LibraryOptions libraryOptions, bool extractImages)
+    {
+        if (!IsEligibleForChapterImageExtraction(video, libraryOptions))
+        {
+            extractImages = false;
+        }
+
+        return extractImages;
+    }
+
+    private static bool ClearChapterImagePath(ChapterInfo chapter, bool changesMade)
+    {
+        if (!string.IsNullOrEmpty(chapter.ImagePath))
+        {
+            chapter.ImagePath = null;
+            changesMade = true;
+        }
+
+        return changesMade;
+    }
+
+    private void LogExtractedChapterImages(Video video, int extractedCount)
+    {
+        if (extractedCount > 0)
+        {
+            _logger.LogInformation("Extracted {Count} chapter images for {Name} at {Path}", extractedCount, video.Name, video.Path);
+        }
+    }
+
+    private void SaveChangedChapters(Video video, IReadOnlyList<ChapterInfo> chapters, ChapterSaveFlags flags)
+    {
+        if (flags.SaveChapters && flags.ChangesMade)
+        {
+            SaveChapters(video, chapters);
+        }
+    }
+
+    private async Task ExtractChapterImageAsync(Video video, ChapterInfo chapter, string path, CancellationToken cancellationToken)
+    {
+        // Add some time for the first chapter to make sure we don't end up with a black image
+        var time = chapter.StartPositionTicks == 0 ? TimeSpan.FromTicks(Math.Min(_firstChapterTicks, video.RunTimeTicks ?? 0)) : TimeSpan.FromTicks(chapter.StartPositionTicks);
+
+        var inputPath = video.Path;
+        var directoryPath = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(directoryPath))
+        {
+            Directory.CreateDirectory(directoryPath);
+        }
+
+        var container = video.Container;
+        var mediaSource = new MediaSourceInfo
+        {
+            VideoType = video.VideoType,
+            IsoType = video.IsoType,
+            Protocol = video.PathProtocol ?? MediaProtocol.File,
+        };
+
+        _logger.LogDebug("Extracting chapter image for {Name} at {Time}", video.Name, time);
+        var tempFile = await _encoder.ExtractVideoImage(inputPath, container, mediaSource, video.GetDefaultVideoStream(), video.Video3DFormat, time, cancellationToken).ConfigureAwait(false);
+        File.Copy(tempFile, path, true);
+
+        try
+        {
+            _fileSystem.DeleteFile(tempFile);
+        }
+        catch (IOException ex)
+        {
+            _logger.LogError(ex, "Error deleting temporary chapter image encoding file {Path}", tempFile);
+        }
+
+        chapter.ImagePath = path;
+        chapter.ImageDateModified = _fileSystem.GetLastWriteTimeUtc(path);
+    }
+
+    private bool UpdateExistingChapterImage(ChapterInfo chapter, string path, LibraryOptions? libraryOptions, bool changesMade)
+    {
+        if (!string.Equals(path, chapter.ImagePath, StringComparison.OrdinalIgnoreCase))
+        {
+            chapter.ImagePath = path;
+            chapter.ImageDateModified = _fileSystem.GetLastWriteTimeUtc(path);
+            changesMade = true;
+        }
+        else if (libraryOptions?.EnableChapterImageExtraction != true)
+        {
+            // We have an image for the current chapter but the user has disabled chapter image extraction -> delete this chapter's image
+            chapter.ImagePath = null;
+            changesMade = true;
+        }
+
+        return changesMade;
     }
 
     /// <inheritdoc />
@@ -315,4 +364,6 @@ public class ChapterManager : IChapterManager
             }
         }
     }
+
+    private readonly record struct ChapterSaveFlags(bool SaveChapters, bool ChangesMade);
 }
