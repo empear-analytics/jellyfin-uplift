@@ -517,11 +517,7 @@ public class GuideManager : IGuideManager
             return (item, false, false);
         }
 
-        if (!string.Equals(info.ShowId, item.ShowId, StringComparison.OrdinalIgnoreCase))
-        {
-            item.ShowId = info.ShowId;
-            forceUpdate = true;
-        }
+        forceUpdate = ApplyShowId(item, info, forceUpdate);
 
         var channelId = channel.Id;
         if (!item.ParentId.Equals(channelId))
@@ -677,6 +673,17 @@ public class GuideManager : IGuideManager
         }
 
         return isUpdated;
+    }
+
+    private static bool ApplyShowId(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
+    {
+        if (!string.Equals(info.ShowId, item.ShowId, StringComparison.OrdinalIgnoreCase))
+        {
+            item.ShowId = info.ShowId;
+            forceUpdate = true;
+        }
+
+        return forceUpdate;
     }
 
     private static bool UpdateImages(BaseItem item, ProgramInfo info)
