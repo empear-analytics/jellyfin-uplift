@@ -186,23 +186,7 @@ namespace Emby.Server.Implementations.Updates
                     {
                         var existing = FilterPackages(result, package.Name, package.Id).FirstOrDefault();
 
-                        // Remove invalid versions from the valid package.
-                        for (var i = package.Versions.Count - 1; i >= 0; i--)
-                        {
-                            var version = package.Versions[i];
-
-                            var plugin = _pluginManager.GetPlugin(package.Id, version.VersionNumber);
-                            if (plugin is not null)
-                            {
-                                await _pluginManager.PopulateManifest(package, version.VersionNumber, plugin.Path, plugin.Manifest.Status).ConfigureAwait(false);
-                            }
-
-                            // Remove versions with a target ABI greater than the current application version.
-                            if (Version.TryParse(version.TargetAbi, out var targetAbi) && _applicationHost.ApplicationVersion < targetAbi)
-                            {
-                                package.Versions.RemoveAt(i);
-                            }
-                        }
+                        await RemoveInvalidVersionsAsync(package).ConfigureAwait(false);
 
                         // Don't add a package that doesn't have any compatible versions.
                         if (package.Versions.Count == 0)
@@ -224,6 +208,27 @@ namespace Emby.Server.Implementations.Updates
             }
 
             return result;
+        }
+
+        private async Task RemoveInvalidVersionsAsync(PackageInfo package)
+        {
+            // Remove invalid versions from the valid package.
+            for (var i = package.Versions.Count - 1; i >= 0; i--)
+            {
+                var version = package.Versions[i];
+
+                var plugin = _pluginManager.GetPlugin(package.Id, version.VersionNumber);
+                if (plugin is not null)
+                {
+                    await _pluginManager.PopulateManifest(package, version.VersionNumber, plugin.Path, plugin.Manifest.Status).ConfigureAwait(false);
+                }
+
+                // Remove versions with a target ABI greater than the current application version.
+                if (Version.TryParse(version.TargetAbi, out var targetAbi) && _applicationHost.ApplicationVersion < targetAbi)
+                {
+                    package.Versions.RemoveAt(i);
+                }
+            }
         }
 
         /// <inheritdoc />
