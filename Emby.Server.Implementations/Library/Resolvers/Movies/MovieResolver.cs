@@ -95,47 +95,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             // Find movies with their own folders
             if (args.IsDirectory)
             {
-                if (IsInvalid(args.Parent, collectionType))
-                {
-                    return null;
-                }
-
-                Video movie = null;
-                var files = args.GetActualFileSystemChildren().ToList();
-
-                if (collectionType == CollectionType.musicvideos)
-                {
-                    movie = FindMovie<MusicVideo>(args, args.Path, args.Parent, files, DirectoryService, collectionType, false);
-                }
-
-                if (collectionType == CollectionType.homevideos)
-                {
-                    movie = FindMovie<Video>(args, args.Path, args.Parent, files, DirectoryService, collectionType, false);
-                }
-
-                if (collectionType is null)
-                {
-                    // Owned items will be caught by the video extra resolver
-                    if (args.Parent is null)
-                    {
-                        return null;
-                    }
-
-                    if (args.HasParent<Series>())
-                    {
-                        return null;
-                    }
-
-                    movie = FindMovie<Movie>(args, args.Path, args.Parent, files, DirectoryService, collectionType, true);
-                }
-
-                if (collectionType == CollectionType.movies)
-                {
-                    movie = FindMovie<Movie>(args, args.Path, args.Parent, files, DirectoryService, collectionType, true);
-                }
-
-                // ignore extras
-                return movie?.ExtraType is null ? movie : null;
+                return ResolveDirectory(args, collectionType);
             }
 
             if (args.Parent is null)
@@ -186,6 +146,51 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             }
 
             return item;
+        }
+
+        private Video ResolveDirectory(ItemResolveArgs args, CollectionType? collectionType)
+        {
+            if (IsInvalid(args.Parent, collectionType))
+            {
+                return null;
+            }
+
+            Video movie = null;
+            var files = args.GetActualFileSystemChildren().ToList();
+
+            if (collectionType == CollectionType.musicvideos)
+            {
+                movie = FindMovie<MusicVideo>(args, args.Path, args.Parent, files, DirectoryService, collectionType, false);
+            }
+
+            if (collectionType == CollectionType.homevideos)
+            {
+                movie = FindMovie<Video>(args, args.Path, args.Parent, files, DirectoryService, collectionType, false);
+            }
+
+            if (collectionType is null)
+            {
+                // Owned items will be caught by the video extra resolver
+                if (args.Parent is null)
+                {
+                    return null;
+                }
+
+                if (args.HasParent<Series>())
+                {
+                    return null;
+                }
+
+                movie = FindMovie<Movie>(args, args.Path, args.Parent, files, DirectoryService, collectionType, true);
+            }
+
+            if (collectionType == CollectionType.movies)
+            {
+                movie = FindMovie<Movie>(args, args.Path, args.Parent, files, DirectoryService, collectionType, true);
+            }
+
+            // ignore extras
+            return movie?.ExtraType is null ? movie : null;
         }
 
         private MultiItemResolverResult ResolveMultipleInternal(
