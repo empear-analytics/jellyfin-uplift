@@ -747,25 +747,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             }
             else
             {
-                foreach (var outputPath in outputPaths)
-                {
-                    if (!File.Exists(outputPath) || _fileSystem.GetFileInfo(outputPath).Length == 0)
-                    {
-                        _logger.LogError("ffmpeg subtitle extraction failed for {InputPath} to {OutputPath}", inputPath, outputPath);
-                        failed = true;
-
-                        DeleteFailedSubtitle(outputPath);
-
-                        continue;
-                    }
-
-                    if (outputPath.EndsWith("ass", StringComparison.OrdinalIgnoreCase))
-                    {
-                        await SetAssFont(outputPath, cancellationToken).ConfigureAwait(false);
-                    }
-
-                    _logger.LogInformation("ffmpeg subtitle extraction completed for {InputPath} to {OutputPath}", inputPath, outputPath);
-                }
+                failed = await VerifyExtractedSubtitles(inputPath, outputPaths, failed, cancellationToken).ConfigureAwait(false);
             }
 
             if (failed)
@@ -780,6 +762,35 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 throw new FfmpegException(
                     string.Format(CultureInfo.InvariantCulture, "ffmpeg subtitle extraction failed for {0}", inputPath));
             }
+        }
+
+        private async Task<bool> VerifyExtractedSubtitles(
+            string inputPath,
+            IReadOnlyList<string> outputPaths,
+            bool failed,
+            CancellationToken cancellationToken)
+        {
+            foreach (var outputPath in outputPaths)
+            {
+                if (!File.Exists(outputPath) || _fileSystem.GetFileInfo(outputPath).Length == 0)
+                {
+                    _logger.LogError("ffmpeg subtitle extraction failed for {InputPath} to {OutputPath}", inputPath, outputPath);
+                    failed = true;
+
+                    DeleteFailedSubtitle(outputPath);
+
+                    continue;
+                }
+
+                if (outputPath.EndsWith("ass", StringComparison.OrdinalIgnoreCase))
+                {
+                    await SetAssFont(outputPath, cancellationToken).ConfigureAwait(false);
+                }
+
+                _logger.LogInformation("ffmpeg subtitle extraction completed for {InputPath} to {OutputPath}", inputPath, outputPath);
+            }
+
+            return failed;
         }
 
         private void DeleteFailedSubtitle(string outputPath)
