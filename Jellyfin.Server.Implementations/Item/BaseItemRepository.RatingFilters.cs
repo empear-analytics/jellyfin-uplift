@@ -111,4 +111,9 @@ public sealed partial class BaseItemRepository
 
         return baseQuery;
     }
+
+    private static bool HasParentalRatingBound(Expression<Func<BaseItemEntity, bool>>? minParentalRatingFilter, Expression<Func<BaseItemEntity, bool>>? maxParentalRatingFilter)
+    {
+        return minParentalRatingFilter != null || maxParentalRatingFilter != null;
+    }
 }

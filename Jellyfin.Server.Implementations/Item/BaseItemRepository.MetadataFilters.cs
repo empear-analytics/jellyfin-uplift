@@ -43,7 +43,7 @@ public sealed partial class BaseItemRepository
         {
             baseQuery = ApplyBlockedUnratedFilter(baseQuery, filter, minParentalRatingFilter, maxParentalRatingFilter);
         }
-        else if (minParentalRatingFilter != null || maxParentalRatingFilter != null)
+        else if (HasParentalRatingBound(minParentalRatingFilter, maxParentalRatingFilter))
         {
             baseQuery = ApplyParentalRatingBounds(baseQuery, minParentalRatingFilter, maxParentalRatingFilter);
         }
