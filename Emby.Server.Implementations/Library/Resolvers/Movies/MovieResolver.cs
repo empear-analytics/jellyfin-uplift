@@ -272,22 +272,9 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             // Loop through each child file/folder and see if we find a video
             foreach (var child in fileSystemEntries)
             {
-                // This is a hack but currently no better way to resolve a sometimes ambiguous situation
-                if (!hasCollectionType)
+                if (SortEntryUnlessAmbiguousNfo(child, hasCollectionType, files, leftOver))
                 {
-                    if (IsSeriesOrSeasonNfo(child))
-                    {
-                        return null;
-                    }
-                }
-
-                if (child.IsDirectory)
-                {
-                    leftOver.Add(child);
-                }
-                else if (!IsIgnoredRegex().IsMatch(child.Name))
-                {
-                    files.Add(child);
+                    return null;
                 }
             }
 
@@ -336,6 +323,29 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             result.ExtraFiles.AddRange(files.Where(i => !ContainsFile(resolverResult, i)));
 
             return result;
+        }
+
+        private static bool SortEntryUnlessAmbiguousNfo(FileSystemMetadata child, bool hasCollectionType, List<FileSystemMetadata> files, List<FileSystemMetadata> leftOver)
+        {
+            // This is a hack but currently no better way to resolve a sometimes ambiguous situation
+            if (!hasCollectionType)
+            {
+                if (IsSeriesOrSeasonNfo(child))
+                {
+                    return true;
+                }
+            }
+
+            if (child.IsDirectory)
+            {
+                leftOver.Add(child);
+            }
+            else if (!IsIgnoredRegex().IsMatch(child.Name))
+            {
+                files.Add(child);
+            }
+
+            return false;
         }
 
         private static bool IsSeriesOrSeasonNfo(FileSystemMetadata child)
