@@ -271,6 +271,43 @@ namespace Jellyfin.LiveTv.Listings
             return programInfo;
         }
 
+        private static bool LacksEpisodeInfo(ProgramInfo programInfo)
+        {
+            return programInfo.IsSeries
+                && !programInfo.IsRepeat
+                && (programInfo.EpisodeNumber ?? 0) == 0;
+        }
+
+        private static string GetShowId(XmlTvProgram program, ProgramInfo programInfo, string? episodeTitle)
+        {
+            if (!string.IsNullOrWhiteSpace(program.ProgramId))
+            {
+                return program.ProgramId;
+            }
+
+            string uniqueString = (program.Title ?? string.Empty) + (episodeTitle ?? string.Empty);
+
+            if (programInfo.SeasonNumber.HasValue)
+            {
+                uniqueString = "-" + programInfo.SeasonNumber.Value.ToString(CultureInfo.InvariantCulture);
+            }
+
+            if (programInfo.EpisodeNumber.HasValue)
+            {
+                uniqueString = "-" + programInfo.EpisodeNumber.Value.ToString(CultureInfo.InvariantCulture);
+            }
+
+            var showId = uniqueString.GetMD5().ToString("N", CultureInfo.InvariantCulture);
+
+            // If we don't have valid episode info, assume it's a unique program, otherwise recordings might be skipped
+            if (LacksEpisodeInfo(programInfo))
+            {
+                showId += programInfo.StartDate.Ticks.ToString(CultureInfo.InvariantCulture);
+            }
+
+            return showId;
+        }
+
         private static ProgramInfo GetProgramInfo(XmlTvProgram program, ListingsProviderInfo info)
         {
             string? episodeTitle = program.Episode?.Title;
@@ -310,34 +347,7 @@ namespace Jellyfin.LiveTv.Listings
                 SeriesId = program.Episode?.Episode is null ? null : program.Title?.GetMD5().ToString("N", CultureInfo.InvariantCulture)
             };
 
-            if (string.IsNullOrWhiteSpace(program.ProgramId))
-            {
-                string uniqueString = (program.Title ?? string.Empty) + (episodeTitle ?? string.Empty);
-
-                if (programInfo.SeasonNumber.HasValue)
-                {
-                    uniqueString = "-" + programInfo.SeasonNumber.Value.ToString(CultureInfo.InvariantCulture);
-                }
-
-                if (programInfo.EpisodeNumber.HasValue)
-                {
-                    uniqueString = "-" + programInfo.EpisodeNumber.Value.ToString(CultureInfo.InvariantCulture);
-                }
-
-                programInfo.ShowId = uniqueString.GetMD5().ToString("N", CultureInfo.InvariantCulture);
-
-                // If we don't have valid episode info, assume it's a unique program, otherwise recordings might be skipped
-                if (programInfo.IsSeries
-                    && !programInfo.IsRepeat
-                    && (programInfo.EpisodeNumber ?? 0) == 0)
-                {
-                    programInfo.ShowId += programInfo.StartDate.Ticks.ToString(CultureInfo.InvariantCulture);
-                }
-            }
-            else
-            {
-                programInfo.ShowId = program.ProgramId;
-            }
+            programInfo.ShowId = GetShowId(program, programInfo, episodeTitle);
 
             // Construct an id from the channel and start date
             programInfo.Id = string.Format(CultureInfo.InvariantCulture, "{0}_{1:O}", program.ChannelId, program.StartDate);
