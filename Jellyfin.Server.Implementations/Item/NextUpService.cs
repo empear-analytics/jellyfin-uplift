@@ -123,51 +123,15 @@ public partial class NextUpService : INextUpService
             lastWatchedByDateInfo = LoadLastWatchedByDateInfo(query);
         }
 
-        var allLastWatchedIds = lastWatchedInfo.Values
-            .Concat(lastWatchedByDateInfo.Values)
-            .Where(id => id != Guid.Empty)
-            .Distinct()
-            .ToList();
-        var lwQuery = context.BaseItems.AsNoTracking().Where(e => allLastWatchedIds.Contains(e.Id));
-        lwQuery = _queryHelpers.ApplyNavigations(lwQuery, filter);
-        var lastWatchedEpisodes = lwQuery.ToDictionary(e => e.Id);
+        var lastWatchedEpisodes = LoadLastWatchedEpisodes(query, lastWatchedInfo, lastWatchedByDateInfo);
 
         Dictionary<string, List<BaseItemEntity>> specialsBySeriesKey = new();
         if (includeSpecials)
         {
-            var specialsQuery = context.BaseItems
-                .AsNoTracking()
-                .Where(e => e.Type == episodeTypeName)
-                .Where(e => e.SeriesPresentationUniqueKey != null && seriesKeys.Contains(e.SeriesPresentationUniqueKey))
-                .Where(e => e.ParentIndexNumber == 0)
-                .Where(e => !e.IsVirtualItem);
-            specialsQuery = _queryHelpers.ApplyAccessFiltering(context, specialsQuery, filter);
-            specialsQuery = _queryHelpers.ApplyNavigations(specialsQuery, filter).AsSingleQuery();
-
-            foreach (var special in specialsQuery)
-            {
-                var key = special.SeriesPresentationUniqueKey!;
-                if (!specialsBySeriesKey.TryGetValue(key, out var list))
-                {
-                    list = new List<BaseItemEntity>();
-                    specialsBySeriesKey[key] = list;
-                }
-
-                list.Add(special);
-            }
+            FillSpecials(query, specialsBySeriesKey);
         }
 
-        var positionLookup = new Dictionary<string, (int Season, int Episode)>();
-        foreach (var kvp in lastWatchedInfo)
-        {
-            if (kvp.Value != Guid.Empty
-                && lastWatchedEpisodes.TryGetValue(kvp.Value, out var lw)
-                && lw.ParentIndexNumber.HasValue
-                && lw.IndexNumber.HasValue)
-            {
-                positionLookup[kvp.Key] = (lw.ParentIndexNumber.Value, lw.IndexNumber.Value);
-            }
-        }
+        var positionLookup = BuildPositionLookup(lastWatchedInfo, lastWatchedEpisodes);
 
         var nextEpisodeIds = new HashSet<Guid>();
         var seriesNextIdMap = new Dictionary<string, Guid>();
@@ -180,13 +144,7 @@ public partial class NextUpService : INextUpService
             seriesNextPlayedIdMap = CollectNextPlayed(query, lastWatchedByDateInfo, lastWatchedEpisodes, nextEpisodeIds);
         }
 
-        var nextEpisodes = new Dictionary<Guid, BaseItemEntity>();
-        if (nextEpisodeIds.Count > 0)
-        {
-            var nextQuery = context.BaseItems.AsNoTracking().Where(e => nextEpisodeIds.Contains(e.Id));
-            nextQuery = _queryHelpers.ApplyNavigations(nextQuery, filter).AsSingleQuery();
-            nextEpisodes = nextQuery.ToDictionary(e => e.Id);
-        }
+        var nextEpisodes = LoadNextEpisodes(query, nextEpisodeIds);
 
         var result = new Dictionary<string, NextUpEpisodeBatchResult>();
         foreach (var seriesKey in seriesKeys)
