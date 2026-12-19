@@ -127,6 +127,32 @@ namespace MediaBrowser.Providers.MediaInfo
         public bool HasChanged(BaseItem item, IDirectoryService directoryService)
         {
             var video = item as Video;
+            if (IsFileSystemModified(item, video, directoryService))
+            {
+                return true;
+            }
+
+            if (IsMissingMediaInfo(item))
+            {
+                _logger.LogDebug("Refreshing {ItemPath} because it has no media information.", item.Path);
+                return true;
+            }
+
+            if (IsExternalSubtitleOrAudioChanged(item, video, directoryService))
+            {
+                return true;
+            }
+
+            if (IsExternalLyricsChanged(item, directoryService))
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool IsFileSystemModified(BaseItem item, Video video, IDirectoryService directoryService)
+        {
             if (video is null || video.VideoType == VideoType.VideoFile || video.VideoType == VideoType.Iso)
             {
                 var path = item.Path;
@@ -142,12 +168,11 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            if (IsMissingMediaInfo(item))
-            {
-                _logger.LogDebug("Refreshing {ItemPath} because it has no media information.", item.Path);
-                return true;
-            }
+            return false;
+        }
 
+        private bool IsExternalSubtitleOrAudioChanged(BaseItem item, Video video, IDirectoryService directoryService)
+        {
             if (video is not null
                 && item.SupportsLocalMetadata
                 && !video.IsPlaceHolder)
@@ -167,6 +192,11 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
+            return false;
+        }
+
+        private bool IsExternalLyricsChanged(BaseItem item, IDirectoryService directoryService)
+        {
             if (item is Audio audio
                 && item.SupportsLocalMetadata)
             {
