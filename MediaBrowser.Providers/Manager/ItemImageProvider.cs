@@ -476,18 +476,7 @@ namespace MediaBrowser.Providers.Manager
                     }
                     else
                     {
-                        var newDateModified = _fileSystem.GetLastWriteTimeUtc(image.FileInfo);
-
-                        // If date changed then we need to reset saved image dimensions. Stores such as PostgreSQL keep
-                        // only microseconds, so an exact comparison would treat every unchanged image as modified.
-                        if (Math.Abs((currentImage.DateModified - newDateModified).TotalSeconds) > 1 && (currentImage.Width > 0 || currentImage.Height > 0))
-                        {
-                            currentImage.Width = 0;
-                            currentImage.Height = 0;
-                            changed = true;
-                        }
-
-                        currentImage.DateModified = newDateModified;
+                        changed = RefreshImageDateModified(currentImage, image, changed);
                     }
                 }
             }
@@ -528,6 +517,24 @@ namespace MediaBrowser.Providers.Manager
             {
                 UpdateReplaceImages(refreshOptions, foundImageTypes);
             }
+
+            return changed;
+        }
+
+        private bool RefreshImageDateModified(ItemImageInfo currentImage, LocalImageInfo image, bool changed)
+        {
+            var newDateModified = _fileSystem.GetLastWriteTimeUtc(image.FileInfo);
+
+            // If date changed then we need to reset saved image dimensions. Stores such as PostgreSQL keep
+            // only microseconds, so an exact comparison would treat every unchanged image as modified.
+            if (Math.Abs((currentImage.DateModified - newDateModified).TotalSeconds) > 1 && (currentImage.Width > 0 || currentImage.Height > 0))
+            {
+                currentImage.Width = 0;
+                currentImage.Height = 0;
+                changed = true;
+            }
+
+            currentImage.DateModified = newDateModified;
 
             return changed;
         }
