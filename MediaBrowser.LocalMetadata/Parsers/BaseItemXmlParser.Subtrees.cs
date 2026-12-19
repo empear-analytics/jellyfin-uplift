@@ -107,11 +107,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 switch (reader.Name)
                 {
                     case "Studio":
-                        var studio = reader.ReadNormalizedString();
-                        if (!string.IsNullOrEmpty(studio))
-                        {
-                            item.AddStudio(studio);
-                        }
+                        FetchStudio(reader, item);
 
                         break;
                     default:

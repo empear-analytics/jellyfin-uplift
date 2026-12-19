@@ -94,5 +94,14 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 item.AddTrailerUrl(trailer);
             }
         }
+
+        private static void FetchStudio(XmlReader reader, T item)
+        {
+            var studio = reader.ReadNormalizedString();
+            if (!string.IsNullOrEmpty(studio))
+            {
+                item.AddStudio(studio);
+            }
+        }
     }
 }
