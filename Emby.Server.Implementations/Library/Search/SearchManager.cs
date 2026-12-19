@@ -442,6 +442,11 @@ public class SearchManager : ISearchManager
             AddIfMissing(includeItemTypes, BaseItemKind.Person);
         }
 
+        return AddStudioAndArtistIncludeTypes(query, includeItemTypes);
+    }
+
+    private static List<BaseItemKind> AddStudioAndArtistIncludeTypes(SearchQuery query, List<BaseItemKind> includeItemTypes)
+    {
         if (query.IncludeStudios && IsEmptyOrContains(includeItemTypes, BaseItemKind.Studio))
         {
             AddIfMissing(includeItemTypes, BaseItemKind.Studio);
