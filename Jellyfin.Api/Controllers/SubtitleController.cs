@@ -22,6 +22,7 @@ using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Controller.Subtitles;
+using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Net;
@@ -470,8 +471,7 @@ public class SubtitleController : BaseJellyfinApiController
         var subtitleStream = mediaSource?.MediaStreams
             .FirstOrDefault(i => i.Type == MediaStreamType.Subtitle && i.Index == index);
 
-        if (mediaSource is null || subtitleStream is null
-            || !(subtitleStream.IsPgsSubtitleStream || subtitleStream.IsVobSubSubtitleStream))
+        if (IsNotPassthroughSubtitle(mediaSource, subtitleStream))
         {
             return null;
         }
@@ -485,8 +485,7 @@ public class SubtitleController : BaseJellyfinApiController
         // Only a raw PGS payload or an extracted .mks can be handed over untouched. Anything else the
         // encoder resolved to (e.g. a VobSub .idx/.sub pair, which it converts) is not a passthrough.
         var extension = Path.GetExtension(path.AsSpan()).TrimStart('.').ToString();
-        if (!MediaStream.IsPgsFormat(extension)
-            && !string.Equals(extension, "mks", StringComparison.OrdinalIgnoreCase))
+        if (IsNotPassthroughExtension(extension))
         {
             return null;
         }
@@ -615,5 +614,17 @@ public class SubtitleController : BaseJellyfinApiController
 
         // returning HTTP 204 will break the SubtitlesOctopus
         return Ok();
+    }
+
+    private static bool IsNotPassthroughSubtitle([NotNullWhen(false)] MediaSourceInfo? mediaSource, [NotNullWhen(false)] MediaStream? subtitleStream)
+    {
+        return mediaSource is null || subtitleStream is null
+            || !(subtitleStream.IsPgsSubtitleStream || subtitleStream.IsVobSubSubtitleStream);
+    }
+
+    private static bool IsNotPassthroughExtension(string extension)
+    {
+        return !MediaStream.IsPgsFormat(extension)
+            && !string.Equals(extension, "mks", StringComparison.OrdinalIgnoreCase);
     }
 }
