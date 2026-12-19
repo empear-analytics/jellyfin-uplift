@@ -398,15 +398,7 @@ namespace Emby.Server.Implementations.Playlists
                         AlbumTitle = child.Album
                     };
 
-                    if (child is IHasAlbumArtist hasAlbumArtist)
-                    {
-                        entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
-                    }
-
-                    if (child is IHasArtist hasArtist)
-                    {
-                        entry.TrackArtist = hasArtist.Artists.Count > 0 ? hasArtist.Artists[0] : null;
-                    }
+                    SetZplEntryArtists(entry, child);
 
                     if (child.RunTimeTicks.HasValue)
                     {
@@ -527,6 +519,19 @@ namespace Emby.Server.Implementations.Playlists
             else if (extension.Equals(".pls", StringComparison.OrdinalIgnoreCase))
             {
                 SavePlsFile(item, playlistPath);
+            }
+        }
+
+        private static void SetZplEntryArtists(ZplPlaylistEntry entry, BaseItem child)
+        {
+            if (child is IHasAlbumArtist hasAlbumArtist)
+            {
+                entry.AlbumArtist = hasAlbumArtist.AlbumArtists.Count > 0 ? hasAlbumArtist.AlbumArtists[0] : null;
+            }
+
+            if (child is IHasArtist hasArtist)
+            {
+                entry.TrackArtist = hasArtist.Artists.Count > 0 ? hasArtist.Artists[0] : null;
             }
         }
 
