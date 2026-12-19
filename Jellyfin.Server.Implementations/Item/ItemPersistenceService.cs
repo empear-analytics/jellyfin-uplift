@@ -60,6 +60,19 @@ public class ItemPersistenceService : IItemPersistenceService
 
         var date = (DateTime?)DateTime.UtcNow;
 
+        var descendantIds = CollectDescendantIds(context, ids);
+
+        var relatedItems = descendantIds.ToArray();
+
+        MoveUserDataToPlaceholder(context, relatedItems, date);
+
+        DeleteRelatedRows(context, relatedItems);
+        context.SaveChanges();
+        transaction.Commit();
+    }
+
+    private static HashSet<Guid> CollectDescendantIds(JellyfinDbContext context, IReadOnlyList<Guid> ids)
+    {
         var descendantIds = DescendantQueryHelper.GetOwnedDescendantIdsBatch(context, ids);
         foreach (var id in ids)
         {
@@ -89,8 +102,11 @@ public class ItemPersistenceService : IItemPersistenceService
             frontier = [.. ownedIds.Concat(childIds).Where(e => descendantIds.Add(e))];
         }
 
-        var relatedItems = descendantIds.ToArray();
+        return descendantIds;
+    }
 
+    private static void MoveUserDataToPlaceholder(JellyfinDbContext context, Guid[] relatedItems, DateTime? date)
+    {
         // When batch-deleting, multiple items may have UserData for the same (UserId, CustomDataKey).
         // Moving all of them to PlaceholderId would violate the UNIQUE constraint.
         // Deduplicate by loading keys client-side, keeping the best row per group.
@@ -130,7 +146,10 @@ public class ItemPersistenceService : IItemPersistenceService
             .ExecuteUpdate(e => e
                 .SetProperty(f => f.RetentionDate, date)
                 .SetProperty(f => f.ItemId, BaseItemRepository.PlaceholderId));
+    }
 
+    private static void DeleteRelatedRows(JellyfinDbContext context, Guid[] relatedItems)
+    {
         context.AncestorIds.WhereOneOrMany(relatedItems, e => e.ItemId).ExecuteDelete();
         context.AncestorIds.WhereOneOrMany(relatedItems, e => e.ParentItemId).ExecuteDelete();
         context.AttachmentStreamInfos.WhereOneOrMany(relatedItems, e => e.ItemId).ExecuteDelete();
@@ -153,8 +172,6 @@ public class ItemPersistenceService : IItemPersistenceService
         context.PeopleBaseItemMap.WhereOneOrMany(relatedItems, e => e.ItemId).ExecuteDelete();
         context.Peoples.WhereOneOrMany(peopleIds, e => e.Id).Where(e => !e.BaseItems!.Any()).ExecuteDelete();
         context.TrickplayInfos.WhereOneOrMany(relatedItems, e => e.ItemId).ExecuteDelete();
-        context.SaveChanges();
-        transaction.Commit();
     }
 
     /// <inheritdoc />
