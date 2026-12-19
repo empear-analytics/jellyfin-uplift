@@ -591,6 +591,15 @@ namespace MediaBrowser.Providers.Manager
                 return false;
             }
 
+            return CanRefreshRemoteMetadata(provider, item, libraryTypeOptions, forceEnableInternetMetadata);
+        }
+
+        private bool CanRefreshRemoteMetadata(
+            IMetadataProvider provider,
+            BaseItem item,
+            TypeOptions? libraryTypeOptions,
+            bool forceEnableInternetMetadata)
+        {
             if (forceEnableInternetMetadata || provider is not IRemoteMetadataProvider)
             {
                 return true;
