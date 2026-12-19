@@ -313,6 +313,11 @@ public class ItemCountService : IItemCountService
             .GroupBy(g => g.Year)
             .ToDictionary(g => g.Key, g => g.Select(x => (x.Type, x.Count)).ToArray());
 
+        ApplyYearCounts(nameItems, byYear, result);
+    }
+
+    private void ApplyYearCounts(NameItem[] nameItems, Dictionary<int, (string Type, int Count)[]> byYear, Dictionary<Guid, ItemCounts> result)
+    {
         foreach (var nameItem in nameItems)
         {
             if (int.TryParse(nameItem.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var year)
