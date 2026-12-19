@@ -597,7 +597,7 @@ public partial class TrickplayManager : ITrickplayManager
     private bool CanGenerateTrickplay(Video video, int interval)
     {
         var videoType = video.VideoType;
-        if (videoType == VideoType.Iso || videoType == VideoType.Dvd || videoType == VideoType.BluRay)
+        if (IsDiscVideoType(videoType))
         {
             return false;
         }
