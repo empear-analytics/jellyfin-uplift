@@ -714,23 +714,7 @@ namespace Jellyfin.LiveTv
             var enabledTimersForSeries = new List<TimerInfo>();
             foreach (var timer in allTimers)
             {
-                var existingTimer = FindExistingTimer(timer);
-
-                if (existingTimer is null)
-                {
-                    AddNewTimerForSeries(seriesTimer, timer, enabledTimersForSeries);
-                }
-
-                // Only update if not currently active - test both new timer and existing in case Id's are different
-                // Id's could be different if the timer was created manually prior to series timer creation
-                else if (_recordingsManager.GetActiveRecordingPath(timer.Id) is null
-                         && _recordingsManager.GetActiveRecordingPath(existingTimer.Id) is null)
-                {
-                    if (UpdateExistingTimerForSeries(seriesTimer, timer, existingTimer, updateTimerSettings))
-                    {
-                        enabledTimersForSeries.Add(existingTimer);
-                    }
-                }
+                ProcessTimerForSeries(seriesTimer, timer, updateTimerSettings, enabledTimersForSeries);
             }
 
             if (seriesTimer.SkipEpisodesInLibrary)
@@ -741,6 +725,27 @@ namespace Jellyfin.LiveTv
             if (deleteInvalidTimers)
             {
                 DeleteInvalidTimersForSeries(seriesTimer, allTimers);
+            }
+        }
+
+        private void ProcessTimerForSeries(SeriesTimerInfo seriesTimer, TimerInfo timer, bool updateTimerSettings, List<TimerInfo> enabledTimersForSeries)
+        {
+            var existingTimer = FindExistingTimer(timer);
+
+            if (existingTimer is null)
+            {
+                AddNewTimerForSeries(seriesTimer, timer, enabledTimersForSeries);
+            }
+
+            // Only update if not currently active - test both new timer and existing in case Id's are different
+            // Id's could be different if the timer was created manually prior to series timer creation
+            else if (_recordingsManager.GetActiveRecordingPath(timer.Id) is null
+                     && _recordingsManager.GetActiveRecordingPath(existingTimer.Id) is null)
+            {
+                if (UpdateExistingTimerForSeries(seriesTimer, timer, existingTimer, updateTimerSettings))
+                {
+                    enabledTimersForSeries.Add(existingTimer);
+                }
             }
         }
 
