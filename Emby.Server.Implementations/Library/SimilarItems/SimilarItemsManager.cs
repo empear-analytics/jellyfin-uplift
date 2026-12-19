@@ -138,7 +138,7 @@ public class SimilarItemsManager : ISimilarItemsManager
         var allResults = new List<(BaseItem Item, float Score)>();
         var excludeIds = new HashSet<Guid> { item.Id };
         var excludeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { item.GetPresentationUniqueKey() };
-        var searchContext = new SimilarSearchContext(item, itemKind, user, dtoOptions, requestedLimit, excludeArtistIds, excludeIds, excludeKeys, allResults, cancellationToken);
+        var searchContext = new SimilarSearchContext(item, itemType, itemKind, user, dtoOptions, requestedLimit, excludeArtistIds, excludeIds, excludeKeys, allResults, cancellationToken);
         foreach (var (providerOrder, provider) in orderedProviders.Index())
         {
             if (allResults.Count >= requestedLimit || cancellationToken.IsCancellationRequested)
@@ -148,24 +148,9 @@ public class SimilarItemsManager : ISimilarItemsManager
 
             try
             {
-                if (provider is ILocalSimilarItemsProvider localProvider)
+                if (await AddProviderResultsAsync(provider, providerOrder, searchContext).ConfigureAwait(false))
                 {
-                    await AddLocalProviderResultsAsync(localProvider, providerOrder, searchContext).ConfigureAwait(false);
-                }
-                else if (provider is IRemoteSimilarItemsProvider remoteProvider)
-                {
-                    var cachePath = GetSimilarItemsCachePath(provider.Name, itemType.Name, item.Id);
-
-                    var cachedReferences = await TryReadSimilarItemsCacheAsync(cachePath, cancellationToken).ConfigureAwait(false);
-                    if (cachedReferences is not null)
-                    {
-                        var resolvedItems = ResolveRemoteReferences(cachedReferences, providerOrder, user, dtoOptions, itemKind, excludeIds, excludeKeys);
-                        allResults.AddRange(resolvedItems);
-                        continue;
-                    }
-
-                    var remoteCall = new RemoteProviderCall(provider, remoteProvider, providerOrder, cachePath);
-                    await FetchRemoteProviderResultsAsync(remoteCall, searchContext).ConfigureAwait(false);
+                    continue;
                 }
             }
             catch (OperationCanceledException)
@@ -185,6 +170,31 @@ public class SimilarItemsManager : ISimilarItemsManager
             .ToList();
 
         return await FilterByLibraryAccessAsync(ordered, user, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<bool> AddProviderResultsAsync(ISimilarItemsProvider provider, int providerOrder, SimilarSearchContext searchContext)
+    {
+        if (provider is ILocalSimilarItemsProvider localProvider)
+        {
+            await AddLocalProviderResultsAsync(localProvider, providerOrder, searchContext).ConfigureAwait(false);
+        }
+        else if (provider is IRemoteSimilarItemsProvider remoteProvider)
+        {
+            var cachePath = GetSimilarItemsCachePath(provider.Name, searchContext.ItemType.Name, searchContext.Item.Id);
+
+            var cachedReferences = await TryReadSimilarItemsCacheAsync(cachePath, searchContext.CancellationToken).ConfigureAwait(false);
+            if (cachedReferences is not null)
+            {
+                var resolvedItems = ResolveRemoteReferences(cachedReferences, providerOrder, searchContext.User, searchContext.DtoOptions, searchContext.ItemKind, searchContext.ExcludeIds, searchContext.ExcludeKeys);
+                searchContext.AllResults.AddRange(resolvedItems);
+                return true;
+            }
+
+            var remoteCall = new RemoteProviderCall(provider, remoteProvider, providerOrder, cachePath);
+            await FetchRemoteProviderResultsAsync(remoteCall, searchContext).ConfigureAwait(false);
+        }
+
+        return false;
     }
 
     private async Task AddLocalProviderResultsAsync(ILocalSimilarItemsProvider localProvider, int providerOrder, SimilarSearchContext context)
@@ -756,7 +766,7 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
     }
 
-    private readonly record struct SimilarSearchContext(BaseItem Item, BaseItemKind ItemKind, User? User, DtoOptions DtoOptions, int RequestedLimit, IReadOnlyList<Guid> ExcludeArtistIds, HashSet<Guid> ExcludeIds, HashSet<string> ExcludeKeys, List<(BaseItem Item, float Score)> AllResults, CancellationToken CancellationToken);
+    private readonly record struct SimilarSearchContext(BaseItem Item, Type ItemType, BaseItemKind ItemKind, User? User, DtoOptions DtoOptions, int RequestedLimit, IReadOnlyList<Guid> ExcludeArtistIds, HashSet<Guid> ExcludeIds, HashSet<string> ExcludeKeys, List<(BaseItem Item, float Score)> AllResults, CancellationToken CancellationToken);
 
     private readonly record struct RemoteProviderCall(ISimilarItemsProvider Provider, IRemoteSimilarItemsProvider RemoteProvider, int ProviderOrder, string CachePath);
 
