@@ -185,6 +185,26 @@ namespace MediaBrowser.LocalMetadata.Parsers
                     }
 
                     break;
+                case "BirthDate":
+                case "PremiereDate":
+                case "FirstAired":
+                    if (reader.TryReadDateTimeExact("yyyy-MM-dd", out var firstAired))
+                    {
+                        item.PremiereDate = firstAired;
+                        item.ProductionYear = firstAired.Year;
+                    }
+
+                    break;
+                default:
+                    FetchEndDateDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchEndDateDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "CriticRating":
                     {
                         var text = reader.ReadElementContentAsString();
@@ -365,16 +385,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
-                case "BirthDate":
-                case "PremiereDate":
-                case "FirstAired":
-                    if (reader.TryReadDateTimeExact("yyyy-MM-dd", out var firstAired))
-                    {
-                        item.PremiereDate = firstAired;
-                        item.ProductionYear = firstAired.Year;
-                    }
-
-                    break;
                 case "DeathDate":
                 case "EndDate":
                     if (reader.TryReadDateTimeExact("yyyy-MM-dd", out var endDate))
