@@ -292,8 +292,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 return true;
             }
 
-            if (string.Equals(format, SubtitleFormat.SRT, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(format, SubtitleFormat.SUBRIP, StringComparison.OrdinalIgnoreCase))
+            if (IsSubRipFormat(format))
             {
                 value = new SubRip();
                 return true;
@@ -305,8 +304,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 return true;
             }
 
-            if (string.Equals(format, SubtitleFormat.VTT, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(format, SubtitleFormat.WEBVTT, StringComparison.OrdinalIgnoreCase))
+            if (IsWebVttFormat(format))
             {
                 value = new WebVTT();
                 return true;
@@ -320,6 +318,18 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             value = null;
             return false;
+        }
+
+        private static bool IsSubRipFormat(string format)
+        {
+            return string.Equals(format, SubtitleFormat.SRT, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(format, SubtitleFormat.SUBRIP, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsWebVttFormat(string format)
+        {
+            return string.Equals(format, SubtitleFormat.VTT, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(format, SubtitleFormat.WEBVTT, StringComparison.OrdinalIgnoreCase);
         }
 
         private Nikse.SubtitleEdit.Core.SubtitleFormats.SubtitleFormat GetWriter(string format)
