@@ -37,4 +37,29 @@ public partial class ActivityManager
 
         return entries;
     }
+
+    private static IQueryable<ExpandedActivityLog> ApplyTextFilters(IQueryable<ExpandedActivityLog> entries, ActivityLogQuery query)
+    {
+        if (!string.IsNullOrEmpty(query.Name))
+        {
+            entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.Name, $"%{query.Name}%"));
+        }
+
+        if (!string.IsNullOrEmpty(query.Overview))
+        {
+            entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.Overview, $"%{query.Overview}%"));
+        }
+
+        if (!string.IsNullOrEmpty(query.ShortOverview))
+        {
+            entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.ShortOverview, $"%{query.ShortOverview}%"));
+        }
+
+        if (!string.IsNullOrEmpty(query.Type))
+        {
+            entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.Type, $"%{query.Type}%"));
+        }
+
+        return entries;
+    }
 }
