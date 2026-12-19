@@ -401,37 +401,52 @@ public class ItemUpdateController : BaseJellyfinApiController
     {
         if (item is Series rseries)
         {
-            foreach (var season in rseries.Children.OfType<Season>())
-            {
-                season.SeriesName = rseries.Name;
-
-                var previousSeasonOfficialRating = season.OfficialRating;
-                var previousSeasonCustomRating = season.CustomRating;
-                await PropagateRatingsAndTagsAsync(season, new RatingChange(context.PreviousOfficialRating, context.Request.OfficialRating, context.PreviousCustomRating, context.Request.CustomRating), context).ConfigureAwait(false);
-
-                foreach (var ep in season.Children.OfType<Episode>())
-                {
-                    ep.SeriesName = rseries.Name;
-
-                    await PropagateRatingsAndTagsAsync(ep, new RatingChange(previousSeasonOfficialRating, season.OfficialRating, previousSeasonCustomRating, season.CustomRating), context).ConfigureAwait(false);
-                }
-            }
+            await PropagateToSeriesAsync(rseries, context).ConfigureAwait(false);
         }
         else if (item is Season season)
         {
-            foreach (var ep in season.Children.OfType<Episode>())
-            {
-                ep.SeasonName = season.Name;
-
-                await PropagateRatingsAndTagsAsync(ep, new RatingChange(context.PreviousOfficialRating, context.Request.OfficialRating, context.PreviousCustomRating, context.Request.CustomRating), context).ConfigureAwait(false);
-            }
+            await PropagateToSeasonAsync(season, context).ConfigureAwait(false);
         }
         else if (item is MusicAlbum album)
         {
-            foreach (BaseItem track in album.Children)
+            await PropagateToAlbumAsync(album, context).ConfigureAwait(false);
+        }
+    }
+
+    private async Task PropagateToSeriesAsync(Series rseries, RatingPropagationContext context)
+    {
+        foreach (var season in rseries.Children.OfType<Season>())
+        {
+            season.SeriesName = rseries.Name;
+
+            var previousSeasonOfficialRating = season.OfficialRating;
+            var previousSeasonCustomRating = season.CustomRating;
+            await PropagateRatingsAndTagsAsync(season, new RatingChange(context.PreviousOfficialRating, context.Request.OfficialRating, context.PreviousCustomRating, context.Request.CustomRating), context).ConfigureAwait(false);
+
+            foreach (var ep in season.Children.OfType<Episode>())
             {
-                await PropagateRatingsAndTagsAsync(track, new RatingChange(context.PreviousOfficialRating, context.Request.OfficialRating, context.PreviousCustomRating, context.Request.CustomRating), context).ConfigureAwait(false);
+                ep.SeriesName = rseries.Name;
+
+                await PropagateRatingsAndTagsAsync(ep, new RatingChange(previousSeasonOfficialRating, season.OfficialRating, previousSeasonCustomRating, season.CustomRating), context).ConfigureAwait(false);
             }
+        }
+    }
+
+    private async Task PropagateToSeasonAsync(Season season, RatingPropagationContext context)
+    {
+        foreach (var ep in season.Children.OfType<Episode>())
+        {
+            ep.SeasonName = season.Name;
+
+            await PropagateRatingsAndTagsAsync(ep, new RatingChange(context.PreviousOfficialRating, context.Request.OfficialRating, context.PreviousCustomRating, context.Request.CustomRating), context).ConfigureAwait(false);
+        }
+    }
+
+    private async Task PropagateToAlbumAsync(MusicAlbum album, RatingPropagationContext context)
+    {
+        foreach (BaseItem track in album.Children)
+        {
+            await PropagateRatingsAndTagsAsync(track, new RatingChange(context.PreviousOfficialRating, context.Request.OfficialRating, context.PreviousCustomRating, context.Request.CustomRating), context).ConfigureAwait(false);
         }
     }
 
