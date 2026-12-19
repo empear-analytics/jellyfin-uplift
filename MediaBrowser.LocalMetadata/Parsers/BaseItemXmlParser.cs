@@ -129,18 +129,37 @@ namespace MediaBrowser.LocalMetadata.Parsers
 
             switch (reader.Name)
             {
+                case "OriginalTitle":
+                    item.OriginalTitle = reader.ReadNormalizedString();
+                    break;
+                case "LocalTitle":
+                    item.Name = reader.ReadNormalizedString();
+                    break;
+                case "SortTitle":
+                    item.ForcedSortName = reader.ReadNormalizedString();
+                    break;
+                case "Language":
+                    item.PreferredMetadataLanguage = reader.ReadNormalizedString();
+                    break;
+                case "CountryCode":
+                    item.PreferredMetadataCountryCode = reader.ReadNormalizedString();
+                    break;
+                default:
+                    FetchTextDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchTextDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "Added":
                     if (reader.TryReadDateTime(out var dateCreated))
                     {
                         item.DateCreated = dateCreated;
                     }
 
-                    break;
-                case "OriginalTitle":
-                    item.OriginalTitle = reader.ReadNormalizedString();
-                    break;
-                case "LocalTitle":
-                    item.Name = reader.ReadNormalizedString();
                     break;
                 case "CriticRating":
                     {
@@ -154,18 +173,9 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
-                case "SortTitle":
-                    item.ForcedSortName = reader.ReadNormalizedString();
-                    break;
                 case "Overview":
                 case "Description":
                     item.Overview = reader.ReadNormalizedString();
-                    break;
-                case "Language":
-                    item.PreferredMetadataLanguage = reader.ReadNormalizedString();
-                    break;
-                case "CountryCode":
-                    item.PreferredMetadataCountryCode = reader.ReadNormalizedString();
                     break;
                 case "PlaceOfBirth":
                     var placeOfBirth = reader.ReadNormalizedString();
@@ -368,7 +378,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                     item.TrySetProviderId(MetadataProvider.TmdbCollection, tmdbCollection);
 
                     break;
-
                 case "Genres":
                     {
                         if (!reader.IsEmptyElement)
