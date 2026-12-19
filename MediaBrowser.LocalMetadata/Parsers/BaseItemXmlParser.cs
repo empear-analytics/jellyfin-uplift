@@ -644,26 +644,25 @@ namespace MediaBrowser.LocalMetadata.Parsers
             // Loop through each element
             while (!reader.EOF && reader.ReadState == ReadState.Interactive)
             {
-                if (reader.NodeType == XmlNodeType.Element)
-                {
-                    switch (reader.Name)
-                    {
-                        case "Tag":
-                            var tag = reader.ReadNormalizedString();
-                            if (!string.IsNullOrEmpty(tag))
-                            {
-                                tags.Add(tag);
-                            }
-
-                            break;
-                        default:
-                            reader.Skip();
-                            break;
-                    }
-                }
-                else
+                if (reader.NodeType != XmlNodeType.Element)
                 {
                     reader.Read();
+                    continue;
+                }
+
+                switch (reader.Name)
+                {
+                    case "Tag":
+                        var tag = reader.ReadNormalizedString();
+                        if (!string.IsNullOrEmpty(tag))
+                        {
+                            tags.Add(tag);
+                        }
+
+                        break;
+                    default:
+                        reader.Skip();
+                        break;
                 }
             }
 
