@@ -428,6 +428,14 @@ public class ListingsManager : IListingsManager
             }
         }
 
+        return GetEpgChannelFromNumberOrName(mappings, tunerChannel, epgChannelData);
+    }
+
+    private static ChannelInfo? GetEpgChannelFromNumberOrName(
+        NameValuePair[] mappings,
+        ChannelInfo tunerChannel,
+        EpgChannelData epgChannelData)
+    {
         if (!string.IsNullOrWhiteSpace(tunerChannel.Number))
         {
             var tunerChannelNumber = GetMappedChannel(tunerChannel.Number, mappings);
