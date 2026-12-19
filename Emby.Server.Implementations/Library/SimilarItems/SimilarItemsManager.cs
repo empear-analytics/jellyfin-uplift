@@ -373,12 +373,8 @@ public class SimilarItemsManager : ISimilarItemsManager
         var recentActors = GetPeopleNames(mostRecentMovies, [PersonType.Actor, PersonType.GuestStar]);
 
         // Cap baseline items to categoryLimit - the round-robin can't use more categories than that.
-        var recentlyPlayedBaseline = recentlyPlayedMovies.Count > categoryLimit
-            ? recentlyPlayedMovies.Take(categoryLimit).ToList()
-            : recentlyPlayedMovies;
-        var likedBaseline = likedMovies.Count > categoryLimit
-            ? likedMovies.Take(categoryLimit).ToList()
-            : likedMovies;
+        var recentlyPlayedBaseline = CapToCategoryLimit(recentlyPlayedMovies, categoryLimit);
+        var likedBaseline = CapToCategoryLimit(likedMovies, categoryLimit);
 
         var batchQuery = CreateBatchQuery(user, itemLimit, dtoOptions);
 
@@ -451,6 +447,13 @@ public class SimilarItemsManager : ISimilarItemsManager
             EnableGroupByMetadataKey = true,
             DtoOptions = dtoOptions
         });
+    }
+
+    private static IReadOnlyList<BaseItem> CapToCategoryLimit(IReadOnlyList<BaseItem> items, int categoryLimit)
+    {
+        return items.Count > categoryLimit
+            ? items.Take(categoryLimit).ToList()
+            : items;
     }
 
     private static SimilarItemsQuery CreateBatchQuery(User? user, int itemLimit, DtoOptions dtoOptions)
