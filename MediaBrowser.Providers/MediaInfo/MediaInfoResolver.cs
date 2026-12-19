@@ -115,8 +115,7 @@ namespace MediaBrowser.Providers.MediaInfo
                         {
                             MediaStream mediaStream = mediaInfo.MediaStreams[0];
 
-                            if ((mediaStream.Type == MediaStreamType.Audio && _type == DlnaProfileType.Audio)
-                                || (mediaStream.Type == MediaStreamType.Subtitle && _type == DlnaProfileType.Subtitle))
+                            if (IsResolvableStreamType(mediaStream))
                             {
                                 mediaStream.Index = startIndex++;
                                 mediaStream.IsDefault = pathInfo.IsDefault;
@@ -130,8 +129,7 @@ namespace MediaBrowser.Providers.MediaInfo
                         {
                             foreach (MediaStream mediaStream in mediaInfo.MediaStreams)
                             {
-                                if ((mediaStream.Type == MediaStreamType.Audio && _type == DlnaProfileType.Audio)
-                                    || (mediaStream.Type == MediaStreamType.Subtitle && _type == DlnaProfileType.Subtitle))
+                                if (IsResolvableStreamType(mediaStream))
                                 {
                                     mediaStream.Index = startIndex++;
 
@@ -150,6 +148,12 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             return mediaStreams;
+        }
+
+        private bool IsResolvableStreamType(MediaStream mediaStream)
+        {
+            return (mediaStream.Type == MediaStreamType.Audio && _type == DlnaProfileType.Audio)
+                || (mediaStream.Type == MediaStreamType.Subtitle && _type == DlnaProfileType.Subtitle);
         }
 
         /// <summary>
