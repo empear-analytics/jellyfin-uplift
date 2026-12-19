@@ -225,18 +225,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
 
             if (collectionType is null)
             {
-                // Owned items should just use the plain video type
-                if (parent is null)
-                {
-                    return ResolveVideos<Video>(parent, files, false, collectionType, false);
-                }
-
-                if (parent is Series || parent.GetParents().OfType<Series>().Any())
-                {
-                    return null;
-                }
-
-                return ResolveVideos<Movie>(parent, files, false, collectionType, true);
+                return ResolveUntypedVideos(parent, files, collectionType);
             }
 
             if (collectionType == CollectionType.movies)
@@ -250,6 +239,22 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             }
 
             return null;
+        }
+
+        private MultiItemResolverResult ResolveUntypedVideos(Folder parent, List<FileSystemMetadata> files, CollectionType? collectionType)
+        {
+            // Owned items should just use the plain video type
+            if (parent is null)
+            {
+                return ResolveVideos<Video>(parent, files, false, collectionType, false);
+            }
+
+            if (parent is Series || parent.GetParents().OfType<Series>().Any())
+            {
+                return null;
+            }
+
+            return ResolveVideos<Movie>(parent, files, false, collectionType, true);
         }
 
         private MultiItemResolverResult ResolveVideos<T>(
