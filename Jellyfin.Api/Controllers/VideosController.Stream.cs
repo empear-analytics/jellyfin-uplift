@@ -211,9 +211,15 @@ public partial class VideosController
                 cancellationTokenSource.Token)
             .ConfigureAwait(false);
 
-        if (@static.HasValue && @static.Value && state.DirectStreamProvider is not null)
+        var streamContext = new VideoStreamContext(@static, isHeadRequest, streamingRequest, cancellationTokenSource);
+        return await GetVideoStreamResultAsync(streamContext, state).ConfigureAwait(false);
+    }
+
+    private async Task<ActionResult> GetVideoStreamResultAsync(VideoStreamContext context, StreamState state)
+    {
+        if (context.Static.HasValue && context.Static.Value && state.DirectStreamProvider is not null)
         {
-            var liveStreamInfo = _mediaSourceManager.GetLiveStreamInfo(streamingRequest.LiveStreamId);
+            var liveStreamInfo = _mediaSourceManager.GetLiveStreamInfo(context.StreamingRequest.LiveStreamId);
             if (liveStreamInfo is null)
             {
                 return NotFound();
@@ -225,19 +231,19 @@ public partial class VideosController
         }
 
         // Static remote stream
-        if (@static.HasValue && @static.Value && state.InputProtocol == MediaProtocol.Http)
+        if (context.Static.HasValue && context.Static.Value && state.InputProtocol == MediaProtocol.Http)
         {
             var httpClient = _httpClientFactory.CreateClient(NamedClient.Default);
             return await FileStreamResponseHelpers.GetStaticRemoteStreamResult(state, httpClient, HttpContext).ConfigureAwait(false);
         }
 
-        if (@static.HasValue && @static.Value && state.InputProtocol != MediaProtocol.File)
+        if (context.Static.HasValue && context.Static.Value && state.InputProtocol != MediaProtocol.File)
         {
             return BadRequest($"Input protocol {state.InputProtocol} cannot be streamed statically");
         }
 
         // Static stream
-        if (@static.HasValue && @static.Value && !(state.MediaSource.VideoType == VideoType.BluRay || state.MediaSource.VideoType == VideoType.Dvd))
+        if (context.Static.HasValue && context.Static.Value && !(state.MediaSource.VideoType == VideoType.BluRay || state.MediaSource.VideoType == VideoType.Dvd))
         {
             var contentType = state.GetMimeType("." + state.OutputContainer, false) ?? state.GetMimeType(state.MediaPath);
 
@@ -257,9 +263,9 @@ public partial class VideosController
         var ffmpegCommandLineArguments = _encodingHelper.GetProgressiveVideoFullCommandLine(state, encodingOptions, EncoderPreset.superfast);
         return await FileStreamResponseHelpers.GetTranscodedFile(
             state,
-            isHeadRequest,
+            context.IsHeadRequest,
             HttpContext,
-            new FileStreamResponseHelpers.TranscodingJobStart(_transcodeManager, ffmpegCommandLineArguments, _transcodingJobType, cancellationTokenSource)).ConfigureAwait(false);
+            new FileStreamResponseHelpers.TranscodingJobStart(_transcodeManager, ffmpegCommandLineArguments, _transcodingJobType, context.CancellationTokenSource)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -428,4 +434,6 @@ public partial class VideosController
             streamOptions,
             enableAudioVbrEncoding);
     }
+
+    private readonly record struct VideoStreamContext(bool? Static, bool IsHeadRequest, VideoRequestDto StreamingRequest, CancellationTokenSource CancellationTokenSource);
 }
