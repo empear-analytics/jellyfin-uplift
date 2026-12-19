@@ -2592,21 +2592,7 @@ namespace MediaBrowser.Controller.Entities
                 }
                 else
                 {
-                    if (existing.IsLocalFile)
-                    {
-                        var newDateModified = FileSystem.GetLastWriteTimeUtc(newImage);
-
-                        // If date changed then we need to reset saved image dimensions. Stores such as PostgreSQL keep
-                        // only microseconds, so an exact comparison would treat every unchanged image as modified.
-                        if (Math.Abs((existing.DateModified - newDateModified).TotalSeconds) > 1 && (existing.Width > 0 || existing.Height > 0))
-                        {
-                            existing.Width = 0;
-                            existing.Height = 0;
-                            imageUpdated = true;
-                        }
-
-                        existing.DateModified = newDateModified;
-                    }
+                    imageUpdated = RefreshExistingImage(existing, newImage, imageUpdated);
                 }
             }
 
@@ -2616,6 +2602,27 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return imageUpdated || newImageList.Count > 0;
+        }
+
+        private static bool RefreshExistingImage(ItemImageInfo existing, FileSystemMetadata newImage, bool imageUpdated)
+        {
+            if (existing.IsLocalFile)
+            {
+                var newDateModified = FileSystem.GetLastWriteTimeUtc(newImage);
+
+                // If date changed then we need to reset saved image dimensions. Stores such as PostgreSQL keep
+                // only microseconds, so an exact comparison would treat every unchanged image as modified.
+                if (Math.Abs((existing.DateModified - newDateModified).TotalSeconds) > 1 && (existing.Width > 0 || existing.Height > 0))
+                {
+                    existing.Width = 0;
+                    existing.Height = 0;
+                    imageUpdated = true;
+                }
+
+                existing.DateModified = newDateModified;
+            }
+
+            return imageUpdated;
         }
 
         private ItemImageInfo GetImageInfo(FileSystemMetadata file, ImageType type)
