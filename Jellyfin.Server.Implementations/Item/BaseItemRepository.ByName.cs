@@ -211,29 +211,7 @@ public sealed partial class BaseItemRepository
         // representative id per group, then materialize the representative ids once.
         var masterQuery = TranslateQuery(innerQuery, context, outerQueryFilter);
         var isMusicArtist = returnType == _itemTypeLookup.BaseItemKindNames[BaseItemKind.MusicArtist];
-        List<Guid> representativeIds;
-        if (isMusicArtist)
-        {
-            // For MusicArtist, prefer the entity from a library the user can actually access.
-            // Materialize to prevent correlated per-group first-row queries which hurt performance.
-            var topParentIds = filter.TopParentIds;
-            representativeIds = masterQuery
-                .Select(e => new { e.Id, e.PresentationUniqueKey, e.TopParentId })
-                .AsEnumerable()
-                .GroupBy(e => e.PresentationUniqueKey)
-                .Select(g => g
-                    .OrderBy(e => topParentIds.Contains(e.TopParentId ?? Guid.Empty) ? 0 : 1)
-                    .ThenBy(e => e.Id)
-                    .First().Id)
-                .ToList();
-        }
-        else
-        {
-            representativeIds = masterQuery
-                .GroupBy(e => e.PresentationUniqueKey)
-                .Select(g => g.Min(e => e.Id))
-                .ToList();
-        }
+        var representativeIds = GetRepresentativeIds(masterQuery, filter, isMusicArtist);
 
         var result = new QueryResult<(BaseItemDto, ItemCounts?)>();
         if (filter.EnableTotalRecordCount)
@@ -294,6 +272,35 @@ public sealed partial class BaseItemRepository
         }
 
         return result;
+    }
+
+    private static List<Guid> GetRepresentativeIds(IQueryable<BaseItemEntity> masterQuery, InternalItemsQuery filter, bool isMusicArtist)
+    {
+        List<Guid> representativeIds;
+        if (isMusicArtist)
+        {
+            // For MusicArtist, prefer the entity from a library the user can actually access.
+            // Materialize to prevent correlated per-group first-row queries which hurt performance.
+            var topParentIds = filter.TopParentIds;
+            representativeIds = masterQuery
+                .Select(e => new { e.Id, e.PresentationUniqueKey, e.TopParentId })
+                .AsEnumerable()
+                .GroupBy(e => e.PresentationUniqueKey)
+                .Select(g => g
+                    .OrderBy(e => topParentIds.Contains(e.TopParentId ?? Guid.Empty) ? 0 : 1)
+                    .ThenBy(e => e.Id)
+                    .First().Id)
+                .ToList();
+        }
+        else
+        {
+            representativeIds = masterQuery
+                .GroupBy(e => e.PresentationUniqueKey)
+                .Select(g => g.Min(e => e.Id))
+                .ToList();
+        }
+
+        return representativeIds;
     }
 
     private static InternalItemsQuery BuildOuterQueryFilter(InternalItemsQuery filter)
