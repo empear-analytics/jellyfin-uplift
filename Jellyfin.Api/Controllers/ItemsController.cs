@@ -265,9 +265,7 @@ public class ItemsController : BaseJellyfinApiController
         var isApiKey = User.GetIsApiKey();
         // if api key is used (auth.IsApiKey == true), then `user` will be null throughout this method
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value) ?? throw new ResourceNotFoundException();
+        var user = GetUserOrThrow(userId);
 
         // beyond this point, we're either using an api key or we have a valid user
         if (!isApiKey && user is null)
@@ -1315,6 +1313,13 @@ public class ItemsController : BaseJellyfinApiController
         {
             query.IncludeOwnedItems = true;
         }
+    }
+
+    private User? GetUserOrThrow(Guid? userId)
+    {
+        return userId.IsNullOrEmpty()
+            ? null
+            : _userManager.GetUserById(userId.Value) ?? throw new ResourceNotFoundException();
     }
 
     private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
