@@ -344,6 +344,13 @@ namespace Emby.Server.Implementations.Localization
                 ratings.Add(new("14", new(14, null)));
             }
 
+            AddUpperBoundRatings(ratings);
+
+            return [.. ratings.OrderBy(r => r.RatingScore?.Score).ThenBy(r => r.RatingScore?.SubScore)];
+        }
+
+        private static void AddUpperBoundRatings(List<ParentalRating> ratings)
+        {
             // Catchall if max rating of country is less than 21
             // Using 21 instead of 18 to be sure to allow access to all rated content except adult and banned
             if (!ratings.Any(x => x.RatingScore?.Score >= 21))
@@ -362,8 +369,6 @@ namespace Emby.Server.Implementations.Localization
             {
                 ratings.Add(new ParentalRating("Banned", new(1001, null)));
             }
-
-            return [.. ratings.OrderBy(r => r.RatingScore?.Score).ThenBy(r => r.RatingScore?.SubScore)];
         }
 
         /// <summary>
