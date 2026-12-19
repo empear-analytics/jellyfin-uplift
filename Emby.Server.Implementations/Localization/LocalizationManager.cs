@@ -143,13 +143,7 @@ namespace Emby.Server.Implementations.Localization
                     var dict = new Dictionary<string, ParentalRatingScore?>(StringComparer.OrdinalIgnoreCase);
                     if (ratingSystem.Ratings is not null)
                     {
-                        foreach (var ratingEntry in ratingSystem.Ratings)
-                        {
-                            foreach (var ratingString in ratingEntry.RatingStrings)
-                            {
-                                dict[ratingString] = ratingEntry.RatingScore;
-                            }
-                        }
+                        AddRatingStrings(dict, ratingSystem.Ratings);
 
                         _allParentalRatings[ratingSystem.CountryCode] = dict;
                     }
@@ -157,6 +151,17 @@ namespace Emby.Server.Implementations.Localization
             }
 
             await LoadCultures().ConfigureAwait(false);
+        }
+
+        private static void AddRatingStrings(Dictionary<string, ParentalRatingScore?> dict, IReadOnlyList<ParentalRatingEntry> ratings)
+        {
+            foreach (var ratingEntry in ratings)
+            {
+                foreach (var ratingString in ratingEntry.RatingStrings)
+                {
+                    dict[ratingString] = ratingEntry.RatingScore;
+                }
+            }
         }
 
         /// <summary>
