@@ -592,55 +592,64 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             foreach (string mksFile in mksFiles)
             {
-                var inputPath = _mediaEncoder.GetInputArgument(mksFile, mediaSource);
-                var outputPaths = new List<string>();
-                var args = string.Format(
+                await ExtractMksFile(mediaSource, subtitleStreams, mksFile, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        private async Task ExtractMksFile(
+            MediaSourceInfo mediaSource,
+            List<MediaStream> subtitleStreams,
+            string mksFile,
+            CancellationToken cancellationToken)
+        {
+            var inputPath = _mediaEncoder.GetInputArgument(mksFile, mediaSource);
+            var outputPaths = new List<string>();
+            var args = string.Format(
+                CultureInfo.InvariantCulture,
+                "-y -i {0}",
+                inputPath);
+
+            foreach (var subtitleStream in subtitleStreams)
+            {
+                if (!subtitleStream.Path.Equals(mksFile, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
+                if (outputPath is null)
+                {
+                    continue;
+                }
+
+                var outputCodec = IsCodecCopyable(subtitleStream.Codec) ? "copy" : "srt";
+                // FFmpeg does not provide an .idx/.sub muxer, so VobSub streams must be written as MKS files.
+                var outputFormatOption = MediaStream.IsVobSubFormat(subtitleStream.Codec) ? " -f matroska" : string.Empty;
+                var streamIndex = EncodingHelper.FindIndex(mediaSource.MediaStreams, subtitleStream);
+
+                if (streamIndex == -1)
+                {
+                    _logger.LogError("Cannot find subtitle stream index for {InputPath} ({Index}), skipping this stream", inputPath, subtitleStream.Index);
+                    continue;
+                }
+
+                Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
+
+                outputPaths.Add(outputPath);
+                args += string.Format(
                     CultureInfo.InvariantCulture,
-                    "-y -i {0}",
-                    inputPath);
+                    " -map 0:{0} -an -vn -c:s {1}{2} -flush_packets 1 \"{3}\"",
+                    streamIndex,
+                    outputCodec,
+                    outputFormatOption,
+                    outputPath.EscapeProcessArgument());
+            }
 
-                foreach (var subtitleStream in subtitleStreams)
-                {
-                    if (!subtitleStream.Path.Equals(mksFile, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
+            await ExtractSubtitlesForFile(inputPath, args, outputPaths, cancellationToken).ConfigureAwait(false);
 
-                    var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
-                    if (outputPath is null)
-                    {
-                        continue;
-                    }
-
-                    var outputCodec = IsCodecCopyable(subtitleStream.Codec) ? "copy" : "srt";
-                    // FFmpeg does not provide an .idx/.sub muxer, so VobSub streams must be written as MKS files.
-                    var outputFormatOption = MediaStream.IsVobSubFormat(subtitleStream.Codec) ? " -f matroska" : string.Empty;
-                    var streamIndex = EncodingHelper.FindIndex(mediaSource.MediaStreams, subtitleStream);
-
-                    if (streamIndex == -1)
-                    {
-                        _logger.LogError("Cannot find subtitle stream index for {InputPath} ({Index}), skipping this stream", inputPath, subtitleStream.Index);
-                        continue;
-                    }
-
-                    Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
-
-                    outputPaths.Add(outputPath);
-                    args += string.Format(
-                        CultureInfo.InvariantCulture,
-                        " -map 0:{0} -an -vn -c:s {1}{2} -flush_packets 1 \"{3}\"",
-                        streamIndex,
-                        outputCodec,
-                        outputFormatOption,
-                        outputPath.EscapeProcessArgument());
-                }
-
-                await ExtractSubtitlesForFile(inputPath, args, outputPaths, cancellationToken).ConfigureAwait(false);
-
-                foreach (var outputPath in outputPaths)
-                {
-                    WriteCacheMeta(outputPath, mksFile);
-                }
+            foreach (var outputPath in outputPaths)
+            {
+                WriteCacheMeta(outputPath, mksFile);
             }
         }
 
