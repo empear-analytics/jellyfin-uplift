@@ -75,4 +75,34 @@ public partial class NextUpService
 
         return positionLookup;
     }
+
+    private Dictionary<string, List<BaseItemEntity>> GetSpecialsBySeriesKey(NextUpScope scope, bool includeSpecials)
+    {
+        Dictionary<string, List<BaseItemEntity>> specialsBySeriesKey = new();
+        if (includeSpecials)
+        {
+            var specialsQuery = scope.Context.BaseItems
+                .AsNoTracking()
+                .Where(e => e.Type == scope.EpisodeTypeName)
+                .Where(e => e.SeriesPresentationUniqueKey != null && scope.SeriesKeys.Contains(e.SeriesPresentationUniqueKey))
+                .Where(e => e.ParentIndexNumber == 0)
+                .Where(e => !e.IsVirtualItem);
+            specialsQuery = _queryHelpers.ApplyAccessFiltering(scope.Context, specialsQuery, scope.Filter);
+            specialsQuery = _queryHelpers.ApplyNavigations(specialsQuery, scope.Filter).AsSingleQuery();
+
+            foreach (var special in specialsQuery)
+            {
+                var key = special.SeriesPresentationUniqueKey!;
+                if (!specialsBySeriesKey.TryGetValue(key, out var list))
+                {
+                    list = new List<BaseItemEntity>();
+                    specialsBySeriesKey[key] = list;
+                }
+
+                list.Add(special);
+            }
+        }
+
+        return specialsBySeriesKey;
+    }
 }

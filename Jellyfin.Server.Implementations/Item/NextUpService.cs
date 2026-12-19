@@ -141,30 +141,7 @@ public partial class NextUpService : INextUpService
         lwQuery = _queryHelpers.ApplyNavigations(lwQuery, filter);
         var lastWatchedEpisodes = lwQuery.ToDictionary(e => e.Id);
 
-        Dictionary<string, List<BaseItemEntity>> specialsBySeriesKey = new();
-        if (includeSpecials)
-        {
-            var specialsQuery = context.BaseItems
-                .AsNoTracking()
-                .Where(e => e.Type == episodeTypeName)
-                .Where(e => e.SeriesPresentationUniqueKey != null && seriesKeys.Contains(e.SeriesPresentationUniqueKey))
-                .Where(e => e.ParentIndexNumber == 0)
-                .Where(e => !e.IsVirtualItem);
-            specialsQuery = _queryHelpers.ApplyAccessFiltering(context, specialsQuery, filter);
-            specialsQuery = _queryHelpers.ApplyNavigations(specialsQuery, filter).AsSingleQuery();
-
-            foreach (var special in specialsQuery)
-            {
-                var key = special.SeriesPresentationUniqueKey!;
-                if (!specialsBySeriesKey.TryGetValue(key, out var list))
-                {
-                    list = new List<BaseItemEntity>();
-                    specialsBySeriesKey[key] = list;
-                }
-
-                list.Add(special);
-            }
-        }
+        var specialsBySeriesKey = GetSpecialsBySeriesKey(scope, includeSpecials);
 
         var positionLookup = BuildPositionLookup(lastWatchedInfo, lastWatchedEpisodes);
 
