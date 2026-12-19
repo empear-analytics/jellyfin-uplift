@@ -214,33 +214,7 @@ namespace MediaBrowser.Providers.Manager
 
                         if (response.HasImage)
                         {
-                            if (string.IsNullOrEmpty(response.Path))
-                            {
-                                var mimeType = response.Format.GetMimeType();
-
-                                await _providerManager.SaveImage(item, response.Stream, mimeType, imageType, null, cancellationToken).ConfigureAwait(false);
-                            }
-                            else
-                            {
-                                if (response.Protocol == MediaProtocol.Http)
-                                {
-                                    _logger.LogDebug("Setting image url into item {Item}", item.Id);
-                                    var index = item.AllowsMultipleImages(imageType) ? item.GetImages(imageType).Count() : 0;
-                                    item.SetImage(
-                                        new ItemImageInfo
-                                        {
-                                            Path = response.Path,
-                                            Type = imageType
-                                        },
-                                        index);
-                                }
-                                else
-                                {
-                                    var mimeType = MimeTypes.GetMimeType(response.Path);
-
-                                    await _providerManager.SaveImage(item, response.Path, mimeType, imageType, null, null, cancellationToken).ConfigureAwait(false);
-                                }
-                            }
+                            await SaveDynamicImageResponse(item, response, imageType, cancellationToken).ConfigureAwait(false);
 
                             downloadedImages.Add(imageType);
                             result.UpdateType |= ItemUpdateType.ImageUpdate;
@@ -257,6 +231,37 @@ namespace MediaBrowser.Providers.Manager
                 result.Failures++;
                 result.ErrorMessage = ex.Message;
                 _logger.LogError(ex, "Error in {Provider} for {Item}", provider.Name, item.Path ?? item.Name);
+            }
+        }
+
+        private async Task SaveDynamicImageResponse(BaseItem item, DynamicImageResponse response, ImageType imageType, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrEmpty(response.Path))
+            {
+                var mimeType = response.Format.GetMimeType();
+
+                await _providerManager.SaveImage(item, response.Stream, mimeType, imageType, null, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                if (response.Protocol == MediaProtocol.Http)
+                {
+                    _logger.LogDebug("Setting image url into item {Item}", item.Id);
+                    var index = item.AllowsMultipleImages(imageType) ? item.GetImages(imageType).Count() : 0;
+                    item.SetImage(
+                        new ItemImageInfo
+                        {
+                            Path = response.Path,
+                            Type = imageType
+                        },
+                        index);
+                }
+                else
+                {
+                    var mimeType = MimeTypes.GetMimeType(response.Path);
+
+                    await _providerManager.SaveImage(item, response.Path, mimeType, imageType, null, null, cancellationToken).ConfigureAwait(false);
+                }
             }
         }
 
