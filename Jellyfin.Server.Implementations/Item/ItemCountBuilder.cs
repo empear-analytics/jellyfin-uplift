@@ -41,31 +41,39 @@ internal static class ItemCountBuilder
             {
                 result.EpisodeCount += count;
             }
-            else if (string.Equals(type, lookup[BaseItemKind.Movie], StringComparison.Ordinal))
-            {
-                result.MovieCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.MusicVideo], StringComparison.Ordinal))
-            {
-                result.MusicVideoCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.LiveTvProgram], StringComparison.Ordinal))
-            {
-                result.ProgramCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.Series], StringComparison.Ordinal))
-            {
-                result.SeriesCount += count;
-            }
             else
             {
-                AddMiscTypeCount(result, type, count, lookup);
+                AddScreenTypeCount(result, type, count, lookup);
             }
         }
 
         result.ItemCount = result.TotalItemCount();
 
         return result;
+    }
+
+    private static void AddScreenTypeCount(ItemCounts result, string type, int count, IReadOnlyDictionary<BaseItemKind, string> lookup)
+    {
+        if (string.Equals(type, lookup[BaseItemKind.Movie], StringComparison.Ordinal))
+        {
+            result.MovieCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.MusicVideo], StringComparison.Ordinal))
+        {
+            result.MusicVideoCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.LiveTvProgram], StringComparison.Ordinal))
+        {
+            result.ProgramCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.Series], StringComparison.Ordinal))
+        {
+            result.SeriesCount += count;
+        }
+        else
+        {
+            AddMiscTypeCount(result, type, count, lookup);
+        }
     }
 
     private static void AddMiscTypeCount(ItemCounts result, string type, int count, IReadOnlyDictionary<BaseItemKind, string> lookup)
