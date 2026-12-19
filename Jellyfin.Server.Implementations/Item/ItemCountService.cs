@@ -580,22 +580,7 @@ public class ItemCountService : IItemCountService
                     ? b.Id.ToString("N", CultureInfo.InvariantCulture)
                     : b.PresentationUniqueKey).ToArray());
 
-        var result = new Dictionary<Guid, int>();
-        foreach (var (parentId, members) in mergedGroups)
-        {
-            var childKeys = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var member in members)
-            {
-                if (children.TryGetValue(member, out var keys))
-                {
-                    childKeys.UnionWith(keys);
-                }
-            }
-
-            result[parentId] = childKeys.Count;
-        }
-
-        return result;
+        return CountMergedChildKeys(mergedGroups, children);
     }
 
     /// <inheritdoc/>
@@ -617,6 +602,33 @@ public class ItemCountService : IItemCountService
         var groups = GetPresentationKeyGroups(dbContext, folderIds);
         var folderIdsArray = groups.Values.SelectMany(members => members).Distinct().ToArray();
 
+        var countsByFolder = CountLeavesByFolder(dbContext, filter, userId, folderIdsArray);
+
+        return SumCountsByGroup(groups, countsByFolder);
+    }
+
+    private static Dictionary<Guid, int> CountMergedChildKeys(KeyValuePair<Guid, List<Guid>>[] mergedGroups, Dictionary<Guid, string[]> children)
+    {
+        var result = new Dictionary<Guid, int>();
+        foreach (var (parentId, members) in mergedGroups)
+        {
+            var childKeys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var member in members)
+            {
+                if (children.TryGetValue(member, out var keys))
+                {
+                    childKeys.UnionWith(keys);
+                }
+            }
+
+            result[parentId] = childKeys.Count;
+        }
+
+        return result;
+    }
+
+    private Dictionary<Guid, (int Played, int Total)> CountLeavesByFolder(JellyfinDbContext dbContext, InternalItemsQuery filter, Guid userId, Guid[] folderIdsArray)
+    {
         var leafItems = dbContext.BaseItems
             .Where(DescendantQueryHelper.IsCountableLeaf);
         leafItems = _queryHelpers.ApplyAccessFiltering(dbContext, leafItems, filter);
@@ -670,6 +682,11 @@ public class ItemCountService : IItemCountService
             })
             .ToDictionary(x => x.FolderId, x => (x.Played, x.Total));
 
+        return countsByFolder;
+    }
+
+    private static Dictionary<Guid, (int Played, int Total)> SumCountsByGroup(Dictionary<Guid, List<Guid>> groups, Dictionary<Guid, (int Played, int Total)> countsByFolder)
+    {
         var results = new Dictionary<Guid, (int Played, int Total)>();
         foreach (var (folderId, members) in groups)
         {
