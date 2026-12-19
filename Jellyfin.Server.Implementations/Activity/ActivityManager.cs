@@ -19,7 +19,7 @@ namespace Jellyfin.Server.Implementations.Activity;
 /// <summary>
 /// Manages the storage and retrieval of <see cref="ActivityLog"/> instances.
 /// </summary>
-public class ActivityManager : IActivityManager
+public partial class ActivityManager : IActivityManager
 {
     private readonly IDbContextFactory<JellyfinDbContext> _provider;
 
@@ -62,20 +62,7 @@ public class ActivityManager : IActivityManager
                 u => u.Id,
                 (a, u) => new ExpandedActivityLog { ActivityLog = a, Username = u == null ? null : u.Username });
 
-            if (query.HasUserId is not null)
-            {
-                entries = entries.Where(e => e.ActivityLog.UserId.Equals(default) != query.HasUserId.Value);
-            }
-
-            if (query.MinDate is not null)
-            {
-                entries = entries.Where(e => e.ActivityLog.DateCreated >= query.MinDate.Value);
-            }
-
-            if (query.MaxDate is not null)
-            {
-                entries = entries.Where(e => e.ActivityLog.DateCreated <= query.MaxDate.Value);
-            }
+            entries = ApplyUserAndDateFilters(entries, query);
 
             if (!string.IsNullOrEmpty(query.Name))
             {
