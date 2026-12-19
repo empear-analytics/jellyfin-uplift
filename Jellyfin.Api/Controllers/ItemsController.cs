@@ -289,20 +289,10 @@ public class ItemsController : BaseJellyfinApiController
         Guid[] linkedChildAncestorIds = [];
 
         includeItemTypes ??= [];
-        if (IsSingleBoxSetOrPlaylistTypeOutsideContainer(includeItemTypes, item))
-        {
-            var itemCollectionType = item is IHasCollectionType hct ? hct.CollectionType : null;
-            var targetCollectionType = includeItemTypes[0] == BaseItemKind.BoxSet
-                ? CollectionType.boxsets
-                : CollectionType.playlists;
-            if (IsParentOutsideTargetCollection(parentId, item, itemCollectionType, targetCollectionType))
-            {
-                linkedChildAncestorIds = [parentId.Value];
-            }
-
-            parentId = null;
-            item = _libraryManager.GetUserRootFolder();
-        }
+        var redirect = RedirectBoxSetOrPlaylistRequestToRoot(includeItemTypes, new ParentRedirect(linkedChildAncestorIds, parentId, item));
+        linkedChildAncestorIds = redirect.LinkedChildAncestorIds;
+        parentId = redirect.ParentId;
+        item = redirect.Item;
 
         if (item is not Folder folder)
         {
@@ -1232,4 +1222,29 @@ public class ItemsController : BaseJellyfinApiController
             }).Where(i => i is not null).Select(i => i!.Id).ToArray();
         }
     }
+
+    private ParentRedirect RedirectBoxSetOrPlaylistRequestToRoot(BaseItemKind[] includeItemTypes, ParentRedirect current)
+    {
+        var linkedChildAncestorIds = current.LinkedChildAncestorIds;
+        var parentId = current.ParentId;
+        var item = current.Item;
+        if (IsSingleBoxSetOrPlaylistTypeOutsideContainer(includeItemTypes, item))
+        {
+            var itemCollectionType = item is IHasCollectionType hct ? hct.CollectionType : null;
+            var targetCollectionType = includeItemTypes[0] == BaseItemKind.BoxSet
+                ? CollectionType.boxsets
+                : CollectionType.playlists;
+            if (IsParentOutsideTargetCollection(parentId, item, itemCollectionType, targetCollectionType))
+            {
+                linkedChildAncestorIds = [parentId.Value];
+            }
+
+            parentId = null;
+            item = _libraryManager.GetUserRootFolder();
+        }
+
+        return new ParentRedirect(linkedChildAncestorIds, parentId, item);
+    }
+
+    private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
 }
