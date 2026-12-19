@@ -27,6 +27,7 @@ using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Net;
 using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.Dto;
+using MediaBrowser.Model.System;
 using MediaBrowser.Model.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -461,75 +462,8 @@ namespace Jellyfin.Server.Implementations.Users
                 LastLoginDate = user.LastLoginDate,
                 LastActivityDate = user.LastActivityDate,
                 PrimaryImageTag = user.ProfileImage is not null ? _imageProcessor.GetImageCacheTag(user) : null,
-                Configuration = new UserConfiguration
-                {
-                    SubtitleMode = user.SubtitleMode,
-                    HidePlayedInLatest = user.HidePlayedInLatest,
-                    EnableLocalPassword = user.EnableLocalPassword,
-                    PlayDefaultAudioTrack = user.PlayDefaultAudioTrack,
-                    PreferAudioDescription = user.PreferAudioDescription,
-                    DisplayCollectionsView = user.DisplayCollectionsView,
-                    DisplayMissingEpisodes = user.DisplayMissingEpisodes,
-                    AudioLanguagePreference = user.AudioLanguagePreference,
-                    RememberAudioSelections = user.RememberAudioSelections,
-                    EnableNextEpisodeAutoPlay = user.EnableNextEpisodeAutoPlay,
-                    RememberSubtitleSelections = user.RememberSubtitleSelections,
-                    SubtitleLanguagePreference = user.SubtitleLanguagePreference ?? string.Empty,
-                    OrderedViews = user.GetPreferenceValues<Guid>(PreferenceKind.OrderedViews),
-                    GroupedFolders = user.GetPreferenceValues<Guid>(PreferenceKind.GroupedFolders),
-                    MyMediaExcludes = user.GetPreferenceValues<Guid>(PreferenceKind.MyMediaExcludes),
-                    LatestItemsExcludes = user.GetPreferenceValues<Guid>(PreferenceKind.LatestItemExcludes),
-                    CastReceiverId = string.IsNullOrEmpty(user.CastReceiverId)
-                        ? castReceiverApplications.FirstOrDefault()?.Id
-                        : castReceiverApplications.FirstOrDefault(c => string.Equals(c.Id, user.CastReceiverId, StringComparison.Ordinal))?.Id
-                          ?? castReceiverApplications.FirstOrDefault()?.Id
-                },
-                Policy = new UserPolicy
-                {
-                    MaxParentalRating = user.MaxParentalRatingScore,
-                    MaxParentalSubRating = user.MaxParentalRatingSubScore,
-                    EnableUserPreferenceAccess = user.EnableUserPreferenceAccess,
-                    RemoteClientBitrateLimit = user.RemoteClientBitrateLimit ?? 0,
-                    AuthenticationProviderId = user.AuthenticationProviderId,
-                    PasswordResetProviderId = user.PasswordResetProviderId,
-                    InvalidLoginAttemptCount = user.InvalidLoginAttemptCount,
-                    LoginAttemptsBeforeLockout = user.LoginAttemptsBeforeLockout ?? -1,
-                    MaxActiveSessions = user.MaxActiveSessions,
-                    IsAdministrator = user.HasPermission(PermissionKind.IsAdministrator),
-                    IsHidden = user.HasPermission(PermissionKind.IsHidden),
-                    IsDisabled = user.HasPermission(PermissionKind.IsDisabled),
-                    EnableSharedDeviceControl = user.HasPermission(PermissionKind.EnableSharedDeviceControl),
-                    EnableRemoteAccess = user.HasPermission(PermissionKind.EnableRemoteAccess),
-                    EnableLiveTvManagement = user.HasPermission(PermissionKind.EnableLiveTvManagement),
-                    EnableLiveTvAccess = user.HasPermission(PermissionKind.EnableLiveTvAccess),
-                    EnableMediaPlayback = user.HasPermission(PermissionKind.EnableMediaPlayback),
-                    EnableAudioPlaybackTranscoding = user.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding),
-                    EnableVideoPlaybackTranscoding = user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding),
-                    EnableContentDeletion = user.HasPermission(PermissionKind.EnableContentDeletion),
-                    EnableContentDownloading = user.HasPermission(PermissionKind.EnableContentDownloading),
-                    EnableSyncTranscoding = user.HasPermission(PermissionKind.EnableSyncTranscoding),
-                    EnableMediaConversion = user.HasPermission(PermissionKind.EnableMediaConversion),
-                    EnableAllChannels = user.HasPermission(PermissionKind.EnableAllChannels),
-                    EnableAllDevices = user.HasPermission(PermissionKind.EnableAllDevices),
-                    EnableAllFolders = user.HasPermission(PermissionKind.EnableAllFolders),
-                    EnableRemoteControlOfOtherUsers = user.HasPermission(PermissionKind.EnableRemoteControlOfOtherUsers),
-                    EnablePlaybackRemuxing = user.HasPermission(PermissionKind.EnablePlaybackRemuxing),
-                    ForceRemoteSourceTranscoding = user.HasPermission(PermissionKind.ForceRemoteSourceTranscoding),
-                    EnablePublicSharing = user.HasPermission(PermissionKind.EnablePublicSharing),
-                    EnableCollectionManagement = user.HasPermission(PermissionKind.EnableCollectionManagement),
-                    EnableSubtitleManagement = user.HasPermission(PermissionKind.EnableSubtitleManagement),
-                    AccessSchedules = user.AccessSchedules.ToArray(),
-                    BlockedTags = user.GetPreference(PreferenceKind.BlockedTags),
-                    AllowedTags = user.GetPreference(PreferenceKind.AllowedTags),
-                    EnabledChannels = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledChannels),
-                    EnabledDevices = user.GetPreference(PreferenceKind.EnabledDevices),
-                    EnabledFolders = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders),
-                    EnableContentDeletionFromFolders = user.GetPreference(PreferenceKind.EnableContentDeletionFromFolders),
-                    SyncPlayAccess = user.SyncPlayAccess,
-                    BlockedChannels = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedChannels),
-                    BlockedMediaFolders = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedMediaFolders),
-                    BlockUnratedItems = user.GetPreferenceValues<UnratedItem>(PreferenceKind.BlockUnratedItems)
-                }
+                Configuration = BuildUserConfiguration(user, castReceiverApplications),
+                Policy = BuildUserPolicy(user)
             };
         }
 
@@ -881,63 +815,7 @@ namespace Jellyfin.Server.Implementations.Users
                         .ConfigureAwait(false)
                         ?? throw new ArgumentException("No user exists with given Id!");
 
-                    // The default number of login attempts is 3, but for some god forsaken reason it's sent to the server as "0"
-                    int? maxLoginAttempts = policy.LoginAttemptsBeforeLockout switch
-                    {
-                        -1 => null,
-                        0 => 3,
-                        _ => policy.LoginAttemptsBeforeLockout
-                    };
-
-                    user.MaxParentalRatingScore = policy.MaxParentalRating;
-                    user.MaxParentalRatingSubScore = policy.MaxParentalSubRating;
-                    user.EnableUserPreferenceAccess = policy.EnableUserPreferenceAccess;
-                    user.RemoteClientBitrateLimit = policy.RemoteClientBitrateLimit;
-                    user.AuthenticationProviderId = policy.AuthenticationProviderId;
-                    user.PasswordResetProviderId = policy.PasswordResetProviderId;
-                    user.InvalidLoginAttemptCount = policy.InvalidLoginAttemptCount;
-                    user.LoginAttemptsBeforeLockout = maxLoginAttempts;
-                    user.MaxActiveSessions = policy.MaxActiveSessions;
-                    user.SyncPlayAccess = policy.SyncPlayAccess;
-                    user.SetPermission(PermissionKind.IsAdministrator, policy.IsAdministrator);
-                    user.SetPermission(PermissionKind.IsHidden, policy.IsHidden);
-                    user.SetPermission(PermissionKind.IsDisabled, policy.IsDisabled);
-                    user.SetPermission(PermissionKind.EnableSharedDeviceControl, policy.EnableSharedDeviceControl);
-                    user.SetPermission(PermissionKind.EnableRemoteAccess, policy.EnableRemoteAccess);
-                    user.SetPermission(PermissionKind.EnableLiveTvManagement, policy.EnableLiveTvManagement);
-                    user.SetPermission(PermissionKind.EnableLiveTvAccess, policy.EnableLiveTvAccess);
-                    user.SetPermission(PermissionKind.EnableMediaPlayback, policy.EnableMediaPlayback);
-                    user.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, policy.EnableAudioPlaybackTranscoding);
-                    user.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding, policy.EnableVideoPlaybackTranscoding);
-                    user.SetPermission(PermissionKind.EnableContentDeletion, policy.EnableContentDeletion);
-                    user.SetPermission(PermissionKind.EnableContentDownloading, policy.EnableContentDownloading);
-                    user.SetPermission(PermissionKind.EnableSyncTranscoding, policy.EnableSyncTranscoding);
-                    user.SetPermission(PermissionKind.EnableMediaConversion, policy.EnableMediaConversion);
-                    user.SetPermission(PermissionKind.EnableAllChannels, policy.EnableAllChannels);
-                    user.SetPermission(PermissionKind.EnableAllDevices, policy.EnableAllDevices);
-                    user.SetPermission(PermissionKind.EnableAllFolders, policy.EnableAllFolders);
-                    user.SetPermission(PermissionKind.EnableRemoteControlOfOtherUsers, policy.EnableRemoteControlOfOtherUsers);
-                    user.SetPermission(PermissionKind.EnablePlaybackRemuxing, policy.EnablePlaybackRemuxing);
-                    user.SetPermission(PermissionKind.EnableCollectionManagement, policy.EnableCollectionManagement);
-                    user.SetPermission(PermissionKind.EnableSubtitleManagement, policy.EnableSubtitleManagement);
-                    user.SetPermission(PermissionKind.EnableLyricManagement, policy.EnableLyricManagement);
-                    user.SetPermission(PermissionKind.ForceRemoteSourceTranscoding, policy.ForceRemoteSourceTranscoding);
-                    user.SetPermission(PermissionKind.EnablePublicSharing, policy.EnablePublicSharing);
-
-                    user.AccessSchedules.Clear();
-                    foreach (var policyAccessSchedule in policy.AccessSchedules)
-                    {
-                        user.AccessSchedules.Add(policyAccessSchedule);
-                    }
-
-                    // TODO: fix this at some point
-                    user.SetPreference(PreferenceKind.BlockUnratedItems, policy.BlockUnratedItems ?? Array.Empty<UnratedItem>());
-                    user.SetPreference(PreferenceKind.BlockedTags, policy.BlockedTags);
-                    user.SetPreference(PreferenceKind.AllowedTags, policy.AllowedTags);
-                    user.SetPreference(PreferenceKind.EnabledChannels, policy.EnabledChannels);
-                    user.SetPreference(PreferenceKind.EnabledDevices, policy.EnabledDevices);
-                    user.SetPreference(PreferenceKind.EnabledFolders, policy.EnabledFolders);
-                    user.SetPreference(PreferenceKind.EnableContentDeletionFromFolders, policy.EnableContentDeletionFromFolders);
+                    ApplyPolicy(user, policy);
 
                     dbContext.Update(user);
                     await dbContext.SaveChangesAsync().ConfigureAwait(false);
@@ -984,12 +862,155 @@ namespace Jellyfin.Server.Implementations.Users
 
         internal static void ThrowIfInvalidUsername(string name)
         {
-            if (!string.IsNullOrWhiteSpace(name) && ValidUsernameRegex().IsMatch(name) && !string.Equals(name, ".", StringComparison.Ordinal) && !string.Equals(name, "..", StringComparison.Ordinal))
+            if (IsValidUsername(name))
             {
                 return;
             }
 
             throw new ArgumentException("Usernames can contain unicode symbols, numbers (0-9), dashes (-), underscores (_), apostrophes ('), and periods (.)", nameof(name));
+        }
+
+        private static void ApplyPolicy(User user, UserPolicy policy)
+        {
+            // The default number of login attempts is 3, but for some god forsaken reason it's sent to the server as "0"
+            int? maxLoginAttempts = policy.LoginAttemptsBeforeLockout switch
+            {
+                -1 => null,
+                0 => 3,
+                _ => policy.LoginAttemptsBeforeLockout
+            };
+
+            user.MaxParentalRatingScore = policy.MaxParentalRating;
+            user.MaxParentalRatingSubScore = policy.MaxParentalSubRating;
+            user.EnableUserPreferenceAccess = policy.EnableUserPreferenceAccess;
+            user.RemoteClientBitrateLimit = policy.RemoteClientBitrateLimit;
+            user.AuthenticationProviderId = policy.AuthenticationProviderId;
+            user.PasswordResetProviderId = policy.PasswordResetProviderId;
+            user.InvalidLoginAttemptCount = policy.InvalidLoginAttemptCount;
+            user.LoginAttemptsBeforeLockout = maxLoginAttempts;
+            user.MaxActiveSessions = policy.MaxActiveSessions;
+            user.SyncPlayAccess = policy.SyncPlayAccess;
+            user.SetPermission(PermissionKind.IsAdministrator, policy.IsAdministrator);
+            user.SetPermission(PermissionKind.IsHidden, policy.IsHidden);
+            user.SetPermission(PermissionKind.IsDisabled, policy.IsDisabled);
+            user.SetPermission(PermissionKind.EnableSharedDeviceControl, policy.EnableSharedDeviceControl);
+            user.SetPermission(PermissionKind.EnableRemoteAccess, policy.EnableRemoteAccess);
+            user.SetPermission(PermissionKind.EnableLiveTvManagement, policy.EnableLiveTvManagement);
+            user.SetPermission(PermissionKind.EnableLiveTvAccess, policy.EnableLiveTvAccess);
+            user.SetPermission(PermissionKind.EnableMediaPlayback, policy.EnableMediaPlayback);
+            user.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, policy.EnableAudioPlaybackTranscoding);
+            user.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding, policy.EnableVideoPlaybackTranscoding);
+            user.SetPermission(PermissionKind.EnableContentDeletion, policy.EnableContentDeletion);
+            user.SetPermission(PermissionKind.EnableContentDownloading, policy.EnableContentDownloading);
+            user.SetPermission(PermissionKind.EnableSyncTranscoding, policy.EnableSyncTranscoding);
+            user.SetPermission(PermissionKind.EnableMediaConversion, policy.EnableMediaConversion);
+            user.SetPermission(PermissionKind.EnableAllChannels, policy.EnableAllChannels);
+            user.SetPermission(PermissionKind.EnableAllDevices, policy.EnableAllDevices);
+            user.SetPermission(PermissionKind.EnableAllFolders, policy.EnableAllFolders);
+            user.SetPermission(PermissionKind.EnableRemoteControlOfOtherUsers, policy.EnableRemoteControlOfOtherUsers);
+            user.SetPermission(PermissionKind.EnablePlaybackRemuxing, policy.EnablePlaybackRemuxing);
+            user.SetPermission(PermissionKind.EnableCollectionManagement, policy.EnableCollectionManagement);
+            user.SetPermission(PermissionKind.EnableSubtitleManagement, policy.EnableSubtitleManagement);
+            user.SetPermission(PermissionKind.EnableLyricManagement, policy.EnableLyricManagement);
+            user.SetPermission(PermissionKind.ForceRemoteSourceTranscoding, policy.ForceRemoteSourceTranscoding);
+            user.SetPermission(PermissionKind.EnablePublicSharing, policy.EnablePublicSharing);
+
+            user.AccessSchedules.Clear();
+            foreach (var policyAccessSchedule in policy.AccessSchedules)
+            {
+                user.AccessSchedules.Add(policyAccessSchedule);
+            }
+
+            // TODO: fix this at some point
+            user.SetPreference(PreferenceKind.BlockUnratedItems, policy.BlockUnratedItems ?? Array.Empty<UnratedItem>());
+            user.SetPreference(PreferenceKind.BlockedTags, policy.BlockedTags);
+            user.SetPreference(PreferenceKind.AllowedTags, policy.AllowedTags);
+            user.SetPreference(PreferenceKind.EnabledChannels, policy.EnabledChannels);
+            user.SetPreference(PreferenceKind.EnabledDevices, policy.EnabledDevices);
+            user.SetPreference(PreferenceKind.EnabledFolders, policy.EnabledFolders);
+            user.SetPreference(PreferenceKind.EnableContentDeletionFromFolders, policy.EnableContentDeletionFromFolders);
+        }
+
+        private static UserConfiguration BuildUserConfiguration(User user, CastReceiverApplication[] castReceiverApplications)
+        {
+            return new UserConfiguration
+        {
+            SubtitleMode = user.SubtitleMode,
+            HidePlayedInLatest = user.HidePlayedInLatest,
+            EnableLocalPassword = user.EnableLocalPassword,
+            PlayDefaultAudioTrack = user.PlayDefaultAudioTrack,
+            PreferAudioDescription = user.PreferAudioDescription,
+            DisplayCollectionsView = user.DisplayCollectionsView,
+            DisplayMissingEpisodes = user.DisplayMissingEpisodes,
+            AudioLanguagePreference = user.AudioLanguagePreference,
+            RememberAudioSelections = user.RememberAudioSelections,
+            EnableNextEpisodeAutoPlay = user.EnableNextEpisodeAutoPlay,
+            RememberSubtitleSelections = user.RememberSubtitleSelections,
+            SubtitleLanguagePreference = user.SubtitleLanguagePreference ?? string.Empty,
+            OrderedViews = user.GetPreferenceValues<Guid>(PreferenceKind.OrderedViews),
+            GroupedFolders = user.GetPreferenceValues<Guid>(PreferenceKind.GroupedFolders),
+            MyMediaExcludes = user.GetPreferenceValues<Guid>(PreferenceKind.MyMediaExcludes),
+            LatestItemsExcludes = user.GetPreferenceValues<Guid>(PreferenceKind.LatestItemExcludes),
+            CastReceiverId = string.IsNullOrEmpty(user.CastReceiverId)
+                ? castReceiverApplications.FirstOrDefault()?.Id
+                : castReceiverApplications.FirstOrDefault(c => string.Equals(c.Id, user.CastReceiverId, StringComparison.Ordinal))?.Id
+                  ?? castReceiverApplications.FirstOrDefault()?.Id
+        };
+        }
+
+        private static UserPolicy BuildUserPolicy(User user)
+        {
+            return new UserPolicy
+        {
+            MaxParentalRating = user.MaxParentalRatingScore,
+            MaxParentalSubRating = user.MaxParentalRatingSubScore,
+            EnableUserPreferenceAccess = user.EnableUserPreferenceAccess,
+            RemoteClientBitrateLimit = user.RemoteClientBitrateLimit ?? 0,
+            AuthenticationProviderId = user.AuthenticationProviderId,
+            PasswordResetProviderId = user.PasswordResetProviderId,
+            InvalidLoginAttemptCount = user.InvalidLoginAttemptCount,
+            LoginAttemptsBeforeLockout = user.LoginAttemptsBeforeLockout ?? -1,
+            MaxActiveSessions = user.MaxActiveSessions,
+            IsAdministrator = user.HasPermission(PermissionKind.IsAdministrator),
+            IsHidden = user.HasPermission(PermissionKind.IsHidden),
+            IsDisabled = user.HasPermission(PermissionKind.IsDisabled),
+            EnableSharedDeviceControl = user.HasPermission(PermissionKind.EnableSharedDeviceControl),
+            EnableRemoteAccess = user.HasPermission(PermissionKind.EnableRemoteAccess),
+            EnableLiveTvManagement = user.HasPermission(PermissionKind.EnableLiveTvManagement),
+            EnableLiveTvAccess = user.HasPermission(PermissionKind.EnableLiveTvAccess),
+            EnableMediaPlayback = user.HasPermission(PermissionKind.EnableMediaPlayback),
+            EnableAudioPlaybackTranscoding = user.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding),
+            EnableVideoPlaybackTranscoding = user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding),
+            EnableContentDeletion = user.HasPermission(PermissionKind.EnableContentDeletion),
+            EnableContentDownloading = user.HasPermission(PermissionKind.EnableContentDownloading),
+            EnableSyncTranscoding = user.HasPermission(PermissionKind.EnableSyncTranscoding),
+            EnableMediaConversion = user.HasPermission(PermissionKind.EnableMediaConversion),
+            EnableAllChannels = user.HasPermission(PermissionKind.EnableAllChannels),
+            EnableAllDevices = user.HasPermission(PermissionKind.EnableAllDevices),
+            EnableAllFolders = user.HasPermission(PermissionKind.EnableAllFolders),
+            EnableRemoteControlOfOtherUsers = user.HasPermission(PermissionKind.EnableRemoteControlOfOtherUsers),
+            EnablePlaybackRemuxing = user.HasPermission(PermissionKind.EnablePlaybackRemuxing),
+            ForceRemoteSourceTranscoding = user.HasPermission(PermissionKind.ForceRemoteSourceTranscoding),
+            EnablePublicSharing = user.HasPermission(PermissionKind.EnablePublicSharing),
+            EnableCollectionManagement = user.HasPermission(PermissionKind.EnableCollectionManagement),
+            EnableSubtitleManagement = user.HasPermission(PermissionKind.EnableSubtitleManagement),
+            AccessSchedules = user.AccessSchedules.ToArray(),
+            BlockedTags = user.GetPreference(PreferenceKind.BlockedTags),
+            AllowedTags = user.GetPreference(PreferenceKind.AllowedTags),
+            EnabledChannels = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledChannels),
+            EnabledDevices = user.GetPreference(PreferenceKind.EnabledDevices),
+            EnabledFolders = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders),
+            EnableContentDeletionFromFolders = user.GetPreference(PreferenceKind.EnableContentDeletionFromFolders),
+            SyncPlayAccess = user.SyncPlayAccess,
+            BlockedChannels = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedChannels),
+            BlockedMediaFolders = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedMediaFolders),
+            BlockUnratedItems = user.GetPreferenceValues<UnratedItem>(PreferenceKind.BlockUnratedItems)
+        };
+        }
+
+        private static bool IsValidUsername(string name)
+        {
+            return !string.IsNullOrWhiteSpace(name) && ValidUsernameRegex().IsMatch(name) && !string.Equals(name, ".", StringComparison.Ordinal) && !string.Equals(name, "..", StringComparison.Ordinal);
         }
 
         private IAuthenticationProvider GetAuthenticationProvider(User user)
