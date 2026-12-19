@@ -496,15 +496,22 @@ namespace MediaBrowser.Providers.Manager
             // None of the save local conditions passed, so store it in our internal folders
             if (string.IsNullOrEmpty(path))
             {
-                if (string.IsNullOrEmpty(filename))
-                {
-                    filename = folderName;
-                }
+                filename = GetFilenameOrFolderName(filename, folderName);
 
                 path = Path.Combine(item.GetInternalMetadataPath(), filename + extension);
             }
 
             return path;
+        }
+
+        private static string GetFilenameOrFolderName(string filename, string folderName)
+        {
+            if (string.IsNullOrEmpty(filename))
+            {
+                filename = folderName;
+            }
+
+            return filename;
         }
 
         private bool UsesFolderImageName(BaseItem item, bool saveLocally)
