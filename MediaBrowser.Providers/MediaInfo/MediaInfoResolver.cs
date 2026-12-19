@@ -272,9 +272,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
 
                 var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.AsSpan());
-                if (fileNameWithoutExtension.Length >= prefix.Length
-                    && prefix.Equals(fileNameWithoutExtension[..prefix.Length], StringComparison.OrdinalIgnoreCase)
-                    && (fileNameWithoutExtension.Length == prefix.Length || _namingOptions.MediaFlagDelimiters.Contains(fileNameWithoutExtension[prefix.Length])))
+                if (IsExternalFileNameForPrefix(fileNameWithoutExtension, prefix))
                 {
                     var externalPathInfo = _externalPathParser.ParseFile(file, fileNameWithoutExtension[prefix.Length..].ToString());
 
@@ -286,6 +284,13 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             return externalPathInfos;
+        }
+
+        private bool IsExternalFileNameForPrefix(ReadOnlySpan<char> fileNameWithoutExtension, ReadOnlySpan<char> prefix)
+        {
+            return fileNameWithoutExtension.Length >= prefix.Length
+                && prefix.Equals(fileNameWithoutExtension[..prefix.Length], StringComparison.OrdinalIgnoreCase)
+                && (fileNameWithoutExtension.Length == prefix.Length || _namingOptions.MediaFlagDelimiters.Contains(fileNameWithoutExtension[prefix.Length]));
         }
 
         /// <summary>
@@ -324,9 +329,7 @@ namespace MediaBrowser.Providers.MediaInfo
             foreach (var file in files)
             {
                 var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.AsSpan());
-                if (fileNameWithoutExtension.Length >= prefix.Length
-                    && prefix.Equals(fileNameWithoutExtension[..prefix.Length], StringComparison.OrdinalIgnoreCase)
-                    && (fileNameWithoutExtension.Length == prefix.Length || _namingOptions.MediaFlagDelimiters.Contains(fileNameWithoutExtension[prefix.Length])))
+                if (IsExternalFileNameForPrefix(fileNameWithoutExtension, prefix))
                 {
                     var externalPathInfo = _externalPathParser.ParseFile(file, fileNameWithoutExtension[prefix.Length..].ToString());
 
