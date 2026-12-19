@@ -419,20 +419,25 @@ public class BackupService : IBackupService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to create backup, removing {BackupPath}", backupPath);
-            try
-            {
-                if (File.Exists(backupPath))
-                {
-                    File.Delete(backupPath);
-                }
-            }
-            catch (Exception innerEx)
-            {
-                _logger.LogWarning(innerEx, "Unable to remove failed backup");
-            }
+            RemoveFailedBackup(ex, backupPath);
 
             throw;
+        }
+    }
+
+    private void RemoveFailedBackup(Exception ex, string backupPath)
+    {
+        _logger.LogError(ex, "Failed to create backup, removing {BackupPath}", backupPath);
+        try
+        {
+            if (File.Exists(backupPath))
+            {
+                File.Delete(backupPath);
+            }
+        }
+        catch (Exception innerEx)
+        {
+            _logger.LogWarning(innerEx, "Unable to remove failed backup");
         }
     }
 
