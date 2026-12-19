@@ -49,7 +49,7 @@ namespace MediaBrowser.Providers.Manager
     /// <summary>
     /// Class ProviderManager.
     /// </summary>
-    public class ProviderManager : IProviderManager, IDisposable
+    public partial class ProviderManager : IProviderManager, IDisposable
     {
         private readonly Lock _refreshQueueLock = new();
         private readonly ILogger<ProviderManager> _logger;
@@ -150,26 +150,6 @@ namespace MediaBrowser.Providers.Manager
         public event EventHandler<GenericEventArgs<Tuple<BaseItem, double>>>? RefreshProgress;
 
         /// <inheritdoc/>
-        public void AddParts(
-            IEnumerable<IImageProvider> imageProviders,
-            IEnumerable<IMetadataService> metadataServices,
-            IEnumerable<IMetadataProvider> metadataProviders,
-            IEnumerable<IMetadataSaver> metadataSavers,
-            IEnumerable<IExternalId> externalIds,
-            IEnumerable<IExternalUrlProvider> externalUrlProviders)
-        {
-            _imageProviders = imageProviders.ToArray();
-            _metadataServices = metadataServices.OrderBy(i => i.Order).ToArray();
-            _metadataProviders = metadataProviders.ToArray();
-            _externalIds = externalIds.OrderBy(i => i.ProviderName).ToArray();
-            _externalUrlProviders = externalUrlProviders.OrderBy(i => i.Name).ToArray();
-
-            _savers = metadataSavers.ToArray();
-
-            ClearMetadataProviderCache();
-        }
-
-        /// <inheritdoc/>
         public Task<ItemUpdateType> RefreshSingleItem(BaseItem item, MetadataRefreshOptions options, CancellationToken cancellationToken)
         {
             var type = item.GetType();
@@ -184,117 +164,6 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return service.RefreshMetadata(item, options, cancellationToken);
-        }
-
-        /// <inheritdoc/>
-        public async Task SaveImage(BaseItem item, string url, ImageType type, int? imageIndex, CancellationToken cancellationToken)
-        {
-            using (await _imageSaveLock.LockAsync(url, cancellationToken).ConfigureAwait(false))
-            {
-                if (_memoryCache.TryGetValue(url, out (string ContentType, byte[] ImageContents)? cachedValue)
-                    && cachedValue is not null)
-                {
-                    var imageContents = cachedValue.Value.ImageContents;
-                    var cacheStream = new MemoryStream(imageContents, 0, imageContents.Length, false);
-                    await using (cacheStream.ConfigureAwait(false))
-                    {
-                        await SaveImage(
-                            item,
-                            cacheStream,
-                            cachedValue.Value.ContentType,
-                            type,
-                            imageIndex,
-                            cancellationToken).ConfigureAwait(false);
-                        return;
-                    }
-                }
-
-                var httpClient = _httpClientFactory.CreateClient(NamedClient.Default);
-                using var response = await httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
-
-                response.EnsureSuccessStatusCode();
-
-                var contentType = response.Content.Headers.ContentType?.MediaType;
-
-                // Workaround for tvheadend channel icons
-                // TODO: Isolate this hack into the tvh plugin
-                if (string.IsNullOrEmpty(contentType))
-                {
-                    // Special case for imagecache
-                    if (url.Contains("/imagecache/", StringComparison.OrdinalIgnoreCase))
-                    {
-                        contentType = MediaTypeNames.Image.Png;
-                    }
-                }
-
-                // some providers don't correctly report media type, extract from url if no extension found
-                if (contentType is null || contentType.Equals(MediaTypeNames.Application.Octet, StringComparison.OrdinalIgnoreCase))
-                {
-                    // Strip query parameters from url to get actual path.
-                    contentType = MimeTypes.GetMimeType(new Uri(url).GetLeftPart(UriPartial.Path));
-                }
-
-                if (!contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new HttpRequestException($"Request returned '{contentType}' instead of an image type", null, HttpStatusCode.NotFound);
-                }
-
-                var responseBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-                var stream = new MemoryStream(responseBytes, 0, responseBytes.Length, false);
-                await using (stream.ConfigureAwait(false))
-                {
-                    _memoryCache.Set(url, (contentType, responseBytes), TimeSpan.FromSeconds(10));
-
-                    await SaveImage(
-                        item,
-                        stream,
-                        contentType,
-                        type,
-                        imageIndex,
-                        cancellationToken).ConfigureAwait(false);
-                }
-            }
-        }
-
-        /// <inheritdoc/>
-        public Task SaveImage(BaseItem item, Stream source, string mimeType, ImageType type, int? imageIndex, CancellationToken cancellationToken)
-        {
-            return new ImageSaver(_configurationManager, _libraryMonitor, _fileSystem, _logger).SaveImage(item, source, mimeType, type, imageIndex, cancellationToken);
-        }
-
-        /// <inheritdoc/>
-        public async Task SaveImage(BaseItem item, string source, string mimeType, ImageType type, int? imageIndex, bool? saveLocallyWithMedia, CancellationToken cancellationToken)
-        {
-            if (string.IsNullOrWhiteSpace(source))
-            {
-                throw new ArgumentNullException(nameof(source));
-            }
-
-            try
-            {
-                var fileStream = AsyncFile.OpenRead(source);
-                await new ImageSaver(_configurationManager, _libraryMonitor, _fileSystem, _logger)
-                    .SaveImage(item, fileStream, mimeType, type, imageIndex, saveLocallyWithMedia, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            finally
-            {
-                try
-                {
-                    File.Delete(source);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Source file {Source} not found or in use, skip removing", source);
-                }
-            }
-        }
-
-        /// <inheritdoc/>
-        public Task SaveImage(Stream source, string mimeType, string path)
-        {
-            return new ImageSaver(_configurationManager, _libraryMonitor, _fileSystem, _logger)
-                .SaveImage(source, path);
         }
 
         /// <inheritdoc/>
@@ -316,7 +185,7 @@ namespace MediaBrowser.Providers.Manager
 
             var preferredLanguage = item.GetPreferredMetadataLanguage();
 
-            var tasks = providers.Select(i => GetImages(item, i, preferredLanguage, query.IncludeAllLanguages, cancellationToken, query.ImageType));
+            var tasks = providers.Select(i => GetImages(item, i, new RemoteImageRequest(preferredLanguage, query.IncludeAllLanguages, cancellationToken), query.ImageType));
 
             var results = await Task.WhenAll(tasks).ConfigureAwait(false);
 
@@ -328,41 +197,37 @@ namespace MediaBrowser.Providers.Manager
         /// </summary>
         /// <param name="item">The item.</param>
         /// <param name="provider">The provider.</param>
-        /// <param name="preferredLanguage">The preferred language.</param>
-        /// <param name="includeAllLanguages">Whether to include all languages in results.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <param name="request">The preferred language, whether to include all languages in results, and the cancellation token.</param>
         /// <param name="type">The type.</param>
         /// <returns>Task{IEnumerable{RemoteImageInfo}}.</returns>
         private async Task<IEnumerable<RemoteImageInfo>> GetImages(
             BaseItem item,
             IRemoteImageProvider provider,
-            string preferredLanguage,
-            bool includeAllLanguages,
-            CancellationToken cancellationToken,
+            RemoteImageRequest request,
             ImageType? type = null)
         {
-            bool hasPreferredLanguage = !string.IsNullOrWhiteSpace(preferredLanguage);
+            bool hasPreferredLanguage = !string.IsNullOrWhiteSpace(request.PreferredLanguage);
 
             try
             {
-                var result = await provider.GetImages(item, cancellationToken).ConfigureAwait(false);
+                var result = await provider.GetImages(item, request.CancellationToken).ConfigureAwait(false);
 
                 if (type.HasValue)
                 {
                     result = result.Where(i => i.Type == type.Value);
                 }
 
-                if (!includeAllLanguages && hasPreferredLanguage)
+                if (!request.IncludeAllLanguages && hasPreferredLanguage)
                 {
                     // Filter out languages that do not match the preferred languages.
                     //
                     // TODO: should exception case of "en" (English) eventually be removed?
                     result = result.Where(i => string.IsNullOrWhiteSpace(i.Language) ||
-                                               string.Equals(preferredLanguage, i.Language, StringComparison.OrdinalIgnoreCase) ||
+                                               string.Equals(request.PreferredLanguage, i.Language, StringComparison.OrdinalIgnoreCase) ||
                                                string.Equals(i.Language, "en", StringComparison.OrdinalIgnoreCase));
                 }
 
-                return result.OrderByLanguageDescending(preferredLanguage);
+                return result.OrderByLanguageDescending(request.PreferredLanguage);
             }
             catch (OperationCanceledException)
             {
@@ -390,22 +255,21 @@ namespace MediaBrowser.Providers.Manager
                 item,
                 libraryOptions,
                 options,
-                new ImageRefreshOptions(new DirectoryService(_fileSystem)),
-                includeDisabled).OfType<IRemoteImageProvider>();
+                new ImageProviderFilter(new ImageRefreshOptions(new DirectoryService(_fileSystem)), includeDisabled)).OfType<IRemoteImageProvider>();
         }
 
         /// <inheritdoc/>
         public IEnumerable<IImageProvider> GetImageProviders(BaseItem item, ImageRefreshOptions refreshOptions)
         {
-            return GetImageProvidersInternal(item, _libraryManager.GetLibraryOptions(item), GetMetadataOptions(item), refreshOptions, false);
+            return GetImageProvidersInternal(item, _libraryManager.GetLibraryOptions(item), GetMetadataOptions(item), new ImageProviderFilter(refreshOptions, false));
         }
 
-        private IEnumerable<IImageProvider> GetImageProvidersInternal(BaseItem item, LibraryOptions libraryOptions, MetadataOptions options, ImageRefreshOptions refreshOptions, bool includeDisabled)
+        private IEnumerable<IImageProvider> GetImageProvidersInternal(BaseItem item, LibraryOptions libraryOptions, MetadataOptions options, ImageProviderFilter filter)
         {
             var typeOptions = libraryOptions.GetTypeOptions(item.GetType().Name);
             var fetcherOrder = typeOptions?.ImageFetcherOrder ?? options.ImageFetcherOrder;
 
-            return _imageProviders.Where(i => CanRefreshImages(i, item, typeOptions, refreshOptions, includeDisabled))
+            return _imageProviders.Where(i => CanRefreshImages(i, item, typeOptions, filter))
                 .OrderBy(i => GetConfiguredOrder(fetcherOrder, i.Name))
                 .ThenBy(GetDefaultOrder);
         }
@@ -414,8 +278,7 @@ namespace MediaBrowser.Providers.Manager
             IImageProvider provider,
             BaseItem item,
             TypeOptions? libraryTypeOptions,
-            ImageRefreshOptions refreshOptions,
-            bool includeDisabled)
+            ImageProviderFilter filter)
         {
             try
             {
@@ -430,11 +293,20 @@ namespace MediaBrowser.Providers.Manager
                 return false;
             }
 
-            if (includeDisabled || provider is ILocalImageProvider)
+            if (filter.IncludeDisabled || provider is ILocalImageProvider)
             {
                 return true;
             }
 
+            return CanRefreshNonLocalImages(provider, item, libraryTypeOptions, filter.RefreshOptions);
+        }
+
+        private bool CanRefreshNonLocalImages(
+            IImageProvider provider,
+            BaseItem item,
+            TypeOptions? libraryTypeOptions,
+            ImageRefreshOptions refreshOptions)
+        {
             if (item.IsLocked && refreshOptions.ImageRefreshMode != MetadataRefreshMode.FullRefresh)
             {
                 return false;
@@ -458,7 +330,7 @@ namespace MediaBrowser.Providers.Manager
             var globalMetadataOptions = GetMetadataOptions(item);
             var libraryPath = GetLibraryPathForItem(item);
 
-            return GetMetadataProvidersInternal<T>(item, libraryOptions, globalMetadataOptions, false, false, libraryPath);
+            return GetMetadataProvidersInternal<T>(item, new MetadataProviderQuery(libraryOptions, globalMetadataOptions, false, false, libraryPath));
         }
 
         /// <summary>
@@ -475,7 +347,7 @@ namespace MediaBrowser.Providers.Manager
             var globalMetadataOptions = GetMetadataOptions(item);
             var libraryPath = GetLibraryPathForItem(item);
 
-            return GetMetadataProvidersInternal<T>(item, libraryOptions, globalMetadataOptions, includeDisabled, false, libraryPath);
+            return GetMetadataProvidersInternal<T>(item, new MetadataProviderQuery(libraryOptions, globalMetadataOptions, includeDisabled, false, libraryPath));
         }
 
         private string GetLibraryPathForItem(BaseItem item)
@@ -492,40 +364,36 @@ namespace MediaBrowser.Providers.Manager
         /// <inheritdoc />
         public IEnumerable<IMetadataSaver> GetMetadataSavers(BaseItem item, LibraryOptions libraryOptions)
         {
-            return _savers.Where(i => IsSaverEnabledForItem(i, item, libraryOptions, ItemUpdateType.MetadataEdit, false));
+            return _savers.Where(i => IsSaverEnabledForItem(i, item, new SaverFilter(libraryOptions, ItemUpdateType.MetadataEdit, false)));
         }
 
-        private IEnumerable<IMetadataProvider<T>> GetMetadataProvidersInternal<T>(BaseItem item, LibraryOptions libraryOptions, MetadataOptions globalMetadataOptions, bool includeDisabled, bool forceEnableInternetMetadata, string libraryPath)
+        private IEnumerable<IMetadataProvider<T>> GetMetadataProvidersInternal<T>(BaseItem item, MetadataProviderQuery query)
             where T : BaseItem
         {
-            var typeOptions = libraryOptions.GetTypeOptions(item.GetType().Name);
+            var typeOptions = query.LibraryOptions.GetTypeOptions(item.GetType().Name);
 
-            var orderedProviders = GetOrCreateOrderedProviders<T>(item.GetType().Name, libraryOptions, globalMetadataOptions, includeDisabled, forceEnableInternetMetadata, libraryPath);
+            var orderedProviders = GetOrCreateOrderedProviders<T>(item.GetType().Name, query);
 
-            return orderedProviders.Where(i => CanRefreshMetadata(i, item, typeOptions, includeDisabled, forceEnableInternetMetadata));
+            return orderedProviders.Where(i => CanRefreshMetadata(i, item, typeOptions, new ProviderInclusion(query.IncludeDisabled, query.ForceEnableInternetMetadata)));
         }
 
         private IMetadataProvider<T>[] GetOrCreateOrderedProviders<T>(
             string itemTypeName,
-            LibraryOptions libraryOptions,
-            MetadataOptions globalMetadataOptions,
-            bool includeDisabled,
-            bool forceEnableInternetMetadata,
-            string libraryPath)
+            MetadataProviderQuery query)
             where T : BaseItem
         {
-            var cacheKey = new MetadataProviderCacheKey(libraryPath, itemTypeName, includeDisabled, forceEnableInternetMetadata);
+            var cacheKey = new MetadataProviderCacheKey(query.LibraryPath, itemTypeName, query.IncludeDisabled, query.ForceEnableInternetMetadata);
             if (_metadataProviderCache.TryGetValue(cacheKey, out var cachedProviders))
             {
                 return cachedProviders.OfType<IMetadataProvider<T>>().ToArray();
             }
 
-            var localMetadataReaderOrder = libraryOptions.LocalMetadataReaderOrder ?? globalMetadataOptions.LocalMetadataReaderOrder;
-            var typeOptions = libraryOptions.GetTypeOptions(itemTypeName);
-            var metadataFetcherOrder = typeOptions?.MetadataFetcherOrder ?? globalMetadataOptions.MetadataFetcherOrder;
+            var localMetadataReaderOrder = query.LibraryOptions.LocalMetadataReaderOrder ?? query.GlobalMetadataOptions.LocalMetadataReaderOrder;
+            var typeOptions = query.LibraryOptions.GetTypeOptions(itemTypeName);
+            var metadataFetcherOrder = typeOptions?.MetadataFetcherOrder ?? query.GlobalMetadataOptions.MetadataFetcherOrder;
 
             var orderedProviders = _metadataProviders.OfType<IMetadataProvider<T>>()
-                .Where(i => CanRefreshMetadataForCache(i, typeOptions, includeDisabled, forceEnableInternetMetadata))
+                .Where(i => CanRefreshMetadataForCache(i, typeOptions, query.IncludeDisabled, query.ForceEnableInternetMetadata))
                 .OrderBy(i =>
                     // local and remote providers will be interleaved in the final order
                     // only relative order within a type matters: consumers of the list filter to one or the other
@@ -572,25 +440,33 @@ namespace MediaBrowser.Providers.Manager
             IMetadataProvider provider,
             BaseItem item,
             TypeOptions? libraryTypeOptions,
-            bool includeDisabled,
-            bool forceEnableInternetMetadata)
+            ProviderInclusion inclusion)
         {
             if (!item.SupportsLocalMetadata && provider is ILocalMetadataProvider)
             {
                 return false;
             }
 
-            if (includeDisabled)
+            if (inclusion.IncludeDisabled)
             {
                 return true;
             }
 
             // If locked only allow local providers
-            if (item.IsLocked && provider is not ILocalMetadataProvider && provider is not IForcedProvider)
+            if (IsLockedAgainstProvider(item, provider))
             {
                 return false;
             }
 
+            return CanRefreshRemoteMetadata(provider, item, libraryTypeOptions, inclusion.ForceEnableInternetMetadata);
+        }
+
+        private bool CanRefreshRemoteMetadata(
+            IMetadataProvider provider,
+            BaseItem item,
+            TypeOptions? libraryTypeOptions,
+            bool forceEnableInternetMetadata)
+        {
             if (forceEnableInternetMetadata || provider is not IRemoteMetadataProvider)
             {
                 return true;
@@ -612,6 +488,11 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return _baseItemManager.IsMetadataFetcherEnabled(item, libraryTypeOptions, provider.Name);
+        }
+
+        private static bool IsLockedAgainstProvider(BaseItem item, IMetadataProvider provider)
+        {
+            return item.IsLocked && provider is not ILocalMetadataProvider && provider is not IForcedProvider;
         }
 
         private static int GetConfiguredOrder(string[] order, string providerName)
@@ -682,8 +563,7 @@ namespace MediaBrowser.Providers.Manager
                 dummy,
                 libraryOptions,
                 options,
-                new ImageRefreshOptions(new DirectoryService(_fileSystem)),
-                true).ToList();
+                new ImageProviderFilter(new ImageRefreshOptions(new DirectoryService(_fileSystem)), true)).ToList();
 
             var pluginList = summary.Plugins.ToList();
 
@@ -740,7 +620,7 @@ namespace MediaBrowser.Providers.Manager
             where T : BaseItem
         {
             var libraryPath = GetLibraryPathForItem(item);
-            var providers = GetMetadataProvidersInternal<T>(item, libraryOptions, options, true, true, libraryPath).ToList();
+            var providers = GetMetadataProvidersInternal<T>(item, new MetadataProviderQuery(libraryOptions, options, true, true, libraryPath)).ToList();
 
             // Locals
             list.AddRange(providers.Where(i => i is ILocalMetadataProvider).Select(i => new MetadataPlugin
@@ -757,7 +637,7 @@ namespace MediaBrowser.Providers.Manager
             }));
 
             // Savers
-            list.AddRange(_savers.Where(i => IsSaverEnabledForItem(i, item, libraryOptions, ItemUpdateType.MetadataEdit, true)).OrderBy(i => i.Name).Select(i => new MetadataPlugin
+            list.AddRange(_savers.Where(i => IsSaverEnabledForItem(i, item, new SaverFilter(libraryOptions, ItemUpdateType.MetadataEdit, true))).OrderBy(i => i.Name).Select(i => new MetadataPlugin
             {
                 Name = i.Name,
                 Type = MetadataPluginType.MetadataSaver
@@ -802,7 +682,7 @@ namespace MediaBrowser.Providers.Manager
         private async Task SaveMetadataAsync(BaseItem item, ItemUpdateType updateType, IEnumerable<IMetadataSaver> savers)
         {
             var libraryOptions = _libraryManager.GetLibraryOptions(item);
-            var applicableSavers = savers.Where(i => IsSaverEnabledForItem(i, item, libraryOptions, updateType, false)).ToList();
+            var applicableSavers = savers.Where(i => IsSaverEnabledForItem(i, item, new SaverFilter(libraryOptions, updateType, false))).ToList();
             if (applicableSavers.Count == 0)
             {
                 return;
@@ -812,98 +692,91 @@ namespace MediaBrowser.Providers.Manager
             {
                 _logger.LogDebug("Saving {Item} to {Saver}", item.Path ?? item.Name, saver.Name);
 
-                if (saver is IMetadataFileSaver fileSaver)
+                if (await SaveWithSaverAsync(item, saver).ConfigureAwait(false))
                 {
-                    string path;
-
-                    try
-                    {
-                        path = fileSaver.GetSavePath(item);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error in {Saver} GetSavePath", saver.Name);
-                        continue;
-                    }
-
-                    try
-                    {
-                        _libraryMonitor.ReportFileSystemChangeBeginning(path);
-                        await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
-                        item.DateLastSaved = DateTime.UtcNow;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error in metadata saver");
-                    }
-                    finally
-                    {
-                        _libraryMonitor.ReportFileSystemChangeComplete(path, false);
-                    }
-                }
-                else
-                {
-                    try
-                    {
-                        await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
-                        item.DateLastSaved = DateTime.UtcNow;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error in metadata saver");
-                    }
+                    continue;
                 }
             }
+        }
+
+        private async Task<bool> SaveWithSaverAsync(BaseItem item, IMetadataSaver saver)
+        {
+            if (saver is IMetadataFileSaver fileSaver)
+            {
+                string path;
+
+                try
+                {
+                    path = fileSaver.GetSavePath(item);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error in {Saver} GetSavePath", saver.Name);
+                    return true;
+                }
+
+                try
+                {
+                    _libraryMonitor.ReportFileSystemChangeBeginning(path);
+                    await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
+                    item.DateLastSaved = DateTime.UtcNow;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error in metadata saver");
+                }
+                finally
+                {
+                    _libraryMonitor.ReportFileSystemChangeComplete(path, false);
+                }
+            }
+            else
+            {
+                try
+                {
+                    await saver.SaveAsync(item, CancellationToken.None).ConfigureAwait(false);
+                    item.DateLastSaved = DateTime.UtcNow;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error in metadata saver");
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
         /// Determines whether [is saver enabled for item] [the specified saver].
         /// </summary>
-        private bool IsSaverEnabledForItem(IMetadataSaver saver, BaseItem item, LibraryOptions libraryOptions, ItemUpdateType updateType, bool includeDisabled)
+        private bool IsSaverEnabledForItem(IMetadataSaver saver, BaseItem item, SaverFilter filter)
         {
             var options = GetMetadataOptions(item);
 
             try
             {
-                if (!saver.IsEnabledFor(item, updateType))
+                if (!saver.IsEnabledFor(item, filter.UpdateType))
                 {
                     return false;
                 }
 
-                if (!includeDisabled)
+                if (!filter.IncludeDisabled)
                 {
-                    if (libraryOptions.MetadataSavers is null)
+                    if (filter.LibraryOptions.MetadataSavers is null)
                     {
                         if (options.DisabledMetadataSavers.Contains(saver.Name, StringComparison.OrdinalIgnoreCase))
                         {
                             return false;
                         }
 
-                        if (!item.IsSaveLocalMetadataEnabled())
-                        {
-                            if (updateType >= ItemUpdateType.MetadataEdit)
-                            {
-                                // Manual edit occurred
-                                // Even if save local is off, save locally anyway if the metadata file already exists
-                                if (saver is not IMetadataFileSaver fileSaver || !File.Exists(fileSaver.GetSavePath(item)))
-                                {
-                                    return false;
-                                }
-                            }
-                            else
-                            {
-                                // Manual edit did not occur
-                                // Since local metadata saving is disabled, consider it disabled
-                                return false;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        if (!libraryOptions.MetadataSavers.Contains(saver.Name, StringComparison.OrdinalIgnoreCase))
+                        if (IsLocalSaveDisabledFor(saver, item, filter.UpdateType))
                         {
                             return false;
                         }
+                    }
+                    else if (IsMissingFromLibrarySavers(filter.LibraryOptions.MetadataSavers, saver))
+                    {
+                        return false;
                     }
                 }
 
@@ -914,6 +787,40 @@ namespace MediaBrowser.Providers.Manager
                 _logger.LogError(ex, "Error in {Saver}.IsEnabledFor", saver.Name);
                 return false;
             }
+        }
+
+        private static bool IsMissingFromLibrarySavers(string[] metadataSavers, IMetadataSaver saver)
+        {
+            if (!metadataSavers.Contains(saver.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsLocalSaveDisabledFor(IMetadataSaver saver, BaseItem item, ItemUpdateType updateType)
+        {
+            if (!item.IsSaveLocalMetadataEnabled())
+            {
+                if (updateType >= ItemUpdateType.MetadataEdit)
+                {
+                    // Manual edit occurred
+                    // Even if save local is off, save locally anyway if the metadata file already exists
+                    if (saver is not IMetadataFileSaver fileSaver || !File.Exists(fileSaver.GetSavePath(item)))
+                    {
+                        return true;
+                    }
+                }
+                else
+                {
+                    // Manual edit did not occur
+                    // Since local metadata saving is disabled, consider it disabled
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <inheritdoc/>
@@ -958,7 +865,7 @@ namespace MediaBrowser.Providers.Manager
 
             var options = GetMetadataOptions(referenceItem);
             var libraryPath = GetLibraryPathForItem(referenceItem);
-            var providers = GetMetadataProvidersInternal<TItemType>(referenceItem, libraryOptions, options, searchInfo.IncludeDisabledProviders, false, libraryPath)
+            var providers = GetMetadataProvidersInternal<TItemType>(referenceItem, new MetadataProviderQuery(libraryOptions, options, searchInfo.IncludeDisabledProviders, false, libraryPath))
                 .OfType<IRemoteSearchProvider<TLookupType>>();
 
             if (!string.IsNullOrEmpty(searchInfo.SearchProviderName))
@@ -984,29 +891,7 @@ namespace MediaBrowser.Providers.Manager
                 {
                     var results = await provider.GetSearchResults(searchInfo.SearchInfo, cancellationToken).ConfigureAwait(false);
 
-                    foreach (var result in results)
-                    {
-                        result.SearchProviderName = provider.Name;
-
-                        var existingMatch = resultList.FirstOrDefault(i => i.ProviderIds.Any(p => string.Equals(result.GetProviderId(p.Key), p.Value, StringComparison.OrdinalIgnoreCase)));
-
-                        if (existingMatch is null)
-                        {
-                            resultList.Add(result);
-                        }
-                        else
-                        {
-                            foreach (var providerId in result.ProviderIds)
-                            {
-                                existingMatch.ProviderIds.TryAdd(providerId.Key, providerId.Value);
-                            }
-
-                            if (string.IsNullOrWhiteSpace(existingMatch.ImageUrl))
-                            {
-                                existingMatch.ImageUrl = result.ImageUrl;
-                            }
-                        }
-                    }
+                    AddOrMergeSearchResults(resultList, results, provider);
                 }
 #pragma warning disable CA1031 // do not catch general exception types
                 catch (Exception ex)
@@ -1017,6 +902,38 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return resultList;
+        }
+
+        private static void AddOrMergeSearchResults(List<RemoteSearchResult> resultList, IEnumerable<RemoteSearchResult> results, IRemoteSearchProvider provider)
+        {
+            foreach (var result in results)
+            {
+                result.SearchProviderName = provider.Name;
+
+                var existingMatch = resultList.FirstOrDefault(i => i.ProviderIds.Any(p => string.Equals(result.GetProviderId(p.Key), p.Value, StringComparison.OrdinalIgnoreCase)));
+
+                if (existingMatch is null)
+                {
+                    resultList.Add(result);
+                }
+                else
+                {
+                    MergeIntoExistingMatch(existingMatch, result);
+                }
+            }
+        }
+
+        private static void MergeIntoExistingMatch(RemoteSearchResult existingMatch, RemoteSearchResult result)
+        {
+            foreach (var providerId in result.ProviderIds)
+            {
+                existingMatch.ProviderIds.TryAdd(providerId.Key, providerId.Value);
+            }
+
+            if (string.IsNullOrWhiteSpace(existingMatch.ImageUrl))
+            {
+                existingMatch.ImageUrl = result.ImageUrl;
+            }
         }
 
         private IEnumerable<IExternalId> GetExternalIds(IHasProviderIds item)
@@ -1052,247 +969,6 @@ namespace MediaBrowser.Providers.Manager
                     name: i.ProviderName,
                     key: i.Key,
                     type: i.Type));
-        }
-
-        /// <inheritdoc/>
-        public HashSet<Guid> GetRefreshQueue()
-        {
-            lock (_refreshQueueLock)
-            {
-                return _refreshQueue.UnorderedItems.Select(x => x.Element.ItemId).ToHashSet();
-            }
-        }
-
-        /// <inheritdoc/>
-        public void OnRefreshStart(BaseItem item)
-        {
-            _logger.LogDebug("OnRefreshStart {Item:N}", item.Id);
-            _activeRefreshes[item.Id] = 0;
-            try
-            {
-                RefreshStarted?.Invoke(this, new GenericEventArgs<BaseItem>(item));
-            }
-            catch (Exception ex)
-            {
-                // EventHandlers should never propagate exceptions, but we have little control over plugins...
-                _logger.LogError(ex, "Invoking {RefreshEvent} event handlers failed", nameof(RefreshStarted));
-            }
-        }
-
-        /// <inheritdoc/>
-        public void OnRefreshComplete(BaseItem item)
-        {
-            _logger.LogDebug("OnRefreshComplete {Item:N}", item.Id);
-            _activeRefreshes.TryRemove(item.Id, out _);
-
-            try
-            {
-                RefreshCompleted?.Invoke(this, new GenericEventArgs<BaseItem>(item));
-            }
-            catch (Exception ex)
-            {
-                // EventHandlers should never propagate exceptions, but we have little control over plugins...
-                _logger.LogError(ex, "Invoking {RefreshEvent} event handlers failed", nameof(RefreshCompleted));
-            }
-        }
-
-        /// <inheritdoc/>
-        public double? GetRefreshProgress(Guid id)
-        {
-            if (_activeRefreshes.TryGetValue(id, out double value))
-            {
-                return value;
-            }
-
-            return null;
-        }
-
-        /// <inheritdoc/>
-        public void OnRefreshProgress(BaseItem item, double progress)
-        {
-            var id = item.Id;
-            _logger.LogDebug("OnRefreshProgress {Id:N} {Progress}", id, progress);
-
-            if (!_activeRefreshes.TryGetValue(id, out var current)
-                || progress <= current
-                || !_activeRefreshes.TryUpdate(id, progress, current))
-            {
-                // Item isn't currently refreshing, or update was received out-of-order, so don't trigger event.
-                return;
-            }
-
-            try
-            {
-                RefreshProgress?.Invoke(this, new GenericEventArgs<Tuple<BaseItem, double>>(new Tuple<BaseItem, double>(item, progress)));
-            }
-            catch (Exception ex)
-            {
-                // EventHandlers should never propagate exceptions, but we have little control over plugins...
-                _logger.LogError(ex, "Invoking {RefreshEvent} event handlers failed", nameof(RefreshProgress));
-            }
-        }
-
-        /// <inheritdoc/>
-        public void QueueRefresh(Guid itemId, MetadataRefreshOptions options, RefreshPriority priority)
-        {
-            if (itemId.IsEmpty())
-            {
-                throw new ArgumentException("Guid can't be empty", nameof(itemId));
-            }
-
-            if (_disposed)
-            {
-                return;
-            }
-
-            // PriorityQueue is not thread safe and the processor dequeues concurrently, so every
-            // touch of the queue takes the lock.
-            lock (_refreshQueueLock)
-            {
-                _refreshQueue.Enqueue((itemId, options), priority);
-
-                if (_isProcessingRefreshQueue)
-                {
-                    return;
-                }
-
-                _isProcessingRefreshQueue = true;
-            }
-
-            Task.Run(StartProcessingRefreshQueue);
-        }
-
-        private async Task StartProcessingRefreshQueue()
-        {
-            var libraryManager = _libraryManager;
-
-            if (_disposed)
-            {
-                lock (_refreshQueueLock)
-                {
-                    _isProcessingRefreshQueue = false;
-                }
-
-                return;
-            }
-
-            var cancellationToken = _disposeCancellationTokenSource.Token;
-
-            libraryManager.ClearIgnoreRuleCache();
-
-            while (true)
-            {
-                (Guid ItemId, MetadataRefreshOptions RefreshOptions) refreshItem;
-
-                // Dequeueing and standing down happen under one lock, otherwise a refresh queued
-                // just after the queue ran dry would see a processor that has already stopped.
-                lock (_refreshQueueLock)
-                {
-                    if (_disposed
-                        || cancellationToken.IsCancellationRequested
-                        || !_refreshQueue.TryDequeue(out refreshItem, out _))
-                    {
-                        _isProcessingRefreshQueue = false;
-                        break;
-                    }
-                }
-
-                try
-                {
-                    var item = libraryManager.GetItemById(refreshItem.ItemId);
-                    if (item is null)
-                    {
-                        continue;
-                    }
-
-                    var task = item is MusicArtist artist
-                        ? RefreshArtist(artist, refreshItem.RefreshOptions, cancellationToken)
-                        : RefreshItem(item, refreshItem.RefreshOptions, cancellationToken);
-
-                    await task.ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    // Shutting down: the next pass sees the token and stands the processor down.
-                    continue;
-                }
-                catch (Exception ex)
-                {
-                    // Includes a provider that cancelled for its own reasons, such as an HTTP
-                    // timeout, which must not stop the queue draining.
-                    _logger.LogError(ex, "Error refreshing item");
-                }
-            }
-
-            if (!_disposed)
-            {
-                libraryManager.ClearIgnoreRuleCache();
-            }
-        }
-
-        private async Task RefreshItem(BaseItem item, MetadataRefreshOptions options, CancellationToken cancellationToken)
-        {
-            await item.RefreshMetadata(options, cancellationToken).ConfigureAwait(false);
-
-            // Collection folders don't validate their children so we'll have to simulate that here
-            switch (item)
-            {
-                case CollectionFolder collectionFolder:
-                    await RefreshCollectionFolderChildren(options, collectionFolder, cancellationToken).ConfigureAwait(false);
-                    break;
-                case Folder folder:
-                    await folder.ValidateChildren(new Progress<double>(), options, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    break;
-            }
-        }
-
-        private async Task RefreshCollectionFolderChildren(MetadataRefreshOptions options, CollectionFolder collectionFolder, CancellationToken cancellationToken)
-        {
-            foreach (var child in collectionFolder.GetPhysicalFolders())
-            {
-                await child.RefreshMetadata(options, cancellationToken).ConfigureAwait(false);
-
-                await child.ValidateChildren(new Progress<double>(), options, cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-        }
-
-        private async Task RefreshArtist(MusicArtist item, MetadataRefreshOptions options, CancellationToken cancellationToken)
-        {
-            var albums = _libraryManager
-                .GetItemList(new InternalItemsQuery
-                {
-                    IncludeItemTypes = new[] { BaseItemKind.MusicAlbum },
-                    ArtistIds = new[] { item.Id },
-                    DtoOptions = new DtoOptions(false)
-                    {
-                        EnableImages = false
-                    }
-                })
-                .OfType<MusicAlbum>();
-
-            var musicArtists = albums
-                .Select(i => i.MusicArtist)
-                .Where(i => i is not null)
-                .Distinct();
-
-            var musicArtistRefreshTasks = musicArtists.Select(i => i.ValidateChildren(new Progress<double>(), options, true, false, cancellationToken));
-
-            await Task.WhenAll(musicArtistRefreshTasks).ConfigureAwait(false);
-
-            try
-            {
-                await item.RefreshMetadata(options, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error refreshing library");
-            }
-        }
-
-        /// <inheritdoc/>
-        public Task RefreshFullItem(BaseItem item, MetadataRefreshOptions options, CancellationToken cancellationToken)
-        {
-            return RefreshItem(item, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -1367,5 +1043,45 @@ namespace MediaBrowser.Providers.Manager
             string ItemTypeName,
             bool IncludeDisabled,
             bool ForceEnableInternetMetadata);
+
+        /// <summary>
+        /// What a metadata saver is checked against: the library options, the type of the update and whether disabled savers count.
+        /// </summary>
+        /// <param name="LibraryOptions">The library options.</param>
+        /// <param name="UpdateType">The type of the update.</param>
+        /// <param name="IncludeDisabled">Whether to include disabled savers.</param>
+        private readonly record struct SaverFilter(LibraryOptions LibraryOptions, ItemUpdateType UpdateType, bool IncludeDisabled);
+
+        /// <summary>
+        /// Whether disabled providers are included and whether internet metadata is force-enabled.
+        /// </summary>
+        /// <param name="IncludeDisabled">Whether to include disabled providers.</param>
+        /// <param name="ForceEnableInternetMetadata">Whether internet metadata is force-enabled.</param>
+        private readonly record struct ProviderInclusion(bool IncludeDisabled, bool ForceEnableInternetMetadata);
+
+        /// <summary>
+        /// The options a metadata provider lookup runs with.
+        /// </summary>
+        /// <param name="LibraryOptions">The library options.</param>
+        /// <param name="GlobalMetadataOptions">The global metadata options.</param>
+        /// <param name="IncludeDisabled">Whether to include disabled providers.</param>
+        /// <param name="ForceEnableInternetMetadata">Whether internet metadata is force-enabled.</param>
+        /// <param name="LibraryPath">The path of the collection folder providing the library options.</param>
+        private readonly record struct MetadataProviderQuery(LibraryOptions LibraryOptions, MetadataOptions GlobalMetadataOptions, bool IncludeDisabled, bool ForceEnableInternetMetadata, string LibraryPath);
+
+        /// <summary>
+        /// The refresh options an image provider is checked against, and whether disabled providers count.
+        /// </summary>
+        /// <param name="RefreshOptions">The image refresh options.</param>
+        /// <param name="IncludeDisabled">Whether to include disabled providers.</param>
+        private readonly record struct ImageProviderFilter(ImageRefreshOptions RefreshOptions, bool IncludeDisabled);
+
+        /// <summary>
+        /// The language preferences and the cancellation token of a remote image request.
+        /// </summary>
+        /// <param name="PreferredLanguage">The preferred language.</param>
+        /// <param name="IncludeAllLanguages">Whether to include all languages in results.</param>
+        /// <param name="CancellationToken">The cancellation token.</param>
+        private readonly record struct RemoteImageRequest(string PreferredLanguage, bool IncludeAllLanguages, CancellationToken CancellationToken);
     }
 }
