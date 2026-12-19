@@ -185,7 +185,7 @@ namespace MediaBrowser.Providers.Manager
 
             var preferredLanguage = item.GetPreferredMetadataLanguage();
 
-            var tasks = providers.Select(i => GetImages(item, i, preferredLanguage, query.IncludeAllLanguages, cancellationToken, query.ImageType));
+            var tasks = providers.Select(i => GetImages(item, i, new RemoteImageRequest(preferredLanguage, query.IncludeAllLanguages, cancellationToken), query.ImageType));
 
             var results = await Task.WhenAll(tasks).ConfigureAwait(false);
 
@@ -197,41 +197,37 @@ namespace MediaBrowser.Providers.Manager
         /// </summary>
         /// <param name="item">The item.</param>
         /// <param name="provider">The provider.</param>
-        /// <param name="preferredLanguage">The preferred language.</param>
-        /// <param name="includeAllLanguages">Whether to include all languages in results.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <param name="request">The preferred language, whether to include all languages in results, and the cancellation token.</param>
         /// <param name="type">The type.</param>
         /// <returns>Task{IEnumerable{RemoteImageInfo}}.</returns>
         private async Task<IEnumerable<RemoteImageInfo>> GetImages(
             BaseItem item,
             IRemoteImageProvider provider,
-            string preferredLanguage,
-            bool includeAllLanguages,
-            CancellationToken cancellationToken,
+            RemoteImageRequest request,
             ImageType? type = null)
         {
-            bool hasPreferredLanguage = !string.IsNullOrWhiteSpace(preferredLanguage);
+            bool hasPreferredLanguage = !string.IsNullOrWhiteSpace(request.PreferredLanguage);
 
             try
             {
-                var result = await provider.GetImages(item, cancellationToken).ConfigureAwait(false);
+                var result = await provider.GetImages(item, request.CancellationToken).ConfigureAwait(false);
 
                 if (type.HasValue)
                 {
                     result = result.Where(i => i.Type == type.Value);
                 }
 
-                if (!includeAllLanguages && hasPreferredLanguage)
+                if (!request.IncludeAllLanguages && hasPreferredLanguage)
                 {
                     // Filter out languages that do not match the preferred languages.
                     //
                     // TODO: should exception case of "en" (English) eventually be removed?
                     result = result.Where(i => string.IsNullOrWhiteSpace(i.Language) ||
-                                               string.Equals(preferredLanguage, i.Language, StringComparison.OrdinalIgnoreCase) ||
+                                               string.Equals(request.PreferredLanguage, i.Language, StringComparison.OrdinalIgnoreCase) ||
                                                string.Equals(i.Language, "en", StringComparison.OrdinalIgnoreCase));
                 }
 
-                return result.OrderByLanguageDescending(preferredLanguage);
+                return result.OrderByLanguageDescending(request.PreferredLanguage);
             }
             catch (OperationCanceledException)
             {
@@ -259,22 +255,21 @@ namespace MediaBrowser.Providers.Manager
                 item,
                 libraryOptions,
                 options,
-                new ImageRefreshOptions(new DirectoryService(_fileSystem)),
-                includeDisabled).OfType<IRemoteImageProvider>();
+                new ImageProviderFilter(new ImageRefreshOptions(new DirectoryService(_fileSystem)), includeDisabled)).OfType<IRemoteImageProvider>();
         }
 
         /// <inheritdoc/>
         public IEnumerable<IImageProvider> GetImageProviders(BaseItem item, ImageRefreshOptions refreshOptions)
         {
-            return GetImageProvidersInternal(item, _libraryManager.GetLibraryOptions(item), GetMetadataOptions(item), refreshOptions, false);
+            return GetImageProvidersInternal(item, _libraryManager.GetLibraryOptions(item), GetMetadataOptions(item), new ImageProviderFilter(refreshOptions, false));
         }
 
-        private IEnumerable<IImageProvider> GetImageProvidersInternal(BaseItem item, LibraryOptions libraryOptions, MetadataOptions options, ImageRefreshOptions refreshOptions, bool includeDisabled)
+        private IEnumerable<IImageProvider> GetImageProvidersInternal(BaseItem item, LibraryOptions libraryOptions, MetadataOptions options, ImageProviderFilter filter)
         {
             var typeOptions = libraryOptions.GetTypeOptions(item.GetType().Name);
             var fetcherOrder = typeOptions?.ImageFetcherOrder ?? options.ImageFetcherOrder;
 
-            return _imageProviders.Where(i => CanRefreshImages(i, item, typeOptions, refreshOptions, includeDisabled))
+            return _imageProviders.Where(i => CanRefreshImages(i, item, typeOptions, filter))
                 .OrderBy(i => GetConfiguredOrder(fetcherOrder, i.Name))
                 .ThenBy(GetDefaultOrder);
         }
@@ -283,8 +278,7 @@ namespace MediaBrowser.Providers.Manager
             IImageProvider provider,
             BaseItem item,
             TypeOptions? libraryTypeOptions,
-            ImageRefreshOptions refreshOptions,
-            bool includeDisabled)
+            ImageProviderFilter filter)
         {
             try
             {
@@ -299,12 +293,12 @@ namespace MediaBrowser.Providers.Manager
                 return false;
             }
 
-            if (includeDisabled || provider is ILocalImageProvider)
+            if (filter.IncludeDisabled || provider is ILocalImageProvider)
             {
                 return true;
             }
 
-            return CanRefreshNonLocalImages(provider, item, libraryTypeOptions, refreshOptions);
+            return CanRefreshNonLocalImages(provider, item, libraryTypeOptions, filter.RefreshOptions);
         }
 
         private bool CanRefreshNonLocalImages(
@@ -336,7 +330,7 @@ namespace MediaBrowser.Providers.Manager
             var globalMetadataOptions = GetMetadataOptions(item);
             var libraryPath = GetLibraryPathForItem(item);
 
-            return GetMetadataProvidersInternal<T>(item, libraryOptions, globalMetadataOptions, false, false, libraryPath);
+            return GetMetadataProvidersInternal<T>(item, new MetadataProviderQuery(libraryOptions, globalMetadataOptions, false, false, libraryPath));
         }
 
         /// <summary>
@@ -353,7 +347,7 @@ namespace MediaBrowser.Providers.Manager
             var globalMetadataOptions = GetMetadataOptions(item);
             var libraryPath = GetLibraryPathForItem(item);
 
-            return GetMetadataProvidersInternal<T>(item, libraryOptions, globalMetadataOptions, includeDisabled, false, libraryPath);
+            return GetMetadataProvidersInternal<T>(item, new MetadataProviderQuery(libraryOptions, globalMetadataOptions, includeDisabled, false, libraryPath));
         }
 
         private string GetLibraryPathForItem(BaseItem item)
@@ -370,40 +364,36 @@ namespace MediaBrowser.Providers.Manager
         /// <inheritdoc />
         public IEnumerable<IMetadataSaver> GetMetadataSavers(BaseItem item, LibraryOptions libraryOptions)
         {
-            return _savers.Where(i => IsSaverEnabledForItem(i, item, libraryOptions, ItemUpdateType.MetadataEdit, false));
+            return _savers.Where(i => IsSaverEnabledForItem(i, item, new SaverFilter(libraryOptions, ItemUpdateType.MetadataEdit, false)));
         }
 
-        private IEnumerable<IMetadataProvider<T>> GetMetadataProvidersInternal<T>(BaseItem item, LibraryOptions libraryOptions, MetadataOptions globalMetadataOptions, bool includeDisabled, bool forceEnableInternetMetadata, string libraryPath)
+        private IEnumerable<IMetadataProvider<T>> GetMetadataProvidersInternal<T>(BaseItem item, MetadataProviderQuery query)
             where T : BaseItem
         {
-            var typeOptions = libraryOptions.GetTypeOptions(item.GetType().Name);
+            var typeOptions = query.LibraryOptions.GetTypeOptions(item.GetType().Name);
 
-            var orderedProviders = GetOrCreateOrderedProviders<T>(item.GetType().Name, libraryOptions, globalMetadataOptions, includeDisabled, forceEnableInternetMetadata, libraryPath);
+            var orderedProviders = GetOrCreateOrderedProviders<T>(item.GetType().Name, query);
 
-            return orderedProviders.Where(i => CanRefreshMetadata(i, item, typeOptions, includeDisabled, forceEnableInternetMetadata));
+            return orderedProviders.Where(i => CanRefreshMetadata(i, item, typeOptions, new ProviderInclusion(query.IncludeDisabled, query.ForceEnableInternetMetadata)));
         }
 
         private IMetadataProvider<T>[] GetOrCreateOrderedProviders<T>(
             string itemTypeName,
-            LibraryOptions libraryOptions,
-            MetadataOptions globalMetadataOptions,
-            bool includeDisabled,
-            bool forceEnableInternetMetadata,
-            string libraryPath)
+            MetadataProviderQuery query)
             where T : BaseItem
         {
-            var cacheKey = new MetadataProviderCacheKey(libraryPath, itemTypeName, includeDisabled, forceEnableInternetMetadata);
+            var cacheKey = new MetadataProviderCacheKey(query.LibraryPath, itemTypeName, query.IncludeDisabled, query.ForceEnableInternetMetadata);
             if (_metadataProviderCache.TryGetValue(cacheKey, out var cachedProviders))
             {
                 return cachedProviders.OfType<IMetadataProvider<T>>().ToArray();
             }
 
-            var localMetadataReaderOrder = libraryOptions.LocalMetadataReaderOrder ?? globalMetadataOptions.LocalMetadataReaderOrder;
-            var typeOptions = libraryOptions.GetTypeOptions(itemTypeName);
-            var metadataFetcherOrder = typeOptions?.MetadataFetcherOrder ?? globalMetadataOptions.MetadataFetcherOrder;
+            var localMetadataReaderOrder = query.LibraryOptions.LocalMetadataReaderOrder ?? query.GlobalMetadataOptions.LocalMetadataReaderOrder;
+            var typeOptions = query.LibraryOptions.GetTypeOptions(itemTypeName);
+            var metadataFetcherOrder = typeOptions?.MetadataFetcherOrder ?? query.GlobalMetadataOptions.MetadataFetcherOrder;
 
             var orderedProviders = _metadataProviders.OfType<IMetadataProvider<T>>()
-                .Where(i => CanRefreshMetadataForCache(i, typeOptions, includeDisabled, forceEnableInternetMetadata))
+                .Where(i => CanRefreshMetadataForCache(i, typeOptions, query.IncludeDisabled, query.ForceEnableInternetMetadata))
                 .OrderBy(i =>
                     // local and remote providers will be interleaved in the final order
                     // only relative order within a type matters: consumers of the list filter to one or the other
@@ -450,15 +440,14 @@ namespace MediaBrowser.Providers.Manager
             IMetadataProvider provider,
             BaseItem item,
             TypeOptions? libraryTypeOptions,
-            bool includeDisabled,
-            bool forceEnableInternetMetadata)
+            ProviderInclusion inclusion)
         {
             if (!item.SupportsLocalMetadata && provider is ILocalMetadataProvider)
             {
                 return false;
             }
 
-            if (includeDisabled)
+            if (inclusion.IncludeDisabled)
             {
                 return true;
             }
@@ -469,7 +458,7 @@ namespace MediaBrowser.Providers.Manager
                 return false;
             }
 
-            return CanRefreshRemoteMetadata(provider, item, libraryTypeOptions, forceEnableInternetMetadata);
+            return CanRefreshRemoteMetadata(provider, item, libraryTypeOptions, inclusion.ForceEnableInternetMetadata);
         }
 
         private bool CanRefreshRemoteMetadata(
@@ -574,8 +563,7 @@ namespace MediaBrowser.Providers.Manager
                 dummy,
                 libraryOptions,
                 options,
-                new ImageRefreshOptions(new DirectoryService(_fileSystem)),
-                true).ToList();
+                new ImageProviderFilter(new ImageRefreshOptions(new DirectoryService(_fileSystem)), true)).ToList();
 
             var pluginList = summary.Plugins.ToList();
 
@@ -632,7 +620,7 @@ namespace MediaBrowser.Providers.Manager
             where T : BaseItem
         {
             var libraryPath = GetLibraryPathForItem(item);
-            var providers = GetMetadataProvidersInternal<T>(item, libraryOptions, options, true, true, libraryPath).ToList();
+            var providers = GetMetadataProvidersInternal<T>(item, new MetadataProviderQuery(libraryOptions, options, true, true, libraryPath)).ToList();
 
             // Locals
             list.AddRange(providers.Where(i => i is ILocalMetadataProvider).Select(i => new MetadataPlugin
@@ -649,7 +637,7 @@ namespace MediaBrowser.Providers.Manager
             }));
 
             // Savers
-            list.AddRange(_savers.Where(i => IsSaverEnabledForItem(i, item, libraryOptions, ItemUpdateType.MetadataEdit, true)).OrderBy(i => i.Name).Select(i => new MetadataPlugin
+            list.AddRange(_savers.Where(i => IsSaverEnabledForItem(i, item, new SaverFilter(libraryOptions, ItemUpdateType.MetadataEdit, true))).OrderBy(i => i.Name).Select(i => new MetadataPlugin
             {
                 Name = i.Name,
                 Type = MetadataPluginType.MetadataSaver
@@ -694,7 +682,7 @@ namespace MediaBrowser.Providers.Manager
         private async Task SaveMetadataAsync(BaseItem item, ItemUpdateType updateType, IEnumerable<IMetadataSaver> savers)
         {
             var libraryOptions = _libraryManager.GetLibraryOptions(item);
-            var applicableSavers = savers.Where(i => IsSaverEnabledForItem(i, item, libraryOptions, updateType, false)).ToList();
+            var applicableSavers = savers.Where(i => IsSaverEnabledForItem(i, item, new SaverFilter(libraryOptions, updateType, false))).ToList();
             if (applicableSavers.Count == 0)
             {
                 return;
@@ -761,32 +749,32 @@ namespace MediaBrowser.Providers.Manager
         /// <summary>
         /// Determines whether [is saver enabled for item] [the specified saver].
         /// </summary>
-        private bool IsSaverEnabledForItem(IMetadataSaver saver, BaseItem item, LibraryOptions libraryOptions, ItemUpdateType updateType, bool includeDisabled)
+        private bool IsSaverEnabledForItem(IMetadataSaver saver, BaseItem item, SaverFilter filter)
         {
             var options = GetMetadataOptions(item);
 
             try
             {
-                if (!saver.IsEnabledFor(item, updateType))
+                if (!saver.IsEnabledFor(item, filter.UpdateType))
                 {
                     return false;
                 }
 
-                if (!includeDisabled)
+                if (!filter.IncludeDisabled)
                 {
-                    if (libraryOptions.MetadataSavers is null)
+                    if (filter.LibraryOptions.MetadataSavers is null)
                     {
                         if (options.DisabledMetadataSavers.Contains(saver.Name, StringComparison.OrdinalIgnoreCase))
                         {
                             return false;
                         }
 
-                        if (IsLocalSaveDisabledFor(saver, item, updateType))
+                        if (IsLocalSaveDisabledFor(saver, item, filter.UpdateType))
                         {
                             return false;
                         }
                     }
-                    else if (IsMissingFromLibrarySavers(libraryOptions.MetadataSavers, saver))
+                    else if (IsMissingFromLibrarySavers(filter.LibraryOptions.MetadataSavers, saver))
                     {
                         return false;
                     }
@@ -877,7 +865,7 @@ namespace MediaBrowser.Providers.Manager
 
             var options = GetMetadataOptions(referenceItem);
             var libraryPath = GetLibraryPathForItem(referenceItem);
-            var providers = GetMetadataProvidersInternal<TItemType>(referenceItem, libraryOptions, options, searchInfo.IncludeDisabledProviders, false, libraryPath)
+            var providers = GetMetadataProvidersInternal<TItemType>(referenceItem, new MetadataProviderQuery(libraryOptions, options, searchInfo.IncludeDisabledProviders, false, libraryPath))
                 .OfType<IRemoteSearchProvider<TLookupType>>();
 
             if (!string.IsNullOrEmpty(searchInfo.SearchProviderName))
@@ -1055,5 +1043,45 @@ namespace MediaBrowser.Providers.Manager
             string ItemTypeName,
             bool IncludeDisabled,
             bool ForceEnableInternetMetadata);
+
+        /// <summary>
+        /// What a metadata saver is checked against: the library options, the type of the update and whether disabled savers count.
+        /// </summary>
+        /// <param name="LibraryOptions">The library options.</param>
+        /// <param name="UpdateType">The type of the update.</param>
+        /// <param name="IncludeDisabled">Whether to include disabled savers.</param>
+        private readonly record struct SaverFilter(LibraryOptions LibraryOptions, ItemUpdateType UpdateType, bool IncludeDisabled);
+
+        /// <summary>
+        /// Whether disabled providers are included and whether internet metadata is force-enabled.
+        /// </summary>
+        /// <param name="IncludeDisabled">Whether to include disabled providers.</param>
+        /// <param name="ForceEnableInternetMetadata">Whether internet metadata is force-enabled.</param>
+        private readonly record struct ProviderInclusion(bool IncludeDisabled, bool ForceEnableInternetMetadata);
+
+        /// <summary>
+        /// The options a metadata provider lookup runs with.
+        /// </summary>
+        /// <param name="LibraryOptions">The library options.</param>
+        /// <param name="GlobalMetadataOptions">The global metadata options.</param>
+        /// <param name="IncludeDisabled">Whether to include disabled providers.</param>
+        /// <param name="ForceEnableInternetMetadata">Whether internet metadata is force-enabled.</param>
+        /// <param name="LibraryPath">The path of the collection folder providing the library options.</param>
+        private readonly record struct MetadataProviderQuery(LibraryOptions LibraryOptions, MetadataOptions GlobalMetadataOptions, bool IncludeDisabled, bool ForceEnableInternetMetadata, string LibraryPath);
+
+        /// <summary>
+        /// The refresh options an image provider is checked against, and whether disabled providers count.
+        /// </summary>
+        /// <param name="RefreshOptions">The image refresh options.</param>
+        /// <param name="IncludeDisabled">Whether to include disabled providers.</param>
+        private readonly record struct ImageProviderFilter(ImageRefreshOptions RefreshOptions, bool IncludeDisabled);
+
+        /// <summary>
+        /// The language preferences and the cancellation token of a remote image request.
+        /// </summary>
+        /// <param name="PreferredLanguage">The preferred language.</param>
+        /// <param name="IncludeAllLanguages">Whether to include all languages in results.</param>
+        /// <param name="CancellationToken">The cancellation token.</param>
+        private readonly record struct RemoteImageRequest(string PreferredLanguage, bool IncludeAllLanguages, CancellationToken CancellationToken);
     }
 }
