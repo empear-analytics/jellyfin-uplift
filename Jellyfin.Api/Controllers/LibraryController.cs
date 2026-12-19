@@ -1012,8 +1012,7 @@ public class LibraryController : BaseJellyfinApiController
             CollectionType.tvshows => new[] { "Series", "Season", "Episode" },
             CollectionType.books => new[] { "Book", "AudioBook" },
             CollectionType.music => new[] { "MusicArtist", "MusicAlbum", "Audio", "MusicVideo" },
-            CollectionType.homevideos => new[] { "Video", "Photo" },
-            CollectionType.photos => new[] { "Video", "Photo" },
+            CollectionType.homevideos or CollectionType.photos => new[] { "Video", "Photo" },
             CollectionType.musicvideos => new[] { "MusicVideo" },
             _ => new[] { "Series", "Season", "Episode", "Movie" }
         };
