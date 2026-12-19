@@ -190,8 +190,7 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
         {
             var seasonNumber = virtualSeason.IndexNumber;
             // If there's a physical season with the same number or no episodes in the season, delete it
-            if ((seasonNumber.HasValue && physicalSeasonNumbers.Contains(seasonNumber.Value))
-                || virtualSeason.GetEpisodes().Count == 0)
+            if (IsObsoleteVirtualSeason(seasonNumber, physicalSeasonNumbers, virtualSeason))
             {
                 Logger.LogInformation("Removing virtual season {SeasonNumber} in series {SeriesName}", virtualSeason.IndexNumber, series.Name);
 
@@ -205,6 +204,12 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
                     false);
             }
         }
+    }
+
+    private static bool IsObsoleteVirtualSeason(int? seasonNumber, HashSet<int> physicalSeasonNumbers, Season virtualSeason)
+    {
+        return (seasonNumber.HasValue && physicalSeasonNumbers.Contains(seasonNumber.Value))
+            || virtualSeason.GetEpisodes().Count == 0;
     }
 
     internal static HashSet<string> GetPresentEpisodeIds(IEnumerable<Episode> episodes)
