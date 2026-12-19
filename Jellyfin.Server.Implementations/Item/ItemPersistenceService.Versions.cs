@@ -99,6 +99,13 @@ public partial class ItemPersistenceService
             sortOrder++;
         }
 
+        DemoteAlternateVersions(context, video, newLinkedChildren, existingChildIds);
+
+        DeleteOrphanedVersions(context, video, newLinkedChildren, allLinkedChildrenByParent);
+    }
+
+    private void DemoteAlternateVersions(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren, HashSet<Guid> existingChildIds)
+    {
         var linkedChildIds = newLinkedChildren
             .Select(c => c.ChildId)
             // A video listed among its own versions would be pointed at itself.
@@ -130,8 +137,6 @@ public partial class ItemPersistenceService
                     video.Id);
             }
         }
-
-        DeleteOrphanedVersions(context, video, newLinkedChildren, allLinkedChildrenByParent);
     }
 
     private void DeleteOrphanedVersions(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren, Dictionary<Guid, List<LinkedChildEntity>> allLinkedChildrenByParent)
