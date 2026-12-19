@@ -204,35 +204,7 @@ public partial class VideosController : BaseJellyfinApiController
 
         foreach (var item in items.Where(i => !i.Id.Equals(primaryVersion.Id)))
         {
-            item.SetPrimaryVersionId(primaryVersion.Id);
-
-            await item.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-
-            // Re-route any playlist/collection references from this item to the primary
-            await _libraryManager.RerouteLinkedChildReferencesAsync(item.Id, primaryVersion.Id).ConfigureAwait(false);
-
-            if (!alternateVersionsOfPrimary.Any(i => i.ItemId.HasValue && i.ItemId.Value.Equals(item.Id)))
-            {
-                alternateVersionsOfPrimary.Add(new LinkedChild
-                {
-                    ItemId = item.Id,
-                    Type = LinkedChildType.LinkedAlternateVersion
-                });
-            }
-
-            foreach (var linkedItem in item.LinkedAlternateVersions)
-            {
-                if (linkedItem.ItemId.HasValue && !alternateVersionsOfPrimary.Any(i => i.ItemId.HasValue && i.ItemId.Value.Equals(linkedItem.ItemId.Value)))
-                {
-                    alternateVersionsOfPrimary.Add(linkedItem);
-                }
-            }
-
-            if (item.LinkedAlternateVersions.Length > 0)
-            {
-                item.LinkedAlternateVersions = Array.Empty<LinkedChild>();
-                await item.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-            }
+            await MergeIntoPrimaryAsync(item, primaryVersion, alternateVersionsOfPrimary).ConfigureAwait(false);
         }
 
         primaryVersion.LinkedAlternateVersions = alternateVersionsOfPrimary.ToArray();
@@ -260,5 +232,38 @@ public partial class VideosController : BaseJellyfinApiController
         }
 
         return primaryVersion;
+    }
+
+    private async Task MergeIntoPrimaryAsync(Video item, Video primaryVersion, List<LinkedChild> alternateVersionsOfPrimary)
+    {
+        item.SetPrimaryVersionId(primaryVersion.Id);
+
+        await item.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+
+        // Re-route any playlist/collection references from this item to the primary
+        await _libraryManager.RerouteLinkedChildReferencesAsync(item.Id, primaryVersion.Id).ConfigureAwait(false);
+
+        if (!alternateVersionsOfPrimary.Any(i => i.ItemId.HasValue && i.ItemId.Value.Equals(item.Id)))
+        {
+            alternateVersionsOfPrimary.Add(new LinkedChild
+            {
+                ItemId = item.Id,
+                Type = LinkedChildType.LinkedAlternateVersion
+            });
+        }
+
+        foreach (var linkedItem in item.LinkedAlternateVersions)
+        {
+            if (linkedItem.ItemId.HasValue && !alternateVersionsOfPrimary.Any(i => i.ItemId.HasValue && i.ItemId.Value.Equals(linkedItem.ItemId.Value)))
+            {
+                alternateVersionsOfPrimary.Add(linkedItem);
+            }
+        }
+
+        if (item.LinkedAlternateVersions.Length > 0)
+        {
+            item.LinkedAlternateVersions = Array.Empty<LinkedChild>();
+            await item.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+        }
     }
 }
