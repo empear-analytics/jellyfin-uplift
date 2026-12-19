@@ -424,34 +424,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
 
                 if (child.IsDirectory)
                 {
-                    if (NamingOptions.AllExtrasTypesFolderNames.ContainsKey(filename))
+                    var exit = ResolveFolderRip<T>(child, path, directoryService, multiDiscFolders);
+                    if (exit.Returned)
                     {
-                        continue;
+                        return exit.Value;
                     }
-
-                    if (IsDvdDirectory(child.FullName, filename, directoryService))
-                    {
-                        var movie = new T
-                        {
-                            Path = path,
-                            VideoType = VideoType.Dvd
-                        };
-                        Set3DFormat(movie);
-                        return movie;
-                    }
-
-                    if (IsBluRayDirectory(filename))
-                    {
-                        var movie = new T
-                        {
-                            Path = path,
-                            VideoType = VideoType.BluRay
-                        };
-                        Set3DFormat(movie);
-                        return movie;
-                    }
-
-                    multiDiscFolders.Add(child);
                 }
                 else if (IsDvdFile(filename))
                 {
@@ -500,6 +477,42 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             }
 
             return null;
+        }
+
+        private FolderRipExit<T> ResolveFolderRip<T>(FileSystemMetadata child, string path, IDirectoryService directoryService, List<FileSystemMetadata> multiDiscFolders)
+            where T : Video, new()
+        {
+            var filename = child.Name;
+
+            if (NamingOptions.AllExtrasTypesFolderNames.ContainsKey(filename))
+            {
+                return new FolderRipExit<T>(false, default);
+            }
+
+            if (IsDvdDirectory(child.FullName, filename, directoryService))
+            {
+                var movie = new T
+                {
+                    Path = path,
+                    VideoType = VideoType.Dvd
+                };
+                Set3DFormat(movie);
+                return new FolderRipExit<T>(true, movie);
+            }
+
+            if (IsBluRayDirectory(filename))
+            {
+                var movie = new T
+                {
+                    Path = path,
+                    VideoType = VideoType.BluRay
+                };
+                Set3DFormat(movie);
+                return new FolderRipExit<T>(true, movie);
+            }
+
+            multiDiscFolders.Add(child);
+            return new FolderRipExit<T>(false, default);
         }
 
         /// <summary>
@@ -598,5 +611,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
 
             return !_validCollectionTypes.Contains(collectionType.Value);
         }
+
+        private readonly record struct FolderRipExit<T>(bool Returned, T Value);
     }
 }
