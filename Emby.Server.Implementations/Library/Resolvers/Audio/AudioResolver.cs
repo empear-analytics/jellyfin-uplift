@@ -160,18 +160,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             var files = new List<FileSystemMetadata>();
             var leftOver = new List<FileSystemMetadata>();
 
-            // Loop through each child file/folder and see if we find a video
-            foreach (var child in fileSystemEntries)
-            {
-                if (child.IsDirectory)
-                {
-                    leftOver.Add(child);
-                }
-                else
-                {
-                    files.Add(child);
-                }
-            }
+            SplitFilesAndDirectories(fileSystemEntries, files, leftOver);
 
             var resolver = new AudioBookListResolver(_namingOptions);
             var resolverResult = resolver.Resolve(files).ToList();
@@ -198,26 +187,45 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
                     continue;
                 }
 
-                var firstMedia = resolvedItem.Files[0];
-
-                var libraryItem = new AudioBook
-                {
-                    Path = firstMedia.Path,
-                    IsInMixedFolder = isInMixedFolder,
-                    ProductionYear = resolvedItem.Year,
-                    Name = parseName ?
-                        resolvedItem.Name :
-                        Path.GetFileNameWithoutExtension(firstMedia.Path),
-                    // AdditionalParts = resolvedItem.Files.Skip(1).Select(i => i.Path).ToArray(),
-                    // LocalAlternateVersions = resolvedItem.AlternateVersions.Select(i => i.Path).ToArray()
-                };
-
-                result.Items.Add(libraryItem);
+                result.Items.Add(CreateAudioBook(resolvedItem, isInMixedFolder, parseName));
             }
 
             result.ExtraFiles.AddRange(files.Where(i => !ContainsFile(resolverResult, i)));
 
             return result;
+        }
+
+        private static void SplitFilesAndDirectories(IEnumerable<FileSystemMetadata> fileSystemEntries, List<FileSystemMetadata> files, List<FileSystemMetadata> leftOver)
+        {
+            // Loop through each child file/folder and see if we find a video
+            foreach (var child in fileSystemEntries)
+            {
+                if (child.IsDirectory)
+                {
+                    leftOver.Add(child);
+                }
+                else
+                {
+                    files.Add(child);
+                }
+            }
+        }
+
+        private static AudioBook CreateAudioBook(AudioBookInfo resolvedItem, bool isInMixedFolder, bool parseName)
+        {
+            var firstMedia = resolvedItem.Files[0];
+
+            return new AudioBook
+            {
+                Path = firstMedia.Path,
+                IsInMixedFolder = isInMixedFolder,
+                ProductionYear = resolvedItem.Year,
+                Name = parseName ?
+                    resolvedItem.Name :
+                    Path.GetFileNameWithoutExtension(firstMedia.Path),
+                // AdditionalParts = resolvedItem.Files.Skip(1).Select(i => i.Path).ToArray(),
+                // LocalAlternateVersions = resolvedItem.AlternateVersions.Select(i => i.Path).ToArray()
+            };
         }
 
         private static bool ContainsFile(IEnumerable<AudioBookInfo> result, FileSystemMetadata file)
