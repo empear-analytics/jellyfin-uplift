@@ -128,28 +128,18 @@ public class ListingsManager : IListingsManager
         {
             if (!IsListingProviderEnabledForTuner(providerInfo, channel.TunerHostId))
             {
-                _logger.LogDebug(
-                    "Skipping getting programs for channel {0}-{1} from {2}-{3}, because it's not enabled for this tuner.",
-                    channel.Number,
-                    channel.Name,
-                    provider.Name,
-                    providerInfo.ListingsId ?? string.Empty);
+                LogProgramsSkippedForTuner(channel, provider, providerInfo);
                 continue;
             }
 
-            _logger.LogDebug(
-                "Getting programs for channel {0}-{1} from {2}-{3}",
-                channel.Number,
-                channel.Name,
-                provider.Name,
-                providerInfo.ListingsId ?? string.Empty);
+            LogGettingPrograms(channel, provider, providerInfo);
 
             var epgChannels = await GetEpgChannels(provider, providerInfo, true, cancellationToken).ConfigureAwait(false);
 
             var epgChannel = GetEpgChannelFromTunerChannel(providerInfo.ChannelMappings, channel, epgChannels);
             if (epgChannel is null)
             {
-                _logger.LogDebug("EPG channel not found for tuner channel {0}-{1} from {2}-{3}", channel.Number, channel.Name, provider.Name, providerInfo.ListingsId ?? string.Empty);
+                LogEpgChannelNotFound(channel, provider, providerInfo);
                 continue;
             }
 
@@ -157,12 +147,7 @@ public class ListingsManager : IListingsManager
                 .GetProgramsAsync(providerInfo, epgChannel.Id, startDateUtc, endDateUtc, cancellationToken).ConfigureAwait(false))
                 .ToList();
 
-            // Replace the value that came from the provider with a normalized value
-            foreach (var program in programs)
-            {
-                program.ChannelId = channel.Id;
-                program.Id += "_" + channel.Id;
-            }
+            NormalizeProgramChannelIds(programs, channel);
 
             if (programs.Count > 0)
             {
@@ -171,6 +156,41 @@ public class ListingsManager : IListingsManager
         }
 
         return Enumerable.Empty<ProgramInfo>();
+    }
+
+    private void LogProgramsSkippedForTuner(ChannelInfo channel, IListingsProvider provider, ListingsProviderInfo providerInfo)
+    {
+        _logger.LogDebug(
+            "Skipping getting programs for channel {0}-{1} from {2}-{3}, because it's not enabled for this tuner.",
+            channel.Number,
+            channel.Name,
+            provider.Name,
+            providerInfo.ListingsId ?? string.Empty);
+    }
+
+    private void LogGettingPrograms(ChannelInfo channel, IListingsProvider provider, ListingsProviderInfo providerInfo)
+    {
+        _logger.LogDebug(
+            "Getting programs for channel {0}-{1} from {2}-{3}",
+            channel.Number,
+            channel.Name,
+            provider.Name,
+            providerInfo.ListingsId ?? string.Empty);
+    }
+
+    private void LogEpgChannelNotFound(ChannelInfo channel, IListingsProvider provider, ListingsProviderInfo providerInfo)
+    {
+        _logger.LogDebug("EPG channel not found for tuner channel {0}-{1} from {2}-{3}", channel.Number, channel.Name, provider.Name, providerInfo.ListingsId ?? string.Empty);
+    }
+
+    private static void NormalizeProgramChannelIds(List<ProgramInfo> programs, ChannelInfo channel)
+    {
+        // Replace the value that came from the provider with a normalized value
+        foreach (var program in programs)
+        {
+            program.ChannelId = channel.Id;
+            program.Id += "_" + channel.Id;
+        }
     }
 
     /// <inheritdoc />
