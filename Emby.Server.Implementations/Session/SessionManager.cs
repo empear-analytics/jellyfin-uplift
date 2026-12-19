@@ -2136,20 +2136,7 @@ namespace Emby.Server.Implementations.Session
                     result = result.Where(i => i.UserId.IsEmpty() || i.ContainsUser(userId));
                 }
 
-                result = result.Where(i =>
-                {
-                    if (isApiKey)
-                    {
-                        return true;
-                    }
-
-                    if (user is null)
-                    {
-                        return false;
-                    }
-
-                    return string.IsNullOrWhiteSpace(i.DeviceId) || _deviceManager.CanAccessDevice(user, i.DeviceId);
-                });
+                result = FilterByDeviceAccess(result, isApiKey, user);
             }
             else if (!userIsAdmin)
             {
@@ -2157,6 +2144,34 @@ namespace Emby.Server.Implementations.Session
                 result = result.Where(i => i.UserId.IsEmpty() || i.ContainsUser(userId));
             }
 
+            result = HideAccelerationTypeFromNonAdmin(result, userIsAdmin);
+
+            result = FilterActiveWithin(result, activeWithinSeconds);
+
+            return result.Select(ToSessionInfoDto).ToList();
+        }
+
+        private IEnumerable<SessionInfo> FilterByDeviceAccess(IEnumerable<SessionInfo> result, bool isApiKey, User user)
+        {
+            result = result.Where(i =>
+            {
+                if (isApiKey)
+                {
+                    return true;
+                }
+
+                if (user is null)
+                {
+                    return false;
+                }
+
+                return string.IsNullOrWhiteSpace(i.DeviceId) || _deviceManager.CanAccessDevice(user, i.DeviceId);
+            });
+            return result;
+        }
+
+        private static IEnumerable<SessionInfo> HideAccelerationTypeFromNonAdmin(IEnumerable<SessionInfo> result, bool userIsAdmin)
+        {
             if (!userIsAdmin)
             {
                 // Don't report acceleration type for non-admin users.
@@ -2171,13 +2186,18 @@ namespace Emby.Server.Implementations.Session
                 });
             }
 
+            return result;
+        }
+
+        private static IEnumerable<SessionInfo> FilterActiveWithin(IEnumerable<SessionInfo> result, int? activeWithinSeconds)
+        {
             if (activeWithinSeconds.HasValue && activeWithinSeconds.Value > 0)
             {
                 var minActiveDate = DateTime.UtcNow.AddSeconds(0 - activeWithinSeconds.Value);
                 result = result.Where(i => i.LastActivityDate >= minActiveDate);
             }
 
-            return result.Select(ToSessionInfoDto).ToList();
+            return result;
         }
 
         /// <inheritdoc />
