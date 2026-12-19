@@ -90,17 +90,7 @@ public class ItemUpdateController : BaseJellyfinApiController
             StringComparison.OrdinalIgnoreCase);
 
         // Do this first so that metadata savers can pull the updates from the database.
-        if (request.People is not null)
-        {
-            _libraryManager.UpdatePeople(
-                item,
-                request.People.Select(x => new PersonInfo
-                {
-                    Name = x.Name,
-                    Role = x.Role,
-                    Type = x.Type
-                }).ToList());
-        }
+        UpdatePeople(request, item);
 
         await UpdateItem(request, item).ConfigureAwait(false);
 
@@ -108,29 +98,9 @@ public class ItemUpdateController : BaseJellyfinApiController
 
         await item.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
 
-        if (isLockedChanged && item.IsFolder)
-        {
-            var folder = (Folder)item;
+        await UpdateChildLocksAsync(item, newLockData, isLockedChanged).ConfigureAwait(false);
 
-            foreach (var child in folder.GetRecursiveChildren())
-            {
-                child.IsLocked = newLockData;
-                await child.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-            }
-        }
-
-        if (displayOrderChanged)
-        {
-            _providerManager.QueueRefresh(
-                series!.Id,
-                new MetadataRefreshOptions(new DirectoryService(_fileSystem))
-                {
-                    MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
-                    ImageRefreshMode = MetadataRefreshMode.FullRefresh,
-                    ReplaceAllMetadata = true
-                },
-                RefreshPriority.High);
-        }
+        QueueSeriesRefresh(series, displayOrderChanged);
 
         return NoContent();
     }
@@ -518,6 +488,51 @@ public class ItemUpdateController : BaseJellyfinApiController
         return inheritedContentType is null
             || inheritedContentType == CollectionType.tvshows
             || inheritedContentType == CollectionType.movies;
+    }
+
+    private async Task UpdateChildLocksAsync(BaseItem item, bool newLockData, bool isLockedChanged)
+    {
+        if (isLockedChanged && item.IsFolder)
+        {
+            var folder = (Folder)item;
+
+            foreach (var child in folder.GetRecursiveChildren())
+            {
+                child.IsLocked = newLockData;
+                await child.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private void QueueSeriesRefresh(Series? series, bool displayOrderChanged)
+    {
+        if (displayOrderChanged)
+        {
+            _providerManager.QueueRefresh(
+                series!.Id,
+                new MetadataRefreshOptions(new DirectoryService(_fileSystem))
+                {
+                    MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
+                    ImageRefreshMode = MetadataRefreshMode.FullRefresh,
+                    ReplaceAllMetadata = true
+                },
+                RefreshPriority.High);
+        }
+    }
+
+    private void UpdatePeople(BaseItemDto request, BaseItem item)
+    {
+        if (request.People is not null)
+        {
+            _libraryManager.UpdatePeople(
+                item,
+                request.People.Select(x => new PersonInfo
+                {
+                    Name = x.Name,
+                    Role = x.Role,
+                    Type = x.Type
+                }).ToList());
+        }
     }
 
     private SeriesStatus? GetSeriesStatus(BaseItemDto item)
