@@ -414,15 +414,7 @@ namespace MediaBrowser.Providers.Manager
             {
                 if (season is not null && season.IndexNumber.HasValue)
                 {
-                    var seriesFolder = season.SeriesPath;
-
-                    var seasonMarker = season.IndexNumber.Value == 0
-                                           ? "-specials"
-                                           : season.IndexNumber.Value.ToString("00", CultureInfo.InvariantCulture);
-
-                    var imageFilename = "season" + seasonMarker + "-poster" + extension;
-
-                    return Path.Combine(seriesFolder, imageFilename);
+                    return GetSeasonImagePath(season, "-poster", extension);
                 }
             }
 
@@ -432,15 +424,7 @@ namespace MediaBrowser.Providers.Manager
                     && season.IndexNumber.HasValue
                     && (imageIndex is null || imageIndex == 0))
                 {
-                    var seriesFolder = season.SeriesPath;
-
-                    var seasonMarker = season.IndexNumber.Value == 0
-                                        ? "-specials"
-                                        : season.IndexNumber.Value.ToString("00", CultureInfo.InvariantCulture);
-
-                    var imageFilename = "season" + seasonMarker + "-fanart" + extension;
-
-                    return Path.Combine(seriesFolder, imageFilename);
+                    return GetSeasonImagePath(season, "-fanart", extension);
                 }
             }
 
@@ -448,15 +432,7 @@ namespace MediaBrowser.Providers.Manager
             {
                 if (season is not null && season.IndexNumber.HasValue)
                 {
-                    var seriesFolder = season.SeriesPath;
-
-                    var seasonMarker = season.IndexNumber.Value == 0
-                                           ? "-specials"
-                                           : season.IndexNumber.Value.ToString("00", CultureInfo.InvariantCulture);
-
-                    var imageFilename = "season" + seasonMarker + "-landscape" + extension;
-
-                    return Path.Combine(seriesFolder, imageFilename);
+                    return GetSeasonImagePath(season, "-landscape", extension);
                 }
 
                 if (item.IsInMixedFolder)
@@ -471,15 +447,7 @@ namespace MediaBrowser.Providers.Manager
             {
                 if (season is not null && season.IndexNumber.HasValue)
                 {
-                    var seriesFolder = season.SeriesPath;
-
-                    var seasonMarker = season.IndexNumber.Value == 0
-                                           ? "-specials"
-                                           : season.IndexNumber.Value.ToString("00", CultureInfo.InvariantCulture);
-
-                    var imageFilename = "season" + seasonMarker + "-banner" + extension;
-
-                    return Path.Combine(seriesFolder, imageFilename);
+                    return GetSeasonImagePath(season, "-banner", extension);
                 }
             }
 
@@ -487,15 +455,7 @@ namespace MediaBrowser.Providers.Manager
             {
                 if (season is not null && season.IndexNumber.HasValue)
                 {
-                    var seriesFolder = season.SeriesPath;
-
-                    var seasonMarker = season.IndexNumber.Value == 0
-                                        ? "-specials"
-                                        : season.IndexNumber.Value.ToString("00", CultureInfo.InvariantCulture);
-
-                    var imageFilename = "season" + seasonMarker + "-logo" + extension;
-
-                    return Path.Combine(seriesFolder, imageFilename);
+                    return GetSeasonImagePath(season, "-logo", extension);
                 }
             }
 
@@ -565,6 +525,19 @@ namespace MediaBrowser.Providers.Manager
             return path;
         }
 
+        private static string GetSeasonImagePath(Season season, string imageSuffix, string extension)
+        {
+            var seriesFolder = season.SeriesPath;
+
+            var seasonMarker = season.IndexNumber.Value == 0
+                                   ? "-specials"
+                                   : season.IndexNumber.Value.ToString("00", CultureInfo.InvariantCulture);
+
+            var imageFilename = "season" + seasonMarker + imageSuffix + extension;
+
+            return Path.Combine(seriesFolder, imageFilename);
+        }
+
         private string GetBackdropSaveFilename(IEnumerable<ItemImageInfo> images, string zeroIndexFilename, string numberedIndexPrefix, int? index)
         {
             if (index.HasValue && index.Value == 0)
@@ -615,15 +588,7 @@ namespace MediaBrowser.Providers.Manager
 
                     if (season is not null && season.IndexNumber.HasValue)
                     {
-                        var seriesFolder = season.SeriesPath;
-
-                        var seasonMarker = season.IndexNumber.Value == 0
-                                               ? "-specials"
-                                               : season.IndexNumber.Value.ToString("00", CultureInfo.InvariantCulture);
-
-                        var imageFilename = "season" + seasonMarker + "-fanart" + extension;
-
-                        return new[] { Path.Combine(seriesFolder, imageFilename) };
+                        return new[] { GetSeasonImagePath(season, "-fanart", extension) };
                     }
 
                     return new[]
@@ -658,15 +623,7 @@ namespace MediaBrowser.Providers.Manager
             {
                 if (season is not null && season.IndexNumber.HasValue)
                 {
-                    var seriesFolder = season.SeriesPath;
-
-                    var seasonMarker = season.IndexNumber.Value == 0
-                                           ? "-specials"
-                                           : season.IndexNumber.Value.ToString("00", CultureInfo.InvariantCulture);
-
-                    var imageFilename = "season" + seasonMarker + "-poster" + extension;
-
-                    return new[] { Path.Combine(seriesFolder, imageFilename) };
+                    return new[] { GetSeasonImagePath(season, "-poster", extension) };
                 }
 
                 if (item is Episode)
