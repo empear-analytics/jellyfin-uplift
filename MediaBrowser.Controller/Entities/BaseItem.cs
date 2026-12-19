@@ -1318,9 +1318,7 @@ namespace MediaBrowser.Controller.Entities
             // versions that share a season folder (e.g. "Greyscale" instead of the full
             // "Show - S01E02 - Title - Greyscale"). The prefix is already retreated to a delimiter
             // boundary (see GetCommonVersionPrefix).
-            if (!string.IsNullOrEmpty(commonPrefix)
-                && displayName.Length > commonPrefix.Length
-                && displayName.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase))
+            if (IsLabelledByCommonPrefix(displayName, commonPrefix))
             {
                 var name = displayName.AsSpan(commonPrefix.Length).TrimStart([' ', .. VersionDelimiters]);
                 if (!name.IsWhiteSpace())
@@ -1348,6 +1346,13 @@ namespace MediaBrowser.Controller.Entities
             {
                 terms.Add(displayName);
             }
+        }
+
+        private static bool IsLabelledByCommonPrefix(string displayName, string commonPrefix)
+        {
+            return !string.IsNullOrEmpty(commonPrefix)
+                && displayName.Length > commonPrefix.Length
+                && displayName.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase);
         }
 
         private static void AddVideoFormatTerms(List<string> terms, Video video)
