@@ -81,7 +81,7 @@ namespace MediaBrowser.Providers.Manager
                 if (currentImage is not null)
                 {
                     var imageInMetadataFolder = currentImage.Path.StartsWith(itemMetadataPath, StringComparison.OrdinalIgnoreCase);
-                    if (imageInMetadataFolder || canDeleteLocal || item.IsSaveLocalMetadataEnabled())
+                    if (IsRemovableImage(imageInMetadataFolder, canDeleteLocal, item))
                     {
                         singular.Add(currentImage);
                     }
@@ -91,7 +91,7 @@ namespace MediaBrowser.Providers.Manager
             foreach (var backdrop in item.GetImages(ImageType.Backdrop))
             {
                 var imageInMetadataFolder = backdrop.Path.StartsWith(itemMetadataPath, StringComparison.OrdinalIgnoreCase);
-                if (imageInMetadataFolder || canDeleteLocal || item.IsSaveLocalMetadataEnabled())
+                if (IsRemovableImage(imageInMetadataFolder, canDeleteLocal, item))
                 {
                     singular.Add(backdrop);
                 }
@@ -100,6 +100,11 @@ namespace MediaBrowser.Providers.Manager
             PruneImages(item, singular);
 
             return singular.Count > 0;
+        }
+
+        private static bool IsRemovableImage(bool imageInMetadataFolder, bool canDeleteLocal, BaseItem item)
+        {
+            return imageInMetadataFolder || canDeleteLocal || item.IsSaveLocalMetadataEnabled();
         }
 
         /// <summary>
