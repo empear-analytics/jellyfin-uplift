@@ -103,13 +103,7 @@ public sealed partial class BaseItemRepository
             var versionsWithAudio = DescendantQueryHelper.GetPrimaryVersionIdsMatching(context, criteria);
             var foldersWithAudio = DescendantQueryHelper.GetFolderIdsMatching(context, criteria);
 
-            baseQuery = baseQuery
-                .Where(e =>
-                    (!e.IsFolder
-                        && !e.MediaStreams!.Any(ms => ms.StreamType == MediaStreamTypeEntity.Audio
-                            && (ms.Language == lang || (undetermined && string.IsNullOrEmpty(ms.Language))))
-                        && !versionsWithAudio.Contains(e.Id))
-                    || (e.IsFolder && !foldersWithAudio.Contains(e.Id)));
+            baseQuery = baseQuery.Where(BuildNoAudioTrackPredicate(lang, undetermined, versionsWithAudio, foldersWithAudio));
         }
 
         return baseQuery;
