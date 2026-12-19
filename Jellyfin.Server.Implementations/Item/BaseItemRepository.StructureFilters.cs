@@ -104,11 +104,7 @@ public sealed partial class BaseItemRepository
             }
             else
             {
-                baseQuery = baseQuery
-                    .Where(e =>
-                        (!e.IsFolder && !e.Chapters!.Any(f => f.ImagePath != null)
-                            && !versionsWithChapterImages.Contains(e.Id))
-                        || (e.IsFolder && !foldersWithChapterImages.Contains(e.Id)));
+                baseQuery = baseQuery.Where(BuildNoChapterImagePredicate(versionsWithChapterImages, foldersWithChapterImages));
             }
         }
 
