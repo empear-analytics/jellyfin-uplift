@@ -83,7 +83,7 @@ public partial class TrickplayManager : ITrickplayManager
     public async Task MoveGeneratedTrickplayDataAsync(Video video, LibraryOptions libraryOptions, CancellationToken cancellationToken)
     {
         var options = _config.Configuration.TrickplayOptions;
-        if (libraryOptions is null || !libraryOptions.EnableTrickplayImageExtraction || !CanGenerateTrickplay(video, options.Interval))
+        if (IsTrickplayMoveSkipped(video, libraryOptions, options.Interval))
         {
             return;
         }
@@ -102,7 +102,7 @@ public partial class TrickplayManager : ITrickplayManager
             {
                 var localDirFiles = localOutputDir.EnumerateFiles();
                 var mediaDirExists = mediaOutputDir.Exists;
-                if (localDirFiles.Any() && ((mediaDirExists && mediaOutputDir.EnumerateFiles().Any()) || !mediaDirExists))
+                if (IsMovableToDirectory(localDirFiles, mediaOutputDir, mediaDirExists))
                 {
                     // Move images from local dir to media dir
                     MoveContent(localOutputDir.FullName, mediaOutputDir.FullName);
@@ -113,7 +113,7 @@ public partial class TrickplayManager : ITrickplayManager
             {
                 var mediaDirFiles = mediaOutputDir.EnumerateFiles();
                 var localDirExists = localOutputDir.Exists;
-                if (mediaDirFiles.Any() && ((localDirExists && localOutputDir.EnumerateFiles().Any()) || !localDirExists))
+                if (IsMovableToDirectory(mediaDirFiles, localOutputDir, localDirExists))
                 {
                     // Move images from media dir to local dir
                     MoveContent(mediaOutputDir.FullName, localOutputDir.FullName);
@@ -121,6 +121,16 @@ public partial class TrickplayManager : ITrickplayManager
                 }
             }
         }
+    }
+
+    private bool IsTrickplayMoveSkipped(Video video, LibraryOptions libraryOptions, int interval)
+    {
+        return libraryOptions is null || !libraryOptions.EnableTrickplayImageExtraction || !CanGenerateTrickplay(video, interval);
+    }
+
+    private static bool IsMovableToDirectory(IEnumerable<FileInfo> sourceFiles, DirectoryInfo destinationDir, bool destinationDirExists)
+    {
+        return sourceFiles.Any() && ((destinationDirExists && destinationDir.EnumerateFiles().Any()) || !destinationDirExists);
     }
 
     private void MoveContent(string sourceFolder, string destinationFolder)
