@@ -361,27 +361,32 @@ public class GuideManager : IGuideManager
                 continue;
             }
 
-            if (!currentIdList.Contains(itemId))
-            {
-                var item = _libraryManager.GetItemById(itemId);
-
-                if (item is not null)
-                {
-                    _libraryManager.DeleteItem(
-                        item,
-                        new DeleteOptions
-                        {
-                            DeleteFileLocation = false,
-                            DeleteFromExternalProvider = false
-                        },
-                        false);
-                }
-            }
+            DeleteStaleItem(currentIdList, itemId);
 
             numComplete++;
             double percent = numComplete / (double)list.Count;
 
             progress.Report(100 * percent);
+        }
+    }
+
+    private void DeleteStaleItem(Guid[] currentIdList, Guid itemId)
+    {
+        if (!currentIdList.Contains(itemId))
+        {
+            var item = _libraryManager.GetItemById(itemId);
+
+            if (item is not null)
+            {
+                _libraryManager.DeleteItem(
+                    item,
+                    new DeleteOptions
+                    {
+                        DeleteFileLocation = false,
+                        DeleteFromExternalProvider = false
+                    },
+                    false);
+            }
         }
     }
 
