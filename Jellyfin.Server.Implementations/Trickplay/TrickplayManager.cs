@@ -452,10 +452,8 @@ public partial class TrickplayManager : ITrickplayManager
                 }
 
                 // We support video backdrops, but we should not generate trickplay images for them
-                var parentDirectory = Directory.GetParent(video.Path);
-                if (parentDirectory is not null && string.Equals(parentDirectory.Name, "backdrops", StringComparison.OrdinalIgnoreCase))
+                if (IsBackdropMedia(video))
                 {
-                    _logger.LogDebug("Ignoring backdrop media found at {Path} for item {ItemID}", video.Path, video.Id);
                     return;
                 }
 
@@ -490,12 +488,7 @@ public partial class TrickplayManager : ITrickplayManager
                 var container = mediaSource.Container;
 
                 // Checks for write permission before generating images
-                if (saveWithMedia)
-                {
-                    _logger.LogDebug("Verifying write permission in media directory {OutputDir}", outputDir);
-                    Directory.CreateDirectory(outputDir.FullName);
-                    FileHelper.CreateEmpty(Path.Combine(outputDir.FullName, ".jellyfin-trickplay"));
-                }
+                VerifyWritePermission(saveWithMedia, outputDir);
 
                 _logger.LogInformation("Creating trickplay files at {Width} width, for {Path} [ID: {ItemId}]", actualWidth, mediaPath, video.Id);
                 imgTempDir = await _mediaEncoder.ExtractVideoImagesOnIntervalAccelerated(
@@ -541,6 +534,28 @@ public partial class TrickplayManager : ITrickplayManager
                     Directory.Delete(imgTempDir, true);
                 }
             }
+        }
+    }
+
+    private bool IsBackdropMedia(Video video)
+    {
+        var parentDirectory = Directory.GetParent(video.Path);
+        if (parentDirectory is not null && string.Equals(parentDirectory.Name, "backdrops", StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.LogDebug("Ignoring backdrop media found at {Path} for item {ItemID}", video.Path, video.Id);
+            return true;
+        }
+
+        return false;
+    }
+
+    private void VerifyWritePermission(bool saveWithMedia, DirectoryInfo outputDir)
+    {
+        if (saveWithMedia)
+        {
+            _logger.LogDebug("Verifying write permission in media directory {OutputDir}", outputDir);
+            Directory.CreateDirectory(outputDir.FullName);
+            FileHelper.CreateEmpty(Path.Combine(outputDir.FullName, ".jellyfin-trickplay"));
         }
     }
 
