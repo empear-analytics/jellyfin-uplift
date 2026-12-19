@@ -40,4 +40,17 @@ public sealed partial class BaseItemRepository
 
         return baseQuery;
     }
+
+    private IQueryable<BaseItemEntity> ApplyPersonByNameFilter(IQueryable<BaseItemEntity> baseQuery, JellyfinDbContext context, IReadOnlyList<string> itemByNameTypes, IQueryable<BaseItemEntity> accessibleItems)
+    {
+        var personType = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Person];
+        if (itemByNameTypes.Contains(personType))
+        {
+            baseQuery = baseQuery.Where(e => e.Type != personType
+                || context.Peoples.Any(p => p.Name == e.Name
+                    && context.PeopleBaseItemMap.Any(m => m.PeopleId == p.Id && accessibleItems.Any(i => i.Id == m.ItemId))));
+        }
+
+        return baseQuery;
+    }
 }

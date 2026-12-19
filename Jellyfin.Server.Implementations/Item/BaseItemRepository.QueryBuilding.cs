@@ -353,12 +353,7 @@ public sealed partial class BaseItemRepository
                     : orderedQuery.ThenByDescending(expression);
             }
 
-            if (firstOrdering.OrderBy is ItemSortBy.Default or ItemSortBy.SortName)
-            {
-                orderedQuery = firstOrdering.SortOrder == SortOrder.Ascending
-                    ? orderedQuery.ThenBy(e => e.Name)
-                    : orderedQuery.ThenByDescending(e => e.Name);
-            }
+            orderedQuery = ApplyNameTiebreak(orderedQuery, firstOrdering);
 
             foreach (var item in orderBy.Skip(1))
             {
@@ -553,13 +548,7 @@ public sealed partial class BaseItemRepository
             context.BaseItems.AsNoTracking(),
             new InternalItemsQuery(filter.User) { TopParentIds = topParentIds, IncludeOwnedItems = true });
 
-        var personType = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Person];
-        if (itemByNameTypes.Contains(personType))
-        {
-            baseQuery = baseQuery.Where(e => e.Type != personType
-                || context.Peoples.Any(p => p.Name == e.Name
-                    && context.PeopleBaseItemMap.Any(m => m.PeopleId == p.Id && accessibleItems.Any(i => i.Id == m.ItemId))));
-        }
+        baseQuery = ApplyPersonByNameFilter(baseQuery, context, itemByNameTypes, accessibleItems);
 
         baseQuery = ApplyItemValueByNameFilters(baseQuery, context, itemByNameTypes, accessibleItems);
 
