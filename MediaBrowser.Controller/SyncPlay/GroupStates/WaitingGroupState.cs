@@ -469,53 +469,8 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
                 // Session is ready.
                 context.SetBuffering(session, false);
 
-                if (context.IsBuffering())
-                {
-                    // Others are still buffering, tell this client to pause when ready.
-                    var command = context.NewSyncPlayCommand(SendCommandType.Pause);
-                    command.When = currentTime.AddTicks(delayTicks);
-                    context.SendCommand(session, SyncPlayBroadcastType.CurrentSession, command, cancellationToken);
-
-                    _logger.LogInformation("Session {SessionId} will pause when ready in {Delay} seconds. Group {GroupId} is waiting for all ready events.", session.Id, TimeSpan.FromTicks(delayTicks).TotalSeconds, context.GroupId.ToString());
-                }
-                else
-                {
-                    // If all ready, then start playback.
-                    // Let other clients resume as soon as the buffering client catches up.
-                    if (delayTicks > context.GetHighestPing() * 2 * TimeSpan.TicksPerMillisecond)
-                    {
-                        // Client that was buffering is recovering, notifying others to resume.
-                        context.LastActivity = currentTime.AddTicks(delayTicks);
-                        var command = context.NewSyncPlayCommand(SendCommandType.Unpause);
-                        var filter = SyncPlayBroadcastType.AllExceptCurrentSession;
-                        if (!request.IsPlaying)
-                        {
-                            filter = SyncPlayBroadcastType.AllGroup;
-                        }
-
-                        context.SendCommand(session, filter, command, cancellationToken);
-
-                        _logger.LogInformation("Session {SessionId} is recovering, group {GroupId} will resume in {Delay} seconds.", session.Id, context.GroupId.ToString(), TimeSpan.FromTicks(delayTicks).TotalSeconds);
-                    }
-                    else
-                    {
-                        // Client, that was buffering, resumed playback but did not update others in time.
-                        delayTicks = context.GetHighestPing() * 2 * TimeSpan.TicksPerMillisecond;
-                        delayTicks = Math.Max(delayTicks, TimeSpan.FromMilliseconds(context.DefaultPing).Ticks);
-
-                        context.LastActivity = currentTime.AddTicks(delayTicks);
-
-                        var command = context.NewSyncPlayCommand(SendCommandType.Unpause);
-                        context.SendCommand(session, SyncPlayBroadcastType.AllGroup, command, cancellationToken);
-
-                        _logger.LogWarning("Session {SessionId} resumed playback, group {GroupId} has {Delay} seconds to recover.", session.Id, context.GroupId.ToString(), TimeSpan.FromTicks(delayTicks).TotalSeconds);
-                    }
-
-                    // Change state.
-                    var playingState = new PlayingGroupState(LoggerFactory);
-                    context.SetState(playingState);
-                    playingState.HandleRequest(request, context, Type, session, cancellationToken);
-                }
+                var ready = new ReadySessionContext(request, session, currentTime, cancellationToken);
+                PauseOrStartPlayback(context, ready, delayTicks);
             }
             else
             {
@@ -711,5 +666,58 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
                 ? TimeSpan.FromMilliseconds(context.MaxCatchUpOffset).Ticks
                 : maxPlaybackOffsetTicks;
         }
+
+        private void PauseOrStartPlayback(IGroupStateContext context, ReadySessionContext ready, long delayTicks)
+        {
+            if (context.IsBuffering())
+            {
+                // Others are still buffering, tell this client to pause when ready.
+                var command = context.NewSyncPlayCommand(SendCommandType.Pause);
+                command.When = ready.CurrentTime.AddTicks(delayTicks);
+                context.SendCommand(ready.Session, SyncPlayBroadcastType.CurrentSession, command, ready.CancellationToken);
+
+                _logger.LogInformation("Session {SessionId} will pause when ready in {Delay} seconds. Group {GroupId} is waiting for all ready events.", ready.Session.Id, TimeSpan.FromTicks(delayTicks).TotalSeconds, context.GroupId.ToString());
+            }
+            else
+            {
+                // If all ready, then start playback.
+                // Let other clients resume as soon as the buffering client catches up.
+                if (delayTicks > context.GetHighestPing() * 2 * TimeSpan.TicksPerMillisecond)
+                {
+                    // Client that was buffering is recovering, notifying others to resume.
+                    context.LastActivity = ready.CurrentTime.AddTicks(delayTicks);
+                    var command = context.NewSyncPlayCommand(SendCommandType.Unpause);
+                    var filter = SyncPlayBroadcastType.AllExceptCurrentSession;
+                    if (!ready.Request.IsPlaying)
+                    {
+                        filter = SyncPlayBroadcastType.AllGroup;
+                    }
+
+                    context.SendCommand(ready.Session, filter, command, ready.CancellationToken);
+
+                    _logger.LogInformation("Session {SessionId} is recovering, group {GroupId} will resume in {Delay} seconds.", ready.Session.Id, context.GroupId.ToString(), TimeSpan.FromTicks(delayTicks).TotalSeconds);
+                }
+                else
+                {
+                    // Client, that was buffering, resumed playback but did not update others in time.
+                    delayTicks = context.GetHighestPing() * 2 * TimeSpan.TicksPerMillisecond;
+                    delayTicks = Math.Max(delayTicks, TimeSpan.FromMilliseconds(context.DefaultPing).Ticks);
+
+                    context.LastActivity = ready.CurrentTime.AddTicks(delayTicks);
+
+                    var command = context.NewSyncPlayCommand(SendCommandType.Unpause);
+                    context.SendCommand(ready.Session, SyncPlayBroadcastType.AllGroup, command, ready.CancellationToken);
+
+                    _logger.LogWarning("Session {SessionId} resumed playback, group {GroupId} has {Delay} seconds to recover.", ready.Session.Id, context.GroupId.ToString(), TimeSpan.FromTicks(delayTicks).TotalSeconds);
+                }
+
+                // Change state.
+                var playingState = new PlayingGroupState(LoggerFactory);
+                context.SetState(playingState);
+                playingState.HandleRequest(ready.Request, context, Type, ready.Session, ready.CancellationToken);
+            }
+        }
+
+        private readonly record struct ReadySessionContext(ReadyGroupRequest Request, SessionInfo Session, DateTime CurrentTime, CancellationToken CancellationToken);
     }
 }
