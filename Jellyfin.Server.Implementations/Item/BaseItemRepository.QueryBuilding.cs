@@ -359,7 +359,7 @@ public sealed partial class BaseItemRepository
         }
 
         // Add SortName as final tiebreaker
-        if (!hasSearch && (orderBy.Length == 0 || orderBy.All(o => o.OrderBy is not ItemSortBy.SortName and not ItemSortBy.Name)))
+        if (NeedsSortNameTiebreaker(hasSearch, orderBy))
         {
             orderedQuery = orderedQuery.ThenBy(e => e.SortName);
         }

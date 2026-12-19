@@ -52,4 +52,9 @@ public sealed partial class BaseItemRepository
 
         return orderedQuery;
     }
+
+    private static bool NeedsSortNameTiebreaker(bool hasSearch, (ItemSortBy OrderBy, SortOrder SortOrder)[] orderBy)
+    {
+        return !hasSearch && (orderBy.Length == 0 || orderBy.All(o => o.OrderBy is not ItemSortBy.SortName and not ItemSortBy.Name));
+    }
 }
