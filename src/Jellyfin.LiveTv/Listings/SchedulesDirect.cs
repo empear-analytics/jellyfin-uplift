@@ -364,16 +364,7 @@ namespace Jellyfin.LiveTv.Listings
                 }
             }
 
-            if (details.Genres is not null)
-            {
-                info.Genres = details.Genres.Where(g => !string.IsNullOrWhiteSpace(g)).ToList();
-                info.IsNews = details.Genres.Contains("news", StringComparison.OrdinalIgnoreCase);
-
-                if (info.Genres.Contains("children", StringComparison.OrdinalIgnoreCase))
-                {
-                    info.IsKids = true;
-                }
-            }
+            ApplyGenres(info, details);
 
             return info;
         }
@@ -433,6 +424,20 @@ namespace Jellyfin.LiveTv.Listings
                 else if (details.Descriptions.Description100 is not null && details.Descriptions.Description100.Count > 0)
                 {
                     info.Overview = details.Descriptions.Description100[0].Description;
+                }
+            }
+        }
+
+        private static void ApplyGenres(ProgramInfo info, ProgramDetailsDto details)
+        {
+            if (details.Genres is not null)
+            {
+                info.Genres = details.Genres.Where(g => !string.IsNullOrWhiteSpace(g)).ToList();
+                info.IsNews = details.Genres.Contains("news", StringComparison.OrdinalIgnoreCase);
+
+                if (info.Genres.Contains("children", StringComparison.OrdinalIgnoreCase))
+                {
+                    info.IsKids = true;
                 }
             }
         }
