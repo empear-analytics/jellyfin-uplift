@@ -209,31 +209,25 @@ public class AlbumMetadataService : MetadataService<MusicAlbum, AlbumInfo>
         {
             var people = new List<PersonInfo>();
 
-            foreach (var albumArtist in item.AlbumArtists)
-            {
-                if (!string.IsNullOrWhiteSpace(albumArtist))
-                {
-                    PeopleHelper.AddPerson(people, new PersonInfo
-                    {
-                        Name = albumArtist,
-                        Type = PersonKind.AlbumArtist
-                    });
-                }
-            }
-
-            foreach (var artist in item.Artists)
-            {
-                if (!string.IsNullOrWhiteSpace(artist))
-                {
-                    PeopleHelper.AddPerson(people, new PersonInfo
-                    {
-                        Name = artist,
-                        Type = PersonKind.Artist
-                    });
-                }
-            }
+            AddPeopleOfKind(people, item.AlbumArtists, PersonKind.AlbumArtist);
+            AddPeopleOfKind(people, item.Artists, PersonKind.Artist);
 
             LibraryManager.UpdatePeople(item, people);
+        }
+    }
+
+    private static void AddPeopleOfKind(List<PersonInfo> people, IEnumerable<string> names, PersonKind kind)
+    {
+        foreach (var name in names)
+        {
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                PeopleHelper.AddPerson(people, new PersonInfo
+                {
+                    Name = name,
+                    Type = kind
+                });
+            }
         }
     }
 
