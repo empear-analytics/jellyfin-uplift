@@ -131,6 +131,11 @@ public partial class ItemPersistenceService
             }
         }
 
+        DeleteOrphanedVersions(context, video, newLinkedChildren, allLinkedChildrenByParent);
+    }
+
+    private void DeleteOrphanedVersions(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren, Dictionary<Guid, List<LinkedChildEntity>> allLinkedChildrenByParent)
+    {
         // A previously-linked LocalAlternateVersion that is no longer present becomes orphaned;
         var previousLinkedChildren = allLinkedChildrenByParent.GetValueOrDefault(video.Id);
         if (previousLinkedChildren is { Count: > 0 })
