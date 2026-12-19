@@ -346,7 +346,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
             using var recorder = GetRecorder(mediaStreamInfo);
 
             recordingPath = recorder.GetOutputPath(mediaStreamInfo, recordingPath);
-            recordingPath = EnsureFileUnique(recordingPath, timer.Id);
+            recordingPath = EnsureFileUnique(new RecordingTarget(recordingPath, timer.Id));
 
             _libraryMonitor.ReportFileSystemChangeBeginning(recordingPath);
 
@@ -724,16 +724,16 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
                 return;
             }
 
-            DeleteExcessRecordings(seriesTimer, seriesTimerId, seriesPath);
+            DeleteExcessRecordings(seriesTimer, new SeriesFolder(seriesTimerId, seriesPath));
         }
     }
 
-    private void DeleteExcessRecordings(SeriesTimerInfo seriesTimer, string? seriesTimerId, string seriesPath)
+    private void DeleteExcessRecordings(SeriesTimerInfo seriesTimer, SeriesFolder series)
     {
         var timersToDelete = _timerManager.GetAll()
             .Where(timerInfo => timerInfo.Status == RecordingStatus.Completed
                 && !string.IsNullOrWhiteSpace(timerInfo.RecordingPath)
-                && string.Equals(timerInfo.SeriesTimerId, seriesTimerId, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(timerInfo.SeriesTimerId, series.SeriesTimerId, StringComparison.OrdinalIgnoreCase)
                 && File.Exists(timerInfo.RecordingPath))
             .OrderByDescending(i => i.EndDate)
             .Skip(seriesTimer.KeepUpTo - 1)
@@ -741,7 +741,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
 
         DeleteLibraryItemsForTimers(timersToDelete);
 
-        if (_libraryManager.FindByPath(seriesPath, true) is not Folder librarySeries)
+        if (_libraryManager.FindByPath(series.SeriesPath, true) is not Folder librarySeries)
         {
             return;
         }
@@ -823,14 +823,15 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         _timerManager.Delete(timer);
     }
 
-    private string EnsureFileUnique(string path, string timerId)
+    private string EnsureFileUnique(RecordingTarget target)
     {
+        var path = target.Path;
         var parent = Path.GetDirectoryName(path)!;
         var name = Path.GetFileNameWithoutExtension(path);
         var extension = Path.GetExtension(path);
 
         var index = 1;
-        while (File.Exists(path) || _activeRecordings.Any(i => IsRecordingToOtherTimerAtPath(i, path, timerId)))
+        while (File.Exists(path) || _activeRecordings.Any(i => IsRecordingToOtherTimerAtPath(i, new RecordingTarget(path, target.TimerId))))
         {
             name += " - " + index.ToString(CultureInfo.InvariantCulture);
 
@@ -841,10 +842,10 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         return path;
     }
 
-    private static bool IsRecordingToOtherTimerAtPath(KeyValuePair<string, ActiveRecordingInfo> i, string path, string timerId)
+    private static bool IsRecordingToOtherTimerAtPath(KeyValuePair<string, ActiveRecordingInfo> i, RecordingTarget target)
     {
-        return string.Equals(i.Value.Path, path, StringComparison.OrdinalIgnoreCase)
-                      && !string.Equals(i.Value.Timer.Id, timerId, StringComparison.OrdinalIgnoreCase);
+        return string.Equals(i.Value.Path, target.Path, StringComparison.OrdinalIgnoreCase)
+                      && !string.Equals(i.Value.Timer.Id, target.TimerId, StringComparison.OrdinalIgnoreCase);
     }
 
     private IRecorder GetRecorder(MediaSourceInfo mediaSource)
@@ -899,4 +900,8 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
             _logger.LogError(ex, "Error running recording post processor");
         }
     }
+
+    private readonly record struct RecordingTarget(string Path, string TimerId);
+
+    private readonly record struct SeriesFolder(string? SeriesTimerId, string SeriesPath);
 }
