@@ -1,0 +1,48 @@
+#pragma warning disable RS0030 // Do not use banned APIs
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations;
+using Jellyfin.Database.Implementations.Entities;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Persistence;
+using Microsoft.EntityFrameworkCore;
+using BaseItemDto = MediaBrowser.Controller.Entities.BaseItem;
+
+namespace Jellyfin.Server.Implementations.Item;
+
+public partial class NextUpService
+{
+    private Dictionary<string, Guid> GetLastWatchedInfo(NextUpScope scope)
+    {
+        var lastWatchedBase = scope.Context.BaseItems
+            .AsNoTracking()
+            .Where(e => e.Type == scope.EpisodeTypeName)
+            .Where(e => e.SeriesPresentationUniqueKey != null && scope.SeriesKeys.Contains(e.SeriesPresentationUniqueKey))
+            .Where(e => e.ParentIndexNumber != 0)
+            .Where(DescendantQueryHelper.IsPlayedBy(scope.UserId));
+        lastWatchedBase = _queryHelpers.ApplyAccessFiltering(scope.Context, lastWatchedBase, scope.Filter);
+
+        // Use lightweight projection + client-side dedup to avoid the correlated scalar subquery
+        // per group that EF generates for GroupBy+OrderByDescending+FirstOrDefault.
+        var allPlayedLite = lastWatchedBase
+            .Select(e => new
+            {
+                e.Id,
+                e.SeriesPresentationUniqueKey,
+                e.ParentIndexNumber,
+                e.IndexNumber
+            })
+            .ToList();
+
+        var lastWatchedInfo = allPlayedLite
+            .OrderByDescending(e => e.ParentIndexNumber)
+            .ThenByDescending(e => e.IndexNumber)
+            .DistinctBy(e => e.SeriesPresentationUniqueKey)
+            .ToDictionary(e => e.SeriesPresentationUniqueKey!, e => e.Id);
+
+        return lastWatchedInfo;
+    }
+}

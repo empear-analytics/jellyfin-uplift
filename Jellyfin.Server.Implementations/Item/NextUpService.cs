@@ -16,7 +16,7 @@ namespace Jellyfin.Server.Implementations.Item;
 /// <summary>
 /// Provides next-up episode query operations.
 /// </summary>
-public class NextUpService : INextUpService
+public partial class NextUpService : INextUpService
 {
     private readonly IDbContextFactory<JellyfinDbContext> _dbProvider;
     private readonly IItemTypeLookup _itemTypeLookup;
@@ -90,31 +90,8 @@ public class NextUpService : INextUpService
         var userId = filter.User.Id;
         var episodeTypeName = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Episode];
 
-        var lastWatchedBase = context.BaseItems
-            .AsNoTracking()
-            .Where(e => e.Type == episodeTypeName)
-            .Where(e => e.SeriesPresentationUniqueKey != null && seriesKeys.Contains(e.SeriesPresentationUniqueKey))
-            .Where(e => e.ParentIndexNumber != 0)
-            .Where(DescendantQueryHelper.IsPlayedBy(userId));
-        lastWatchedBase = _queryHelpers.ApplyAccessFiltering(context, lastWatchedBase, filter);
-
-        // Use lightweight projection + client-side dedup to avoid the correlated scalar subquery
-        // per group that EF generates for GroupBy+OrderByDescending+FirstOrDefault.
-        var allPlayedLite = lastWatchedBase
-            .Select(e => new
-            {
-                e.Id,
-                e.SeriesPresentationUniqueKey,
-                e.ParentIndexNumber,
-                e.IndexNumber
-            })
-            .ToList();
-
-        var lastWatchedInfo = allPlayedLite
-            .OrderByDescending(e => e.ParentIndexNumber)
-            .ThenByDescending(e => e.IndexNumber)
-            .DistinctBy(e => e.SeriesPresentationUniqueKey)
-            .ToDictionary(e => e.SeriesPresentationUniqueKey!, e => e.Id);
+        var scope = new NextUpScope(context, episodeTypeName, seriesKeys, userId, filter);
+        var lastWatchedInfo = GetLastWatchedInfo(scope);
 
         Dictionary<string, Guid> lastWatchedByDateInfo = new();
         if (includeWatchedForRewatching)
@@ -360,4 +337,6 @@ public class NextUpService : INextUpService
 
         return result;
     }
+
+    private readonly record struct NextUpScope(JellyfinDbContext Context, string EpisodeTypeName, IReadOnlyList<string> SeriesKeys, Guid UserId, InternalItemsQuery Filter);
 }
