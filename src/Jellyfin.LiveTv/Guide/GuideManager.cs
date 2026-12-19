@@ -285,12 +285,7 @@ public class GuideManager : IGuideManager
                     newPrograms.Count,
                     updatedPrograms.Count);
 
-                if (newPrograms.Count > 0)
-                {
-                    _libraryManager.CreateItems(newPrograms, currentChannel, cancellationToken);
-
-                    await PreCacheImages(newPrograms, maxCacheDate).ConfigureAwait(false);
-                }
+                await SaveNewProgramsAsync(newPrograms, currentChannel, maxCacheDate, cancellationToken).ConfigureAwait(false);
 
                 await SaveUpdatedProgramsAsync(updatedPrograms, currentChannel, maxCacheDate, cancellationToken).ConfigureAwait(false);
 
@@ -343,6 +338,16 @@ public class GuideManager : IGuideManager
                 cancellationToken).ConfigureAwait(false);
 
             await PreCacheImages(updatedPrograms, maxCacheDate).ConfigureAwait(false);
+        }
+    }
+
+    private async Task SaveNewProgramsAsync(List<LiveTvProgram> newPrograms, LiveTvChannel currentChannel, DateTime maxCacheDate, CancellationToken cancellationToken)
+    {
+        if (newPrograms.Count > 0)
+        {
+            _libraryManager.CreateItems(newPrograms, currentChannel, cancellationToken);
+
+            await PreCacheImages(newPrograms, maxCacheDate).ConfigureAwait(false);
         }
     }
 
