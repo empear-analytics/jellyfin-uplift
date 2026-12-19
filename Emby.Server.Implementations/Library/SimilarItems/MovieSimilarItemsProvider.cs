@@ -289,6 +289,21 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 && context.BaseItems.Any(p => p.Id == e.PrimaryVersionId && p.TopParentId == e.TopParentId))
             .Select(e => e.Id);
 
+        var scoring = new ScoringInputs(sourceIds, hiddenVersionIds, result);
+        await ApplyItemValueScoresAsync(scoring, context, cancellationToken).ConfigureAwait(false);
+        await ApplyPersonScoresAsync(scoring, context, cancellationToken).ConfigureAwait(false);
+
+        RemoveSelfScoresAndEmptyMaps(sourceIds, result);
+
+        return result;
+    }
+
+    private static async Task ApplyItemValueScoresAsync(ScoringInputs scoring, JellyfinDbContext context, CancellationToken cancellationToken)
+    {
+        var sourceIds = scoring.SourceIds;
+        var hiddenVersionIds = scoring.HiddenVersionIds;
+        var result = scoring.Result;
+
         foreach (var (valueType, weight) in _itemValueDimensions)
         {
             var sourceRows = await context.ItemValuesMap.AsNoTracking()
@@ -311,6 +326,13 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             var keyToCandidates = candidateRows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Select(x => x.ItemId).ToList());
             ApplyDimensionScores(sourceIds, sourceMap, keyToCandidates, weight, result);
         }
+    }
+
+    private static async Task ApplyPersonScoresAsync(ScoringInputs scoring, JellyfinDbContext context, CancellationToken cancellationToken)
+    {
+        var sourceIds = scoring.SourceIds;
+        var hiddenVersionIds = scoring.HiddenVersionIds;
+        var result = scoring.Result;
 
         var personSourceRows = await context.PeopleBaseItemMap.AsNoTracking()
             .Where(m => sourceIds.Contains(m.ItemId) && _scoredPersonTypes.Contains(m.People.PersonType))
@@ -340,10 +362,6 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 ApplyDimensionScores(sourceIds, sourceMap, personToCandidates, weightGroup.Key, result);
             }
         }
-
-        RemoveSelfScoresAndEmptyMaps(sourceIds, result);
-
-        return result;
     }
 
     private static Dictionary<Guid, Dictionary<Guid, int>> CreateEmptyScoreMaps(List<Guid> sourceIds)
@@ -400,4 +418,6 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             }
         }
     }
+
+    private readonly record struct ScoringInputs(List<Guid> SourceIds, IQueryable<Guid> HiddenVersionIds, Dictionary<Guid, Dictionary<Guid, int>> Result);
 }
