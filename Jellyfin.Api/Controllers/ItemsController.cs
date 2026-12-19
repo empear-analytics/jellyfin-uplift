@@ -284,7 +284,6 @@ public class ItemsController : BaseJellyfinApiController
             .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
 
         var item = _libraryManager.GetParentItem(parentId, userId);
-        QueryResult<BaseItem> result;
 
         Guid[] linkedChildAncestorIds = [];
 
@@ -504,45 +503,8 @@ public class ItemsController : BaseJellyfinApiController
 
         query.Parent = null;
 
-        // At the user root an unfiltered, non-recursive request is a plain listing of the user's libraries
-        if (IsQueryServedByFolderItems(recursive, ids, item, query))
-        {
-            // folder.GetItems applies user-access filtering via the InternalItemsQuery's User.
-            result = folder.GetItems(query);
-            if (searchResultScores is not null && searchResultScores.Count > 0)
-            {
-                var orderedItems = result.Items
-                    .OrderByDescending(item => searchResultScores.GetValueOrDefault(item.Id, 0f))
-                    .ThenBy(item => item.SortName)
-                    .ToArray();
-
-                var totalCount = orderedItems.Length;
-                if (startIndex.HasValue && startIndex.Value > 0)
-                {
-                    orderedItems = orderedItems.Skip(startIndex.Value).ToArray();
-                }
-
-                if (limit.HasValue)
-                {
-                    orderedItems = orderedItems.Take(limit.Value).ToArray();
-                }
-
-                return new QueryResult<BaseItemDto>(
-                    startIndex,
-                    totalCount,
-                    _dtoService.GetBaseItemDtos(orderedItems, dtoOptions, user));
-            }
-        }
-        else
-        {
-            var itemsArray = folder.GetChildren(user, true);
-            result = new QueryResult<BaseItem>(itemsArray);
-        }
-
-        return new QueryResult<BaseItemDto>(
-            startIndex,
-            result.TotalRecordCount,
-            _dtoService.GetBaseItemDtos(result.Items, dtoOptions, user, skipVisibilityCheck: true));
+        var queryContext = new ItemsQueryContext(folder, item, user, query, dtoOptions, recursive, ids, searchResultScores, startIndex, limit);
+        return GetQueriedItems(queryContext);
     }
 
     /// <summary>
@@ -1257,7 +1219,54 @@ public class ItemsController : BaseJellyfinApiController
         return new ItemTypeScope(recursive, includeItemTypes);
     }
 
+    private QueryResult<BaseItemDto> GetQueriedItems(ItemsQueryContext context)
+    {
+        QueryResult<BaseItem> result;
+
+        // At the user root an unfiltered, non-recursive request is a plain listing of the user's libraries
+        if (IsQueryServedByFolderItems(context.Recursive, context.Ids, context.Item, context.Query))
+        {
+            // folder.GetItems applies user-access filtering via the InternalItemsQuery's User.
+            result = context.Folder.GetItems(context.Query);
+            if (context.SearchResultScores is not null && context.SearchResultScores.Count > 0)
+            {
+                var orderedItems = result.Items
+                    .OrderByDescending(item => context.SearchResultScores.GetValueOrDefault(item.Id, 0f))
+                    .ThenBy(item => item.SortName)
+                    .ToArray();
+
+                var totalCount = orderedItems.Length;
+                if (context.StartIndex.HasValue && context.StartIndex.Value > 0)
+                {
+                    orderedItems = orderedItems.Skip(context.StartIndex.Value).ToArray();
+                }
+
+                if (context.Limit.HasValue)
+                {
+                    orderedItems = orderedItems.Take(context.Limit.Value).ToArray();
+                }
+
+                return new QueryResult<BaseItemDto>(
+                    context.StartIndex,
+                    totalCount,
+                    _dtoService.GetBaseItemDtos(orderedItems, context.DtoOptions, context.User));
+            }
+        }
+        else
+        {
+            var itemsArray = context.Folder.GetChildren(context.User, true);
+            result = new QueryResult<BaseItem>(itemsArray);
+        }
+
+        return new QueryResult<BaseItemDto>(
+            context.StartIndex,
+            result.TotalRecordCount,
+            _dtoService.GetBaseItemDtos(result.Items, context.DtoOptions, context.User, skipVisibilityCheck: true));
+    }
+
     private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
 
     private readonly record struct ItemTypeScope(bool? Recursive, BaseItemKind[] IncludeItemTypes);
+
+    private readonly record struct ItemsQueryContext(Folder Folder, BaseItem Item, User? User, InternalItemsQuery Query, DtoOptions DtoOptions, bool? Recursive, Guid[] Ids, Dictionary<Guid, float>? SearchResultScores, int? StartIndex, int? Limit);
 }
