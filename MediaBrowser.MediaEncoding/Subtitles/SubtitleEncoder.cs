@@ -700,6 +700,11 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
         }
 
+        private static bool IsMksSubtitleStream(MediaStream subtitleStream)
+        {
+            return !string.IsNullOrEmpty(subtitleStream.Path) && subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase);
+        }
+
         private string GetSubtitleOutputCodec(string codec)
         {
             return IsCodecCopyable(codec) ? "copy" : "srt";
@@ -736,7 +741,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             foreach (var subtitleStream in subtitleStreams)
             {
-                if (!string.IsNullOrEmpty(subtitleStream.Path) && subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase))
+                if (IsMksSubtitleStream(subtitleStream))
                 {
                     _logger.LogDebug("Subtitle {Index} for file {InputPath} is part in an MKS file. Skipping", inputPath, subtitleStream.Index);
                     continue;
