@@ -585,23 +585,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                itemId,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(itemId, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -663,23 +648,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                itemId,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(itemId, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -741,23 +711,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                itemId,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(itemId, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -819,23 +774,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -897,23 +837,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -975,23 +900,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1053,23 +963,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1131,23 +1026,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1209,23 +1089,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1287,23 +1152,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1365,23 +1215,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1443,23 +1278,8 @@ public partial class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1508,23 +1328,8 @@ public partial class ImageController : BaseJellyfinApiController
         };
 
         return await GetImageInternal(
-                user.Id,
-                ImageType.Profile,
-                null,
-                tag,
-                format,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                90,
-                null,
-                null,
-                null,
-                null,
-                null,
+                new ImageIdentity(user.Id, ImageType.Profile, null, tag, format),
+                new ImageRenderOptions(null, null, null, null, null, null, 90, null, null, null, null, null),
                 null,
                 info)
             .ConfigureAwait(false);

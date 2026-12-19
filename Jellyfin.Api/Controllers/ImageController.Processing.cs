@@ -93,42 +93,29 @@ public partial class ImageController
     }
 
     private async Task<ActionResult> GetImageInternal(
-        Guid itemId,
-        ImageType imageType,
-        int? imageIndex,
-        string? tag,
-        ImageFormat? format,
-        int? maxWidth,
-        int? maxHeight,
-        double? percentPlayed,
-        int? unplayedCount,
-        int? width,
-        int? height,
-        int? quality,
-        int? fillWidth,
-        int? fillHeight,
-        int? blur,
-        string? backgroundColor,
-        string? foregroundLayer,
+        ImageIdentity identity,
+        ImageRenderOptions render,
         BaseItem? item,
         ItemImageInfo? imageInfo = null)
     {
+        var percentPlayed = render.PercentPlayed;
+        var unplayedCount = render.UnplayedCount;
         percentPlayed = NormalizePercentPlayed(percentPlayed);
 
         unplayedCount = NormalizeUnplayedCount(unplayedCount, percentPlayed);
 
         if (imageInfo is null)
         {
-            imageInfo = item?.GetImageInfo(imageType, imageIndex ?? 0);
+            imageInfo = item?.GetImageInfo(identity.ImageType, identity.ImageIndex ?? 0);
             if (imageInfo is null)
             {
-                return NotFound(string.Format(NumberFormatInfo.InvariantInfo, "{0} does not have an image of type {1}", item?.Name, imageType));
+                return NotFound(string.Format(NumberFormatInfo.InvariantInfo, "{0} does not have an image of type {1}", item?.Name, identity.ImageType));
             }
         }
 
-        var outputFormats = GetOutputFormats(format);
+        var outputFormats = GetOutputFormats(identity.Format);
 
-        var cacheDuration = GetCacheDuration(tag);
+        var cacheDuration = GetCacheDuration(identity.Tag);
 
         var responseHeaders = new Dictionary<string, string>
         {
@@ -136,26 +123,26 @@ public partial class ImageController
             { "realTimeInfo.dlna.org", "DLNA.ORG_TLAG=*" }
         };
 
-        imageInfo = await ConvertImageToLocalIfRemote(item, imageInfo, imageIndex).ConfigureAwait(false);
+        imageInfo = await ConvertImageToLocalIfRemote(item, imageInfo, identity.ImageIndex).ConfigureAwait(false);
 
         var options = new ImageProcessingOptions
         {
-            Height = height,
-            ImageIndex = imageIndex ?? 0,
+            Height = render.Height,
+            ImageIndex = identity.ImageIndex ?? 0,
             Image = imageInfo,
             Item = item,
-            ItemId = itemId,
-            MaxHeight = maxHeight,
-            MaxWidth = maxWidth,
-            FillHeight = fillHeight,
-            FillWidth = fillWidth,
-            Quality = quality ?? 100,
-            Width = width,
+            ItemId = identity.ItemId,
+            MaxHeight = render.MaxHeight,
+            MaxWidth = render.MaxWidth,
+            FillHeight = render.FillHeight,
+            FillWidth = render.FillWidth,
+            Quality = render.Quality ?? 100,
+            Width = render.Width,
             PercentPlayed = percentPlayed ?? 0,
             UnplayedCount = unplayedCount,
-            Blur = blur,
-            BackgroundColor = backgroundColor,
-            ForegroundLayer = foregroundLayer,
+            Blur = render.Blur,
+            BackgroundColor = render.BackgroundColor,
+            ForegroundLayer = render.ForegroundLayer,
             SupportedOutputFormats = outputFormats
         };
 
@@ -163,7 +150,7 @@ public partial class ImageController
             options,
             cacheDuration,
             responseHeaders,
-            tag).ConfigureAwait(false);
+            identity.Tag).ConfigureAwait(false);
     }
 
     private static double? NormalizePercentPlayed(double? percentPlayed)
@@ -298,4 +285,8 @@ public partial class ImageController
         var normalized = format.ToString().ToLowerInvariant();
         return string.Equals(acceptParam, normalized, StringComparison.OrdinalIgnoreCase);
     }
+
+    private readonly record struct ImageIdentity(Guid ItemId, ImageType ImageType, int? ImageIndex, string? Tag, ImageFormat? Format);
+
+    private readonly record struct ImageRenderOptions(int? MaxWidth, int? MaxHeight, double? PercentPlayed, int? UnplayedCount, int? Width, int? Height, int? Quality, int? FillWidth, int? FillHeight, int? Blur, string? BackgroundColor, string? ForegroundLayer);
 }
