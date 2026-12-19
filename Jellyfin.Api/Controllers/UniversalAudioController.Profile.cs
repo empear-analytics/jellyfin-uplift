@@ -125,87 +125,6 @@ public partial class UniversalAudioController
         return directPlayProfiles;
     }
 
-    private async Task<ActionResult> GetUniversalStreamResultAsync(UniversalStreamContext context, MediaSourceInfo mediaSource, PlaybackInfoResponse info)
-    {
-        // This one is currently very misleading as the SupportsDirectStream actually means "can direct play"
-        // The definition of DirectStream also seems changed during development
-        var isStatic = mediaSource.SupportsDirectStream;
-        if (!isStatic && mediaSource.TranscodingSubProtocol == MediaStreamProtocol.hls)
-        {
-            // hls segment container can only be mpegts or fmp4 per ffmpeg documentation
-            // ffmpeg option -> file extension
-            //        mpegts -> ts
-            //          fmp4 -> mp4
-            var supportedHlsContainers = new[] { "ts", "mp4" };
-
-            // fallback to mpegts if device reports some weird value unsupported by hls
-            var requestedSegmentContainer = Array.Exists(
-                supportedHlsContainers,
-                element => string.Equals(element, context.TranscodingContainer, StringComparison.OrdinalIgnoreCase)) ? context.TranscodingContainer : "ts";
-            var segmentContainer = Array.Exists(
-                supportedHlsContainers,
-                element => string.Equals(element, mediaSource.TranscodingContainer, StringComparison.OrdinalIgnoreCase)) ? mediaSource.TranscodingContainer : requestedSegmentContainer;
-            var dynamicHlsRequestDto = new HlsAudioRequestDto
-            {
-                Id = context.ItemId,
-                Container = ".m3u8",
-                Static = isStatic,
-                PlaySessionId = info.PlaySessionId,
-                SegmentContainer = segmentContainer,
-                MediaSourceId = context.MediaSourceId,
-                DeviceId = context.DeviceId,
-                AudioCodec = mediaSource.TranscodeReasons == TranscodeReason.ContainerNotSupported ? "copy" : context.AudioCodec,
-                EnableAutoStreamCopy = true,
-                AllowAudioStreamCopy = true,
-                AllowVideoStreamCopy = true,
-                AudioSampleRate = context.MaxAudioSampleRate,
-                MaxAudioChannels = context.MaxAudioChannels,
-                MaxAudioBitDepth = context.MaxAudioBitDepth,
-                AudioBitRate = context.AudioBitRate ?? context.MaxStreamingBitrate,
-                StartTimeTicks = context.StartTimeTicks,
-                SubtitleMethod = SubtitleDeliveryMethod.Hls,
-                RequireAvc = false,
-                DeInterlace = false,
-                RequireNonAnamorphic = false,
-                EnableMpegtsM2TsMode = false,
-                TranscodeReasons = mediaSource.TranscodeReasons == 0 ? null : mediaSource.TranscodeReasons.ToString(),
-                Context = EncodingContext.Static,
-                StreamOptions = new Dictionary<string, string>(),
-                EnableAdaptiveBitrateStreaming = false,
-                EnableAudioVbrEncoding = context.EnableAudioVbrEncoding
-            };
-
-            return await _dynamicHlsHelper.GetMasterHlsPlaylist(TranscodingJobType.Hls, dynamicHlsRequestDto, true)
-                .ConfigureAwait(false);
-        }
-
-        var audioStreamingDto = new StreamingRequestDto
-        {
-            Id = context.ItemId,
-            Container = isStatic ? null : ("." + mediaSource.TranscodingContainer),
-            Static = isStatic,
-            PlaySessionId = info.PlaySessionId,
-            MediaSourceId = context.MediaSourceId,
-            DeviceId = context.DeviceId,
-            AudioCodec = context.AudioCodec,
-            EnableAutoStreamCopy = true,
-            AllowAudioStreamCopy = true,
-            AllowVideoStreamCopy = true,
-            AudioSampleRate = context.MaxAudioSampleRate,
-            MaxAudioChannels = context.MaxAudioChannels,
-            AudioBitRate = isStatic ? null : (context.AudioBitRate ?? context.MaxStreamingBitrate),
-            MaxAudioBitDepth = context.MaxAudioBitDepth,
-            AudioChannels = context.MaxAudioChannels,
-            CopyTimestamps = true,
-            StartTimeTicks = context.StartTimeTicks,
-            SubtitleMethod = SubtitleDeliveryMethod.Embed,
-            TranscodeReasons = mediaSource.TranscodeReasons == 0 ? null : mediaSource.TranscodeReasons.ToString(),
-            Context = EncodingContext.Static
-        };
-
-        return await _audioHelper.GetAudioStream(TranscodingJobType.Progressive, audioStreamingDto).ConfigureAwait(false);
-    }
-
     private void SetDeviceSpecificData(PlaybackInfoResponse info, DeviceDataContext context)
     {
         // set device specific data
@@ -235,8 +154,6 @@ public partial class UniversalAudioController
                 Request.HttpContext.GetNormalizedRemoteIP());
         }
     }
-
-    private readonly record struct UniversalStreamContext(Guid ItemId, string? MediaSourceId, string? DeviceId, string? AudioCodec, int? MaxAudioSampleRate, int? MaxAudioChannels, int? MaxAudioBitDepth, int? AudioBitRate, int? MaxStreamingBitrate, long? StartTimeTicks, bool EnableAudioVbrEncoding, string? TranscodingContainer);
 
     private readonly record struct DeviceDataContext(BaseItem Item, DeviceProfile DeviceProfile, string? TranscodingContainer, MediaStreamProtocol? TranscodingProtocol, int? MaxStreamingBitrate, long? StartTimeTicks, string? MediaSourceId, int? MaxAudioChannels, Guid? UserId);
 
