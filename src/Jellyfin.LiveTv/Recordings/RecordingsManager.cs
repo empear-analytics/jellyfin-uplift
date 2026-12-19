@@ -395,6 +395,11 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
             }
         }
 
+        await FinishRecording(timer, recordingPath, recordingStatus).ConfigureAwait(false);
+    }
+
+    private async Task FinishRecording(TimerInfo timer, string recordingPath, RecordingStatus recordingStatus)
+    {
         DeleteFileIfEmpty(recordingPath);
         TriggerRefresh(recordingPath);
         _libraryMonitor.ReportFileSystemChangeComplete(recordingPath, false);
