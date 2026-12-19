@@ -239,19 +239,24 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
                 continue;
             }
 
-            foreach (var (provider, id) in episode.ProviderIds)
-            {
-                if (string.IsNullOrWhiteSpace(id))
-                {
-                    continue;
-                }
-
-                var key = IdentityKey(provider, id);
-                counts[key] = counts.GetValueOrDefault(key) + 1;
-            }
+            CountProviderIds(episode, counts);
         }
 
         return [.. counts.Where(e => e.Value == 1).Select(e => e.Key)];
+    }
+
+    private static void CountProviderIds(Episode episode, Dictionary<string, int> counts)
+    {
+        foreach (var (provider, id) in episode.ProviderIds)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                continue;
+            }
+
+            var key = IdentityKey(provider, id);
+            counts[key] = counts.GetValueOrDefault(key) + 1;
+        }
     }
 
     internal static bool IsAlreadyPresent(Episode episode, HashSet<string> presentEpisodeIds)
