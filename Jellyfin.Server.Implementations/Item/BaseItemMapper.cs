@@ -147,43 +147,7 @@ public static partial class BaseItemMapper
         dto.Studios = entity.Studios?.Split('|') ?? [];
         dto.Tags = string.IsNullOrWhiteSpace(entity.Tags) ? [] : entity.Tags.Split('|');
 
-        if (dto is IHasProgramAttributes hasProgramAttributes)
-        {
-            hasProgramAttributes.IsMovie = entity.IsMovie;
-            hasProgramAttributes.IsSeries = entity.IsSeries;
-            hasProgramAttributes.EpisodeTitle = entity.EpisodeTitle;
-            hasProgramAttributes.IsRepeat = entity.IsRepeat;
-        }
-
-        if (dto is LiveTvChannel liveTvChannel)
-        {
-            liveTvChannel.ServiceName = entity.ExternalServiceId;
-        }
-
-        if (dto is Trailer trailer)
-        {
-            trailer.TrailerTypes = entity.TrailerTypes?.Select(e => (TrailerType)e.Id).ToArray() ?? [];
-        }
-
-        if (dto is Video video)
-        {
-            video.PrimaryVersionId = entity.PrimaryVersionId;
-
-            // The LinkedChildren table is the source of truth for version links
-            if (entity.LinkedChildEntities is not null)
-            {
-                video.LinkedAlternateVersions = entity.LinkedChildEntities
-                    // LocalAlternateVersion links belong to Video.LocalAlternateVersions, not here
-                    .Where(e => e.ChildType == Database.Implementations.Entities.LinkedChildType.LinkedAlternateVersion)
-                    .OrderBy(e => e.SortOrder)
-                    .Select(e => new LinkedChild
-                    {
-                        ItemId = e.ChildId,
-                        Type = (MediaBrowser.Controller.Entities.LinkedChildType)e.ChildType
-                    })
-                    .ToArray();
-            }
-        }
+        MapProgramAndVideoToDto(entity, dto);
 
         MapSeriesAndArtistToDto(entity, dto);
 
