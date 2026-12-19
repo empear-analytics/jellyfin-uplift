@@ -1071,6 +1071,55 @@ namespace Emby.Server.Implementations.Session
 
             session.StopAutomaticProgress();
 
+            await ThrowIfNegativePositionAsync(session, info).ConfigureAwait(false);
+
+            var libraryItem = info.ItemId.IsEmpty()
+                ? null
+                : GetNowPlayingItem(session, info.ItemId);
+
+            await ResolveStoppedItemAsync(session, info, libraryItem).ConfigureAwait(false);
+
+            LogPlaybackStopped(session, info);
+
+            if (info.NowPlayingQueue is not null)
+            {
+                session.NowPlayingQueue = info.NowPlayingQueue;
+            }
+
+            session.PlaylistItemId = info.PlaylistItemId;
+
+            RemoveNowPlayingItem(session);
+
+            var users = GetUsers(session);
+            var playedToCompletion = SaveStoppedUserData(users, libraryItem, info);
+
+            if (!string.IsNullOrEmpty(info.LiveStreamId))
+            {
+                await CloseLiveStreamIfNeededAsync(info.LiveStreamId, session.Id).ConfigureAwait(false);
+            }
+
+            var eventArgs = new PlaybackStopEventArgs
+            {
+                Item = libraryItem,
+                Users = users,
+                PlaybackPositionTicks = info.PositionTicks,
+                PlayedToCompletion = playedToCompletion,
+                MediaSourceId = info.MediaSourceId,
+                MediaInfo = info.Item,
+                DeviceName = session.DeviceName,
+                ClientName = session.Client,
+                DeviceId = session.DeviceId,
+                Session = session,
+                PlaySessionId = info.PlaySessionId
+            };
+
+            await _eventManager.PublishAsync(eventArgs).ConfigureAwait(false);
+
+            EventHelper.QueueEventIfNotNull(PlaybackStopped, this, eventArgs, _logger);
+        }
+
+        private async Task ThrowIfNegativePositionAsync(SessionInfo session, PlaybackStopInfo info)
+        {
             if (info.PositionTicks.HasValue && info.PositionTicks.Value < 0)
             {
                 // Ensure live stream is cleaned up before throwing, to prevent tuner
@@ -1082,11 +1131,10 @@ namespace Emby.Server.Implementations.Session
 
                 throw new ArgumentOutOfRangeException(nameof(info), "The PlaybackStopInfo's PositionTicks was negative.");
             }
+        }
 
-            var libraryItem = info.ItemId.IsEmpty()
-                ? null
-                : GetNowPlayingItem(session, info.ItemId);
-
+        private async Task ResolveStoppedItemAsync(SessionInfo session, PlaybackStopInfo info, BaseItem libraryItem)
+        {
             // Normalize
             if (string.IsNullOrEmpty(info.MediaSourceId))
             {
@@ -1113,7 +1161,10 @@ namespace Emby.Server.Implementations.Session
                     info.Item = current;
                 }
             }
+        }
 
+        private void LogPlaybackStopped(SessionInfo session, PlaybackStopInfo info)
+        {
             if (info.Item is not null)
             {
                 var msString = info.PositionTicks.HasValue ? (info.PositionTicks.Value / 10000).ToString(CultureInfo.InvariantCulture) : "unknown";
@@ -1126,17 +1177,10 @@ namespace Emby.Server.Implementations.Session
                     session.Client,
                     session.ApplicationVersion);
             }
+        }
 
-            if (info.NowPlayingQueue is not null)
-            {
-                session.NowPlayingQueue = info.NowPlayingQueue;
-            }
-
-            session.PlaylistItemId = info.PlaylistItemId;
-
-            RemoveNowPlayingItem(session);
-
-            var users = GetUsers(session);
+        private bool SaveStoppedUserData(List<User> users, BaseItem libraryItem, PlaybackStopInfo info)
+        {
             var playedToCompletion = false;
 
             if (libraryItem is not null)
@@ -1148,29 +1192,7 @@ namespace Emby.Server.Implementations.Session
                 }
             }
 
-            if (!string.IsNullOrEmpty(info.LiveStreamId))
-            {
-                await CloseLiveStreamIfNeededAsync(info.LiveStreamId, session.Id).ConfigureAwait(false);
-            }
-
-            var eventArgs = new PlaybackStopEventArgs
-            {
-                Item = libraryItem,
-                Users = users,
-                PlaybackPositionTicks = info.PositionTicks,
-                PlayedToCompletion = playedToCompletion,
-                MediaSourceId = info.MediaSourceId,
-                MediaInfo = info.Item,
-                DeviceName = session.DeviceName,
-                ClientName = session.Client,
-                DeviceId = session.DeviceId,
-                Session = session,
-                PlaySessionId = info.PlaySessionId
-            };
-
-            await _eventManager.PublishAsync(eventArgs).ConfigureAwait(false);
-
-            EventHelper.QueueEventIfNotNull(PlaybackStopped, this, eventArgs, _logger);
+            return playedToCompletion;
         }
 
         private bool OnPlaybackStopped(User user, BaseItem item, long? positionTicks, bool playbackFailed)
