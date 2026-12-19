@@ -973,9 +973,19 @@ namespace Jellyfin.LiveTv
             return seriesProviderIds;
         }
 
+        private static bool HasEpisodeNumbers(TimerInfo program)
+        {
+            return program.EpisodeNumber.HasValue && program.SeasonNumber.HasValue;
+        }
+
+        private static bool HasEpisodeIdentity(TimerInfo program)
+        {
+            return HasEpisodeNumbers(program) || !string.IsNullOrWhiteSpace(program.EpisodeTitle);
+        }
+
         private bool IsProgramAlreadyInLibrary(TimerInfo program)
         {
-            if (!program.EpisodeNumber.HasValue || !program.SeasonNumber.HasValue)
+            if (!HasEpisodeIdentity(program))
             {
                 return false;
             }
@@ -987,7 +997,7 @@ namespace Jellyfin.LiveTv
                     Name = program.Name
                 }).ToArray();
 
-            if (seriesIds.Length == 0)
+            if (seriesIds.Length == 0 || !HasEpisodeNumbers(program))
             {
                 return false;
             }
