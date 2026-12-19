@@ -40,31 +40,7 @@ public sealed partial class BaseItemRepository
                 : baseQuery.WhereNeitherItemNorDescendantMatches(context, hasTrailer);
         }
 
-        if (filter.HasThemeSong.HasValue)
-        {
-            var themeSongOwnerIds = WithPrimaryVersions(context, context.BaseItems
-                .Where(extra => extra.ExtraType == BaseItemExtraType.ThemeSong && extra.OwnerId != null)
-                .Select(extra => extra.OwnerId!.Value));
-
-            Expression<Func<BaseItemEntity, bool>> hasThemeSong = e => themeSongOwnerIds.Contains(e.Id);
-
-            baseQuery = filter.HasThemeSong.Value
-                ? baseQuery.WhereItemOrDescendantMatches(context, hasThemeSong)
-                : baseQuery.WhereNeitherItemNorDescendantMatches(context, hasThemeSong);
-        }
-
-        if (filter.HasThemeVideo.HasValue)
-        {
-            var themeVideoOwnerIds = WithPrimaryVersions(context, context.BaseItems
-                .Where(extra => extra.ExtraType == BaseItemExtraType.ThemeVideo && extra.OwnerId != null)
-                .Select(extra => extra.OwnerId!.Value));
-
-            Expression<Func<BaseItemEntity, bool>> hasThemeVideo = e => themeVideoOwnerIds.Contains(e.Id);
-
-            baseQuery = filter.HasThemeVideo.Value
-                ? baseQuery.WhereItemOrDescendantMatches(context, hasThemeVideo)
-                : baseQuery.WhereNeitherItemNorDescendantMatches(context, hasThemeVideo);
-        }
+        baseQuery = ApplyThemeFilters(baseQuery, context, filter);
 
         return baseQuery;
     }
