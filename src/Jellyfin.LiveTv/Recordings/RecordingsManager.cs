@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -667,9 +668,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
             path = Path.GetDirectoryName(path);
         }
 
-        if (item is not null
-            && item.GetType() == typeof(Folder)
-            && string.Equals(item.Path, parentPath, StringComparison.OrdinalIgnoreCase))
+        if (IsPlainFolderAtPath(item, parentPath))
         {
             var parentItem = item.GetParent();
             if (parentItem is not null && parentItem is not AggregateFolder)
@@ -679,6 +678,13 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         }
 
         return item;
+    }
+
+    private static bool IsPlainFolderAtPath([NotNullWhen(true)] BaseItem? item, string? parentPath)
+    {
+        return item is not null
+            && item.GetType() == typeof(Folder)
+            && string.Equals(item.Path, parentPath, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task EnforceKeepUpTo(TimerInfo timer, string? seriesPath)
