@@ -146,30 +146,37 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
                         return true;
                     }
                 }
-                else
+                else if (IsEpisodeVideoChild(child, path, isTvContentType))
                 {
-                    string fullName = child.FullName;
-                    if (VideoResolver.IsVideoFile(path, _namingOptions))
-                    {
-                        if (isTvContentType)
-                        {
-                            return true;
-                        }
-
-                        var namingOptions = _namingOptions;
-
-                        var episodeResolver = new Naming.TV.EpisodeResolver(namingOptions);
-
-                        var episodeInfo = episodeResolver.Resolve(fullName, false, true, false, fillExtendedInfo: false);
-                        if (episodeInfo is not null && episodeInfo.EpisodeNumber.HasValue)
-                        {
-                            return true;
-                        }
-                    }
+                    return true;
                 }
             }
 
             _logger.LogDebug("{Path} is not a series folder.", path);
+            return false;
+        }
+
+        private bool IsEpisodeVideoChild(FileSystemMetadata child, string path, bool isTvContentType)
+        {
+            string fullName = child.FullName;
+            if (VideoResolver.IsVideoFile(path, _namingOptions))
+            {
+                if (isTvContentType)
+                {
+                    return true;
+                }
+
+                var namingOptions = _namingOptions;
+
+                var episodeResolver = new Naming.TV.EpisodeResolver(namingOptions);
+
+                var episodeInfo = episodeResolver.Resolve(fullName, false, true, false, fillExtendedInfo: false);
+                if (episodeInfo is not null && episodeInfo.EpisodeNumber.HasValue)
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
 
