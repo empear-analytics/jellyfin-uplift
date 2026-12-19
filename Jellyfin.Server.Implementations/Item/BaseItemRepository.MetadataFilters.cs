@@ -283,21 +283,7 @@ public sealed partial class BaseItemRepository
             baseQuery = baseQuery.Where(e => e.Peoples!.Any(f => f.People.Name == filter.Person && (personTypes.Length == 0 || personTypes.Contains(f.People.PersonType))));
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.ExternalSeriesId))
-        {
-            baseQuery = baseQuery.Where(e => e.ExternalSeriesId == filter.ExternalSeriesId);
-        }
-
-        if (!string.IsNullOrWhiteSpace(filter.ExternalId))
-        {
-            baseQuery = baseQuery.Where(e => e.ExternalId == filter.ExternalId);
-        }
-
-        if (!string.IsNullOrWhiteSpace(filter.Name))
-        {
-            var cleanName = filter.Name.GetCleanValue();
-            baseQuery = baseQuery.Where(e => e.CleanName == cleanName);
-        }
+        baseQuery = ApplyExternalIdAndNameFilters(baseQuery, filter);
 
         var nameContains = filter.NameContains;
         if (!string.IsNullOrWhiteSpace(nameContains))
