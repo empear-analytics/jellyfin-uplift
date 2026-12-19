@@ -403,18 +403,27 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 continue;
             }
 
-            var scoreMap = result[sourceId];
-            foreach (var key in sourceKeys)
-            {
-                if (!keyToCandidates.TryGetValue(key, out var candidates))
-                {
-                    continue;
-                }
+            AddKeyScores(sourceKeys, keyToCandidates, weight, result[sourceId]);
+        }
+    }
 
-                foreach (var candidateId in candidates)
-                {
-                    scoreMap[candidateId] = scoreMap.GetValueOrDefault(candidateId) + weight;
-                }
+    private static void AddKeyScores<TKey>(
+        HashSet<TKey> sourceKeys,
+        Dictionary<TKey, List<Guid>> keyToCandidates,
+        int weight,
+        Dictionary<Guid, int> scoreMap)
+        where TKey : notnull
+    {
+        foreach (var key in sourceKeys)
+        {
+            if (!keyToCandidates.TryGetValue(key, out var candidates))
+            {
+                continue;
+            }
+
+            foreach (var candidateId in candidates)
+            {
+                scoreMap[candidateId] = scoreMap.GetValueOrDefault(candidateId) + weight;
             }
         }
     }
