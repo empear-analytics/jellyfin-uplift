@@ -275,6 +275,32 @@ namespace MediaBrowser.LocalMetadata.Parsers
         {
             switch (reader.Name)
             {
+                case "AspectRatio":
+                    var aspectRatio = reader.ReadNormalizedString();
+                    if (!string.IsNullOrEmpty(aspectRatio) && item is IHasAspectRatio hasAspectRatio)
+                    {
+                        hasAspectRatio.AspectRatio = aspectRatio;
+                    }
+
+                    break;
+                case "DisplayOrder":
+                    var displayOrder = reader.ReadNormalizedString();
+                    if (!string.IsNullOrEmpty(displayOrder) && item is IHasDisplayOrder hasDisplayOrder)
+                    {
+                        hasDisplayOrder.DisplayOrder = displayOrder;
+                    }
+
+                    break;
+                default:
+                    FetchProfileDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchProfileDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "PlaceOfBirth":
                     var placeOfBirth = reader.ReadNormalizedString();
                     if (!string.IsNullOrEmpty(placeOfBirth) && item is Person person)
@@ -345,14 +371,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                     }
 
                     break;
-                case "AspectRatio":
-                    var aspectRatio = reader.ReadNormalizedString();
-                    if (!string.IsNullOrEmpty(aspectRatio) && item is IHasAspectRatio hasAspectRatio)
-                    {
-                        hasAspectRatio.AspectRatio = aspectRatio;
-                    }
-
-                    break;
                 case "Network":
                     foreach (var name in reader.GetStringArray())
                     {
@@ -385,14 +403,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                     foreach (var guestStar in reader.GetPersonArray(PersonKind.GuestStar))
                     {
                         itemResult.AddPerson(guestStar);
-                    }
-
-                    break;
-                case "DisplayOrder":
-                    var displayOrder = reader.ReadNormalizedString();
-                    if (!string.IsNullOrEmpty(displayOrder) && item is IHasDisplayOrder hasDisplayOrder)
-                    {
-                        hasDisplayOrder.DisplayOrder = displayOrder;
                     }
 
                     break;
