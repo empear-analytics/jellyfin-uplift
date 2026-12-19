@@ -571,10 +571,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
     {
         if (timer.IsKids)
         {
-            if (config.EnableRecordingSubfolders)
-            {
-                recordingPath = Path.Combine(recordingPath, "Kids");
-            }
+            recordingPath = AppendSubfolder(config, recordingPath, "Kids");
 
             var folderName = _fileSystem.GetValidFilename(timer.Name).Trim();
             if (timer.ProductionYear is not null)
@@ -589,21 +586,25 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         }
         else if (timer.IsSports)
         {
-            if (config.EnableRecordingSubfolders)
-            {
-                recordingPath = Path.Combine(recordingPath, "Sports");
-            }
+            recordingPath = AppendSubfolder(config, recordingPath, "Sports");
 
             recordingPath = Path.Combine(recordingPath, _fileSystem.GetValidFilename(timer.Name).Trim());
         }
         else
         {
-            if (config.EnableRecordingSubfolders)
-            {
-                recordingPath = Path.Combine(recordingPath, "Other");
-            }
+            recordingPath = AppendSubfolder(config, recordingPath, "Other");
 
             recordingPath = Path.Combine(recordingPath, _fileSystem.GetValidFilename(timer.Name).Trim());
+        }
+
+        return recordingPath;
+    }
+
+    private static string AppendSubfolder(LiveTvOptions config, string recordingPath, string subfolder)
+    {
+        if (config.EnableRecordingSubfolders)
+        {
+            recordingPath = Path.Combine(recordingPath, subfolder);
         }
 
         return recordingPath;
