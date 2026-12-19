@@ -16,6 +16,7 @@ using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Streaming;
 using MediaBrowser.Model.Dlna;
+using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.MediaInfo;
 using MediaBrowser.Model.Session;
 using Microsoft.AspNetCore.Authorization;
@@ -172,7 +173,7 @@ public class UniversalAudioController : BaseJellyfinApiController
         }
 
         var mediaSource = info.MediaSources[0];
-        if (mediaSource.SupportsDirectPlay && mediaSource.Protocol == MediaProtocol.Http && enableRedirection && mediaSource.IsRemote && enableRemoteMedia.HasValue && enableRemoteMedia.Value)
+        if (ShouldRedirectToRemoteMedia(mediaSource, enableRedirection, enableRemoteMedia))
         {
             return Redirect(mediaSource.Path);
         }
@@ -347,5 +348,10 @@ public class UniversalAudioController : BaseJellyfinApiController
                 Property = property,
                 Value = value.ToString(CultureInfo.InvariantCulture)
             });
+    }
+
+    private static bool ShouldRedirectToRemoteMedia(MediaSourceInfo mediaSource, bool enableRedirection, bool? enableRemoteMedia)
+    {
+        return mediaSource.SupportsDirectPlay && mediaSource.Protocol == MediaProtocol.Http && enableRedirection && mediaSource.IsRemote && enableRemoteMedia.HasValue && enableRemoteMedia.Value;
     }
 }
