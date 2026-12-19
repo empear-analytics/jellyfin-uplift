@@ -144,35 +144,8 @@ public partial class TrickplayManager : ITrickplayManager
 
         // Remove DB rows whose on-disk folder no longer exists in either possible location.
         // Checking both locations avoids dropping rows mid-`SaveTrickplayWithMedia` migration.
-        var orphanedWidths = new List<int>();
-        foreach (var (width, info) in existing)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var localDir = GetTrickplayDirectory(video, info.TileWidth, info.TileHeight, info.Width, false);
-            var mediaDir = GetTrickplayDirectory(video, info.TileWidth, info.TileHeight, info.Width, true);
-            if (!HasTrickplayTiles(localDir) && !HasTrickplayTiles(mediaDir))
-            {
-                orphanedWidths.Add(width);
-            }
-        }
-
-        if (orphanedWidths.Count > 0)
-        {
-            var dbContext = await _dbProvider.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-            await using (dbContext.ConfigureAwait(false))
-            {
-                await dbContext.TrickplayInfos
-                    .Where(i => i.ItemId.Equals(video.Id) && orphanedWidths.Contains(i.Width))
-                    .ExecuteDeleteAsync(cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
-            foreach (var width in orphanedWidths)
-            {
-                _logger.LogInformation("Removed orphaned trickplay DB entry width={Width} for {Path}", width, video.Path);
-                existing.Remove(width);
-            }
-        }
+        var orphanedWidths = FindOrphanedTrickplayWidths(video, existing, cancellationToken);
+        await RemoveOrphanedTrickplayInfosAsync(video, existing, orphanedWidths, cancellationToken).ConfigureAwait(false);
 
         var trickplayDirectory = _pathManager.GetTrickplayDirectory(video, saveWithMedia);
         if (!Directory.Exists(trickplayDirectory))
@@ -275,6 +248,44 @@ public partial class TrickplayManager : ITrickplayManager
                 thumbnailCount,
                 interval,
                 video.Path);
+        }
+    }
+
+    private List<int> FindOrphanedTrickplayWidths(Video video, Dictionary<int, TrickplayInfo> existing, CancellationToken cancellationToken)
+    {
+        var orphanedWidths = new List<int>();
+        foreach (var (width, info) in existing)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var localDir = GetTrickplayDirectory(video, info.TileWidth, info.TileHeight, info.Width, false);
+            var mediaDir = GetTrickplayDirectory(video, info.TileWidth, info.TileHeight, info.Width, true);
+            if (!HasTrickplayTiles(localDir) && !HasTrickplayTiles(mediaDir))
+            {
+                orphanedWidths.Add(width);
+            }
+        }
+
+        return orphanedWidths;
+    }
+
+    private async Task RemoveOrphanedTrickplayInfosAsync(Video video, Dictionary<int, TrickplayInfo> existing, List<int> orphanedWidths, CancellationToken cancellationToken)
+    {
+        if (orphanedWidths.Count > 0)
+        {
+            var dbContext = await _dbProvider.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+            await using (dbContext.ConfigureAwait(false))
+            {
+                await dbContext.TrickplayInfos
+                    .Where(i => i.ItemId.Equals(video.Id) && orphanedWidths.Contains(i.Width))
+                    .ExecuteDeleteAsync(cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            foreach (var width in orphanedWidths)
+            {
+                _logger.LogInformation("Removed orphaned trickplay DB entry width={Width} for {Path}", width, video.Path);
+                existing.Remove(width);
+            }
         }
     }
 
