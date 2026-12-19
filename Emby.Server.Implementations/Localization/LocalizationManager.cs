@@ -462,10 +462,7 @@ namespace Emby.Server.Implementations.Localization
                     return value;
                 }
 
-                if (ratingsDictionary is not null && rating.Length > countryCode.Length
-                    && rating.StartsWith(countryCode, StringComparison.OrdinalIgnoreCase)
-                    && (rating[countryCode.Length] == '-' || rating[countryCode.Length] == ':')
-                    && ratingsDictionary.TryGetValue(rating[(countryCode.Length + 1)..].Trim(), out var normalizedValue))
+                if (TryGetCountryPrefixedRating(ratingsDictionary, rating, countryCode, out var normalizedValue))
                 {
                     return normalizedValue;
                 }
@@ -504,6 +501,15 @@ namespace Emby.Server.Implementations.Localization
             }
 
             return null;
+        }
+
+        private static bool TryGetCountryPrefixedRating(Dictionary<string, ParentalRatingScore?>? ratingsDictionary, string rating, string countryCode, out ParentalRatingScore? normalizedValue)
+        {
+            normalizedValue = default;
+            return ratingsDictionary is not null && rating.Length > countryCode.Length
+                    && rating.StartsWith(countryCode, StringComparison.OrdinalIgnoreCase)
+                    && (rating[countryCode.Length] == '-' || rating[countryCode.Length] == ':')
+                    && ratingsDictionary.TryGetValue(rating[(countryCode.Length + 1)..].Trim(), out normalizedValue);
         }
 
         private bool TryGetRatingScoreBySeparator(string rating, char separator, bool logUnknownRating, out ParentalRatingScore? result)
