@@ -111,46 +111,10 @@ public partial class NextUpService : INextUpService
         var nextEpisodes = GetNextEpisodes(scope, nextEpisodeIds);
 
         var result = new Dictionary<string, NextUpEpisodeBatchResult>();
+        var matches = new NextUpMatches(lastWatchedInfo, lastWatchedByDateInfo, lastWatchedEpisodes, seriesNextIdMap, seriesNextPlayedIdMap, nextEpisodes, specialsBySeriesKey);
         foreach (var seriesKey in seriesKeys)
         {
-            var batchResult = new NextUpEpisodeBatchResult();
-
-            if (lastWatchedInfo.TryGetValue(seriesKey, out var lwId) && lwId != Guid.Empty)
-            {
-                if (lastWatchedEpisodes.TryGetValue(lwId, out var entity))
-                {
-                    batchResult.LastWatched = _queryHelpers.DeserializeBaseItem(entity, filter.SkipDeserialization);
-                }
-            }
-
-            if (seriesNextIdMap.TryGetValue(seriesKey, out var nextId) && nextEpisodes.TryGetValue(nextId, out var nextEntity))
-            {
-                batchResult.NextUp = _queryHelpers.DeserializeBaseItem(nextEntity, filter.SkipDeserialization);
-            }
-
-            if (includeSpecials && specialsBySeriesKey.TryGetValue(seriesKey, out var specials))
-            {
-                batchResult.Specials = specials.Select(s => _queryHelpers.DeserializeBaseItem(s, filter.SkipDeserialization)!).ToList();
-            }
-            else
-            {
-                batchResult.Specials = Array.Empty<BaseItemDto>();
-            }
-
-            if (includeWatchedForRewatching)
-            {
-                if (lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId) &&
-                    lastWatchedEpisodes.TryGetValue(lastByDateId, out var lastByDateEntity))
-                {
-                    batchResult.LastWatchedForRewatching = _queryHelpers.DeserializeBaseItem(lastByDateEntity, filter.SkipDeserialization);
-                }
-
-                if (seriesNextPlayedIdMap.TryGetValue(seriesKey, out var nextPlayedId) &&
-                    nextEpisodes.TryGetValue(nextPlayedId, out var nextPlayedEntity))
-                {
-                    batchResult.NextPlayedForRewatching = _queryHelpers.DeserializeBaseItem(nextPlayedEntity, filter.SkipDeserialization);
-                }
-            }
+            var batchResult = BuildBatchResult(scope, matches, seriesKey);
 
             result[seriesKey] = batchResult;
         }
@@ -159,4 +123,6 @@ public partial class NextUpService : INextUpService
     }
 
     private readonly record struct NextUpScope(JellyfinDbContext Context, string EpisodeTypeName, IReadOnlyList<string> SeriesKeys, Guid UserId, InternalItemsQuery Filter, bool IncludeSpecials, bool IncludeWatchedForRewatching);
+
+    private readonly record struct NextUpMatches(Dictionary<string, Guid> LastWatchedInfo, Dictionary<string, Guid> LastWatchedByDateInfo, Dictionary<Guid, BaseItemEntity> LastWatchedEpisodes, Dictionary<string, Guid> SeriesNextIdMap, Dictionary<string, Guid> SeriesNextPlayedIdMap, Dictionary<Guid, BaseItemEntity> NextEpisodes, Dictionary<string, List<BaseItemEntity>> SpecialsBySeriesKey);
 }
