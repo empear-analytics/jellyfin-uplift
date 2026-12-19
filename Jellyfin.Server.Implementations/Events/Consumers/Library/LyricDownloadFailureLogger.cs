@@ -51,6 +51,20 @@ public class LyricDownloadFailureLogger : IEventConsumer<LyricDownloadFailureEve
     private static string GetItemName(BaseItem item)
     {
         var name = item.Name;
+        name = AddEpisodeNumbers(item, name);
+
+        if (item is IHasSeries hasSeries)
+        {
+            name = hasSeries.SeriesName + " - " + name;
+        }
+
+        name = AddArtistName(item, name);
+
+        return name;
+    }
+
+    private static string AddEpisodeNumbers(BaseItem item, string name)
+    {
         if (item is Episode episode)
         {
             if (episode.IndexNumber.HasValue)
@@ -71,13 +85,6 @@ public class LyricDownloadFailureLogger : IEventConsumer<LyricDownloadFailureEve
                     name);
             }
         }
-
-        if (item is IHasSeries hasSeries)
-        {
-            name = hasSeries.SeriesName + " - " + name;
-        }
-
-        name = AddArtistName(item, name);
 
         return name;
     }
