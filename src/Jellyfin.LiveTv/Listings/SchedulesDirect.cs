@@ -712,10 +712,7 @@ namespace Jellyfin.LiveTv.Listings
                     // For 4xx errors not already handled by Request<T>'s SD code logic
                     // (e.g. unparseable response from the /token endpoint), apply a
                     // temporary backoff to avoid hammering SD.
-                    if (!_accountError
-                        && ex.StatusCode.HasValue
-                        && (int)ex.StatusCode.Value >= 400
-                        && (int)ex.StatusCode.Value < 500)
+                    if (IsUnhandledClientError(ex))
                     {
                         _tokens.Clear();
                         Interlocked.Exchange(ref _lastErrorResponseTicks, DateTime.UtcNow.Ticks);
@@ -724,6 +721,14 @@ namespace Jellyfin.LiveTv.Listings
                     throw;
                 }
             }
+        }
+
+        private bool IsUnhandledClientError(HttpRequestException ex)
+        {
+            return !_accountError
+                && ex.StatusCode.HasValue
+                && (int)ex.StatusCode.Value >= 400
+                && (int)ex.StatusCode.Value < 500;
         }
 
         private async Task<T> Request<T>(
