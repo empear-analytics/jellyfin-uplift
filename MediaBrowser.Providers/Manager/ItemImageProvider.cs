@@ -470,7 +470,7 @@ namespace MediaBrowser.Providers.Manager
 
                 hasBackdrop = true;
 
-                if (item.ContainingFolderPath is not null && item.ContainingFolderPath.Contains(Path.GetDirectoryName(image.FileInfo.FullName), StringComparison.OrdinalIgnoreCase))
+                if (IsStoredWithMedia(item, image))
                 {
                     backdropStoredWithMedia = true;
                     break;
@@ -496,6 +496,11 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return changed;
+        }
+
+        private static bool IsStoredWithMedia(BaseItem item, LocalImageInfo image)
+        {
+            return item.ContainingFolderPath is not null && item.ContainingFolderPath.Contains(Path.GetDirectoryName(image.FileInfo.FullName), StringComparison.OrdinalIgnoreCase);
         }
 
         private bool RefreshImageDateModified(ItemImageInfo currentImage, LocalImageInfo image, bool changed)
