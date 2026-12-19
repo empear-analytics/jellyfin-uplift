@@ -532,12 +532,7 @@ public class GuideManager : IGuideManager
         item.EpisodeTitle = info.EpisodeTitle;
         item.ExternalId = info.Id;
 
-        var seriesId = info.SeriesId;
-        if (!string.IsNullOrWhiteSpace(seriesId) && !string.Equals(item.ExternalSeriesId, seriesId, StringComparison.OrdinalIgnoreCase))
-        {
-            item.ExternalSeriesId = seriesId;
-            forceUpdate = true;
-        }
+        forceUpdate = ApplyExternalSeriesId(item, info, forceUpdate);
 
         var isSeries = info.IsSeries || !string.IsNullOrEmpty(info.EpisodeTitle);
         if (isSeries || !string.IsNullOrEmpty(info.EpisodeTitle))
@@ -687,6 +682,18 @@ public class GuideManager : IGuideManager
         if (item.EndDate != info.EndDate)
         {
             item.EndDate = info.EndDate;
+            forceUpdate = true;
+        }
+
+        return forceUpdate;
+    }
+
+    private static bool ApplyExternalSeriesId(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
+    {
+        var seriesId = info.SeriesId;
+        if (!string.IsNullOrWhiteSpace(seriesId) && !string.Equals(item.ExternalSeriesId, seriesId, StringComparison.OrdinalIgnoreCase))
+        {
+            item.ExternalSeriesId = seriesId;
             forceUpdate = true;
         }
 
