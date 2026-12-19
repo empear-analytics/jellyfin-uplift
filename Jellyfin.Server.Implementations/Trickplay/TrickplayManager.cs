@@ -367,9 +367,7 @@ public partial class TrickplayManager : ITrickplayManager
                 await RefreshTrickplayDataInternal(
                     video,
                     replace,
-                    width,
-                    options,
-                    saveWithMedia,
+                    new TrickplayRefreshParts(width, options, saveWithMedia),
                     cancellationToken).ConfigureAwait(false);
             }
 
@@ -438,9 +436,7 @@ public partial class TrickplayManager : ITrickplayManager
     private async Task RefreshTrickplayDataInternal(
         Video video,
         bool replace,
-        int width,
-        TrickplayOptions options,
-        bool saveWithMedia,
+        TrickplayRefreshParts parts,
         CancellationToken cancellationToken)
     {
         var imgTempDir = string.Empty;
@@ -472,11 +468,11 @@ public partial class TrickplayManager : ITrickplayManager
                     return;
                 }
 
-                var actualWidth = GetEvenThumbnailWidth(mediaSource, width);
+                var actualWidth = GetEvenThumbnailWidth(mediaSource, parts.Width);
 
-                var tileWidth = options.TileWidth;
-                var tileHeight = options.TileHeight;
-                var outputDir = new DirectoryInfo(GetTrickplayDirectory(video, tileWidth, tileHeight, actualWidth, saveWithMedia));
+                var tileWidth = parts.Options.TileWidth;
+                var tileHeight = parts.Options.TileHeight;
+                var outputDir = new DirectoryInfo(GetTrickplayDirectory(video, tileWidth, tileHeight, actualWidth, parts.SaveWithMedia));
 
                 // Import existing trickplay tiles
                 if (!replace && outputDir.Exists)
@@ -492,7 +488,7 @@ public partial class TrickplayManager : ITrickplayManager
                         }
 
                         // Import tiles
-                        await ImportExistingTrickplayTilesAsync(video, width, options, existingFiles).ConfigureAwait(false);
+                        await ImportExistingTrickplayTilesAsync(video, parts.Width, parts.Options, existingFiles).ConfigureAwait(false);
 
                         return;
                     }
@@ -503,7 +499,7 @@ public partial class TrickplayManager : ITrickplayManager
                 var container = mediaSource.Container;
 
                 // Checks for write permission before generating images
-                VerifyWritePermission(saveWithMedia, outputDir);
+                VerifyWritePermission(parts.SaveWithMedia, outputDir);
 
                 _logger.LogInformation("Creating trickplay files at {Width} width, for {Path} [ID: {ItemId}]", actualWidth, mediaPath, video.Id);
                 imgTempDir = await _mediaEncoder.ExtractVideoImagesOnIntervalAccelerated(
@@ -512,13 +508,13 @@ public partial class TrickplayManager : ITrickplayManager
                     mediaSource,
                     mediaStream,
                     actualWidth,
-                    TimeSpan.FromMilliseconds(options.Interval),
-                    options.EnableHwAcceleration,
-                    options.EnableHwEncoding,
-                    options.ProcessThreads,
-                    options.Qscale,
-                    options.ProcessPriority,
-                    options.EnableKeyFrameOnlyExtraction,
+                    TimeSpan.FromMilliseconds(parts.Options.Interval),
+                    parts.Options.EnableHwAcceleration,
+                    parts.Options.EnableHwEncoding,
+                    parts.Options.ProcessThreads,
+                    parts.Options.Qscale,
+                    parts.Options.ProcessPriority,
+                    parts.Options.EnableKeyFrameOnlyExtraction,
                     _encodingHelper,
                     cancellationToken).ConfigureAwait(false);
 
@@ -533,7 +529,7 @@ public partial class TrickplayManager : ITrickplayManager
                     .ToList();
 
                 // Create tiles
-                var trickplayInfo = CreateTiles(images, actualWidth, options, outputDir.FullName);
+                var trickplayInfo = CreateTiles(images, actualWidth, parts.Options, outputDir.FullName);
 
                 // Save tiles info
                 await SaveTrickplayTilesInfoAsync(video, trickplayInfo, mediaPath, outputDir).ConfigureAwait(false);
@@ -979,4 +975,6 @@ public partial class TrickplayManager : ITrickplayManager
     }
 
     private readonly record struct DiscoveredTiming(int Interval, int ThumbnailCount);
+
+    private readonly record struct TrickplayRefreshParts(int Width, TrickplayOptions Options, bool SaveWithMedia);
 }
