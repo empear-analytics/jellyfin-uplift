@@ -608,19 +608,7 @@ public class GuideManager : IGuideManager
         item.Tags = tags.ToArray();
         item.Genres = info.Genres.ToArray();
 
-        if (info.IsHD ?? false)
-        {
-            item.Width = 1280;
-            item.Height = 720;
-        }
-
-        item.IsMovie = info.IsMovie;
-        item.IsRepeat = info.IsRepeat;
-        if (item.IsSeries != isSeries)
-        {
-            item.IsSeries = isSeries;
-            forceUpdate = true;
-        }
+        forceUpdate = ApplyDefinitionAndSeriesFlags(item, info, isSeries, forceUpdate);
 
         item.Name = info.Name;
         item.OfficialRating = info.OfficialRating;
@@ -682,6 +670,25 @@ public class GuideManager : IGuideManager
         }
 
         return isUpdated;
+    }
+
+    private static bool ApplyDefinitionAndSeriesFlags(LiveTvProgram item, ProgramInfo info, bool isSeries, bool forceUpdate)
+    {
+        if (info.IsHD ?? false)
+        {
+            item.Width = 1280;
+            item.Height = 720;
+        }
+
+        item.IsMovie = info.IsMovie;
+        item.IsRepeat = info.IsRepeat;
+        if (item.IsSeries != isSeries)
+        {
+            item.IsSeries = isSeries;
+            forceUpdate = true;
+        }
+
+        return forceUpdate;
     }
 
     private static bool ApplyShowId(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
