@@ -169,9 +169,7 @@ public class AlbumMetadataService : MetadataService<MusicAlbum, AlbumInfo>
         if (ids.Length != 0)
         {
             var firstId = ids[0];
-            if (!string.IsNullOrEmpty(firstId)
-                && (string.IsNullOrEmpty(id)
-                    || !id.Equals(firstId, StringComparison.OrdinalIgnoreCase)))
+            if (IsFirstIdToSet(firstId, id))
             {
                 item.SetProviderId(provider, firstId);
                 return ItemUpdateType.MetadataEdit;
@@ -179,6 +177,13 @@ public class AlbumMetadataService : MetadataService<MusicAlbum, AlbumInfo>
         }
 
         return ItemUpdateType.None;
+    }
+
+    private static bool IsFirstIdToSet([NotNullWhen(true)] string? firstId, string? id)
+    {
+        return !string.IsNullOrEmpty(firstId)
+            && (string.IsNullOrEmpty(id)
+                || !id.Equals(firstId, StringComparison.OrdinalIgnoreCase));
     }
 
     private void SetProviderId(MusicAlbum sourceItem, MusicAlbum targetItem, MetadataProvider provider)
