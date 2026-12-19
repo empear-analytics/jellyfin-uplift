@@ -477,6 +477,11 @@ namespace Emby.Server.Implementations.Localization
                 }
             }
 
+            return GetRatingScoreFromAnySystem(rating, logUnknownRating);
+        }
+
+        private ParentalRatingScore? GetRatingScoreFromAnySystem(string rating, bool logUnknownRating)
+        {
             // If we don't find anything, check all ratings systems, starting with US
             if (_allParentalRatings.TryGetValue("us", out var usRatings) && usRatings.TryGetValue(rating, out var usValue))
             {
