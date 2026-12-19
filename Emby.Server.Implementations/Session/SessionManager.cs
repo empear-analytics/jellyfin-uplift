@@ -940,15 +940,7 @@ namespace Emby.Server.Implementations.Session
 
             var users = GetUsers(session);
 
-            // only update saved user data on actual check-ins, not automated ones
-            if (libraryItem is not null && !isAutomated)
-            {
-                var progressItem = GetProgressItem(libraryItem, info.MediaSourceId);
-                foreach (var user in users)
-                {
-                    OnPlaybackProgress(user, progressItem, info);
-                }
-            }
+            SaveProgressUserData(users, libraryItem, info, isAutomated);
 
             if (!string.IsNullOrEmpty(info.LiveStreamId))
             {
@@ -981,6 +973,19 @@ namespace Emby.Server.Implementations.Session
             }
 
             StartCheckTimers();
+        }
+
+        private void SaveProgressUserData(List<User> users, BaseItem libraryItem, PlaybackProgressInfo info, bool isAutomated)
+        {
+            // only update saved user data on actual check-ins, not automated ones
+            if (libraryItem is not null && !isAutomated)
+            {
+                var progressItem = GetProgressItem(libraryItem, info.MediaSourceId);
+                foreach (var user in users)
+                {
+                    OnPlaybackProgress(user, progressItem, info);
+                }
+            }
         }
 
         private void OnPlaybackProgress(User user, BaseItem item, PlaybackProgressInfo info)
