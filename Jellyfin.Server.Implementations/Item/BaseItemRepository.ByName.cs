@@ -205,32 +205,7 @@ public sealed partial class BaseItemRepository
                     (ivm, g) => ivm.ItemId)
                 .Any());
 
-        var outerQueryFilter = new InternalItemsQuery(filter.User)
-        {
-            IsPlayed = filter.IsPlayed,
-            IsFavorite = filter.IsFavorite,
-            IsFavoriteOrLiked = filter.IsFavoriteOrLiked,
-            IsLiked = filter.IsLiked,
-            IsLocked = filter.IsLocked,
-            ImageTypes = filter.ImageTypes,
-            NameLessThan = filter.NameLessThan,
-            NameStartsWith = filter.NameStartsWith,
-            NameStartsWithOrGreater = filter.NameStartsWithOrGreater,
-            Tags = filter.Tags,
-            OfficialRatings = filter.OfficialRatings,
-            StudioIds = filter.StudioIds,
-            GenreIds = filter.GenreIds,
-            Genres = filter.Genres,
-            Years = filter.Years,
-            NameContains = filter.NameContains,
-            SearchTerm = filter.SearchTerm,
-            ExcludeItemIds = filter.ExcludeItemIds,
-
-            // A genre, studio or artist carries none of the tags of the media it describes, so an
-            // allow list can only ever hide all of them. Reachability is settled by innerQueryFilter
-            // instead: a value gets this far only when an item the user may see carries it.
-            IncludeInheritedTags = []
-        };
+        var outerQueryFilter = BuildOuterQueryFilter(filter);
 
         // Collapse rows that share a PresentationUniqueKey (e.g. alternate versions) into one
         // representative id per group, then materialize the representative ids once.
@@ -319,6 +294,38 @@ public sealed partial class BaseItemRepository
         }
 
         return result;
+    }
+
+    private static InternalItemsQuery BuildOuterQueryFilter(InternalItemsQuery filter)
+    {
+        var outerQueryFilter = new InternalItemsQuery(filter.User)
+        {
+            IsPlayed = filter.IsPlayed,
+            IsFavorite = filter.IsFavorite,
+            IsFavoriteOrLiked = filter.IsFavoriteOrLiked,
+            IsLiked = filter.IsLiked,
+            IsLocked = filter.IsLocked,
+            ImageTypes = filter.ImageTypes,
+            NameLessThan = filter.NameLessThan,
+            NameStartsWith = filter.NameStartsWith,
+            NameStartsWithOrGreater = filter.NameStartsWithOrGreater,
+            Tags = filter.Tags,
+            OfficialRatings = filter.OfficialRatings,
+            StudioIds = filter.StudioIds,
+            GenreIds = filter.GenreIds,
+            Genres = filter.Genres,
+            Years = filter.Years,
+            NameContains = filter.NameContains,
+            SearchTerm = filter.SearchTerm,
+            ExcludeItemIds = filter.ExcludeItemIds,
+
+            // A genre, studio or artist carries none of the tags of the media it describes, so an
+            // allow list can only ever hide all of them. Reachability is settled by innerQueryFilter
+            // instead: a value gets this far only when an item the user may see carries it.
+            IncludeInheritedTags = []
+        };
+
+        return outerQueryFilter;
     }
 
     private Dictionary<string, ItemCounts> BuildItemCountsByCleanName(
