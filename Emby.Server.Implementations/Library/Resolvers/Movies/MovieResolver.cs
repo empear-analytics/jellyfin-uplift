@@ -285,12 +285,19 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
 
             var resolverResult = _videoListResolver.Resolve(videoInfos, supportMultiEditions, parseName, parent.ContainingFolderPath, collectionType);
 
+            var context = new ResolvedVideosContext(parent, files, parseName);
+            return BuildVideosResult<T>(context, resolverResult, leftOver);
+        }
+
+        private MultiItemResolverResult BuildVideosResult<T>(ResolvedVideosContext context, IReadOnlyList<VideoInfo> resolverResult, List<FileSystemMetadata> leftOver)
+            where T : Video, new()
+        {
             var result = new MultiItemResolverResult
             {
                 ExtraFiles = leftOver
             };
 
-            var isInMixedFolder = resolverResult.Count > 1 || parent?.IsTopParent == true;
+            var isInMixedFolder = resolverResult.Count > 1 || context.Parent?.IsTopParent == true;
 
             foreach (var video in resolverResult)
             {
@@ -298,7 +305,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                 var path = firstVideo.Path;
                 if (video.ExtraType is not null)
                 {
-                    result.ExtraFiles.Add(files.Find(f => string.Equals(f.FullName, path, StringComparison.OrdinalIgnoreCase)));
+                    result.ExtraFiles.Add(context.Files.Find(f => string.Equals(f.FullName, path, StringComparison.OrdinalIgnoreCase)));
                     continue;
                 }
 
@@ -309,7 +316,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                     Path = path,
                     IsInMixedFolder = isInMixedFolder,
                     ProductionYear = video.Year,
-                    Name = parseName ? video.Name : firstVideo.Name,
+                    Name = context.ParseName ? video.Name : firstVideo.Name,
                     AdditionalParts = additionalParts,
                     LocalAlternateVersions = video.AlternateVersions.Select(av => av.Files[0].Path).ToArray()
                 };
@@ -320,7 +327,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                 result.Items.Add(videoItem);
             }
 
-            result.ExtraFiles.AddRange(files.Where(i => !ContainsFile(resolverResult, i)));
+            result.ExtraFiles.AddRange(context.Files.Where(i => !ContainsFile(resolverResult, i)));
 
             return result;
         }
@@ -656,5 +663,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
         }
 
         private readonly record struct FolderRipExit<T>(bool Returned, T Value);
+
+        private readonly record struct ResolvedVideosContext(Folder Parent, List<FileSystemMetadata> Files, bool ParseName);
     }
 }
