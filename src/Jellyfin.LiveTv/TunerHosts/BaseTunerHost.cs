@@ -51,7 +51,7 @@ namespace Jellyfin.LiveTv.TunerHosts
         {
             var key = tuner.Id;
 
-            if (enableCache && !string.IsNullOrEmpty(key) && _cache.TryGetValue(key, out List<ChannelInfo> cache))
+            if (IsCachedChannelList(enableCache, key, out var cache))
             {
                 return cache;
             }
@@ -65,6 +65,12 @@ namespace Jellyfin.LiveTv.TunerHosts
             }
 
             return list;
+        }
+
+        private bool IsCachedChannelList(bool enableCache, string key, out List<ChannelInfo> cache)
+        {
+            cache = default;
+            return enableCache && !string.IsNullOrEmpty(key) && _cache.TryGetValue(key, out cache);
         }
 
         protected virtual IList<TunerHostInfo> GetTunerHosts()
