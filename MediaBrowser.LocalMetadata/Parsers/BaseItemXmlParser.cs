@@ -154,6 +154,30 @@ namespace MediaBrowser.LocalMetadata.Parsers
         {
             switch (reader.Name)
             {
+                case "Overview":
+                case "Description":
+                    item.Overview = reader.ReadNormalizedString();
+                    break;
+                case "ContentRating":
+                case "MPAARating":
+                    item.OfficialRating = reader.ReadNormalizedString();
+                    break;
+                case "CustomRating":
+                    item.CustomRating = reader.ReadNormalizedString();
+                    break;
+                case "LockData":
+                    item.IsLocked = string.Equals(reader.ReadNormalizedString(), "true", StringComparison.OrdinalIgnoreCase);
+                    break;
+                default:
+                    FetchDateDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchDateDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
                 case "Added":
                     if (reader.TryReadDateTime(out var dateCreated))
                     {
@@ -173,10 +197,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
-                case "Overview":
-                case "Description":
-                    item.Overview = reader.ReadNormalizedString();
-                    break;
                 case "PlaceOfBirth":
                     var placeOfBirth = reader.ReadNormalizedString();
                     if (!string.IsNullOrEmpty(placeOfBirth) && item is Person person)
@@ -236,13 +256,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         break;
                     }
 
-                case "ContentRating":
-                case "MPAARating":
-                    item.OfficialRating = reader.ReadNormalizedString();
-                    break;
-                case "CustomRating":
-                    item.CustomRating = reader.ReadNormalizedString();
-                    break;
                 case "RunningTime":
                     var runtimeText = reader.ReadNormalizedString();
                     if (!string.IsNullOrEmpty(runtimeText))
@@ -261,9 +274,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         hasAspectRatio.AspectRatio = aspectRatio;
                     }
 
-                    break;
-                case "LockData":
-                    item.IsLocked = string.Equals(reader.ReadNormalizedString(), "true", StringComparison.OrdinalIgnoreCase);
                     break;
                 case "Network":
                     foreach (var name in reader.GetStringArray())
