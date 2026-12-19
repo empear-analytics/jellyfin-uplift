@@ -298,35 +298,45 @@ namespace MediaBrowser.Controller.Entities
             {
                 if (ExtraType.HasValue)
                 {
-                    var key = this.GetProviderId(MetadataProvider.Tmdb);
-                    if (!string.IsNullOrEmpty(key))
-                    {
-                        list.Insert(0, GetUserDataKey(key));
-                    }
-
-                    key = this.GetProviderId(MetadataProvider.Imdb);
-                    if (!string.IsNullOrEmpty(key))
-                    {
-                        list.Insert(0, GetUserDataKey(key));
-                    }
+                    AddExtraUserDataKeys(list);
                 }
                 else
                 {
-                    var key = this.GetProviderId(MetadataProvider.Imdb);
-                    if (!string.IsNullOrEmpty(key))
-                    {
-                        list.Insert(0, key);
-                    }
-
-                    key = this.GetProviderId(MetadataProvider.Tmdb);
-                    if (!string.IsNullOrEmpty(key))
-                    {
-                        list.Insert(0, key);
-                    }
+                    AddProviderUserDataKeys(list);
                 }
             }
 
             return list;
+        }
+
+        private void AddExtraUserDataKeys(List<string> list)
+        {
+            var key = this.GetProviderId(MetadataProvider.Tmdb);
+            if (!string.IsNullOrEmpty(key))
+            {
+                list.Insert(0, GetUserDataKey(key));
+            }
+
+            key = this.GetProviderId(MetadataProvider.Imdb);
+            if (!string.IsNullOrEmpty(key))
+            {
+                list.Insert(0, GetUserDataKey(key));
+            }
+        }
+
+        private void AddProviderUserDataKeys(List<string> list)
+        {
+            var key = this.GetProviderId(MetadataProvider.Imdb);
+            if (!string.IsNullOrEmpty(key))
+            {
+                list.Insert(0, key);
+            }
+
+            key = this.GetProviderId(MetadataProvider.Tmdb);
+            if (!string.IsNullOrEmpty(key))
+            {
+                list.Insert(0, key);
+            }
         }
 
         public void SetPrimaryVersionId(Guid? id)
