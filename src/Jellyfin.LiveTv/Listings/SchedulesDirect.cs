@@ -698,6 +698,11 @@ namespace Jellyfin.LiveTv.Listings
                 }
             }
 
+            return await RefreshTokenAsync(savedToken, username, password, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task<string> RefreshTokenAsync(NameValuePair savedToken, string username, string password, CancellationToken cancellationToken)
+        {
             using (await _tokenLock.LockAsync(cancellationToken).ConfigureAwait(false))
             {
                 try
