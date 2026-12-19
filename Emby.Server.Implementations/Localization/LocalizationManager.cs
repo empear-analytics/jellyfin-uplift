@@ -412,6 +412,11 @@ namespace Emby.Server.Implementations.Localization
                 return wholeValueScore;
             }
 
+            return GetRatingListScore(rating, countryCode);
+        }
+
+        private ParentalRatingScore? GetRatingListScore(string rating, string? countryCode)
+        {
             // Some providers may list multiple ratings separated by '/' (e.g. "SE:15 / SE:15+ / SE:Från 15 år").
             // Try each one in order and use the first that resolves.
             var ratingValues = rating.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
