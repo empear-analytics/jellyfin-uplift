@@ -379,6 +379,31 @@ namespace Jellyfin.LiveTv
             return score;
         }
 
+        private bool ApplyTimerInfo(BaseItemDto program, TimerInfo timer)
+        {
+            if (timer is null)
+            {
+                return false;
+            }
+
+            if (timer.Status != RecordingStatus.Cancelled && timer.Status != RecordingStatus.Error)
+            {
+                program.TimerId = _tvDtoService.GetInternalTimerId(timer.Id);
+
+                program.Status = timer.Status.ToString();
+            }
+
+            if (string.IsNullOrEmpty(timer.SeriesTimerId))
+            {
+                return false;
+            }
+
+            program.SeriesTimerId = _tvDtoService.GetInternalSeriesTimerId(timer.SeriesTimerId)
+                .ToString("N", CultureInfo.InvariantCulture);
+
+            return true;
+        }
+
         private async Task AddRecordingInfo(IEnumerable<(BaseItemDto ItemDto, string ExternalId, string ExternalSeriesId)> programs, CancellationToken cancellationToken)
         {
             IReadOnlyList<TimerInfo> timerList = null;
@@ -393,25 +418,7 @@ namespace Jellyfin.LiveTv
                 timerList ??= (await GetTimersInternal(new TimerQuery(), cancellationToken).ConfigureAwait(false)).Items;
 
                 var timer = timerList.FirstOrDefault(i => string.Equals(i.ProgramId, externalProgramId, StringComparison.OrdinalIgnoreCase));
-                var foundSeriesTimer = false;
-
-                if (timer is not null)
-                {
-                    if (timer.Status != RecordingStatus.Cancelled && timer.Status != RecordingStatus.Error)
-                    {
-                        program.TimerId = _tvDtoService.GetInternalTimerId(timer.Id);
-
-                        program.Status = timer.Status.ToString();
-                    }
-
-                    if (!string.IsNullOrEmpty(timer.SeriesTimerId))
-                    {
-                        program.SeriesTimerId = _tvDtoService.GetInternalSeriesTimerId(timer.SeriesTimerId)
-                            .ToString("N", CultureInfo.InvariantCulture);
-
-                        foundSeriesTimer = true;
-                    }
-                }
+                var foundSeriesTimer = ApplyTimerInfo(program, timer);
 
                 if (foundSeriesTimer || string.IsNullOrWhiteSpace(externalSeriesId))
                 {
