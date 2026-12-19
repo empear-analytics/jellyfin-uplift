@@ -435,6 +435,15 @@ namespace MediaBrowser.Providers.Manager
                 return true;
             }
 
+            return CanRefreshNonLocalImages(provider, item, libraryTypeOptions, refreshOptions);
+        }
+
+        private bool CanRefreshNonLocalImages(
+            IImageProvider provider,
+            BaseItem item,
+            TypeOptions? libraryTypeOptions,
+            ImageRefreshOptions refreshOptions)
+        {
             if (item.IsLocked && refreshOptions.ImageRefreshMode != MetadataRefreshMode.FullRefresh)
             {
                 return false;
