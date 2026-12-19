@@ -404,22 +404,7 @@ namespace Emby.Server.Implementations.Session
 
                 if (current is null || !info.ItemId.Equals(current.Id))
                 {
-                    var runtimeTicks = libraryItem.RunTimeTicks;
-
-                    MediaSourceInfo mediaSource = null;
-                    if (libraryItem is IHasMediaSources)
-                    {
-                        mediaSource = await GetMediaSource(libraryItem, info.MediaSourceId, info.LiveStreamId).ConfigureAwait(false);
-
-                        if (mediaSource is not null)
-                        {
-                            runtimeTicks = mediaSource.RunTimeTicks;
-                        }
-                    }
-
-                    info.Item = GetItemInfo(libraryItem, mediaSource);
-
-                    info.Item.RunTimeTicks = runtimeTicks;
+                    await SetNowPlayingItemInfoAsync(info, libraryItem).ConfigureAwait(false);
                 }
                 else
                 {
@@ -435,14 +420,7 @@ namespace Emby.Server.Implementations.Session
                 session.LastPlaybackCheckIn = DateTime.UtcNow;
             }
 
-            if (info.IsPaused && session.LastPausedDate is null)
-            {
-                session.LastPausedDate = DateTime.UtcNow;
-            }
-            else if (!info.IsPaused)
-            {
-                session.LastPausedDate = null;
-            }
+            UpdateLastPausedDate(session, info);
 
             session.PlayState.IsPaused = info.IsPaused;
             session.PlayState.PositionTicks = info.PositionTicks;
@@ -457,6 +435,38 @@ namespace Emby.Server.Implementations.Session
             session.PlayState.RepeatMode = info.RepeatMode;
             session.PlayState.PlaybackOrder = info.PlaybackOrder;
             session.PlaylistItemId = info.PlaylistItemId;
+        }
+
+        private async Task SetNowPlayingItemInfoAsync(PlaybackProgressInfo info, BaseItem libraryItem)
+        {
+            var runtimeTicks = libraryItem.RunTimeTicks;
+
+            MediaSourceInfo mediaSource = null;
+            if (libraryItem is IHasMediaSources)
+            {
+                mediaSource = await GetMediaSource(libraryItem, info.MediaSourceId, info.LiveStreamId).ConfigureAwait(false);
+
+                if (mediaSource is not null)
+                {
+                    runtimeTicks = mediaSource.RunTimeTicks;
+                }
+            }
+
+            info.Item = GetItemInfo(libraryItem, mediaSource);
+
+            info.Item.RunTimeTicks = runtimeTicks;
+        }
+
+        private static void UpdateLastPausedDate(SessionInfo session, PlaybackProgressInfo info)
+        {
+            if (info.IsPaused && session.LastPausedDate is null)
+            {
+                session.LastPausedDate = DateTime.UtcNow;
+            }
+            else if (!info.IsPaused)
+            {
+                session.LastPausedDate = null;
+            }
         }
 
         /// <summary>
