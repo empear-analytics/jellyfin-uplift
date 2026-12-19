@@ -70,21 +70,28 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
             var collectionType = args.GetCollectionType();
             if (collectionType == CollectionType.tvshows)
             {
-                // TODO refactor into separate class or something, this is copied from LibraryManager.GetConfiguredContentType
-                var configuredContentType = args.GetConfiguredContentType();
-                if (configuredContentType != CollectionType.tvshows)
-                {
-                    return new Series
-                    {
-                        Path = args.Path,
-                        Name = seriesInfo.Name,
-                        ProductionYear = seriesInfo.Year
-                    };
-                }
+                return ResolveTvShowsSeries(args, seriesInfo);
             }
             else if (collectionType is null)
             {
                 return ResolveUntypedSeries(args, seriesInfo);
+            }
+
+            return null;
+        }
+
+        private static Series ResolveTvShowsSeries(ItemResolveArgs args, SeriesInfo seriesInfo)
+        {
+            // TODO refactor into separate class or something, this is copied from LibraryManager.GetConfiguredContentType
+            var configuredContentType = args.GetConfiguredContentType();
+            if (configuredContentType != CollectionType.tvshows)
+            {
+                return new Series
+                {
+                    Path = args.Path,
+                    Name = seriesInfo.Name,
+                    ProductionYear = seriesInfo.Year
+                };
             }
 
             return null;
