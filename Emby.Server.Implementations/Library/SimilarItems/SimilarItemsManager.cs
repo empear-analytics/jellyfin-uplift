@@ -514,6 +514,11 @@ public class SimilarItemsManager : ISimilarItemsManager
             ? null
             : [.. allowed.Select(item => item.Id)];
 
+        return BuildRecommendations(baselineItems, batchResults, allowedIds, recommendationType);
+    }
+
+    private static List<SimilarItemsRecommendation> BuildRecommendations(IReadOnlyList<BaseItem> baselineItems, Dictionary<Guid, IReadOnlyList<BaseItem>> batchResults, HashSet<Guid>? allowedIds, RecommendationType recommendationType)
+    {
         var recommendations = new List<SimilarItemsRecommendation>(baselineItems.Count);
         foreach (var baseline in baselineItems)
         {
