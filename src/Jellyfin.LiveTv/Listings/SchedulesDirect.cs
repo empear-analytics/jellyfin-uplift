@@ -822,9 +822,7 @@ namespace Jellyfin.LiveTv.Listings
             try
             {
                 using var doc = JsonDocument.Parse(responseBody);
-                if (doc.RootElement.TryGetProperty("code", out var codeProp)
-                    && codeProp.TryGetInt32(out var parsedCode)
-                    && Enum.IsDefined((SdErrorCode)parsedCode))
+                if (IsKnownSdErrorCode(doc, out var parsedCode))
                 {
                     sdCode = (SdErrorCode)parsedCode;
                 }
@@ -852,6 +850,14 @@ namespace Jellyfin.LiveTv.Listings
                 (int)response.StatusCode,
                 sdCode?.ToString() ?? "N/A",
                 responseBody);
+        }
+
+        private static bool IsKnownSdErrorCode(JsonDocument doc, out int parsedCode)
+        {
+            parsedCode = default;
+            return doc.RootElement.TryGetProperty("code", out var codeProp)
+                && codeProp.TryGetInt32(out parsedCode)
+                && Enum.IsDefined((SdErrorCode)parsedCode);
         }
 
         private async Task<string> GetTokenInternal(
