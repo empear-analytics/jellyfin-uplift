@@ -400,26 +400,6 @@ namespace MediaBrowser.LocalMetadata.Parsers
         {
             switch (reader.Name)
             {
-                case "LockedFields":
-                    {
-                        var val = reader.ReadElementContentAsString();
-
-                        if (!string.IsNullOrWhiteSpace(val))
-                        {
-                            item.LockedFields = val.Split('|').Select(i =>
-                            {
-                                if (Enum.TryParse(i, true, out MetadataField field))
-                                {
-                                    return (MetadataField?)field;
-                                }
-
-                                return null;
-                            }).Where(i => i.HasValue).Select(i => i!.Value).ToArray();
-                        }
-
-                        break;
-                    }
-
                 case "TagLines":
                     {
                         if (!reader.IsEmptyElement)
@@ -461,6 +441,36 @@ namespace MediaBrowser.LocalMetadata.Parsers
                         else
                         {
                             reader.Read();
+                        }
+
+                        break;
+                    }
+
+                default:
+                    FetchGenreDataFromXmlNode(reader, itemResult, item);
+                    break;
+            }
+        }
+
+        private void FetchGenreDataFromXmlNode(XmlReader reader, MetadataResult<T> itemResult, T item)
+        {
+            switch (reader.Name)
+            {
+                case "LockedFields":
+                    {
+                        var val = reader.ReadElementContentAsString();
+
+                        if (!string.IsNullOrWhiteSpace(val))
+                        {
+                            item.LockedFields = val.Split('|').Select(i =>
+                            {
+                                if (Enum.TryParse(i, true, out MetadataField field))
+                                {
+                                    return (MetadataField?)field;
+                                }
+
+                                return null;
+                            }).Where(i => i.HasValue).Select(i => i!.Value).ToArray();
                         }
 
                         break;
