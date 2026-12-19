@@ -396,19 +396,27 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
                 var season = await CreateSeasonAsync(series, seasonName, seasonNumber, cancellationToken).ConfigureAwait(false);
                 seasons.Add(season);
             }
-            else if (existingSeason.IsVirtualItem)
+            else
             {
-                var episodeCount = episodes.Count(e => e.ParentIndexNumber == seasonNumber && !e.IsMissingEpisode);
-                if (episodeCount > 0)
-                {
-                    existingSeason.IsVirtualItem = false;
-                    await existingSeason.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-                }
+                await ConvertVirtualSeasonToPhysicalAsync(existingSeason, episodes, seasonNumber, cancellationToken).ConfigureAwait(false);
             }
         }
 
         // Loop through episodes
         await AssignEpisodesToSeasonsAsync(seasons, episodes, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task ConvertVirtualSeasonToPhysicalAsync(Season existingSeason, List<Episode> episodes, int? seasonNumber, CancellationToken cancellationToken)
+    {
+        if (existingSeason.IsVirtualItem)
+        {
+            var episodeCount = episodes.Count(e => e.ParentIndexNumber == seasonNumber && !e.IsMissingEpisode);
+            if (episodeCount > 0)
+            {
+                existingSeason.IsVirtualItem = false;
+                await existingSeason.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
 
     private async Task AssignEpisodesToSeasonsAsync(List<Season> seasons, List<Episode> episodes, CancellationToken cancellationToken)
