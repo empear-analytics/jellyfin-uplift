@@ -209,25 +209,7 @@ namespace Jellyfin.LiveTv
         {
             foreach (var stream in mediaSource.MediaStreams)
             {
-                if (stream.BitRate is <= 0)
-                {
-                    stream.BitRate = null;
-                }
-
-                if (stream.Channels is <= 0)
-                {
-                    stream.Channels = null;
-                }
-
-                if (stream.AverageFrameRate is <= 0)
-                {
-                    stream.AverageFrameRate = null;
-                }
-
-                if (stream.RealFrameRate is <= 0)
-                {
-                    stream.RealFrameRate = null;
-                }
+                ClearNonPositiveBitrateAndRates(stream);
 
                 if (stream.Width is <= 0)
                 {
@@ -248,6 +230,29 @@ namespace Jellyfin.LiveTv
                 {
                     stream.Level = null;
                 }
+            }
+        }
+
+        private static void ClearNonPositiveBitrateAndRates(MediaStream stream)
+        {
+            if (stream.BitRate is <= 0)
+            {
+                stream.BitRate = null;
+            }
+
+            if (stream.Channels is <= 0)
+            {
+                stream.Channels = null;
+            }
+
+            if (stream.AverageFrameRate is <= 0)
+            {
+                stream.AverageFrameRate = null;
+            }
+
+            if (stream.RealFrameRate is <= 0)
+            {
+                stream.RealFrameRate = null;
             }
         }
 
