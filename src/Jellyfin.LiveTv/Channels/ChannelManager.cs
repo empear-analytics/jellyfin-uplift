@@ -162,37 +162,7 @@ namespace Jellyfin.LiveTv.Channels
 
             channels = FilterByRecordingsFolder(channels, query);
 
-            if (query.SupportsLatestItems.HasValue)
-            {
-                var val = query.SupportsLatestItems.Value;
-                channels = channels.Where(i =>
-                {
-                    try
-                    {
-                        return GetChannelProvider(i) is ISupportsLatestMedia == val;
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                }).ToList();
-            }
-
-            if (query.SupportsMediaDeletion.HasValue)
-            {
-                var val = query.SupportsMediaDeletion.Value;
-                channels = channels.Where(i =>
-                {
-                    try
-                    {
-                        return GetChannelProvider(i) is ISupportsDelete == val;
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                }).ToList();
-            }
+            channels = FilterByLatestItemsAndDeletionSupport(channels, query);
 
             if (query.IsFavorite.HasValue)
             {
@@ -254,6 +224,43 @@ namespace Jellyfin.LiveTv.Channels
                     {
                         return (GetChannelProvider(i) is IHasFolderAttributes hasAttributes
                             && hasAttributes.Attributes.Contains("Recordings", StringComparison.OrdinalIgnoreCase)) == val;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }).ToList();
+            }
+
+            return channels;
+        }
+
+        private List<Channel> FilterByLatestItemsAndDeletionSupport(List<Channel> channels, ChannelQuery query)
+        {
+            if (query.SupportsLatestItems.HasValue)
+            {
+                var val = query.SupportsLatestItems.Value;
+                channels = channels.Where(i =>
+                {
+                    try
+                    {
+                        return GetChannelProvider(i) is ISupportsLatestMedia == val;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }).ToList();
+            }
+
+            if (query.SupportsMediaDeletion.HasValue)
+            {
+                var val = query.SupportsMediaDeletion.Value;
+                channels = channels.Where(i =>
+                {
+                    try
+                    {
+                        return GetChannelProvider(i) is ISupportsDelete == val;
                     }
                     catch
                     {
