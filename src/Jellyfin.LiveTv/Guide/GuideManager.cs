@@ -613,17 +613,7 @@ public class GuideManager : IGuideManager
         }
 
         item.ProviderIds = info.ProviderIds;
-        if (item.StartDate != info.StartDate)
-        {
-            item.StartDate = info.StartDate;
-            forceUpdate = true;
-        }
-
-        if (item.EndDate != info.EndDate)
-        {
-            item.EndDate = info.EndDate;
-            forceUpdate = true;
-        }
+        forceUpdate = ApplyProgramDates(item, info, forceUpdate);
 
         item.ProductionYear = info.ProductionYear;
         if (!isSeries || info.IsRepeat)
@@ -680,6 +670,23 @@ public class GuideManager : IGuideManager
         if (!string.Equals(info.ShowId, item.ShowId, StringComparison.OrdinalIgnoreCase))
         {
             item.ShowId = info.ShowId;
+            forceUpdate = true;
+        }
+
+        return forceUpdate;
+    }
+
+    private static bool ApplyProgramDates(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
+    {
+        if (item.StartDate != info.StartDate)
+        {
+            item.StartDate = info.StartDate;
+            forceUpdate = true;
+        }
+
+        if (item.EndDate != info.EndDate)
+        {
+            item.EndDate = info.EndDate;
             forceUpdate = true;
         }
 
