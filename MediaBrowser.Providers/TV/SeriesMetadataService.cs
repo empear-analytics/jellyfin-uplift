@@ -408,6 +408,11 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
         }
 
         // Loop through episodes
+        await AssignEpisodesToSeasonsAsync(seasons, episodes, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task AssignEpisodesToSeasonsAsync(List<Season> seasons, List<Episode> episodes, CancellationToken cancellationToken)
+    {
         foreach (var episode in episodes)
         {
             var season = seasons.FirstOrDefault(i => i.IndexNumber == episode.ParentIndexNumber);
