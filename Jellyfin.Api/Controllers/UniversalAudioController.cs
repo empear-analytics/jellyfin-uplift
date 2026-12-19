@@ -138,32 +138,8 @@ public partial class UniversalAudioController : BaseJellyfinApiController
                 mediaSourceId)
             .ConfigureAwait(false);
 
-        // set device specific data
-        foreach (var sourceInfo in info.MediaSources)
-        {
-            sourceInfo.TranscodingContainer = transcodingContainer;
-            sourceInfo.TranscodingSubProtocol = transcodingProtocol ?? sourceInfo.TranscodingSubProtocol;
-            _mediaInfoHelper.SetDeviceSpecificData(
-                item,
-                sourceInfo,
-                deviceProfile,
-                User,
-                maxStreamingBitrate ?? deviceProfile.MaxStreamingBitrate,
-                startTimeTicks ?? 0,
-                mediaSourceId ?? string.Empty,
-                null,
-                null,
-                maxAudioChannels,
-                info.PlaySessionId!,
-                userId ?? Guid.Empty,
-                true,
-                true,
-                true,
-                true,
-                true,
-                false,
-                Request.HttpContext.GetNormalizedRemoteIP());
-        }
+        var deviceDataContext = new DeviceDataContext(item, deviceProfile, transcodingContainer, transcodingProtocol, maxStreamingBitrate, startTimeTicks, mediaSourceId, maxAudioChannels, userId);
+        SetDeviceSpecificData(info, deviceDataContext);
 
         _mediaInfoHelper.SortMediaSources(info, maxStreamingBitrate, item.Id);
 

@@ -214,5 +214,37 @@ public partial class UniversalAudioController
         return await _audioHelper.GetAudioStream(TranscodingJobType.Progressive, audioStreamingDto).ConfigureAwait(false);
     }
 
+    private void SetDeviceSpecificData(PlaybackInfoResponse info, DeviceDataContext context)
+    {
+        // set device specific data
+        foreach (var sourceInfo in info.MediaSources)
+        {
+            sourceInfo.TranscodingContainer = context.TranscodingContainer;
+            sourceInfo.TranscodingSubProtocol = context.TranscodingProtocol ?? sourceInfo.TranscodingSubProtocol;
+            _mediaInfoHelper.SetDeviceSpecificData(
+                context.Item,
+                sourceInfo,
+                context.DeviceProfile,
+                User,
+                context.MaxStreamingBitrate ?? context.DeviceProfile.MaxStreamingBitrate,
+                context.StartTimeTicks ?? 0,
+                context.MediaSourceId ?? string.Empty,
+                null,
+                null,
+                context.MaxAudioChannels,
+                info.PlaySessionId!,
+                context.UserId ?? Guid.Empty,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false,
+                Request.HttpContext.GetNormalizedRemoteIP());
+        }
+    }
+
     private readonly record struct UniversalStreamContext(Guid ItemId, string? MediaSourceId, string? DeviceId, string? AudioCodec, int? MaxAudioSampleRate, int? MaxAudioChannels, int? MaxAudioBitDepth, int? AudioBitRate, int? MaxStreamingBitrate, long? StartTimeTicks, bool EnableAudioVbrEncoding, string? TranscodingContainer);
+
+    private readonly record struct DeviceDataContext(BaseItem Item, DeviceProfile DeviceProfile, string? TranscodingContainer, MediaStreamProtocol? TranscodingProtocol, int? MaxStreamingBitrate, long? StartTimeTicks, string? MediaSourceId, int? MaxAudioChannels, Guid? UserId);
 }
