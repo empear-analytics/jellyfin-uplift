@@ -122,7 +122,7 @@ namespace Emby.Server.Implementations.Playlists
 
                 if (request.ItemIdList.Count > 0)
                 {
-                    await AddToPlaylistInternal(playlist.Id, request.ItemIdList, user, new DtoOptions(false)
+                    await AddToPlaylistInternal(new PlaylistItemIds(playlist.Id, request.ItemIdList), user, new DtoOptions(false)
                     {
                         EnableImages = true
                     }).ConfigureAwait(false);
@@ -218,8 +218,7 @@ namespace Emby.Server.Implementations.Playlists
             var user = userId.IsEmpty() ? null : _userManager.GetUserById(userId);
 
             return AddToPlaylistInternal(
-                playlistId,
-                itemIds,
+                new PlaylistItemIds(playlistId, itemIds),
                 user,
                 new DtoOptions(false)
                 {
@@ -228,14 +227,14 @@ namespace Emby.Server.Implementations.Playlists
                 position);
         }
 
-        private async Task AddToPlaylistInternal(Guid playlistId, IReadOnlyCollection<Guid> newItemIds, User user, DtoOptions options, int? position = null)
+        private async Task AddToPlaylistInternal(PlaylistItemIds parts, User user, DtoOptions options, int? position = null)
         {
             // Retrieve the existing playlist
-            var playlist = _libraryManager.GetItemById(playlistId) as Playlist
-                ?? throw new ArgumentException("No Playlist exists with Id " + playlistId);
+            var playlist = _libraryManager.GetItemById(parts.PlaylistId) as Playlist
+                ?? throw new ArgumentException("No Playlist exists with Id " + parts.PlaylistId);
 
             // Retrieve all the items to be added to the playlist.
-            var newItems = GetPlaylistItems(newItemIds, user, options)
+            var newItems = GetPlaylistItems(parts.NewItemIds, user, options)
                 .Where(i => i.SupportsAddingToPlaylist);
 
             // Create a list of the new linked children to add to the playlist
@@ -621,7 +620,7 @@ namespace Emby.Server.Implementations.Playlists
                 await UpdatePlaylistInternal(playlist).ConfigureAwait(false);
 
                 var user = _userManager.GetUserById(request.UserId);
-                await AddToPlaylistInternal(request.Id, request.Ids, user, new DtoOptions(false)
+                await AddToPlaylistInternal(new PlaylistItemIds(request.Id, request.Ids), user, new DtoOptions(false)
                 {
                     EnableImages = true
                 }).ConfigureAwait(false);
@@ -681,5 +680,7 @@ namespace Emby.Server.Implementations.Playlists
                 SavePlaylistFile(playlist);
             }
         }
+
+        private readonly record struct PlaylistItemIds(Guid PlaylistId, IReadOnlyCollection<Guid> NewItemIds);
     }
 }
