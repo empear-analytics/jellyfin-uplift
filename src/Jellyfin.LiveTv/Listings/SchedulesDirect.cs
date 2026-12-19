@@ -343,17 +343,7 @@ namespace Jellyfin.LiveTv.Listings
                 info.Is3D = programInfo.VideoProperties.Contains("3d", StringComparison.OrdinalIgnoreCase);
             }
 
-            if (details.ContentRating is not null && details.ContentRating.Count > 0)
-            {
-                info.OfficialRating = details.ContentRating[0].Code.Replace("TV", "TV-", StringComparison.Ordinal)
-                    .Replace("--", "-", StringComparison.Ordinal);
-
-                var invalid = new[] { "N/A", "Approved", "Not Rated", "Passed" };
-                if (invalid.Contains(info.OfficialRating, StringComparison.OrdinalIgnoreCase))
-                {
-                    info.OfficialRating = null;
-                }
-            }
+            ApplyOfficialRating(info, details);
 
             if (details.Descriptions is not null)
             {
@@ -423,6 +413,21 @@ namespace Jellyfin.LiveTv.Listings
                             break;
                         }
                     }
+                }
+            }
+        }
+
+        private static void ApplyOfficialRating(ProgramInfo info, ProgramDetailsDto details)
+        {
+            if (details.ContentRating is not null && details.ContentRating.Count > 0)
+            {
+                info.OfficialRating = details.ContentRating[0].Code.Replace("TV", "TV-", StringComparison.Ordinal)
+                    .Replace("--", "-", StringComparison.Ordinal);
+
+                var invalid = new[] { "N/A", "Approved", "Not Rated", "Passed" };
+                if (invalid.Contains(info.OfficialRating, StringComparison.OrdinalIgnoreCase))
+                {
+                    info.OfficialRating = null;
                 }
             }
         }
