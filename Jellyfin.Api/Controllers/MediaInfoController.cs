@@ -137,14 +137,7 @@ public partial class MediaInfoController : BaseJellyfinApiController
         var profile = playbackInfoDto?.DeviceProfile;
         _logger.LogDebug("GetPostedPlaybackInfo profile: {@Profile}", profile);
 
-        if (profile is null)
-        {
-            var caps = _deviceManager.GetCapabilities(User.GetDeviceId());
-            if (caps is not null)
-            {
-                profile = caps.DeviceProfile;
-            }
-        }
+        profile = GetProfileOrCapabilities(profile);
 
         // Copy params from posted body
         // TODO clean up when breaking API compatibility.

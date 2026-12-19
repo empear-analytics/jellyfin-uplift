@@ -27,6 +27,20 @@ namespace Jellyfin.Api.Controllers;
 
 public partial class MediaInfoController
 {
+    private DeviceProfile? GetProfileOrCapabilities(DeviceProfile? profile)
+    {
+        if (profile is null)
+        {
+            var caps = _deviceManager.GetCapabilities(User.GetDeviceId());
+            if (caps is not null)
+            {
+                profile = caps.DeviceProfile;
+            }
+        }
+
+        return profile;
+    }
+
     private void SetDeviceSpecificData(PlaybackInfoResponse info, PlaybackRequestContext context, PlaybackOptions options)
     {
         if (context.Profile is not null)
