@@ -314,92 +314,8 @@ public class ItemUpdateController : BaseJellyfinApiController
             addedTags = [];
         }
 
-        if (item is Series rseries)
-        {
-            foreach (var season in rseries.Children.OfType<Season>())
-            {
-                season.SeriesName = rseries.Name;
-
-                var previousSeasonOfficialRating = season.OfficialRating;
-                var previousSeasonCustomRating = season.CustomRating;
-                if (!season.LockedFields.Contains(MetadataField.OfficialRating))
-                {
-                    season.OfficialRating = GetPropagatedRating(season.OfficialRating, previousOfficialRating, request.OfficialRating);
-                }
-
-                season.CustomRating = GetPropagatedRating(season.CustomRating, previousCustomRating, request.CustomRating);
-
-                if (!season.LockedFields.Contains(MetadataField.Tags))
-                {
-                    season.Tags = season.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-
-                season.OnMetadataChanged();
-                await season.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-
-                foreach (var ep in season.Children.OfType<Episode>())
-                {
-                    ep.SeriesName = rseries.Name;
-
-                    if (!ep.LockedFields.Contains(MetadataField.OfficialRating))
-                    {
-                        ep.OfficialRating = GetPropagatedRating(ep.OfficialRating, previousSeasonOfficialRating, season.OfficialRating);
-                    }
-
-                    ep.CustomRating = GetPropagatedRating(ep.CustomRating, previousSeasonCustomRating, season.CustomRating);
-
-                    if (!ep.LockedFields.Contains(MetadataField.Tags))
-                    {
-                        ep.Tags = ep.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                    }
-
-                    ep.OnMetadataChanged();
-                    await ep.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-                }
-            }
-        }
-        else if (item is Season season)
-        {
-            foreach (var ep in season.Children.OfType<Episode>())
-            {
-                ep.SeasonName = season.Name;
-
-                if (!ep.LockedFields.Contains(MetadataField.OfficialRating))
-                {
-                    ep.OfficialRating = GetPropagatedRating(ep.OfficialRating, previousOfficialRating, request.OfficialRating);
-                }
-
-                ep.CustomRating = GetPropagatedRating(ep.CustomRating, previousCustomRating, request.CustomRating);
-
-                if (!ep.LockedFields.Contains(MetadataField.Tags))
-                {
-                    ep.Tags = ep.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-
-                ep.OnMetadataChanged();
-                await ep.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-            }
-        }
-        else if (item is MusicAlbum album)
-        {
-            foreach (BaseItem track in album.Children)
-            {
-                if (!track.LockedFields.Contains(MetadataField.OfficialRating))
-                {
-                    track.OfficialRating = GetPropagatedRating(track.OfficialRating, previousOfficialRating, request.OfficialRating);
-                }
-
-                track.CustomRating = GetPropagatedRating(track.CustomRating, previousCustomRating, request.CustomRating);
-
-                if (!track.LockedFields.Contains(MetadataField.Tags))
-                {
-                    track.Tags = track.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-
-                track.OnMetadataChanged();
-                await track.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-            }
-        }
+        var propagation = new RatingPropagationContext(request, previousOfficialRating, previousCustomRating, addedTags, removedTags);
+        await PropagateToDescendantsAsync(item, propagation).ConfigureAwait(false);
 
         if (request.ProductionLocations is not null)
         {
@@ -478,6 +394,96 @@ public class ItemUpdateController : BaseJellyfinApiController
 
                     break;
                 }
+        }
+    }
+
+    private async Task PropagateToDescendantsAsync(BaseItem item, RatingPropagationContext context)
+    {
+        if (item is Series rseries)
+        {
+            foreach (var season in rseries.Children.OfType<Season>())
+            {
+                season.SeriesName = rseries.Name;
+
+                var previousSeasonOfficialRating = season.OfficialRating;
+                var previousSeasonCustomRating = season.CustomRating;
+                if (!season.LockedFields.Contains(MetadataField.OfficialRating))
+                {
+                    season.OfficialRating = GetPropagatedRating(season.OfficialRating, context.PreviousOfficialRating, context.Request.OfficialRating);
+                }
+
+                season.CustomRating = GetPropagatedRating(season.CustomRating, context.PreviousCustomRating, context.Request.CustomRating);
+
+                if (!season.LockedFields.Contains(MetadataField.Tags))
+                {
+                    season.Tags = season.Tags.Concat(context.AddedTags).Except(context.RemovedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                }
+
+                season.OnMetadataChanged();
+                await season.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+
+                foreach (var ep in season.Children.OfType<Episode>())
+                {
+                    ep.SeriesName = rseries.Name;
+
+                    if (!ep.LockedFields.Contains(MetadataField.OfficialRating))
+                    {
+                        ep.OfficialRating = GetPropagatedRating(ep.OfficialRating, previousSeasonOfficialRating, season.OfficialRating);
+                    }
+
+                    ep.CustomRating = GetPropagatedRating(ep.CustomRating, previousSeasonCustomRating, season.CustomRating);
+
+                    if (!ep.LockedFields.Contains(MetadataField.Tags))
+                    {
+                        ep.Tags = ep.Tags.Concat(context.AddedTags).Except(context.RemovedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                    }
+
+                    ep.OnMetadataChanged();
+                    await ep.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+                }
+            }
+        }
+        else if (item is Season season)
+        {
+            foreach (var ep in season.Children.OfType<Episode>())
+            {
+                ep.SeasonName = season.Name;
+
+                if (!ep.LockedFields.Contains(MetadataField.OfficialRating))
+                {
+                    ep.OfficialRating = GetPropagatedRating(ep.OfficialRating, context.PreviousOfficialRating, context.Request.OfficialRating);
+                }
+
+                ep.CustomRating = GetPropagatedRating(ep.CustomRating, context.PreviousCustomRating, context.Request.CustomRating);
+
+                if (!ep.LockedFields.Contains(MetadataField.Tags))
+                {
+                    ep.Tags = ep.Tags.Concat(context.AddedTags).Except(context.RemovedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                }
+
+                ep.OnMetadataChanged();
+                await ep.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        else if (item is MusicAlbum album)
+        {
+            foreach (BaseItem track in album.Children)
+            {
+                if (!track.LockedFields.Contains(MetadataField.OfficialRating))
+                {
+                    track.OfficialRating = GetPropagatedRating(track.OfficialRating, context.PreviousOfficialRating, context.Request.OfficialRating);
+                }
+
+                track.CustomRating = GetPropagatedRating(track.CustomRating, context.PreviousCustomRating, context.Request.CustomRating);
+
+                if (!track.LockedFields.Contains(MetadataField.Tags))
+                {
+                    track.Tags = track.Tags.Concat(context.AddedTags).Except(context.RemovedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                }
+
+                track.OnMetadataChanged();
+                await track.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+            }
         }
     }
 
@@ -583,4 +589,6 @@ public class ItemUpdateController : BaseJellyfinApiController
 
         return list;
     }
+
+    private readonly record struct RatingPropagationContext(BaseItemDto Request, string? PreviousOfficialRating, string? PreviousCustomRating, List<string> AddedTags, List<string> RemovedTags);
 }
