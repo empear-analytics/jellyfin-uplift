@@ -350,24 +350,9 @@ public class SimilarItemsManager : ISimilarItemsManager
     {
         ArgumentNullException.ThrowIfNull(dtoOptions);
 
-        var recentlyPlayedMovies = _libraryManager.GetItemList(new InternalItemsQuery(user)
-        {
-            IncludeItemTypes = [BaseItemKind.Movie],
-            OrderBy = [(ItemSortBy.DatePlayed, SortOrder.Descending), (ItemSortBy.Random, SortOrder.Descending)],
-            Limit = 7,
-            ParentId = parentId,
-            Recursive = true,
-            IsPlayed = true,
-            EnableGroupByMetadataKey = true,
-            DtoOptions = dtoOptions
-        });
+        var recentlyPlayedMovies = GetRecentlyPlayedMovies(user, parentId, dtoOptions);
 
-        var itemTypes = new List<BaseItemKind> { BaseItemKind.Movie };
-        if (_serverConfigurationManager.Configuration.EnableExternalContentInSuggestions)
-        {
-            itemTypes.Add(BaseItemKind.Trailer);
-            itemTypes.Add(BaseItemKind.LiveTvProgram);
-        }
+        var itemTypes = GetSuggestionItemTypes();
 
         var likedMovies = _libraryManager.GetItemList(new InternalItemsQuery(user)
         {
@@ -395,12 +380,7 @@ public class SimilarItemsManager : ISimilarItemsManager
             ? likedMovies.Take(categoryLimit).ToList()
             : likedMovies;
 
-        var batchQuery = new SimilarItemsQuery
-        {
-            User = user,
-            Limit = itemLimit,
-            DtoOptions = dtoOptions
-        };
+        var batchQuery = CreateBatchQuery(user, itemLimit, dtoOptions);
 
         var similarToRecentlyPlayed = await GetSimilarItemsRecommendationsAsync(
             recentlyPlayedBaseline,
@@ -417,22 +397,7 @@ public class SimilarItemsManager : ISimilarItemsManager
         var hasDirectorFromRecentlyPlayed = GetPersonRecommendations(user, recentDirectors, itemLimit, dtoOptions, RecommendationType.HasDirectorFromRecentlyPlayed, itemTypes);
         var hasActorFromRecentlyPlayed = GetPersonRecommendations(user, recentActors, itemLimit, dtoOptions, RecommendationType.HasActorFromRecentlyPlayed, itemTypes);
 
-        // Use a single enumerator per list, listed twice so MoveNext advances it
-        // twice per round-robin pass (giving these categories double weight).
-        // IMPORTANT: Declare as IEnumerator<T> to box the List<T>.Enumerator struct once;
-        // using var would box separately per list insertion, creating independent copies.
-        IEnumerator<SimilarItemsRecommendation> similarToRecentlyPlayedEnum = similarToRecentlyPlayed.GetEnumerator();
-        IEnumerator<SimilarItemsRecommendation> similarToLikedEnum = similarToLiked.GetEnumerator();
-
-        var categoryTypes = new List<IEnumerator<SimilarItemsRecommendation>>
-        {
-            similarToRecentlyPlayedEnum,
-            similarToRecentlyPlayedEnum,
-            similarToLikedEnum,
-            similarToLikedEnum,
-            hasDirectorFromRecentlyPlayed.GetEnumerator(),
-            hasActorFromRecentlyPlayed.GetEnumerator()
-        };
+        var categoryTypes = BuildCategoryEnumerators(similarToRecentlyPlayed, similarToLiked, hasDirectorFromRecentlyPlayed, hasActorFromRecentlyPlayed);
 
         var categories = new List<SimilarItemsRecommendation>();
         while (categories.Count < categoryLimit)
@@ -459,6 +424,63 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
 
         return [.. categories.OrderBy(i => i.RecommendationType)];
+    }
+
+    private List<BaseItemKind> GetSuggestionItemTypes()
+    {
+        var itemTypes = new List<BaseItemKind> { BaseItemKind.Movie };
+        if (_serverConfigurationManager.Configuration.EnableExternalContentInSuggestions)
+        {
+            itemTypes.Add(BaseItemKind.Trailer);
+            itemTypes.Add(BaseItemKind.LiveTvProgram);
+        }
+
+        return itemTypes;
+    }
+
+    private IReadOnlyList<BaseItem> GetRecentlyPlayedMovies(User? user, Guid parentId, DtoOptions dtoOptions)
+    {
+        return _libraryManager.GetItemList(new InternalItemsQuery(user)
+        {
+            IncludeItemTypes = [BaseItemKind.Movie],
+            OrderBy = [(ItemSortBy.DatePlayed, SortOrder.Descending), (ItemSortBy.Random, SortOrder.Descending)],
+            Limit = 7,
+            ParentId = parentId,
+            Recursive = true,
+            IsPlayed = true,
+            EnableGroupByMetadataKey = true,
+            DtoOptions = dtoOptions
+        });
+    }
+
+    private static SimilarItemsQuery CreateBatchQuery(User? user, int itemLimit, DtoOptions dtoOptions)
+    {
+        return new SimilarItemsQuery
+        {
+            User = user,
+            Limit = itemLimit,
+            DtoOptions = dtoOptions
+        };
+    }
+
+    private static List<IEnumerator<SimilarItemsRecommendation>> BuildCategoryEnumerators(IReadOnlyList<SimilarItemsRecommendation> similarToRecentlyPlayed, IReadOnlyList<SimilarItemsRecommendation> similarToLiked, IEnumerable<SimilarItemsRecommendation> hasDirectorFromRecentlyPlayed, IEnumerable<SimilarItemsRecommendation> hasActorFromRecentlyPlayed)
+    {
+        // Use a single enumerator per list, listed twice so MoveNext advances it
+        // twice per round-robin pass (giving these categories double weight).
+        // IMPORTANT: Declare as IEnumerator<T> to box the List<T>.Enumerator struct once;
+        // using var would box separately per list insertion, creating independent copies.
+        IEnumerator<SimilarItemsRecommendation> similarToRecentlyPlayedEnum = similarToRecentlyPlayed.GetEnumerator();
+        IEnumerator<SimilarItemsRecommendation> similarToLikedEnum = similarToLiked.GetEnumerator();
+
+        return new List<IEnumerator<SimilarItemsRecommendation>>
+        {
+            similarToRecentlyPlayedEnum,
+            similarToRecentlyPlayedEnum,
+            similarToLikedEnum,
+            similarToLikedEnum,
+            hasDirectorFromRecentlyPlayed.GetEnumerator(),
+            hasActorFromRecentlyPlayed.GetEnumerator()
+        };
     }
 
     private async Task<IReadOnlyList<SimilarItemsRecommendation>> GetSimilarItemsRecommendationsAsync(
