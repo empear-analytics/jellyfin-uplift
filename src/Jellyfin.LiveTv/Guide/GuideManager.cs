@@ -457,6 +457,22 @@ public class GuideManager : IGuideManager
 
         item.Name = channelInfo.Name;
 
+        forceUpdate = UpdateChannelPrimaryImage(item, channelInfo, forceUpdate);
+
+        if (isNew)
+        {
+            _libraryManager.CreateItem(item, parentFolder);
+        }
+        else if (forceUpdate)
+        {
+            await _libraryManager.UpdateItemAsync(item, parentFolder, ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
+        }
+
+        return item;
+    }
+
+    private static bool UpdateChannelPrimaryImage(LiveTvChannel item, ChannelInfo channelInfo, bool forceUpdate)
+    {
         var currentPrimary = item.GetImageInfo(ImageType.Primary, 0);
         var imageUrlIsNull = string.IsNullOrWhiteSpace(channelInfo.ImageUrl);
 
@@ -476,16 +492,7 @@ public class GuideManager : IGuideManager
             }
         }
 
-        if (isNew)
-        {
-            _libraryManager.CreateItem(item, parentFolder);
-        }
-        else if (forceUpdate)
-        {
-            await _libraryManager.UpdateItemAsync(item, parentFolder, ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
-        }
-
-        return item;
+        return forceUpdate;
     }
 
     private (LiveTvProgram Item, bool IsNew, bool IsUpdated) GetProgram(
