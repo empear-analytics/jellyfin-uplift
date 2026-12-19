@@ -396,19 +396,7 @@ namespace MediaBrowser.Providers.Manager
         private string GetStandardSavePath(BaseItem item, ImageType type, int? imageIndex, string mimeType, bool saveLocally)
         {
             var season = item as Season;
-            var extension = MimeTypes.ToExtension(mimeType);
-
-            if (string.IsNullOrWhiteSpace(extension))
-            {
-                throw new ArgumentException(string.Format(CultureInfo.InvariantCulture, "Unable to determine image file extension from mime type {0}", mimeType));
-            }
-
-            if (string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase))
-            {
-                extension = ".jpg";
-            }
-
-            extension = extension.ToLowerInvariant();
+            var extension = GetStandardImageExtension(mimeType);
 
             if (type == ImageType.Primary && saveLocally)
             {
@@ -523,6 +511,25 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return path;
+        }
+
+        private static string GetStandardImageExtension(string mimeType)
+        {
+            var extension = MimeTypes.ToExtension(mimeType);
+
+            if (string.IsNullOrWhiteSpace(extension))
+            {
+                throw new ArgumentException(string.Format(CultureInfo.InvariantCulture, "Unable to determine image file extension from mime type {0}", mimeType));
+            }
+
+            if (string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase))
+            {
+                extension = ".jpg";
+            }
+
+            extension = extension.ToLowerInvariant();
+
+            return extension;
         }
 
         private static string GetSeasonImagePath(Season season, string imageSuffix, string extension)
