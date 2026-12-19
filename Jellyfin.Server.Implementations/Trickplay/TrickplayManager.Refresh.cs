@@ -44,4 +44,13 @@ public partial class TrickplayManager
             }
         }
     }
+
+    private void EnsureMinimumTrickplayInterval(TrickplayOptions options)
+    {
+        if (options.Interval < 1000)
+        {
+            _logger.LogWarning("Trickplay image interval {Interval} is too small, reset to the minimum valid value of 1000", options.Interval);
+            options.Interval = 1000;
+        }
+    }
 }
