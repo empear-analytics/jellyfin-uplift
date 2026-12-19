@@ -2073,9 +2073,7 @@ public class ImageController : BaseJellyfinApiController
 
                 // Check If-None-Match header for ETag-based validation (preferred over If-Modified-Since)
                 var ifNoneMatch = Request.Headers[HeaderNames.IfNoneMatch].ToString();
-                if (!string.IsNullOrEmpty(ifNoneMatch)
-                    && (string.Equals(ifNoneMatch, $"\"{tag}\"", StringComparison.Ordinal)
-                        || string.Equals(ifNoneMatch, tag, StringComparison.Ordinal)))
+                if (IsEntityTagMatch(ifNoneMatch, tag))
                 {
                     Response.StatusCode = StatusCodes.Status304NotModified;
                     return new ContentResult();
@@ -2095,6 +2093,13 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return PhysicalFile(imagePath, imageContentType ?? MediaTypeNames.Text.Plain);
+    }
+
+    private static bool IsEntityTagMatch(string ifNoneMatch, string? tag)
+    {
+        return !string.IsNullOrEmpty(ifNoneMatch)
+            && (string.Equals(ifNoneMatch, $"\"{tag}\"", StringComparison.Ordinal)
+                || string.Equals(ifNoneMatch, tag, StringComparison.Ordinal));
     }
 
     internal static bool TryGetImageExtensionFromContentType(string? contentType, [NotNullWhen(true)] out string? extension)
