@@ -138,18 +138,7 @@ namespace Emby.Server.Implementations.TV
 
                 if (nextEpisode is not null)
                 {
-                    // The last played date and the version that was actually played live on the version item's user data
-                    // The played state propagated to the sibling versions carries no date
-                    var (playedVersion, lastPlayedDate) = GetMostRecentlyPlayedVersion(result.LastWatched, user);
-                    nextEpisode = GetPreferredVersion(nextEpisode, result.LastWatched, playedVersion);
-
-                    DateTime lastWatchedDate = DateTime.MinValue;
-                    if (result.LastWatched is not null)
-                    {
-                        lastWatchedDate = lastPlayedDate ?? DateTime.MinValue.AddDays(1);
-                    }
-
-                    nextUpList.Add((lastWatchedDate, nextEpisode));
+                    AddNextUpEntry(nextUpList, nextEpisode, result.LastWatched, user);
                 }
 
                 if (includeRewatching)
@@ -158,16 +147,7 @@ namespace Emby.Server.Implementations.TV
 
                     if (nextPlayedEpisode is not null)
                     {
-                        var (playedVersion, lastPlayedDate) = GetMostRecentlyPlayedVersion(result.LastWatchedForRewatching, user);
-                        nextPlayedEpisode = GetPreferredVersion(nextPlayedEpisode, result.LastWatchedForRewatching, playedVersion);
-
-                        DateTime rewatchLastWatchedDate = DateTime.MinValue;
-                        if (result.LastWatchedForRewatching is not null)
-                        {
-                            rewatchLastWatchedDate = lastPlayedDate ?? DateTime.MinValue.AddDays(1);
-                        }
-
-                        nextUpList.Add((rewatchLastWatchedDate, nextPlayedEpisode));
+                        AddNextUpEntry(nextUpList, nextPlayedEpisode, result.LastWatchedForRewatching, user);
                     }
                 }
             }
@@ -177,6 +157,22 @@ namespace Emby.Server.Implementations.TV
                 .Select(x => (BaseItem)x.Episode);
 
             return GetResult(sortedEpisodes, request);
+        }
+
+        private void AddNextUpEntry(List<(DateTime LastWatchedDate, Episode Episode)> nextUpList, Episode nextEpisode, BaseItem? lastWatched, User user)
+        {
+            // The last played date and the version that was actually played live on the version item's user data
+            // The played state propagated to the sibling versions carries no date
+            var (playedVersion, lastPlayedDate) = GetMostRecentlyPlayedVersion(lastWatched, user);
+            nextEpisode = GetPreferredVersion(nextEpisode, lastWatched, playedVersion);
+
+            DateTime lastWatchedDate = DateTime.MinValue;
+            if (lastWatched is not null)
+            {
+                lastWatchedDate = lastPlayedDate ?? DateTime.MinValue.AddDays(1);
+            }
+
+            nextUpList.Add((lastWatchedDate, nextEpisode));
         }
 
         private Episode? DetermineNextEpisode(
