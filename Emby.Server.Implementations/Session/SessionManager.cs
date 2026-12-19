@@ -1691,19 +1691,29 @@ namespace Emby.Server.Implementations.Session
             // - the caller's user is associated with the target session.
             // Controlling a session owned by a different user requires the
             // EnableRemoteControlOfOtherUsers permission.
-            if (controllingUserId.IsEmpty()
-                || session.UserId.IsEmpty()
-                || session.ContainsUser(controllingUserId))
+            if (IsControlAlwaysAllowed(session, controllingUserId))
             {
                 return;
             }
 
             var controllingUser = _userManager.GetUserById(controllingUserId);
-            if (controllingUser is null
-                || !controllingUser.HasPermission(PermissionKind.EnableRemoteControlOfOtherUsers))
+            if (LacksRemoteControlPermission(controllingUser))
             {
                 throw new SecurityException("The current user does not have permission to remote control other users.");
             }
+        }
+
+        private static bool IsControlAlwaysAllowed(SessionInfo session, Guid controllingUserId)
+        {
+            return controllingUserId.IsEmpty()
+                || session.UserId.IsEmpty()
+                || session.ContainsUser(controllingUserId);
+        }
+
+        private static bool LacksRemoteControlPermission(User controllingUser)
+        {
+            return controllingUser is null
+                || !controllingUser.HasPermission(PermissionKind.EnableRemoteControlOfOtherUsers);
         }
 
         private void AssertCanAttachUser(SessionInfo controllingSession, Guid userId)
