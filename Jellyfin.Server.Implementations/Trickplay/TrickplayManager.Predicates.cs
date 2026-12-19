@@ -33,4 +33,9 @@ public partial class TrickplayManager
     {
         return videoType == VideoType.Iso || videoType == VideoType.Dvd || videoType == VideoType.BluRay;
     }
+
+    private bool IsTrickplayMoveUnnecessary(LibraryOptions libraryOptions, Video video, TrickplayOptions options)
+    {
+        return libraryOptions is null || !libraryOptions.EnableTrickplayImageExtraction || !CanGenerateTrickplay(video, options.Interval);
+    }
 }
