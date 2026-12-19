@@ -1011,6 +1011,14 @@ public class LibraryController : BaseJellyfinApiController
             CollectionType.movies => new[] { "Movie" },
             CollectionType.tvshows => new[] { "Series", "Season", "Episode" },
             CollectionType.books => new[] { "Book", "AudioBook" },
+            _ => GetMusicAndHomeRepresentativeItemTypes(contentType)
+        };
+    }
+
+    private static string[] GetMusicAndHomeRepresentativeItemTypes(CollectionType? contentType)
+    {
+        return contentType switch
+        {
             CollectionType.music => new[] { "MusicArtist", "MusicAlbum", "Audio", "MusicVideo" },
             CollectionType.homevideos or CollectionType.photos => new[] { "Video", "Photo" },
             CollectionType.musicvideos => new[] { "MusicVideo" },
