@@ -343,18 +343,7 @@ namespace Emby.Server.Implementations.Collections
                 {
                     var itemId = item.Id;
 
-                    var itemIsInBoxSet = false;
-                    foreach (var boxSet in allBoxSets)
-                    {
-                        if (!boxSet.ContainsLinkedChildByItemId(itemId))
-                        {
-                            continue;
-                        }
-
-                        itemIsInBoxSet = true;
-
-                        results.TryAdd(boxSet.Id, boxSet);
-                    }
+                    var itemIsInBoxSet = AddContainingBoxSets(allBoxSets, itemId, results);
 
                     // skip any item that is in a box set
                     if (itemIsInBoxSet)
@@ -362,22 +351,7 @@ namespace Emby.Server.Implementations.Collections
                         continue;
                     }
 
-                    var alreadyInResults = false;
-
-                    // this is kind of a performance hack because only Video has alternate versions that should be in a box set?
-                    if (item is Video video)
-                    {
-                        foreach (var childId in _libraryManager.GetLocalAlternateVersionIds(video))
-                        {
-                            if (!results.ContainsKey(childId))
-                            {
-                                continue;
-                            }
-
-                            alreadyInResults = true;
-                            break;
-                        }
-                    }
+                    var alreadyInResults = HasAlternateVersionInResults(item, results);
 
                     if (alreadyInResults)
                     {
@@ -389,6 +363,46 @@ namespace Emby.Server.Implementations.Collections
             }
 
             return results.Values;
+        }
+
+        private static bool AddContainingBoxSets(List<BoxSet> allBoxSets, Guid itemId, Dictionary<Guid, BaseItem> results)
+        {
+            var itemIsInBoxSet = false;
+            foreach (var boxSet in allBoxSets)
+            {
+                if (!boxSet.ContainsLinkedChildByItemId(itemId))
+                {
+                    continue;
+                }
+
+                itemIsInBoxSet = true;
+
+                results.TryAdd(boxSet.Id, boxSet);
+            }
+
+            return itemIsInBoxSet;
+        }
+
+        private bool HasAlternateVersionInResults(BaseItem item, Dictionary<Guid, BaseItem> results)
+        {
+            var alreadyInResults = false;
+
+            // this is kind of a performance hack because only Video has alternate versions that should be in a box set?
+            if (item is Video video)
+            {
+                foreach (var childId in _libraryManager.GetLocalAlternateVersionIds(video))
+                {
+                    if (!results.ContainsKey(childId))
+                    {
+                        continue;
+                    }
+
+                    alreadyInResults = true;
+                    break;
+                }
+            }
+
+            return alreadyInResults;
         }
     }
 }
