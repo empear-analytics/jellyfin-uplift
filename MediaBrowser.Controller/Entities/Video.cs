@@ -394,14 +394,7 @@ namespace MediaBrowser.Controller.Entities
         {
             if (played)
             {
-                var dto = new UpdateUserItemDataDto { Played = true };
-                if (resetPosition)
-                {
-                    dto.PlaybackPositionTicks = 0;
-                }
-
-                // SaveUserData only writes the fields set on the DTO, so play count and other state are preserved.
-                UserDataManager.SaveUserData(user, item, dto, UserDataSaveReason.TogglePlayed);
+                MarkVersionPlayed(user, item, resetPosition);
             }
             else
             {
@@ -416,6 +409,18 @@ namespace MediaBrowser.Controller.Entities
             }
 
             return false;
+        }
+
+        private void MarkVersionPlayed(User user, BaseItem item, bool resetPosition)
+        {
+            var dto = new UpdateUserItemDataDto { Played = true };
+            if (resetPosition)
+            {
+                dto.PlaybackPositionTicks = 0;
+            }
+
+            // SaveUserData only writes the fields set on the DTO, so play count and other state are preserved.
+            UserDataManager.SaveUserData(user, item, dto, UserDataSaveReason.TogglePlayed);
         }
 
         private bool HasNoAlternateVersions()
