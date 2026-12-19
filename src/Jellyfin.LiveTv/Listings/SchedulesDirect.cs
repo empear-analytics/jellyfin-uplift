@@ -327,20 +327,7 @@ namespace Jellyfin.LiveTv.Listings
 
             ApplySeriesDetails(info, details, programId);
 
-            if (details.OriginalAirDate is not null)
-            {
-                info.OriginalAirDate = details.OriginalAirDate;
-                info.ProductionYear = info.OriginalAirDate.Value.Year;
-            }
-
-            if (details.Movie is not null)
-            {
-                if (!string.IsNullOrEmpty(details.Movie.Year)
-                    && int.TryParse(details.Movie.Year, out int year))
-                {
-                    info.ProductionYear = year;
-                }
-            }
+            ApplyProductionYear(info, details);
 
             ApplyGenres(info, details);
 
@@ -447,6 +434,24 @@ namespace Jellyfin.LiveTv.Listings
             }
 
             return audioType;
+        }
+
+        private static void ApplyProductionYear(ProgramInfo info, ProgramDetailsDto details)
+        {
+            if (details.OriginalAirDate is not null)
+            {
+                info.OriginalAirDate = details.OriginalAirDate;
+                info.ProductionYear = info.OriginalAirDate.Value.Year;
+            }
+
+            if (details.Movie is not null)
+            {
+                if (!string.IsNullOrEmpty(details.Movie.Year)
+                    && int.TryParse(details.Movie.Year, out int year))
+                {
+                    info.ProductionYear = year;
+                }
+            }
         }
 
         private static string GetProgramImage(string apiUrl, IEnumerable<ImageDataDto> images, double desiredAspect, string token)
