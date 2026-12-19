@@ -249,6 +249,11 @@ namespace MediaBrowser.Providers.MediaInfo
                 return Array.Empty<ExternalPathParserResult>();
             }
 
+            return ParseExternalFiles(video, files);
+        }
+
+        private IReadOnlyList<ExternalPathParserResult> ParseExternalFiles(Video video, List<string> files)
+        {
             // VobSub .sub payloads only carry per-track language metadata when read via
             // their paired .idx file, so probe the .idx instead and skip the .sub. Pairing
             // requires the same directory (ffprobe can't resolve a split pair) and an
