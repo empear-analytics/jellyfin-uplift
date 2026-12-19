@@ -329,14 +329,7 @@ public partial class ItemPersistenceService : IItemPersistenceService
 
         StoreAncestors(context, tuples);
 
-        // Owned rows of updated items are rewritten wholesale; cleared in one statement per table.
-        if (existingItems.Count > 0)
-        {
-            var updatedIds = existingItems.ToArray();
-            context.BaseItemProviders.WhereOneOrMany(updatedIds, e => e.ItemId).ExecuteDelete();
-            context.BaseItemImageInfos.WhereOneOrMany(updatedIds, e => e.ItemId).ExecuteDelete();
-            context.BaseItemMetadataFields.WhereOneOrMany(updatedIds, e => e.ItemId).ExecuteDelete();
-        }
+        DeleteOwnedRows(context, existingItems);
 
         context.SaveChanges();
 
