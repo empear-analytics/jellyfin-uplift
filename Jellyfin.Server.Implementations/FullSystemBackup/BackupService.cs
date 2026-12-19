@@ -133,7 +133,7 @@ public class BackupService : IBackupService
                     var sourcePath = NormalizePathSeparator(Path.GetFullPath(item.FullName));
                     var targetPath = Path.GetFullPath(Path.Combine(target, Path.GetRelativePath(source, item.FullName)));
 
-                    if (excludePaths is not null && excludePaths.Any(e => item.FullName.StartsWith(e, StringComparison.Ordinal)))
+                    if (IsExcludedEntry(excludePaths, item))
                     {
                         continue;
                     }
@@ -165,6 +165,19 @@ public class BackupService : IBackupService
 
             _logger.LogInformation("Restored Jellyfin system from {Date}", manifest.DateCreated);
         }
+    }
+
+    private static bool IsExcludedEntry(string[]? excludePaths, ZipArchiveEntry item)
+    {
+        return excludePaths is not null && excludePaths.Any(e => item.FullName.StartsWith(e, StringComparison.Ordinal));
+    }
+
+    private bool HasCustomMetadataPath()
+    {
+        return !string.Equals(
+            Path.GetFullPath(_applicationPaths.DefaultInternalMetadataPath),
+            Path.GetFullPath(_applicationPaths.InternalMetadataPath),
+            StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task RestoreDatabaseAsync(ZipArchive zipArchive)
@@ -369,10 +382,7 @@ public class BackupService : IBackupService
                     CopyDirectory(Path.Combine(_applicationPaths.InternalMetadataPath), Path.Combine("Data", "metadata"));
 
                     // If a custom metadata path is configured, the default location may still contain data.
-                    if (!string.Equals(
-                            Path.GetFullPath(_applicationPaths.DefaultInternalMetadataPath),
-                            Path.GetFullPath(_applicationPaths.InternalMetadataPath),
-                            StringComparison.OrdinalIgnoreCase))
+                    if (HasCustomMetadataPath())
                     {
                         CopyDirectory(Path.Combine(_applicationPaths.DefaultInternalMetadataPath), Path.Combine("Data", "metadata-default"));
                     }
