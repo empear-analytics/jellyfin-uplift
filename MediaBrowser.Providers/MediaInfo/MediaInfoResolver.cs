@@ -117,7 +117,15 @@ namespace MediaBrowser.Providers.MediaInfo
                         }
                         else
                         {
-                            startIndex = AddEachStream(mediaInfo, pathInfo, mediaStreams, startIndex);
+                            foreach (MediaStream mediaStream in mediaInfo.MediaStreams)
+                            {
+                                if (IsResolvableStreamType(mediaStream))
+                                {
+                                    mediaStream.Index = startIndex++;
+
+                                    mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
+                                }
+                            }
                         }
                     }
                     catch (Exception ex)
@@ -144,21 +152,6 @@ namespace MediaBrowser.Providers.MediaInfo
                 mediaStream.IsHearingImpaired = pathInfo.IsHearingImpaired || mediaStream.IsHearingImpaired;
 
                 mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
-            }
-
-            return startIndex;
-        }
-
-        private int AddEachStream(Model.MediaInfo.MediaInfo mediaInfo, ExternalPathParserResult pathInfo, List<MediaStream> mediaStreams, int startIndex)
-        {
-            foreach (MediaStream mediaStream in mediaInfo.MediaStreams)
-            {
-                if (IsResolvableStreamType(mediaStream))
-                {
-                    mediaStream.Index = startIndex++;
-
-                    mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
-                }
             }
 
             return startIndex;
