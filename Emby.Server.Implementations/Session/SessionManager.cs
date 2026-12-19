@@ -1841,13 +1841,7 @@ namespace Emby.Server.Implementations.Session
             ArgumentException.ThrowIfNullOrEmpty(request.DeviceName);
             ArgumentException.ThrowIfNullOrEmpty(request.AppVersion);
 
-            User user = null;
-            if (!request.UserId.IsEmpty())
-            {
-                user = _userManager.GetUserById(request.UserId);
-            }
-
-            user ??= _userManager.GetUserByName(request.Username);
+            User user = GetRequestedUser(request);
 
             if (enforcePassword)
             {
@@ -1898,6 +1892,18 @@ namespace Emby.Server.Implementations.Session
 
             await _eventManager.PublishAsync(new AuthenticationResultEventArgs(returnResult)).ConfigureAwait(false);
             return returnResult;
+        }
+
+        private User GetRequestedUser(AuthenticationRequest request)
+        {
+            User user = null;
+            if (!request.UserId.IsEmpty())
+            {
+                user = _userManager.GetUserById(request.UserId);
+            }
+
+            user ??= _userManager.GetUserByName(request.Username);
+            return user;
         }
 
         internal async Task<string> GetAuthorizationToken(User user, string deviceId, string app, string appVersion, string deviceName)
