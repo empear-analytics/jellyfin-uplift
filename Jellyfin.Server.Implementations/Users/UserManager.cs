@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -510,9 +511,7 @@ namespace Jellyfin.Server.Implementations.Users
                 {
                     string updatedUsername = authResult.Username;
 
-                    if (success
-                        && authenticationProvider is not null
-                        && authenticationProvider is not DefaultAuthenticationProvider)
+                    if (IsExternalProviderLogin(success, authenticationProvider))
                     {
                         // Trust the username returned by the authentication provider
                         username = updatedUsername;
@@ -616,50 +615,62 @@ namespace Jellyfin.Server.Implementations.Users
 
         private void EnsureLoginAllowed(User user, string username, string remoteEndPoint)
         {
-        if (user.HasPermission(PermissionKind.IsDisabled))
-        {
-            _logger.LogInformation(
-                "Authentication request for {UserName} has been denied because this account is currently disabled (IP: {IP}).",
-                username,
-                remoteEndPoint);
-            throw new SecurityException(
-                $"The {user.Username} account is currently disabled. Please consult with your administrator.");
+            if (user.HasPermission(PermissionKind.IsDisabled))
+            {
+                _logger.LogInformation(
+                    "Authentication request for {UserName} has been denied because this account is currently disabled (IP: {IP}).",
+                    username,
+                    remoteEndPoint);
+                throw new SecurityException(
+                    $"The {user.Username} account is currently disabled. Please consult with your administrator.");
+            }
+
+            if (!user.HasPermission(PermissionKind.EnableRemoteAccess) &&
+                !_networkManager.IsInLocalNetwork(remoteEndPoint))
+            {
+                _logger.LogInformation(
+                    "Authentication request for {UserName} forbidden: remote access disabled and user not in local network (IP: {IP}).",
+                    username,
+                    remoteEndPoint);
+                throw new SecurityException("Forbidden.");
+            }
+
+            if (!user.IsParentalScheduleAllowed())
+            {
+                _logger.LogInformation(
+                    "Authentication request for {UserName} is not allowed at this time due parental restrictions (IP: {IP}).",
+                    username,
+                    remoteEndPoint);
+                throw new SecurityException("User is not allowed access at this time.");
+            }
         }
 
-        if (!user.HasPermission(PermissionKind.EnableRemoteAccess) &&
-            !_networkManager.IsInLocalNetwork(remoteEndPoint))
+        private static bool IsExternalProviderLogin(bool success, IAuthenticationProvider? authenticationProvider)
         {
-            _logger.LogInformation(
-                "Authentication request for {UserName} forbidden: remote access disabled and user not in local network (IP: {IP}).",
-                username,
-                remoteEndPoint);
-            throw new SecurityException("Forbidden.");
+            return success
+                && authenticationProvider is not null
+                && authenticationProvider is not DefaultAuthenticationProvider;
         }
 
-        if (!user.IsParentalScheduleAllowed())
+        private static bool HasAuthenticatedUserAndProvider(bool success, [NotNullWhen(true)] User? user, [NotNullWhen(true)] IAuthenticationProvider? authenticationProvider)
         {
-            _logger.LogInformation(
-                "Authentication request for {UserName} is not allowed at this time due parental restrictions (IP: {IP}).",
-                username,
-                remoteEndPoint);
-            throw new SecurityException("User is not allowed access at this time.");
-        }
+            return success && user is not null && authenticationProvider is not null;
         }
 
         private async Task UpdateAuthenticationProviderIdAsync(JellyfinDbContext dbContext, bool success, User? user, IAuthenticationProvider? authenticationProvider)
         {
-        if (success && user is not null && authenticationProvider is not null)
-        {
-            var providerId = authenticationProvider.GetType().FullName;
-
-            if (providerId is not null && !string.Equals(providerId, user.AuthenticationProviderId, StringComparison.OrdinalIgnoreCase))
+            if (HasAuthenticatedUserAndProvider(success, user, authenticationProvider))
             {
-                await dbContext.Users
-                    .Where(e => e.Id == user.Id)
-                    .ExecuteUpdateAsync(e => e.SetProperty(f => f.AuthenticationProviderId, providerId))
-                    .ConfigureAwait(false);
+                var providerId = authenticationProvider.GetType().FullName;
+
+                if (providerId is not null && !string.Equals(providerId, user.AuthenticationProviderId, StringComparison.OrdinalIgnoreCase))
+                {
+                    await dbContext.Users
+                        .Where(e => e.Id == user.Id)
+                        .ExecuteUpdateAsync(e => e.SetProperty(f => f.AuthenticationProviderId, providerId))
+                        .ConfigureAwait(false);
+                }
             }
-        }
         }
 
         /// <inheritdoc/>
