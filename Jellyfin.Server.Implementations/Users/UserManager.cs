@@ -617,28 +617,7 @@ namespace Jellyfin.Server.Implementations.Users
                 // Update LastActivityDate and LastLoginDate, then save
                 if (success)
                 {
-                    if (isUserSession)
-                    {
-                        var date = DateTime.UtcNow;
-                        await dbContext.Users
-                            .Where(e => e.Id == user.Id)
-                            .ExecuteUpdateAsync(e => e
-                                .SetProperty(f => f.LastActivityDate, date)
-                                .SetProperty(f => f.LastLoginDate, date))
-                            .ConfigureAwait(false);
-
-                        // ExecuteUpdateAsync bypasses the change tracker, so keep the
-                        // returned entity in sync. Otherwise SessionManager.LogSessionActivity
-                        // saves this (stale) entity in full and reverts LastLoginDate.
-                        user.LastActivityDate = date;
-                        user.LastLoginDate = date;
-                    }
-
-                    await dbContext.Users
-                        .Where(e => e.Id == user.Id)
-                        .ExecuteUpdateAsync(e => e.SetProperty(f => f.InvalidLoginAttemptCount, 0))
-                        .ConfigureAwait(false);
-                    _logger.LogInformation("Authentication request for {UserName} has succeeded.", user.Username);
+                    await RecordSuccessfulLoginAsync(dbContext, user, isUserSession).ConfigureAwait(false);
                 }
                 else
                 {
@@ -670,6 +649,32 @@ namespace Jellyfin.Server.Implementations.Users
             }
 
             return success ? user : null;
+        }
+
+        private async Task RecordSuccessfulLoginAsync(JellyfinDbContext dbContext, User user, bool isUserSession)
+        {
+            if (isUserSession)
+            {
+                var date = DateTime.UtcNow;
+                await dbContext.Users
+                    .Where(e => e.Id == user.Id)
+                    .ExecuteUpdateAsync(e => e
+                        .SetProperty(f => f.LastActivityDate, date)
+                        .SetProperty(f => f.LastLoginDate, date))
+                    .ConfigureAwait(false);
+
+                // ExecuteUpdateAsync bypasses the change tracker, so keep the
+                // returned entity in sync. Otherwise SessionManager.LogSessionActivity
+                // saves this (stale) entity in full and reverts LastLoginDate.
+                user.LastActivityDate = date;
+                user.LastLoginDate = date;
+            }
+
+            await dbContext.Users
+                .Where(e => e.Id == user.Id)
+                .ExecuteUpdateAsync(e => e.SetProperty(f => f.InvalidLoginAttemptCount, 0))
+                .ConfigureAwait(false);
+            _logger.LogInformation("Authentication request for {UserName} has succeeded.", user.Username);
         }
 
         private User RequireLoginAllowed(User? user, string username, string remoteEndPoint)
