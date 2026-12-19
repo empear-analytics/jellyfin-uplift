@@ -1037,13 +1037,7 @@ namespace Jellyfin.LiveTv.Channels
 
             forceUpdate = ApplySeriesName(item, info, forceUpdate);
 
-            if (!string.Equals(item.ExternalId, info.Id, StringComparison.OrdinalIgnoreCase))
-            {
-                forceUpdate = true;
-                _logger.LogDebug("Forcing update due to ExternalId {0}", item.Name);
-            }
-
-            item.ExternalId = info.Id;
+            forceUpdate = ApplyExternalId(item, info, forceUpdate);
 
             ApplyExtraTypeAndPath(item, info);
 
@@ -1252,6 +1246,19 @@ namespace Jellyfin.LiveTv.Channels
             {
                 hasAlbumArtists.AlbumArtists = info.AlbumArtists.ToArray();
             }
+        }
+
+        private bool ApplyExternalId(BaseItem item, ChannelItemInfo info, bool forceUpdate)
+        {
+            if (!string.Equals(item.ExternalId, info.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                forceUpdate = true;
+                _logger.LogDebug("Forcing update due to ExternalId {0}", item.Name);
+            }
+
+            item.ExternalId = info.Id;
+
+            return forceUpdate;
         }
 
         internal IChannel GetChannelProvider(Channel channel)
