@@ -522,32 +522,8 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 var subtitleStreams = mediaSource.MediaStreams
                     .Where(stream => stream is { IsExtractableSubtitleStream: true, SupportsExternalStream: true });
 
-                foreach (var subtitleStream in subtitleStreams)
-                {
-                    if (subtitleStream.IsExternal
-                        && !subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
-                    if (outputPath is null)
-                    {
-                        continue;
-                    }
-
-                    var releaser = await _semaphoreLocks.LockAsync(outputPath, cancellationToken).ConfigureAwait(false);
-
-                    var sourcePath = string.IsNullOrEmpty(subtitleStream.Path) ? mediaSource.Path : subtitleStream.Path;
-                    if (IsCachedSubtitleFresh(outputPath, sourcePath))
-                    {
-                        releaser.Dispose();
-                        continue;
-                    }
-
-                    locks.Add(releaser);
-                    extractableStreams.Add(subtitleStream);
-                }
+                var pending = new PendingExtraction(locks, extractableStreams);
+                await LockStaleExtractableStreams(mediaSource, subtitleStreams, pending, cancellationToken).ConfigureAwait(false);
 
                 if (extractableStreams.Count > 0)
                 {
@@ -562,6 +538,40 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             finally
             {
                 locks.ForEach(x => x.Dispose());
+            }
+        }
+
+        private async Task LockStaleExtractableStreams(
+            MediaSourceInfo mediaSource,
+            IEnumerable<MediaStream> subtitleStreams,
+            PendingExtraction pending,
+            CancellationToken cancellationToken)
+        {
+            foreach (var subtitleStream in subtitleStreams)
+            {
+                if (subtitleStream.IsExternal
+                    && !subtitleStream.Path.EndsWith(".mks", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var outputPath = GetSubtitleCachePath(mediaSource, subtitleStream.Index, "." + GetExtractableSubtitleFileExtension(subtitleStream));
+                if (outputPath is null)
+                {
+                    continue;
+                }
+
+                var releaser = await _semaphoreLocks.LockAsync(outputPath, cancellationToken).ConfigureAwait(false);
+
+                var sourcePath = string.IsNullOrEmpty(subtitleStream.Path) ? mediaSource.Path : subtitleStream.Path;
+                if (IsCachedSubtitleFresh(outputPath, sourcePath))
+                {
+                    releaser.Dispose();
+                    continue;
+                }
+
+                pending.Locks.Add(releaser);
+                pending.Streams.Add(subtitleStream);
             }
         }
 
@@ -1088,5 +1098,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             public bool IsExternal { get; init; }
         }
+
+        private readonly record struct PendingExtraction(List<IDisposable> Locks, List<MediaStream> Streams);
     }
 }
