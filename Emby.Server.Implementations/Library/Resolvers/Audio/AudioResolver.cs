@@ -115,9 +115,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
                 var isMusicCollectionType = collectionType == CollectionType.music;
 
                 // Use regular audio type for mixed libraries, owned items and music
-                if (isMixedCollectionType ||
-                    args.Parent is null ||
-                    isMusicCollectionType)
+                if (UsesRegularAudioType(isMixedCollectionType, args, isMusicCollectionType))
                 {
                     item = new MediaBrowser.Controller.Entities.Audio.Audio();
                 }
@@ -126,17 +124,29 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
                     item = new AudioBook();
                 }
 
-                if (item is not null)
-                {
-                    item.IsShortcut = extension.Equals(".strm", StringComparison.OrdinalIgnoreCase);
-
-                    item.IsInMixedFolder = true;
-                }
+                MarkAsMixedFolderItem(item, extension);
 
                 return item;
             }
 
             return null;
+        }
+
+        private static bool UsesRegularAudioType(bool isMixedCollectionType, ItemResolveArgs args, bool isMusicCollectionType)
+        {
+            return isMixedCollectionType ||
+                args.Parent is null ||
+                isMusicCollectionType;
+        }
+
+        private static void MarkAsMixedFolderItem(MediaBrowser.Controller.Entities.Audio.Audio item, ReadOnlySpan<char> extension)
+        {
+            if (item is not null)
+            {
+                item.IsShortcut = extension.Equals(".strm", StringComparison.OrdinalIgnoreCase);
+
+                item.IsInMixedFolder = true;
+            }
         }
 
         private AudioBook FindAudioBook(ItemResolveArgs args, bool parseName)
