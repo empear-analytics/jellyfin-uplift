@@ -163,11 +163,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 switch (reader.Name)
                 {
                     case "Genre":
-                        var genre = reader.ReadNormalizedString();
-                        if (!string.IsNullOrEmpty(genre))
-                        {
-                            item.AddGenre(genre);
-                        }
+                        FetchGenre(reader, item);
 
                         break;
                     default:
