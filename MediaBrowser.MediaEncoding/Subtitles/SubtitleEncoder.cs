@@ -1035,9 +1035,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             var charset = result.Detected?.EncodingName ?? string.Empty;
 
             // UTF16 is automatically converted to UTF8 by FFmpeg, do not specify a character encoding
-            if ((path.EndsWith(".ass", StringComparison.Ordinal) || path.EndsWith(".ssa", StringComparison.Ordinal) || path.EndsWith(".srt", StringComparison.Ordinal))
-                && (string.Equals(charset, "utf-16le", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(charset, "utf-16be", StringComparison.OrdinalIgnoreCase)))
+            if (IsAssSsaOrSrtPath(path) && IsUtf16Charset(charset))
             {
                 charset = string.Empty;
             }
@@ -1045,6 +1043,17 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             _logger.LogDebug("charset {0} detected for {Path}", charset, path);
 
             return charset;
+        }
+
+        private static bool IsAssSsaOrSrtPath(string path)
+        {
+            return path.EndsWith(".ass", StringComparison.Ordinal) || path.EndsWith(".ssa", StringComparison.Ordinal) || path.EndsWith(".srt", StringComparison.Ordinal);
+        }
+
+        private static bool IsUtf16Charset(string charset)
+        {
+            return string.Equals(charset, "utf-16le", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(charset, "utf-16be", StringComparison.OrdinalIgnoreCase);
         }
 
         private async Task<DetectionResult> DetectCharset(string path, CancellationToken cancellationToken)
