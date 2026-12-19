@@ -213,11 +213,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private static bool IsMissingMediaInfo(BaseItem item)
         {
-            if (item.RunTimeTicks.HasValue
-                || item.TotalBitrate.HasValue
-                || item.IsVirtualItem
-                || item.IsShortcut
-                || !item.IsFileProtocol)
+            if (IsProbeNotNeeded(item))
             {
                 return false;
             }
@@ -228,6 +224,15 @@ namespace MediaBrowser.Providers.MediaInfo
                 Audio => true,
                 _ => false
             };
+        }
+
+        private static bool IsProbeNotNeeded(BaseItem item)
+        {
+            return item.RunTimeTicks.HasValue
+                || item.TotalBitrate.HasValue
+                || item.IsVirtualItem
+                || item.IsShortcut
+                || !item.IsFileProtocol;
         }
 
         /// <inheritdoc />
