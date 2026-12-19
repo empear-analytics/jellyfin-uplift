@@ -190,37 +190,11 @@ namespace Emby.Server.Implementations.TV
 
             if (includeSpecials && result.Specials?.Count > 0)
             {
-                var consideredEpisodes = result.Specials
-                    .Cast<Episode>()
-                    .Where(episode => episode.AirsBeforeSeasonNumber is not null || episode.AirsAfterSeasonNumber is not null)
-                    .ToList();
-
-                if (lastWatchedEpisode is not null)
-                {
-                    consideredEpisodes.Add(lastWatchedEpisode);
-                }
-
-                if (nextEpisode is not null)
-                {
-                    consideredEpisodes.Add(nextEpisode);
-                }
+                var consideredEpisodes = GetConsideredEpisodes(result.Specials, lastWatchedEpisode, nextEpisode);
 
                 if (consideredEpisodes.Count > 0)
                 {
-                    var sortedEpisodes = _libraryManager.Sort(consideredEpisodes, user, [(ItemSortBy.AiredEpisodeOrder, SortOrder.Ascending)])
-                        .Cast<Episode>();
-
-                    if (lastWatchedEpisode is not null)
-                    {
-                        sortedEpisodes = sortedEpisodes.SkipWhile(episode => !episode.Id.Equals(lastWatchedEpisode.Id)).Skip(1);
-                    }
-
-                    if (!includePlayed)
-                    {
-                        sortedEpisodes = sortedEpisodes.Where(episode => _userDataManager.GetUserData(user, episode) is not { Played: true });
-                    }
-
-                    nextEpisode = sortedEpisodes.FirstOrDefault();
+                    nextEpisode = GetNextEpisodeInAiredOrder(consideredEpisodes, user, lastWatchedEpisode, includePlayed);
                 }
             }
 
@@ -237,6 +211,51 @@ namespace Emby.Server.Implementations.TV
             }
 
             return nextEpisode;
+        }
+
+        private static List<Episode> GetConsideredEpisodes(
+            IReadOnlyList<BaseItem> specials,
+            Episode? lastWatchedEpisode,
+            Episode? nextEpisode)
+        {
+            var consideredEpisodes = specials
+                .Cast<Episode>()
+                .Where(episode => episode.AirsBeforeSeasonNumber is not null || episode.AirsAfterSeasonNumber is not null)
+                .ToList();
+
+            if (lastWatchedEpisode is not null)
+            {
+                consideredEpisodes.Add(lastWatchedEpisode);
+            }
+
+            if (nextEpisode is not null)
+            {
+                consideredEpisodes.Add(nextEpisode);
+            }
+
+            return consideredEpisodes;
+        }
+
+        private Episode? GetNextEpisodeInAiredOrder(
+            List<Episode> consideredEpisodes,
+            User user,
+            Episode? lastWatchedEpisode,
+            bool includePlayed)
+        {
+            var sortedEpisodes = _libraryManager.Sort(consideredEpisodes, user, [(ItemSortBy.AiredEpisodeOrder, SortOrder.Ascending)])
+                .Cast<Episode>();
+
+            if (lastWatchedEpisode is not null)
+            {
+                sortedEpisodes = sortedEpisodes.SkipWhile(episode => !episode.Id.Equals(lastWatchedEpisode.Id)).Skip(1);
+            }
+
+            if (!includePlayed)
+            {
+                sortedEpisodes = sortedEpisodes.Where(episode => _userDataManager.GetUserData(user, episode) is not { Played: true });
+            }
+
+            return sortedEpisodes.FirstOrDefault();
         }
 
         private Episode? DetermineNextEpisodeForRewatching(
