@@ -186,6 +186,11 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
             }
         }
 
+        DeleteObsoleteVirtualSeasons(series, physicalSeasonNumbers, virtualSeasons);
+    }
+
+    private void DeleteObsoleteVirtualSeasons(Series series, HashSet<int> physicalSeasonNumbers, List<Season> virtualSeasons)
+    {
         foreach (var virtualSeason in virtualSeasons)
         {
             var seasonNumber = virtualSeason.IndexNumber;
