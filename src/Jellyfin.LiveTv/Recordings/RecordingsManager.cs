@@ -521,7 +521,19 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
                 recordingPath = Path.Combine(recordingPath, folderName);
             }
         }
-        else if (timer.IsMovie)
+        else
+        {
+            recordingPath = GetNonSeriesRecordingPath(timer, config, recordingPath);
+        }
+
+        var recordingFileName = _fileSystem.GetValidFilename(RecordingHelper.GetRecordingName(timer)).Trim() + ".ts";
+
+        return Path.Combine(recordingPath, recordingFileName);
+    }
+
+    private string GetNonSeriesRecordingPath(TimerInfo timer, LiveTvOptions config, string recordingPath)
+    {
+        if (timer.IsMovie)
         {
             var customRecordingPath = config.MovieRecordingPath;
             var allowSubfolder = true;
@@ -584,9 +596,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
             recordingPath = Path.Combine(recordingPath, _fileSystem.GetValidFilename(timer.Name).Trim());
         }
 
-        var recordingFileName = _fileSystem.GetValidFilename(RecordingHelper.GetRecordingName(timer)).Trim() + ".ts";
-
-        return Path.Combine(recordingPath, recordingFileName);
+        return recordingPath;
     }
 
     private void DeleteFileIfEmpty(string path)
