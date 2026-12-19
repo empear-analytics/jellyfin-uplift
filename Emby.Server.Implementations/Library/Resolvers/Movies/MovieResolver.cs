@@ -467,7 +467,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             var result = ResolveVideos<T>(parent, fileSystemEntries, SupportsMultiVersion, collectionType, parseName) ??
                 new MultiItemResolverResult();
 
-            var isPhotosCollection = collectionType == CollectionType.homevideos || collectionType == CollectionType.photos;
+            var isPhotosCollection = IsHomeVideosOrPhotos(collectionType);
             if (!isPhotosCollection && result.Items.Count == 1)
             {
                 return GetSingleResolvedMovie<T>(result, photos, multiDiscFolders, collectionType);
