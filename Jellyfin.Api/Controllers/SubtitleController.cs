@@ -575,7 +575,7 @@ public class SubtitleController : BaseJellyfinApiController
                 .FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
             var fileSize = fontFile?.Length;
 
-            if (fontFile is not null && fileSize is not null && fileSize > 0)
+            if (IsNonEmptyFontFile(fontFile, fileSize))
             {
                 _logger.LogDebug("Fallback font size is {FileSize} Bytes", fileSize);
                 return PhysicalFile(fontFile.FullName, MimeTypes.GetMimeType(fontFile.FullName));
@@ -637,6 +637,11 @@ public class SubtitleController : BaseJellyfinApiController
     private static bool IsGraphicalSubtitleFormat(string format)
     {
         return MediaStream.IsPgsFormat(format) || MediaStream.IsVobSubFormat(format);
+    }
+
+    private static bool IsNonEmptyFontFile([NotNullWhen(true)] FileSystemMetadata? fontFile, long? fileSize)
+    {
+        return fontFile is not null && fileSize is not null && fileSize > 0;
     }
 
     private readonly record struct SubtitleStreamRequest(Guid Id, string? MediaSourceId, int Index, string Format, long StartPositionTicks, long? EndPositionTicks, bool CopyTimestamps);
