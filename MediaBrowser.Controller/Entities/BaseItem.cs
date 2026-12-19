@@ -1454,6 +1454,22 @@ namespace MediaBrowser.Controller.Entities
         /// <returns>The shared prefix retreated to a separator boundary, or an empty string when none is shared.</returns>
         internal static string GetCommonVersionPrefix(IReadOnlyList<string> fileNames)
         {
+            var prefix = GetCaseInsensitiveCommonPrefix(fileNames);
+
+            // If the common prefix is itself a whole file name then one version is unlabelled (the
+            // base name); the boundary already sits at the end of that name, so don't retreat into it.
+            var prefixIsWholeName = IsWholeFileName(prefix, fileNames);
+
+            if (!prefixIsWholeName)
+            {
+                prefix = RetreatToVersionDelimiter(prefix, fileNames);
+            }
+
+            return prefix;
+        }
+
+        private static string GetCaseInsensitiveCommonPrefix(IReadOnlyList<string> fileNames)
+        {
             var prefix = fileNames[0];
             for (var i = 1; i < fileNames.Count && prefix.Length > 0; i++)
             {
@@ -1468,8 +1484,11 @@ namespace MediaBrowser.Controller.Entities
                 prefix = prefix[..common];
             }
 
-            // If the common prefix is itself a whole file name then one version is unlabelled (the
-            // base name); the boundary already sits at the end of that name, so don't retreat into it.
+            return prefix;
+        }
+
+        private static bool IsWholeFileName(string prefix, IReadOnlyList<string> fileNames)
+        {
             var prefixIsWholeName = false;
             for (var i = 0; i < fileNames.Count; i++)
             {
@@ -1480,30 +1499,31 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
-            if (!prefixIsWholeName)
+            return prefixIsWholeName;
+        }
+
+        private static string RetreatToVersionDelimiter(string prefix, IReadOnlyList<string> fileNames)
+        {
+            // Retreat to the last structural delimiter ('-', '_', '.'), skipping dots that are
+            // decimal points within a number rather than delimiters (see IsDecimalPoint).
+            var cut = prefix.Length;
+            while (cut > 0
+                && (Array.IndexOf(VersionDelimiters, prefix[cut - 1]) < 0
+                    || IsDecimalPoint(prefix, cut - 1, fileNames)))
             {
-                // Retreat to the last structural delimiter ('-', '_', '.'), skipping dots that are
-                // decimal points within a number rather than delimiters (see IsDecimalPoint).
-                var cut = prefix.Length;
-                while (cut > 0
-                    && (Array.IndexOf(VersionDelimiters, prefix[cut - 1]) < 0
-                        || IsDecimalPoint(prefix, cut - 1, fileNames)))
+                cut--;
+            }
+
+            if (cut == 0)
+            {
+                cut = prefix.Length;
+                while (cut > 0 && prefix[cut - 1] != ' ')
                 {
                     cut--;
                 }
-
-                if (cut == 0)
-                {
-                    cut = prefix.Length;
-                    while (cut > 0 && prefix[cut - 1] != ' ')
-                    {
-                        cut--;
-                    }
-                }
-
-                prefix = prefix[..cut];
             }
 
+            prefix = prefix[..cut];
             return prefix;
         }
 
