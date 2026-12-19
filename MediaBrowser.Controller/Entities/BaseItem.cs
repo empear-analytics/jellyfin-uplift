@@ -2212,6 +2212,11 @@ namespace MediaBrowser.Controller.Entities
                 Logger.LogWarning("Unable to find linked item by ItemId {0}", info.ItemId);
             }
 
+            return FindLinkedChildByPath(info);
+        }
+
+        private BaseItem FindLinkedChildByPath(LinkedChild info)
+        {
             // Fall back to Path (legacy method)
             var path = info.Path;
             if (!string.IsNullOrEmpty(path))
@@ -2228,6 +2233,11 @@ namespace MediaBrowser.Controller.Entities
                 return itemByPath;
             }
 
+            return FindLinkedChildByLibraryItemId(info);
+        }
+
+        private static BaseItem FindLinkedChildByLibraryItemId(LinkedChild info)
+        {
             // Fall back to LibraryItemId (legacy method)
             if (!string.IsNullOrEmpty(info.LibraryItemId))
             {
