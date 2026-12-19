@@ -1983,6 +1983,11 @@ namespace MediaBrowser.Controller.Entities
                 return isAllowed;
             }
 
+            return IsRatingScoreWithinLimit(ratingScore, maxAllowedRating, maxAllowedSubRating);
+        }
+
+        private static bool IsRatingScoreWithinLimit(ParentalRatingScore ratingScore, int? maxAllowedRating, int? maxAllowedSubRating)
+        {
             if (!maxAllowedRating.HasValue)
             {
                 return true;
