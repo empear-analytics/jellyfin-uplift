@@ -285,15 +285,7 @@ public class GuideManager : IGuideManager
 
                 await SaveUpdatedProgramsAsync(updatedPrograms, currentChannel, maxCacheDate, cancellationToken).ConfigureAwait(false);
 
-                currentChannel.IsMovie = isMovie;
-                currentChannel.IsNews = isNews;
-                currentChannel.IsSports = isSports;
-                currentChannel.IsSeries = isSeries;
-
-                if (isKids)
-                {
-                    currentChannel.AddTag("Kids");
-                }
+                ApplyChannelFlags(currentChannel, new ChannelFlags(isMovie, isNews, isSports, isSeries, isKids));
 
                 await SaveChannelAndRefreshMetadataAsync(currentChannel, cancellationToken).ConfigureAwait(false);
             }
@@ -315,6 +307,19 @@ public class GuideManager : IGuideManager
 
         progress.Report(100);
         return (channels, programIds, hasErrors);
+    }
+
+    private static void ApplyChannelFlags(LiveTvChannel currentChannel, ChannelFlags flags)
+    {
+        currentChannel.IsMovie = flags.IsMovie;
+        currentChannel.IsNews = flags.IsNews;
+        currentChannel.IsSports = flags.IsSports;
+        currentChannel.IsSeries = flags.IsSeries;
+
+        if (flags.IsKids)
+        {
+            currentChannel.AddTag("Kids");
+        }
     }
 
     private async Task SaveChannelAndRefreshMetadataAsync(LiveTvChannel currentChannel, CancellationToken cancellationToken)
@@ -934,4 +939,6 @@ public class GuideManager : IGuideManager
         return program.ImageInfos.All(
             img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase));
     }
+
+    private readonly record struct ChannelFlags(bool IsMovie, bool IsNews, bool IsSports, bool IsSeries, bool IsKids);
 }
