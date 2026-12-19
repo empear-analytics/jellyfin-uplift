@@ -178,10 +178,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                     : AsyncFile.OpenRead(fileInfo.Path);
 
                 // Short-circuit when the file is already UTF-8/ASCII.
-                if (detected is null
-                    || string.Equals(detected.EncodingName, "utf-8", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(detected.EncodingName, "ascii", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(detected.EncodingName, "us-ascii", StringComparison.OrdinalIgnoreCase))
+                if (IsUtf8OrAsciiOrUndetected(detected))
                 {
                     return stream;
                 }
@@ -198,6 +195,14 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             }
 
             return AsyncFile.OpenRead(fileInfo.Path);
+        }
+
+        private static bool IsUtf8OrAsciiOrUndetected([NotNullWhen(false)] DetectionDetail? detected)
+        {
+            return detected is null
+                || string.Equals(detected.EncodingName, "utf-8", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(detected.EncodingName, "ascii", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(detected.EncodingName, "us-ascii", StringComparison.OrdinalIgnoreCase);
         }
 
         internal async Task<SubtitleInfo> GetReadableFile(
