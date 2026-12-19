@@ -1172,10 +1172,7 @@ namespace MediaBrowser.Controller.Entities
 
             if (IsActiveRecording())
             {
-                foreach (var mediaSource in result)
-                {
-                    mediaSource.Type = MediaSourceType.Placeholder;
-                }
+                MarkAsPlaceholders(result);
             }
 
             // The source belonging to the item being queried sorts first so it is the default the client plays.
@@ -1187,6 +1184,14 @@ namespace MediaBrowser.Controller.Entities
                 .ThenBy(i => i.Video3DFormat.HasValue ? 1 : 0)
                 .ThenByDescending(i => i, new MediaSourceWidthComparator())
                 .ToArray();
+        }
+
+        private static void MarkAsPlaceholders(List<MediaSourceInfo> result)
+        {
+            foreach (var mediaSource in result)
+            {
+                mediaSource.Type = MediaSourceType.Placeholder;
+            }
         }
 
         protected virtual IEnumerable<(BaseItem Item, MediaSourceType MediaSourceType)> GetAllItemsForMediaSources()
