@@ -592,7 +592,7 @@ namespace MediaBrowser.Controller.Entities
                 // Check if LinkedChildren are in sync before processing
                 var existingVersionCount = LibraryManager.GetLocalAlternateVersionIds(this).Count();
                 var tasks = LocalAlternateVersions
-                    .Select(i => RefreshMetadataForVersions(options, false, i, cancellationToken));
+                    .Select(i => RefreshMetadataForVersions(options, new OwnedVideoSource(false, i), cancellationToken));
 
                 await Task.WhenAll(tasks).ConfigureAwait(false);
 
@@ -607,19 +607,18 @@ namespace MediaBrowser.Controller.Entities
 
         private async Task RefreshMetadataForVersions(
             MetadataRefreshOptions options,
-            bool copyTitleMetadata,
-            string path,
+            OwnedVideoSource parts,
             CancellationToken cancellationToken)
         {
             // Ensure the alternate version exists with the correct type (e.g. Movie, not Video)
             // before refreshing. This must happen here rather than in RefreshMetadataForOwnedVideo
             // because that method is also used for stacked parts which should keep their resolved type.
-            var id = LibraryManager.GetNewItemId(path, GetType());
-            if (LibraryManager.GetItemById(id) is not Video && FileSystem.FileExists(path))
+            var id = LibraryManager.GetNewItemId(parts.Path, GetType());
+            if (LibraryManager.GetItemById(id) is not Video && FileSystem.FileExists(parts.Path))
             {
                 var parentFolder = GetParent() as Folder;
                 var collectionType = LibraryManager.GetContentType(this);
-                var altVideo = LibraryManager.ResolveAlternateVersion(path, GetType(), parentFolder, collectionType);
+                var altVideo = LibraryManager.ResolveAlternateVersion(parts.Path, GetType(), parentFolder, collectionType);
                 if (altVideo is not null)
                 {
                     altVideo.OwnerId = Id;
@@ -638,7 +637,7 @@ namespace MediaBrowser.Controller.Entities
                 await resolvedVersion.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
             }
 
-            await RefreshMetadataForOwnedVideo(options, copyTitleMetadata, path, cancellationToken).ConfigureAwait(false);
+            await RefreshMetadataForOwnedVideo(options, parts.CopyTitleMetadata, parts.Path, cancellationToken).ConfigureAwait(false);
 
             // Create LinkedChild entry for this local alternate version
             // This ensures the relationship exists in the database even if the alternate version
@@ -685,7 +684,7 @@ namespace MediaBrowser.Controller.Entities
             if (!FileSystem.FileExists(parts.Path))
             {
                 // File was removed - clean up any orphaned database entry
-                RemoveOrphanedOwnedVideo(id, parts.Path);
+                RemoveOrphanedOwnedVideo(new OwnedVideoKey(id, parts.Path));
 
                 return;
             }
@@ -721,11 +720,11 @@ namespace MediaBrowser.Controller.Entities
             await RefreshMetadataForOwnedItem(video, parts.CopyTitleMetadata, newOptions, cancellationToken).ConfigureAwait(false);
         }
 
-        private void RemoveOrphanedOwnedVideo(Guid id, string path)
+        private void RemoveOrphanedOwnedVideo(OwnedVideoKey parts)
         {
-            if (LibraryManager.GetItemById(id) is Video orphanedVideo && orphanedVideo.OwnerId.Equals(Id))
+            if (LibraryManager.GetItemById(parts.Id) is Video orphanedVideo && orphanedVideo.OwnerId.Equals(Id))
             {
-                Logger.LogInformation("Owned video file no longer exists, removing orphaned item: {Path}", path);
+                Logger.LogInformation("Owned video file no longer exists, removing orphaned item: {Path}", parts.Path);
                 LibraryManager.DeleteItem(orphanedVideo, new DeleteOptions { DeleteFileLocation = false });
             }
         }
@@ -930,5 +929,7 @@ namespace MediaBrowser.Controller.Entities
         }
 
         private readonly record struct OwnedVideoSource(bool CopyTitleMetadata, string Path);
+
+        private readonly record struct OwnedVideoKey(Guid Id, string Path);
     }
 }
