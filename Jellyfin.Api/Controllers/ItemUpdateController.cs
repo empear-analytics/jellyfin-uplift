@@ -164,13 +164,7 @@ public class ItemUpdateController : BaseJellyfinApiController
                 .ToArray()
         };
 
-        if (!item.IsVirtualItem
-            && item is not ICollectionFolder
-            && item is not UserView
-            && item is not AggregateFolder
-            && item is not LiveTvChannel
-            && item is not IItemByName
-            && item.SourceType == SourceType.Library)
+        if (IsLibraryContentTypeCandidate(item))
         {
             var inheritedContentType = _libraryManager.GetInheritedContentType(item);
             var configuredContentType = _libraryManager.GetConfiguredContentType(item);
@@ -508,6 +502,17 @@ public class ItemUpdateController : BaseJellyfinApiController
         return string.IsNullOrEmpty(childRating) || string.Equals(childRating, previousRating, StringComparison.OrdinalIgnoreCase)
             ? newRating
             : childRating;
+    }
+
+    private static bool IsLibraryContentTypeCandidate(BaseItem item)
+    {
+        return !item.IsVirtualItem
+            && item is not ICollectionFolder
+            && item is not UserView
+            && item is not AggregateFolder
+            && item is not LiveTvChannel
+            && item is not IItemByName
+            && item.SourceType == SourceType.Library;
     }
 
     private SeriesStatus? GetSeriesStatus(BaseItemDto item)
