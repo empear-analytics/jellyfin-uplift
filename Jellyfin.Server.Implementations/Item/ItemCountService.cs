@@ -186,7 +186,7 @@ public class ItemCountService : IItemCountService
         var valueTypes = GetItemValueTypes(kind);
         if (valueTypes.Length > 0)
         {
-            CountByItemValue(context, related, kind, relatedItemKinds, valueTypes, nameItems, result);
+            CountByItemValue(context, new ItemValueCountScope(related, kind, relatedItemKinds, valueTypes), nameItems, result);
         }
         else if (kind == BaseItemKind.Person)
         {
@@ -202,10 +202,7 @@ public class ItemCountService : IItemCountService
 
     private void CountByItemValue(
         JellyfinDbContext context,
-        IQueryable<BaseItemEntity> related,
-        BaseItemKind kind,
-        BaseItemKind[] relatedItemKinds,
-        ItemValueType[] valueTypes,
+        ItemValueCountScope scope,
         NameItem[] nameItems,
         Dictionary<Guid, ItemCounts> result)
     {
@@ -221,9 +218,9 @@ public class ItemCountService : IItemCountService
         }
 
         var grouped = context.ItemValuesMap.AsNoTracking()
-            .Where(ivm => valueTypes.Contains(ivm.ItemValue.Type))
+            .Where(ivm => scope.ValueTypes.Contains(ivm.ItemValue.Type))
             .WhereOneOrMany(cleanNames, ivm => ivm.ItemValue.CleanValue)
-            .Join(related, ivm => ivm.ItemId, e => e.Id, (ivm, e) => new { ivm.ItemValue.CleanValue, e.Type, e.Id })
+            .Join(scope.Related, ivm => ivm.ItemId, e => e.Id, (ivm, e) => new { ivm.ItemValue.CleanValue, e.Type, e.Id })
             .GroupBy(x => new { x.CleanValue, x.Type })
             .Select(g => new { g.Key.CleanValue, g.Key.Type, Count = g.Select(x => x.Id).Distinct().Count() })
             .ToArray();
@@ -233,9 +230,9 @@ public class ItemCountService : IItemCountService
             .ToDictionary(g => g.Key, g => g.Select(x => (x.Type, x.Count)).ToArray(), StringComparer.Ordinal);
 
         var seriesTypeName = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Series];
-        var episodeRollUp = RollsUpEpisodes(kind, relatedItemKinds)
+        var episodeRollUp = RollsUpEpisodes(scope.Kind, scope.RelatedItemKinds)
                 && Array.Exists(grouped, g => string.Equals(g.Type, seriesTypeName, StringComparison.Ordinal))
-            ? CountEpisodesOfTaggedSeriesByCleanName(context, related, valueTypes, cleanNames)
+            ? CountEpisodesOfTaggedSeriesByCleanName(context, scope.Related, scope.ValueTypes, cleanNames)
             : null;
 
         foreach (var nameItem in nameItems)
@@ -755,6 +752,8 @@ public class ItemCountService : IItemCountService
 
         return result is null ? (0, 0) : (result.Played, result.Total);
     }
+
+    private readonly record struct ItemValueCountScope(IQueryable<BaseItemEntity> Related, BaseItemKind Kind, BaseItemKind[] RelatedItemKinds, ItemValueType[] ValueTypes);
 
     /// <summary>
     /// A by-name item, reduced to the three columns the counting keys off.
