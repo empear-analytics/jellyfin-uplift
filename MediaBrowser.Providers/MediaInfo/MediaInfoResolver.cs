@@ -113,29 +113,11 @@ namespace MediaBrowser.Providers.MediaInfo
 
                         if (mediaInfo.MediaStreams.Count == 1)
                         {
-                            MediaStream mediaStream = mediaInfo.MediaStreams[0];
-
-                            if (IsResolvableStreamType(mediaStream))
-                            {
-                                mediaStream.Index = startIndex++;
-                                mediaStream.IsDefault = pathInfo.IsDefault;
-                                mediaStream.IsForced = pathInfo.IsForced || mediaStream.IsForced;
-                                mediaStream.IsHearingImpaired = pathInfo.IsHearingImpaired || mediaStream.IsHearingImpaired;
-
-                                mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
-                            }
+                            startIndex = AddSingleStream(mediaInfo, pathInfo, mediaStreams, startIndex);
                         }
                         else
                         {
-                            foreach (MediaStream mediaStream in mediaInfo.MediaStreams)
-                            {
-                                if (IsResolvableStreamType(mediaStream))
-                                {
-                                    mediaStream.Index = startIndex++;
-
-                                    mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
-                                }
-                            }
+                            startIndex = AddEachStream(mediaInfo, pathInfo, mediaStreams, startIndex);
                         }
                     }
                     catch (Exception ex)
@@ -148,6 +130,38 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             return mediaStreams;
+        }
+
+        private int AddSingleStream(Model.MediaInfo.MediaInfo mediaInfo, ExternalPathParserResult pathInfo, List<MediaStream> mediaStreams, int startIndex)
+        {
+            MediaStream mediaStream = mediaInfo.MediaStreams[0];
+
+            if (IsResolvableStreamType(mediaStream))
+            {
+                mediaStream.Index = startIndex++;
+                mediaStream.IsDefault = pathInfo.IsDefault;
+                mediaStream.IsForced = pathInfo.IsForced || mediaStream.IsForced;
+                mediaStream.IsHearingImpaired = pathInfo.IsHearingImpaired || mediaStream.IsHearingImpaired;
+
+                mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
+            }
+
+            return startIndex;
+        }
+
+        private int AddEachStream(Model.MediaInfo.MediaInfo mediaInfo, ExternalPathParserResult pathInfo, List<MediaStream> mediaStreams, int startIndex)
+        {
+            foreach (MediaStream mediaStream in mediaInfo.MediaStreams)
+            {
+                if (IsResolvableStreamType(mediaStream))
+                {
+                    mediaStream.Index = startIndex++;
+
+                    mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
+                }
+            }
+
+            return startIndex;
         }
 
         private bool IsResolvableStreamType(MediaStream mediaStream)
