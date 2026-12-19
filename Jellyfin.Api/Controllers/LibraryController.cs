@@ -769,7 +769,7 @@ public class LibraryController : BaseJellyfinApiController
             return NotFound();
         }
 
-        if (item is Episode || (item is IItemByName && item is not MusicArtist))
+        if (HasNoSimilarItems(item))
         {
             return new QueryResult<BaseItemDto>();
         }
@@ -973,6 +973,11 @@ public class LibraryController : BaseJellyfinApiController
         }
 
         return filePath;
+    }
+
+    private static bool HasNoSimilarItems(BaseItem item)
+    {
+        return item is Episode || (item is IItemByName && item is not MusicArtist);
     }
 
     private BaseItem? TranslateParentItem(BaseItem item, User user)
