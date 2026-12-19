@@ -138,7 +138,7 @@ public class SimilarItemsManager : ISimilarItemsManager
         var allResults = new List<(BaseItem Item, float Score)>();
         var excludeIds = new HashSet<Guid> { item.Id };
         var excludeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { item.GetPresentationUniqueKey() };
-        var searchContext = new SimilarSearchContext(item, user, dtoOptions, requestedLimit, excludeArtistIds, excludeIds, excludeKeys, allResults, cancellationToken);
+        var searchContext = new SimilarSearchContext(item, itemKind, user, dtoOptions, requestedLimit, excludeArtistIds, excludeIds, excludeKeys, allResults, cancellationToken);
         foreach (var (providerOrder, provider) in orderedProviders.Index())
         {
             if (allResults.Count >= requestedLimit || cancellationToken.IsCancellationRequested)
@@ -164,53 +164,8 @@ public class SimilarItemsManager : ISimilarItemsManager
                         continue;
                     }
 
-                    var query = new SimilarItemsQuery
-                    {
-                        User = user,
-                        Limit = requestedLimit - allResults.Count,
-                        DtoOptions = dtoOptions,
-                        ExcludeItemIds = [.. excludeIds],
-                        ExcludeArtistIds = excludeArtistIds
-                    };
-
-                    // Collect references in batches and resolve against local library.
-                    // Stop fetching once we have enough resolved local items.
-                    const int BatchSize = 20;
-                    const int MaxRemoteReferenceFetchLimit = 500;
-                    var remaining = requestedLimit - allResults.Count;
-                    var collectedReferences = new List<SimilarItemReference>();
-                    var pendingBatch = new List<SimilarItemReference>();
-
-                    await foreach (var reference in remoteProvider.GetSimilarItemsAsync(item, query, cancellationToken).ConfigureAwait(false))
-                    {
-                        collectedReferences.Add(reference);
-                        pendingBatch.Add(reference);
-
-                        if (pendingBatch.Count >= BatchSize)
-                        {
-                            var resolvedItems = ResolveRemoteReferences(pendingBatch, providerOrder, user, dtoOptions, itemKind, excludeIds, excludeKeys);
-                            allResults.AddRange(resolvedItems);
-                            remaining -= resolvedItems.Count;
-                            pendingBatch.Clear();
-
-                            if (remaining <= 0 || collectedReferences.Count >= MaxRemoteReferenceFetchLimit)
-                            {
-                                break;
-                            }
-                        }
-                    }
-
-                    // Resolve any remaining references in the last partial batch
-                    if (pendingBatch.Count > 0)
-                    {
-                        var resolvedItems = ResolveRemoteReferences(pendingBatch, providerOrder, user, dtoOptions, itemKind, excludeIds, excludeKeys);
-                        allResults.AddRange(resolvedItems);
-                    }
-
-                    if (collectedReferences.Count > 0 && provider.CacheDuration is not null)
-                    {
-                        await SaveSimilarItemsCacheAsync(cachePath, collectedReferences, provider.CacheDuration.Value, cancellationToken).ConfigureAwait(false);
-                    }
+                    var remoteCall = new RemoteProviderCall(provider, remoteProvider, providerOrder, cachePath);
+                    await FetchRemoteProviderResultsAsync(remoteCall, searchContext).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -254,6 +209,57 @@ public class SimilarItemsManager : ISimilarItemsManager
                 var score = CalculateScore(null, providerOrder, position);
                 context.AllResults.Add((resultItem, score));
             }
+        }
+    }
+
+    private async Task FetchRemoteProviderResultsAsync(RemoteProviderCall call, SimilarSearchContext context)
+    {
+        var query = new SimilarItemsQuery
+        {
+            User = context.User,
+            Limit = context.RequestedLimit - context.AllResults.Count,
+            DtoOptions = context.DtoOptions,
+            ExcludeItemIds = [.. context.ExcludeIds],
+            ExcludeArtistIds = context.ExcludeArtistIds
+        };
+
+        // Collect references in batches and resolve against local library.
+        // Stop fetching once we have enough resolved local items.
+        const int BatchSize = 20;
+        const int MaxRemoteReferenceFetchLimit = 500;
+        var remaining = context.RequestedLimit - context.AllResults.Count;
+        var collectedReferences = new List<SimilarItemReference>();
+        var pendingBatch = new List<SimilarItemReference>();
+
+        await foreach (var reference in call.RemoteProvider.GetSimilarItemsAsync(context.Item, query, context.CancellationToken).ConfigureAwait(false))
+        {
+            collectedReferences.Add(reference);
+            pendingBatch.Add(reference);
+
+            if (pendingBatch.Count >= BatchSize)
+            {
+                var resolvedItems = ResolveRemoteReferences(pendingBatch, call.ProviderOrder, context.User, context.DtoOptions, context.ItemKind, context.ExcludeIds, context.ExcludeKeys);
+                context.AllResults.AddRange(resolvedItems);
+                remaining -= resolvedItems.Count;
+                pendingBatch.Clear();
+
+                if (remaining <= 0 || collectedReferences.Count >= MaxRemoteReferenceFetchLimit)
+                {
+                    break;
+                }
+            }
+        }
+
+        // Resolve any remaining references in the last partial batch
+        if (pendingBatch.Count > 0)
+        {
+            var resolvedItems = ResolveRemoteReferences(pendingBatch, call.ProviderOrder, context.User, context.DtoOptions, context.ItemKind, context.ExcludeIds, context.ExcludeKeys);
+            context.AllResults.AddRange(resolvedItems);
+        }
+
+        if (collectedReferences.Count > 0 && call.Provider.CacheDuration is not null)
+        {
+            await SaveSimilarItemsCacheAsync(call.CachePath, collectedReferences, call.Provider.CacheDuration.Value, context.CancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -750,7 +756,9 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
     }
 
-    private readonly record struct SimilarSearchContext(BaseItem Item, User? User, DtoOptions DtoOptions, int RequestedLimit, IReadOnlyList<Guid> ExcludeArtistIds, HashSet<Guid> ExcludeIds, HashSet<string> ExcludeKeys, List<(BaseItem Item, float Score)> AllResults, CancellationToken CancellationToken);
+    private readonly record struct SimilarSearchContext(BaseItem Item, BaseItemKind ItemKind, User? User, DtoOptions DtoOptions, int RequestedLimit, IReadOnlyList<Guid> ExcludeArtistIds, HashSet<Guid> ExcludeIds, HashSet<string> ExcludeKeys, List<(BaseItem Item, float Score)> AllResults, CancellationToken CancellationToken);
+
+    private readonly record struct RemoteProviderCall(ISimilarItemsProvider Provider, IRemoteSimilarItemsProvider RemoteProvider, int ProviderOrder, string CachePath);
 
     private readonly record struct ProviderMatchContext(Dictionary<string, string[]> AllProviderIds, Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)> ProviderLookup, Dictionary<string, (BaseItem Item, float Score)> ResolvedByKey, int ProviderOrder);
 
