@@ -747,14 +747,7 @@ public class GuideManager : IGuideManager
             ImageType.Primary => info.ImagePath,
             _ => null
         };
-        var newImageUrl = imageType switch
-        {
-            ImageType.Backdrop => info.BackdropImageUrl,
-            ImageType.Logo => info.LogoImageUrl,
-            ImageType.Primary => info.ImageUrl,
-            ImageType.Thumb => info.ThumbImageUrl,
-            _ => null
-        };
+        var newImageUrl = GetNewImageUrl(imageType, info);
 
         var sameImage = (currentImagePath?.Equals(newImageUrl, StringComparison.OrdinalIgnoreCase) ?? false)
                                 || (currentImagePath?.Equals(newImagePath, StringComparison.OrdinalIgnoreCase) ?? false);
@@ -792,6 +785,18 @@ public class GuideManager : IGuideManager
         item.RemoveImage(image);
 
         return false;
+    }
+
+    private static string? GetNewImageUrl(ImageType imageType, ProgramInfo info)
+    {
+        return imageType switch
+        {
+            ImageType.Backdrop => info.BackdropImageUrl,
+            ImageType.Logo => info.LogoImageUrl,
+            ImageType.Primary => info.ImageUrl,
+            ImageType.Thumb => info.ThumbImageUrl,
+            _ => null
+        };
     }
 
     private async Task PreCacheImages(IReadOnlyList<BaseItem> programs, DateTime maxCacheDate)
