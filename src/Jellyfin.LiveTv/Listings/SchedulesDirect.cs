@@ -318,30 +318,36 @@ namespace Jellyfin.LiveTv.Listings
 
         private static void ApplySeriesDetails(ProgramInfo info, ProgramDetailsDto details, string programId)
         {
-            if (info.IsSeries)
+            if (!info.IsSeries)
             {
-                info.SeriesId = programId.Substring(0, 10);
+                return;
+            }
 
-                info.SeriesProviderIds[MetadataProvider.Zap2It.ToString()] = info.SeriesId;
+            info.SeriesId = programId.Substring(0, 10);
 
-                if (details.Metadata is not null)
+            info.SeriesProviderIds[MetadataProvider.Zap2It.ToString()] = info.SeriesId;
+
+            if (details.Metadata is null)
+            {
+                return;
+            }
+
+            foreach (var metadataProgram in details.Metadata)
+            {
+                var gracenote = metadataProgram.Gracenote;
+                if (gracenote is null)
                 {
-                    foreach (var metadataProgram in details.Metadata)
-                    {
-                        var gracenote = metadataProgram.Gracenote;
-                        if (gracenote is not null)
-                        {
-                            info.SeasonNumber = gracenote.Season;
-
-                            if (gracenote.Episode > 0)
-                            {
-                                info.EpisodeNumber = gracenote.Episode;
-                            }
-
-                            break;
-                        }
-                    }
+                    continue;
                 }
+
+                info.SeasonNumber = gracenote.Season;
+
+                if (gracenote.Episode > 0)
+                {
+                    info.EpisodeNumber = gracenote.Episode;
+                }
+
+                break;
             }
         }
 
@@ -561,34 +567,36 @@ namespace Jellyfin.LiveTv.Listings
 
         private void AddImageEntries(IReadOnlyList<ShowImagesDto> batchResult, List<ShowImagesDto> results)
         {
-            if (batchResult is not null)
+            if (batchResult is null)
             {
-                foreach (var entry in batchResult)
+                return;
+            }
+
+            foreach (var entry in batchResult)
+            {
+                if (entry.Code.HasValue)
                 {
-                    if (entry.Code.HasValue)
+                    _logger.LogWarning(
+                        "Schedules Direct returned error for program {ProgramId}: code={Code}, message={Message}",
+                        entry.ProgramId,
+                        entry.Code,
+                        entry.Message);
+
+                    // The image download limit can be reported per-entry inside an
+                    // otherwise successful (HTTP 200) response when the limit is hit
+                    // mid-batch. Back off so we stop requesting images until SD resets.
+                    if (entry.Code is (int)SdErrorCode.MaxImageDownloads or (int)SdErrorCode.MaxImageDownloadsTrial)
                     {
-                        _logger.LogWarning(
-                            "Schedules Direct returned error for program {ProgramId}: code={Code}, message={Message}",
-                            entry.ProgramId,
-                            entry.Code,
-                            entry.Message);
-
-                        // The image download limit can be reported per-entry inside an
-                        // otherwise successful (HTTP 200) response when the limit is hit
-                        // mid-batch. Back off so we stop requesting images until SD resets.
-                        if (entry.Code is (int)SdErrorCode.MaxImageDownloads or (int)SdErrorCode.MaxImageDownloadsTrial)
-                        {
-                            _logger.LogError(
-                                "Schedules Direct image download limit hit (code {Code}). Disabling image acquisition until SD reset.",
-                                entry.Code);
-                            SetImageLimitHit();
-                        }
-
-                        continue;
+                        _logger.LogError(
+                            "Schedules Direct image download limit hit (code {Code}). Disabling image acquisition until SD reset.",
+                            entry.Code);
+                        SetImageLimitHit();
                     }
 
-                    results.Add(entry);
+                    continue;
                 }
+
+                results.Add(entry);
             }
         }
 
