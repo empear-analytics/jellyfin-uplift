@@ -475,14 +475,14 @@ namespace Jellyfin.LiveTv
             };
 
             // Convert internal server id's to external tv provider id's
-            if (!isNew && !string.IsNullOrEmpty(dto.Id) && string.IsNullOrEmpty(info.Id))
+            if (IsExternalTimerIdMissing(isNew, dto, info))
             {
                 var timer = await liveTv.GetSeriesTimer(dto.Id, cancellationToken).ConfigureAwait(false);
 
                 info.Id = timer.ExternalId;
             }
 
-            if (!dto.ChannelId.IsEmpty() && string.IsNullOrEmpty(info.ChannelId))
+            if (IsExternalChannelIdMissing(dto, info))
             {
                 var channel = _libraryManager.GetItemById(dto.ChannelId);
 
@@ -492,7 +492,7 @@ namespace Jellyfin.LiveTv
                 }
             }
 
-            if (!string.IsNullOrEmpty(dto.ProgramId) && string.IsNullOrEmpty(info.ProgramId))
+            if (IsExternalProgramIdMissing(dto, info))
             {
                 var program = _libraryManager.GetItemById(dto.ProgramId);
 
@@ -502,7 +502,7 @@ namespace Jellyfin.LiveTv
                 }
             }
 
-            if (!string.IsNullOrEmpty(dto.SeriesTimerId) && string.IsNullOrEmpty(info.SeriesTimerId))
+            if (IsExternalSeriesTimerIdMissing(dto, info))
             {
                 var timer = await liveTv.GetSeriesTimer(dto.SeriesTimerId, cancellationToken).ConfigureAwait(false);
 
@@ -569,6 +569,26 @@ namespace Jellyfin.LiveTv
             }
 
             return info;
+        }
+
+        private static bool IsExternalTimerIdMissing(bool isNew, TimerInfoDto dto, TimerInfo info)
+        {
+            return !isNew && !string.IsNullOrEmpty(dto.Id) && string.IsNullOrEmpty(info.Id);
+        }
+
+        private static bool IsExternalChannelIdMissing(TimerInfoDto dto, TimerInfo info)
+        {
+            return !dto.ChannelId.IsEmpty() && string.IsNullOrEmpty(info.ChannelId);
+        }
+
+        private static bool IsExternalProgramIdMissing(TimerInfoDto dto, TimerInfo info)
+        {
+            return !string.IsNullOrEmpty(dto.ProgramId) && string.IsNullOrEmpty(info.ProgramId);
+        }
+
+        private static bool IsExternalSeriesTimerIdMissing(TimerInfoDto dto, TimerInfo info)
+        {
+            return !string.IsNullOrEmpty(dto.SeriesTimerId) && string.IsNullOrEmpty(info.SeriesTimerId);
         }
     }
 }
