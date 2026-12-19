@@ -1061,16 +1061,7 @@ namespace Jellyfin.LiveTv.Channels
 
             item.ParentId = parentFolderId;
 
-            if (item is IHasSeries hasSeries)
-            {
-                if (!string.Equals(hasSeries.SeriesName, info.SeriesName, StringComparison.OrdinalIgnoreCase))
-                {
-                    forceUpdate = true;
-                    _logger.LogDebug("Forcing update due to SeriesName {0}", item.Name);
-                }
-
-                hasSeries.SeriesName = info.SeriesName;
-            }
+            forceUpdate = ApplySeriesName(item, info, forceUpdate);
 
             if (!string.Equals(item.ExternalId, info.Id, StringComparison.OrdinalIgnoreCase))
             {
@@ -1201,6 +1192,22 @@ namespace Jellyfin.LiveTv.Channels
                 }
 
                 trailer.TrailerTypes = info.TrailerTypes.ToArray();
+            }
+
+            return forceUpdate;
+        }
+
+        private bool ApplySeriesName(BaseItem item, ChannelItemInfo info, bool forceUpdate)
+        {
+            if (item is IHasSeries hasSeries)
+            {
+                if (!string.Equals(hasSeries.SeriesName, info.SeriesName, StringComparison.OrdinalIgnoreCase))
+                {
+                    forceUpdate = true;
+                    _logger.LogDebug("Forcing update due to SeriesName {0}", item.Name);
+                }
+
+                hasSeries.SeriesName = info.SeriesName;
             }
 
             return forceUpdate;
