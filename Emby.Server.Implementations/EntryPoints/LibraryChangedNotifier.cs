@@ -115,7 +115,7 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
 
         if (_lastProgressMessageTimes.TryGetValue(item.Id, out var lastMessageSendTime))
         {
-            if (progress > 0 && progress < 100 && (DateTime.UtcNow - lastMessageSendTime).TotalMilliseconds < 1000)
+            if (IsProgressThrottled(progress, lastMessageSendTime))
             {
                 return;
             }
@@ -153,6 +153,11 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
             {
             }
         }
+    }
+
+    private static bool IsProgressThrottled(double progress, DateTime lastMessageSendTime)
+    {
+        return progress > 0 && progress < 100 && (DateTime.UtcNow - lastMessageSendTime).TotalMilliseconds < 1000;
     }
 
     private void OnProviderRefreshStarted(object? sender, GenericEventArgs<BaseItem> e)
