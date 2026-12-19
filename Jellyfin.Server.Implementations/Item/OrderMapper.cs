@@ -18,7 +18,7 @@ namespace Jellyfin.Server.Implementations.Item;
 /// <summary>
 /// Static class for methods which maps types of ordering to their respecting ordering functions.
 /// </summary>
-public static class OrderMapper
+public static partial class OrderMapper
 {
     /// <summary>
     /// Creates Func to be executed later with a given BaseItemEntity input for sorting items on query.
@@ -75,17 +75,7 @@ public static class OrderMapper
             (ItemSortBy.VideoBitRate, _) => e => e.TotalBitrate,
             (ItemSortBy.ParentIndexNumber, _) => e => e.ParentIndexNumber,
             (ItemSortBy.IndexNumber, _) => e => e.IndexNumber,
-            // SeriesDatePlayed is normally handled via pre-aggregated join in ApplySeriesDatePlayedOrder.
-            // This correlated subquery fallback is only reached when combined with search.
-            (ItemSortBy.SeriesDatePlayed, not null) => e =>
-                jellyfinDbContext.UserData
-                    .Where(w => w.UserId == query.User.Id && w.Played && w.Item!.SeriesPresentationUniqueKey == e.PresentationUniqueKey)
-                    .Max(f => f.LastPlayedDate),
-            (ItemSortBy.SeriesDatePlayed, null) => e =>
-                jellyfinDbContext.UserData
-                    .Where(w => w.Played && w.Item!.SeriesPresentationUniqueKey == e.PresentationUniqueKey)
-                    .Max(f => f.LastPlayedDate),
-            _ => e => e.SortName
+            _ => MapOrderBySeriesField(sortBy, query, jellyfinDbContext)
         };
     }
 
