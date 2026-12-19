@@ -245,16 +245,22 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
             _foldersRemovedFrom.Clear();
         }
 
-        if (itemsAdded.Count == 0
-            && itemsUpdated.Count == 0
-            && itemsRemoved.Count == 0
-            && foldersAddedTo.Count == 0
-            && foldersRemovedFrom.Count == 0)
+        var changes = new LibraryChanges(itemsAdded, itemsUpdated, itemsRemoved, foldersAddedTo, foldersRemovedFrom);
+        if (HasNoChanges(changes))
         {
             return;
         }
 
-        await SendChangeNotifications(new LibraryChanges(itemsAdded, itemsUpdated, itemsRemoved, foldersAddedTo, foldersRemovedFrom), CancellationToken.None).ConfigureAwait(false);
+        await SendChangeNotifications(changes, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private static bool HasNoChanges(LibraryChanges changes)
+    {
+        return changes.ItemsAdded.Count == 0
+            && changes.ItemsUpdated.Count == 0
+            && changes.ItemsRemoved.Count == 0
+            && changes.FoldersAddedTo.Count == 0
+            && changes.FoldersRemovedFrom.Count == 0;
     }
 
     private async Task SendChangeNotifications(
