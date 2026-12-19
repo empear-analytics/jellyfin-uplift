@@ -237,32 +237,8 @@ public class FilterController : BaseJellyfinApiController
 
         if (HasVideoStreamTypes(includeItemTypes))
         {
-            filters.AudioLanguages = _libraryManager
-                .GetMediaStreamLanguages(MediaStreamType.Audio, streamLanguageQuery)
-                .Select(language =>
-                {
-                    var culture = _localization.FindLanguageInfo(language);
-                    return new NameValuePair
-                    {
-                        Name = culture is null ? language : $"{culture.DisplayName} ({language})",
-                        Value = language
-                    };
-                })
-                .OrderBy(l => l.Name)
-                .ToArray();
-            filters.SubtitleLanguages = _libraryManager
-                .GetMediaStreamLanguages(MediaStreamType.Subtitle, streamLanguageQuery)
-                .Select(language =>
-                {
-                    var culture = _localization.FindLanguageInfo(language);
-                    return new NameValuePair
-                    {
-                        Name = culture is null ? language : $"{culture.DisplayName} ({language})",
-                        Value = language
-                    };
-                })
-                .OrderBy(l => l.Name)
-                .ToArray();
+            filters.AudioLanguages = GetLanguageOptions(MediaStreamType.Audio, streamLanguageQuery);
+            filters.SubtitleLanguages = GetLanguageOptions(MediaStreamType.Subtitle, streamLanguageQuery);
         }
 
         return filters;
@@ -283,5 +259,22 @@ public class FilterController : BaseJellyfinApiController
             || includeItemTypes.Contains(BaseItemKind.Series)
             || includeItemTypes.Contains(BaseItemKind.Season)
             || includeItemTypes.Contains(BaseItemKind.Episode);
+    }
+
+    private NameValuePair[] GetLanguageOptions(MediaStreamType streamType, InternalItemsQuery streamLanguageQuery)
+    {
+        return _libraryManager
+            .GetMediaStreamLanguages(streamType, streamLanguageQuery)
+            .Select(language =>
+            {
+                var culture = _localization.FindLanguageInfo(language);
+                return new NameValuePair
+                {
+                    Name = culture is null ? language : $"{culture.DisplayName} ({language})",
+                    Value = language
+                };
+            })
+            .OrderBy(l => l.Name)
+            .ToArray();
     }
 }
