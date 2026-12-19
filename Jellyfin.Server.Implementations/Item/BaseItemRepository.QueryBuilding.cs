@@ -340,18 +340,7 @@ public sealed partial class BaseItemRepository
             var firstOrdering = orderBy[0];
             var expression = MapOrderByField(firstOrdering.OrderBy);
 
-            if (orderedQuery is null)
-            {
-                orderedQuery = firstOrdering.SortOrder == SortOrder.Ascending
-                    ? query.OrderBy(expression)
-                    : query.OrderByDescending(expression);
-            }
-            else
-            {
-                orderedQuery = firstOrdering.SortOrder == SortOrder.Ascending
-                    ? orderedQuery.ThenBy(expression)
-                    : orderedQuery.ThenByDescending(expression);
-            }
+            orderedQuery = ApplyFirstOrdering(query, orderedQuery, firstOrdering, expression);
 
             orderedQuery = ApplyNameTiebreak(orderedQuery, firstOrdering);
 

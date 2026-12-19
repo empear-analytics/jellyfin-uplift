@@ -34,4 +34,22 @@ public sealed partial class BaseItemRepository
 
         return orderedQuery;
     }
+
+    private static IOrderedQueryable<BaseItemEntity> ApplyFirstOrdering(IQueryable<BaseItemEntity> query, IOrderedQueryable<BaseItemEntity>? orderedQuery, (ItemSortBy OrderBy, SortOrder SortOrder) firstOrdering, Expression<Func<BaseItemEntity, object?>> expression)
+    {
+        if (orderedQuery is null)
+        {
+            orderedQuery = firstOrdering.SortOrder == SortOrder.Ascending
+                ? query.OrderBy(expression)
+                : query.OrderByDescending(expression);
+        }
+        else
+        {
+            orderedQuery = firstOrdering.SortOrder == SortOrder.Ascending
+                ? orderedQuery.ThenBy(expression)
+                : orderedQuery.ThenByDescending(expression);
+        }
+
+        return orderedQuery;
+    }
 }
