@@ -2085,11 +2085,7 @@ namespace Emby.Server.Implementations.Session
             Guid? controllableUserToCheck,
             bool isApiKey)
         {
-            var result = Sessions;
-            if (!string.IsNullOrEmpty(deviceId))
-            {
-                result = result.Where(i => string.Equals(i.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase));
-            }
+            var result = FilterByDeviceId(Sessions, deviceId);
 
             var userCanControlOthers = false;
             var userIsAdmin = false;
@@ -2139,6 +2135,16 @@ namespace Emby.Server.Implementations.Session
             result = FilterActiveWithin(result, activeWithinSeconds);
 
             return result.Select(ToSessionInfoDto).ToList();
+        }
+
+        private static IEnumerable<SessionInfo> FilterByDeviceId(IEnumerable<SessionInfo> result, string deviceId)
+        {
+            if (!string.IsNullOrEmpty(deviceId))
+            {
+                result = result.Where(i => string.Equals(i.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return result;
         }
 
         private static IEnumerable<SessionInfo> FilterByControlPermissions(IEnumerable<SessionInfo> result, User controlledUser, bool userCanControlOthers, Guid userId)
