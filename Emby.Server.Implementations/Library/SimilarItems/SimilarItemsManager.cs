@@ -105,11 +105,7 @@ public class SimilarItemsManager : ISimilarItemsManager
         var requestedLimit = limit ?? 50;
         var itemKind = item.GetBaseItemKind();
 
-        // Ensure ProviderIds is included in DtoOptions for matching remote provider responses
-        if (!dtoOptions.Fields.Contains(ItemFields.ProviderIds))
-        {
-            dtoOptions.Fields = dtoOptions.Fields.Concat([ItemFields.ProviderIds]).ToArray();
-        }
+        EnsureProviderIdsField(dtoOptions);
 
         var orderedProviders = GetOrderedProviders(itemType, libraryOptions);
 
@@ -148,6 +144,15 @@ public class SimilarItemsManager : ISimilarItemsManager
             .ToList();
 
         return await FilterByLibraryAccessAsync(ordered, user, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static void EnsureProviderIdsField(DtoOptions dtoOptions)
+    {
+        // Ensure ProviderIds is included in DtoOptions for matching remote provider responses
+        if (!dtoOptions.Fields.Contains(ItemFields.ProviderIds))
+        {
+            dtoOptions.Fields = dtoOptions.Fields.Concat([ItemFields.ProviderIds]).ToArray();
+        }
     }
 
     private List<ISimilarItemsProvider> GetOrderedProviders(Type itemType, LibraryOptions? libraryOptions)
