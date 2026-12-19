@@ -217,7 +217,7 @@ public partial class VideosController
 
     private async Task<ActionResult> GetVideoStreamResultAsync(VideoStreamContext context, StreamState state)
     {
-        if (context.Static.HasValue && context.Static.Value && state.DirectStreamProvider is not null)
+        if (IsStaticRequest(context) && state.DirectStreamProvider is not null)
         {
             var liveStreamInfo = _mediaSourceManager.GetLiveStreamInfo(context.StreamingRequest.LiveStreamId);
             if (liveStreamInfo is null)
@@ -231,19 +231,19 @@ public partial class VideosController
         }
 
         // Static remote stream
-        if (context.Static.HasValue && context.Static.Value && state.InputProtocol == MediaProtocol.Http)
+        if (IsStaticRequest(context) && state.InputProtocol == MediaProtocol.Http)
         {
             var httpClient = _httpClientFactory.CreateClient(NamedClient.Default);
             return await FileStreamResponseHelpers.GetStaticRemoteStreamResult(state, httpClient, HttpContext).ConfigureAwait(false);
         }
 
-        if (context.Static.HasValue && context.Static.Value && state.InputProtocol != MediaProtocol.File)
+        if (IsStaticRequest(context) && state.InputProtocol != MediaProtocol.File)
         {
             return BadRequest($"Input protocol {state.InputProtocol} cannot be streamed statically");
         }
 
         // Static stream
-        if (context.Static.HasValue && context.Static.Value && !(state.MediaSource.VideoType == VideoType.BluRay || state.MediaSource.VideoType == VideoType.Dvd))
+        if (IsStaticRequest(context) && !(state.MediaSource.VideoType == VideoType.BluRay || state.MediaSource.VideoType == VideoType.Dvd))
         {
             var contentType = state.GetMimeType("." + state.OutputContainer, false) ?? state.GetMimeType(state.MediaPath);
 
@@ -433,6 +433,11 @@ public partial class VideosController
             context,
             streamOptions,
             enableAudioVbrEncoding);
+    }
+
+    private static bool IsStaticRequest(VideoStreamContext context)
+    {
+        return context.Static.HasValue && context.Static.Value;
     }
 
     private readonly record struct VideoStreamContext(bool? Static, bool IsHeadRequest, VideoRequestDto StreamingRequest, CancellationTokenSource CancellationTokenSource);
