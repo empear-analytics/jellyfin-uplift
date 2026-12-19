@@ -467,33 +467,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             var supportPhotos = naming.CollectionType == CollectionType.homevideos && libraryOptions.EnablePhotos;
             var photos = new List<FileSystemMetadata>();
 
-            // Search for a folder rip
-            foreach (var child in source.FileSystemEntries)
+            var search = new RipSearch(source.Path, source.FileSystemEntries, directoryService, supportPhotos, multiDiscFolders, photos);
+            var rip = SearchForRip<T>(search);
+            if (rip.Returned)
             {
-                var filename = child.Name;
-
-                if (child.IsDirectory)
-                {
-                    var exit = ResolveFolderRip<T>(child, source.Path, directoryService, multiDiscFolders);
-                    if (exit.Returned)
-                    {
-                        return exit.Value;
-                    }
-                }
-                else if (IsDvdFile(filename))
-                {
-                    var movie = new T
-                    {
-                        Path = source.Path,
-                        VideoType = VideoType.Dvd
-                    };
-                    Set3DFormat(movie);
-                    return movie;
-                }
-                else if (supportPhotos && PhotoResolver.IsImageFile(child.FullName, _imageProcessor))
-                {
-                    photos.Add(child);
-                }
+                return rip.Value;
             }
 
             // TODO: Allow GetMultiDiscMovie in here
@@ -513,6 +491,41 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
             }
 
             return null;
+        }
+
+        private FolderRipExit<T> SearchForRip<T>(RipSearch search)
+            where T : Video, new()
+        {
+            // Search for a folder rip
+            foreach (var child in search.FileSystemEntries)
+            {
+                var filename = child.Name;
+
+                if (child.IsDirectory)
+                {
+                    var exit = ResolveFolderRip<T>(child, search.Path, search.DirectoryService, search.MultiDiscFolders);
+                    if (exit.Returned)
+                    {
+                        return new FolderRipExit<T>(true, exit.Value);
+                    }
+                }
+                else if (IsDvdFile(filename))
+                {
+                    var movie = new T
+                    {
+                        Path = search.Path,
+                        VideoType = VideoType.Dvd
+                    };
+                    Set3DFormat(movie);
+                    return new FolderRipExit<T>(true, movie);
+                }
+                else if (search.SupportPhotos && PhotoResolver.IsImageFile(child.FullName, _imageProcessor))
+                {
+                    search.Photos.Add(child);
+                }
+            }
+
+            return new FolderRipExit<T>(false, default);
         }
 
         private static T GetSingleResolvedMovie<T>(MultiItemResolverResult result, List<FileSystemMetadata> photos, List<FileSystemMetadata> multiDiscFolders, CollectionType? collectionType)
@@ -679,5 +692,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
         private readonly record struct MovieSource(string Path, Folder Parent, List<FileSystemMetadata> FileSystemEntries);
 
         private readonly record struct MovieNaming(CollectionType? CollectionType, bool ParseName);
+
+        private readonly record struct RipSearch(string Path, List<FileSystemMetadata> FileSystemEntries, IDirectoryService DirectoryService, bool SupportPhotos, List<FileSystemMetadata> MultiDiscFolders, List<FileSystemMetadata> Photos);
     }
 }
