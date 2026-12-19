@@ -564,11 +564,7 @@ public class GuideManager : IGuideManager
         forceUpdate = ApplyShowId(item, info, forceUpdate);
 
         var channelId = channel.Id;
-        if (!item.ParentId.Equals(channelId))
-        {
-            item.ParentId = channel.Id;
-            forceUpdate = true;
-        }
+        forceUpdate = ApplyParentChannel(item, channel, channelId, forceUpdate);
 
         item.Audio = info.Audio;
         item.ChannelId = channelId;
@@ -636,6 +632,17 @@ public class GuideManager : IGuideManager
         }
 
         return (item, false, false);
+    }
+
+    private static bool ApplyParentChannel(LiveTvProgram item, LiveTvChannel channel, Guid channelId, bool forceUpdate)
+    {
+        if (!item.ParentId.Equals(channelId))
+        {
+            item.ParentId = channel.Id;
+            forceUpdate = true;
+        }
+
+        return forceUpdate;
     }
 
     private static void AddBroadcastTags(List<string> tags, ProgramInfo info)
