@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Net.Mime;
 using System.Threading.Tasks;
@@ -14,6 +15,7 @@ using MediaBrowser.Controller.Devices;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Dlna;
+using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.MediaInfo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -64,7 +66,7 @@ public partial class MediaInfoController
         {
             var mediaSource = string.IsNullOrWhiteSpace(context.MediaSourceId) ? info.MediaSources[0] : info.MediaSources.FirstOrDefault(i => string.Equals(i.Id, context.MediaSourceId, StringComparison.Ordinal));
 
-            if (mediaSource is not null && mediaSource.RequiresOpening && string.IsNullOrWhiteSpace(mediaSource.LiveStreamId))
+            if (RequiresOpening(mediaSource))
             {
                 var openStreamResult = await _mediaInfoHelper.OpenMediaSource(
                     HttpContext,
@@ -88,6 +90,11 @@ public partial class MediaInfoController
                 info.MediaSources = new[] { openStreamResult.MediaSource };
             }
         }
+    }
+
+    private static bool RequiresOpening([NotNullWhen(true)] MediaSourceInfo? mediaSource)
+    {
+        return mediaSource is not null && mediaSource.RequiresOpening && string.IsNullOrWhiteSpace(mediaSource.LiveStreamId);
     }
 
     private readonly record struct PlaybackRequestContext(BaseItem Item, Guid ItemId, DeviceProfile? Profile, string? MediaSourceId, Guid? UserId, int? MaxStreamingBitrate, long? StartTimeTicks, int? AudioStreamIndex, int? SubtitleStreamIndex, int? MaxAudioChannels);
