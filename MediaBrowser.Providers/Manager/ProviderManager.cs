@@ -1237,30 +1237,9 @@ namespace MediaBrowser.Providers.Manager
                     }
                 }
 
-                try
+                if (await RefreshQueuedItem(libraryManager, refreshItem, cancellationToken).ConfigureAwait(false))
                 {
-                    var item = libraryManager.GetItemById(refreshItem.ItemId);
-                    if (item is null)
-                    {
-                        continue;
-                    }
-
-                    var task = item is MusicArtist artist
-                        ? RefreshArtist(artist, refreshItem.RefreshOptions, cancellationToken)
-                        : RefreshItem(item, refreshItem.RefreshOptions, cancellationToken);
-
-                    await task.ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    // Shutting down: the next pass sees the token and stands the processor down.
                     continue;
-                }
-                catch (Exception ex)
-                {
-                    // Includes a provider that cancelled for its own reasons, such as an HTTP
-                    // timeout, which must not stop the queue draining.
-                    _logger.LogError(ex, "Error refreshing item");
                 }
             }
 
@@ -1268,6 +1247,37 @@ namespace MediaBrowser.Providers.Manager
             {
                 libraryManager.ClearIgnoreRuleCache();
             }
+        }
+
+        private async Task<bool> RefreshQueuedItem(ILibraryManager libraryManager, (Guid ItemId, MetadataRefreshOptions RefreshOptions) refreshItem, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var item = libraryManager.GetItemById(refreshItem.ItemId);
+                if (item is null)
+                {
+                    return true;
+                }
+
+                var task = item is MusicArtist artist
+                    ? RefreshArtist(artist, refreshItem.RefreshOptions, cancellationToken)
+                    : RefreshItem(item, refreshItem.RefreshOptions, cancellationToken);
+
+                await task.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // Shutting down: the next pass sees the token and stands the processor down.
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // Includes a provider that cancelled for its own reasons, such as an HTTP
+                // timeout, which must not stop the queue draining.
+                _logger.LogError(ex, "Error refreshing item");
+            }
+
+            return false;
         }
 
         private bool IsStopRequested(CancellationToken cancellationToken)
