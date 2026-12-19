@@ -267,8 +267,16 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
                 case "aqt":
                 case "aft":
                 case "aui":
-                default:
                     return PersonKind.Author;
+                default:
+                    return GetEditorialRole(role);
+            }
+        }
+
+        private static PersonKind GetEditorialRole(string? role)
+        {
+            switch (role)
+            {
                 case "edt":
                     return PersonKind.Editor;
                 case "ill":
@@ -283,6 +291,8 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
                     return PersonKind.Unknown;
                 case "trl":
                     return PersonKind.Translator;
+                default:
+                    return PersonKind.Author;
             }
         }
 
