@@ -174,9 +174,7 @@ public class ItemUpdateController : BaseJellyfinApiController
                 info.ContentTypeOptions = GetContentTypeOptions(true).ToArray();
                 info.ContentType = configuredContentType;
 
-                if (inheritedContentType is null
-                    || inheritedContentType == CollectionType.tvshows
-                    || inheritedContentType == CollectionType.movies)
+                if (IsMissingTvShowsOrMoviesContentType(inheritedContentType))
                 {
                     info.ContentTypeOptions = info.ContentTypeOptions
                         .Where(i => string.IsNullOrWhiteSpace(i.Value)
@@ -513,6 +511,13 @@ public class ItemUpdateController : BaseJellyfinApiController
             && item is not LiveTvChannel
             && item is not IItemByName
             && item.SourceType == SourceType.Library;
+    }
+
+    private static bool IsMissingTvShowsOrMoviesContentType(CollectionType? inheritedContentType)
+    {
+        return inheritedContentType is null
+            || inheritedContentType == CollectionType.tvshows
+            || inheritedContentType == CollectionType.movies;
     }
 
     private SeriesStatus? GetSeriesStatus(BaseItemDto item)
