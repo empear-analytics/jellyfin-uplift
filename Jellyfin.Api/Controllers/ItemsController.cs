@@ -435,18 +435,9 @@ public class ItemsController : BaseJellyfinApiController
 
         query.ApplyFilters(filters);
 
-        // Filter by Series Status
-        if (seriesStatus.Length != 0)
-        {
-            query.SeriesStatuses = seriesStatus;
-        }
+        ApplySeriesStatuses(query, seriesStatus);
 
-        // Exclude Blocked Unrated Items
-        var blockedUnratedItems = user?.GetPreferenceValues<UnratedItem>(PreferenceKind.BlockUnratedItems);
-        if (blockedUnratedItems is not null)
-        {
-            query.BlockUnratedItems = blockedUnratedItems;
-        }
+        ApplyBlockedUnratedItems(query, user);
 
         ApplyLocationTypeFilters(query, excludeLocationTypes, locationTypes);
 
@@ -455,16 +446,7 @@ public class ItemsController : BaseJellyfinApiController
         // Artists
         ApplyArtistNames(query, artists);
 
-        // ExcludeArtistIds
-        if (excludeArtistIds.Length != 0)
-        {
-            query.ExcludeArtistIds = excludeArtistIds;
-        }
-
-        if (albumIds.Length != 0)
-        {
-            query.AlbumIds = albumIds;
-        }
+        ApplyExcludedArtistsAndAlbumIds(query, excludeArtistIds, albumIds);
 
         // Albums
         ApplyAlbumNames(query, albums);
@@ -1276,6 +1258,39 @@ public class ItemsController : BaseJellyfinApiController
             {
                 query.OrderBy = [(ItemSortBy.ProductionYear, SortOrder.Descending), (ItemSortBy.SortName, SortOrder.Ascending)];
             }
+        }
+    }
+
+    private static void ApplySeriesStatuses(InternalItemsQuery query, SeriesStatus[] seriesStatus)
+    {
+        // Filter by Series Status
+        if (seriesStatus.Length != 0)
+        {
+            query.SeriesStatuses = seriesStatus;
+        }
+    }
+
+    private static void ApplyBlockedUnratedItems(InternalItemsQuery query, User? user)
+    {
+        // Exclude Blocked Unrated Items
+        var blockedUnratedItems = user?.GetPreferenceValues<UnratedItem>(PreferenceKind.BlockUnratedItems);
+        if (blockedUnratedItems is not null)
+        {
+            query.BlockUnratedItems = blockedUnratedItems;
+        }
+    }
+
+    private static void ApplyExcludedArtistsAndAlbumIds(InternalItemsQuery query, Guid[] excludeArtistIds, Guid[] albumIds)
+    {
+        // ExcludeArtistIds
+        if (excludeArtistIds.Length != 0)
+        {
+            query.ExcludeArtistIds = excludeArtistIds;
+        }
+
+        if (albumIds.Length != 0)
+        {
+            query.AlbumIds = albumIds;
         }
     }
 
