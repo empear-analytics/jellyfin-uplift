@@ -119,16 +119,7 @@ public class LibraryController : BaseJellyfinApiController
             return NotFound();
         }
 
-        var filePath = item.Path;
-        if (item.IsFileProtocol)
-        {
-            // PhysicalFile does not work well with symlinks at the moment.
-            var resolved = FileSystemHelper.ResolveLinkTarget(filePath, returnFinalTarget: true);
-            if (resolved is not null && resolved.Exists)
-            {
-                filePath = resolved.FullName;
-            }
-        }
+        var filePath = ResolveItemFilePath(item);
 
         return PhysicalFile(filePath, MimeTypes.GetMimeType(filePath), true);
     }
@@ -670,16 +661,7 @@ public class LibraryController : BaseJellyfinApiController
         // Quotes are valid in linux. They'll possibly cause issues here.
         var filename = Path.GetFileName(item.Path)?.Replace("\"", string.Empty, StringComparison.Ordinal);
 
-        var filePath = item.Path;
-        if (item.IsFileProtocol)
-        {
-            // PhysicalFile does not work well with symlinks at the moment.
-            var resolved = FileSystemHelper.ResolveLinkTarget(filePath, returnFinalTarget: true);
-            if (resolved is not null && resolved.Exists)
-            {
-                filePath = resolved.FullName;
-            }
-        }
+        var filePath = ResolveItemFilePath(item);
 
         return PhysicalFile(filePath, MimeTypes.GetMimeType(filePath), filename, true);
     }
@@ -975,6 +957,22 @@ public class LibraryController : BaseJellyfinApiController
                 ? _libraryManager.RootFolder
                 : _libraryManager.GetUserRootFolder())
             : _libraryManager.GetItemById<BaseItem>(itemId, user);
+    }
+
+    private static string ResolveItemFilePath(BaseItem item)
+    {
+        var filePath = item.Path;
+        if (item.IsFileProtocol)
+        {
+            // PhysicalFile does not work well with symlinks at the moment.
+            var resolved = FileSystemHelper.ResolveLinkTarget(filePath, returnFinalTarget: true);
+            if (resolved is not null && resolved.Exists)
+            {
+                filePath = resolved.FullName;
+            }
+        }
+
+        return filePath;
     }
 
     private BaseItem? TranslateParentItem(BaseItem item, User user)
