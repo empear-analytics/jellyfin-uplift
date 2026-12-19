@@ -237,3 +237,20 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-047 (MediaBrowser.Providers/Manager/ProviderManager.cs)
+Baseline score: 6.84 (the file changed since c38993adb6 only by 7935e275c0, R7-023, two SaveImage call sites; 6.84 measured at both, taken as the baseline)
+Final score:    9.68 (ProviderManager.cs); ProviderManager.RefreshQueue.cs 10.00; ProviderManager.Parts.cs 9.68
+Steps completed: 11 of 14 (steps 7 AddParts and 13 SaveImage: public IProviderManager members, signatures frozen; step 14 constructor over-injection, no recipe)
+Steps reverted:  Recipe G on includeDisabled in IsSaverEnabledForItem (FLAT 7.91; EH step 7 cleared the bumps instead); ET on CanRefreshImages and P on OnRefreshProgress before the first split (DOWN 8.64 -> 8.28 and 8.38: Lines of Code in a Single File; both UP after the split); Recipe PO on each private method alone (FLAT, before and after the second split: the frozen public methods keep Excess Number of Function Arguments in the file)
+Smells left without a recipe: Constructor Over-Injection (ProviderManager.cs, 13 arguments); Excess Number of Function Arguments on AddParts (6) and three SaveImage overloads (5, 6, 7) in ProviderManager.Parts.cs (IProviderManager members, Jellyfin.Controller package: frozen)
+Recipes used: E, E, EH, EH, P, ET, P, CI, S, P, D, ET, CI, S, PO (group)
+Build: PASS (Jellyfin.sln --no-incremental, 0 errors, 211 warnings = base; none in the three files)
+Tests: PASS (Jellyfin.Providers.Tests 513/513 after every step; Jellyfin.Server.Integration.Tests 1006 pass, 3 skipped, 1 failed: WebSocketAcceptanceTests.WebSocket_MatchRecording, known flaky, passed alone at the final commit)
+Commits: f3d5d916f9 768905c680 53c41f6cad 40042ab1b2 485f7964fc b174ff7864 efdc9c6d3d 908303fe94 8825eceab7 7858e3a156 7062c2de06 831884ce77 72b6f61fb9 05b12ffca0 b0ba45ba23
+Unsure about: (1) The second split (05b12ffca0) moves AddParts with the four SaveImage overloads: their only common trait is a frozen signature with Excess Number of Function Arguments, so the theme is weak (CodeScene reports no Low Cohesion). It is FLAT alone and was kept under Recipe S's "FLAT split that enables a step"; the step it enables is a rule-1 group of Recipe PO over seven private methods (each alone FLAT, measured after the split; the group alone without the split FLAT too; split + group UP, 9.38 -> 9.68). The playbook does not say whether the enabled step may itself be such a group. (2) The first split (8825eceab7) revealed Code Duplication in the new file (OnRefreshStart / OnRefreshComplete, not reported in the large file); Recipe D (two values: the event and its nameof) cleared it in the next commit. (3) Recipe D there passes the event's delegate as an argument; it is read at the call, where the copy read it, with nothing in between. (4) The first integration run was aborted by me after 37 minutes: I took the idle dotnet exec parent for a hung test host. The rerun took 42 minutes under load from the other lanes and is the result given above.
+Candidate recipes: Recipe S amendment: say whether a FLAT split may enable a rule-1 group (one recipe over several methods) rather than a single step (ProviderManager, second split + PO group). Recipe PO note: Excess Number of Function Arguments is scored per file, so a single PO step is FLAT while any other method (here frozen ones) keeps the smell; moving the frozen methods to their own file is what lets the private ones clear it.
+```
