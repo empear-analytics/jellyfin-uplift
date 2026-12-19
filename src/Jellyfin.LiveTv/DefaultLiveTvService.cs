@@ -854,26 +854,7 @@ namespace Jellyfin.LiveTv
 
             if (string.IsNullOrWhiteSpace(channelId) && !parent.ChannelId.IsEmpty())
             {
-                if (!tempChannelCache.TryGetValue(parent.ChannelId, out LiveTvChannel channel))
-                {
-                    channel = _libraryManager.GetItemList(
-                        new InternalItemsQuery
-                        {
-                            IncludeItemTypes = new[] { BaseItemKind.LiveTvChannel },
-                            ItemIds = new[] { parent.ChannelId },
-                            DtoOptions = new DtoOptions()
-                        }).FirstOrDefault() as LiveTvChannel;
-
-                    if (channel is not null && !string.IsNullOrWhiteSpace(channel.ExternalId))
-                    {
-                        tempChannelCache[parent.ChannelId] = channel;
-                    }
-                }
-
-                if (channel is not null || tempChannelCache.TryGetValue(parent.ChannelId, out channel))
-                {
-                    channelId = channel.ExternalId;
-                }
+                channelId = GetExternalChannelId(parent.ChannelId, tempChannelCache) ?? channelId;
             }
 
             var timer = new TimerInfo
@@ -909,31 +890,9 @@ namespace Jellyfin.LiveTv
 
         private void CopyProgramInfoToTimerInfo(LiveTvProgram programInfo, TimerInfo timerInfo, Dictionary<Guid, LiveTvChannel> tempChannelCache)
         {
-            string channelId = null;
-
-            if (!programInfo.ChannelId.IsEmpty())
-            {
-                if (!tempChannelCache.TryGetValue(programInfo.ChannelId, out LiveTvChannel channel))
-                {
-                    channel = _libraryManager.GetItemList(
-                        new InternalItemsQuery
-                        {
-                            IncludeItemTypes = new[] { BaseItemKind.LiveTvChannel },
-                            ItemIds = new[] { programInfo.ChannelId },
-                            DtoOptions = new DtoOptions()
-                        }).FirstOrDefault() as LiveTvChannel;
-
-                    if (channel is not null && !string.IsNullOrWhiteSpace(channel.ExternalId))
-                    {
-                        tempChannelCache[programInfo.ChannelId] = channel;
-                    }
-                }
-
-                if (channel is not null || tempChannelCache.TryGetValue(programInfo.ChannelId, out channel))
-                {
-                    channelId = channel.ExternalId;
-                }
-            }
+            string channelId = programInfo.ChannelId.IsEmpty()
+                ? null
+                : GetExternalChannelId(programInfo.ChannelId, tempChannelCache);
 
             timerInfo.Name = programInfo.Name;
             timerInfo.StartDate = programInfo.StartDate;
@@ -962,9 +921,40 @@ namespace Jellyfin.LiveTv
             timerInfo.ProviderIds = programInfo.ProviderIds;
             timerInfo.Tags = programInfo.Tags;
 
+            timerInfo.SeriesProviderIds = GetSeriesProviderIds(timerInfo.ProviderIds);
+        }
+
+        private string GetExternalChannelId(Guid programChannelId, Dictionary<Guid, LiveTvChannel> tempChannelCache)
+        {
+            if (!tempChannelCache.TryGetValue(programChannelId, out LiveTvChannel channel))
+            {
+                channel = _libraryManager.GetItemList(
+                    new InternalItemsQuery
+                    {
+                        IncludeItemTypes = new[] { BaseItemKind.LiveTvChannel },
+                        ItemIds = new[] { programChannelId },
+                        DtoOptions = new DtoOptions()
+                    }).FirstOrDefault() as LiveTvChannel;
+
+                if (channel is not null && !string.IsNullOrWhiteSpace(channel.ExternalId))
+                {
+                    tempChannelCache[programChannelId] = channel;
+                }
+            }
+
+            if (channel is not null || tempChannelCache.TryGetValue(programChannelId, out channel))
+            {
+                return channel.ExternalId;
+            }
+
+            return null;
+        }
+
+        private static Dictionary<string, string> GetSeriesProviderIds(Dictionary<string, string> providerIds)
+        {
             var seriesProviderIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var providerId in timerInfo.ProviderIds)
+            foreach (var providerId in providerIds)
             {
                 const string Search = "Series";
                 if (providerId.Key.StartsWith(Search, StringComparison.OrdinalIgnoreCase))
@@ -973,7 +963,7 @@ namespace Jellyfin.LiveTv
                 }
             }
 
-            timerInfo.SeriesProviderIds = seriesProviderIds;
+            return seriesProviderIds;
         }
 
         private bool IsProgramAlreadyInLibrary(TimerInfo program)
