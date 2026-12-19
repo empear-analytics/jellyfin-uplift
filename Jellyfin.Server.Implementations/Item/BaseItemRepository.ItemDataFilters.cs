@@ -280,17 +280,7 @@ public sealed partial class BaseItemRepository
             }
         }
 
-        if (filter.OwnerIds.Length > 0)
-        {
-            baseQuery = baseQuery.Where(e => e.OwnerId != null && filter.OwnerIds.Contains(e.OwnerId.Value));
-        }
-
-        if (filter.ExtraTypes.Length > 0)
-        {
-            // Convert ExtraType enum to BaseItemExtraType enum via int cast (same underlying values)
-            var extraTypeValues = filter.ExtraTypes.Select(e => (BaseItemExtraType?)(int)e).ToArray();
-            baseQuery = baseQuery.Where(e => e.ExtraType != null && extraTypeValues.Contains(e.ExtraType));
-        }
+        baseQuery = ApplyOwnerAndExtraTypeFilters(baseQuery, filter);
 
         return baseQuery;
     }
