@@ -161,3 +161,20 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-045 (MediaBrowser.Providers/MediaInfo/MediaInfoResolver.cs)
+Baseline score: 6.79
+Final score:    9.38
+Steps completed: 2 of 3 (step 3, constructor over-injection, has no recipe)
+Steps reverted:  1   (Recipe G on the .strm check in GetExternalStreamsAsync: DOWN 7.39 -> 7.37, the guard added a third bump; not needed after the extractions)
+Smells left without a recipe: Constructor Over-Injection (protected constructor, 6 arguments; no recipe); Excess Number of Function Arguments on GetExternalStreamsAsync (5; public and called from tests/Jellyfin.Providers.Tests, so Recipe PO's public exception does not apply; frozen)
+Recipes used: P, E, P (two methods), E, D, ET
+Build: PASS (Jellyfin.sln, 0 errors, 211 warnings = base; none in this file)
+Tests: PASS (Jellyfin.Providers.Tests 513/513 after every step; Jellyfin.Server.Integration.Tests 1006 pass, 3 skipped, 1 failed in the full run: LinkedChildAccessAcceptanceTests.LinkedChildAccess_MatchRecording (42 s, under load from the other lanes); it passed alone at the final commit, not on the known-flaky list, so reported as a new flaky candidate)
+Commits: 0ffb868dd8 4b87c5c52c fddcec9bf3 1960136b5e 1c145ea869 d6c7d9c81e
+Unsure about: AddSingleStream and AddEachStream take startIndex and return it (Recipe E step 6) from inside the try of GetExternalStreamsAsync. If the moved block threw after startIndex++ (only possible if a probe result held a null stream after a matching one, which ProbeResultNormalizer filters out), the original kept the incremented index for the next file while the helper's increment is lost. Not reachable with the built-in media encoder; Recipe E does not mention a call site inside try/catch. Choosing the next step: the two-branch extraction (8.03) was measured against extracting the whole if/else as one helper (7.90, helper kept two bumps) and the better one committed. ItemImageProviderTests.MergeImages_StoredTimeTruncatedToMicroseconds_NoChange failed twice in the full project run (known flaky) and passed alone and on rerun.
+Candidate recipes: Recipe E amendment: say whether a counter passed in and returned (step 6) may be extracted from inside a try block whose catch swallows the exception (GetExternalStreamsAsync).
+```
