@@ -86,7 +86,7 @@ namespace Jellyfin.LiveTv.TunerHosts
                 {
                     extInf = trimmedLine.Substring(ExtInfPrefix.Length).Trim();
                 }
-                else if (!string.IsNullOrWhiteSpace(extInf) && !trimmedLine.StartsWith('#'))
+                else if (IsChannelUrlLine(extInf, trimmedLine))
                 {
                     if (!IsValidChannelUrl(trimmedLine))
                     {
@@ -107,6 +107,11 @@ namespace Jellyfin.LiveTv.TunerHosts
         {
             return string.IsNullOrWhiteSpace(trimmedLine)
                 || trimmedLine.StartsWith("#EXTM3U", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsChannelUrlLine(string extInf, string trimmedLine)
+        {
+            return !string.IsNullOrWhiteSpace(extInf) && !trimmedLine.StartsWith('#');
         }
 
         private ChannelInfo CreateChannel(string extInf, string tunerHostId, string mediaUrl, string channelIdPrefix)
