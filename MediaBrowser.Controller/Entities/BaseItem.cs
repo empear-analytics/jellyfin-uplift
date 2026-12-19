@@ -1692,14 +1692,19 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            if (GetParent() is Folder container
-                && container.SearchesContainingFolderForExtras
-                && string.Equals(container.Path, ContainingFolderPath, StringComparison.OrdinalIgnoreCase))
+            if (IsOwnedByExtrasSearchingContainer())
             {
                 return false;
             }
 
             return await RefreshExtras(this, options, fileSystemChildren, cancellationToken).ConfigureAwait(false);
+        }
+
+        private bool IsOwnedByExtrasSearchingContainer()
+        {
+            return GetParent() is Folder container
+                && container.SearchesContainingFolderForExtras
+                && string.Equals(container.Path, ContainingFolderPath, StringComparison.OrdinalIgnoreCase);
         }
 
         protected virtual FileSystemMetadata[] GetFileSystemChildren(IDirectoryService directoryService)
