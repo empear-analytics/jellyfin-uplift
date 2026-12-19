@@ -496,10 +496,10 @@ namespace MediaBrowser.Providers.Manager
                     filename = "landscape";
                     break;
                 case ImageType.Disc:
-                    filename = slot.Item is MusicAlbum ? "cdart" : "disc";
+                    filename = GetDiscFilename(slot.Item);
                     break;
                 case ImageType.Primary:
-                    filename = saveLocally && slot.Item is Episode ? Path.GetFileNameWithoutExtension(slot.Item.Path) : folderName;
+                    filename = GetPrimaryFilename(slot.Item, saveLocally, folderName);
                     break;
                 case ImageType.Backdrop:
                     filename = GetBackdropSaveFilename(slot.Item.GetImages(slot.Type), "backdrop", "backdrop", slot.ImageIndex);
@@ -510,6 +510,16 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return filename;
+        }
+
+        private static string GetDiscFilename(BaseItem item)
+        {
+            return item is MusicAlbum ? "cdart" : "disc";
+        }
+
+        private static string GetPrimaryFilename(BaseItem item, bool saveLocally, string folderName)
+        {
+            return saveLocally && item is Episode ? Path.GetFileNameWithoutExtension(item.Path) : folderName;
         }
 
         private string GetLocalSavePath(ImageSlot slot, bool saveLocally, string filename, string extension)
