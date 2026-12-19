@@ -402,25 +402,7 @@ namespace MediaBrowser.Providers.Manager
         {
             foreach (var image in images)
             {
-                if (image.IsLocalFile)
-                {
-                    try
-                    {
-                        _fileSystem.DeleteFile(image.Path);
-                    }
-                    catch (FileNotFoundException)
-                    {
-                        // Nothing to do, already gone
-                    }
-                    catch (DirectoryNotFoundException)
-                    {
-                        // Nothing to do, already gone
-                    }
-                    catch (UnauthorizedAccessException ex)
-                    {
-                        _logger.LogWarning(ex, "Unable to delete {Image}", image.Path);
-                    }
-                }
+                DeleteLocalImageFile(image);
             }
 
             item.RemoveImages(images);
@@ -432,6 +414,29 @@ namespace MediaBrowser.Providers.Manager
                 if (_fileSystem.DirectoryExists(oldLocalMetadataDirectory) && !_fileSystem.GetFiles(oldLocalMetadataDirectory).Any())
                 {
                     Directory.Delete(oldLocalMetadataDirectory);
+                }
+            }
+        }
+
+        private void DeleteLocalImageFile(ItemImageInfo image)
+        {
+            if (image.IsLocalFile)
+            {
+                try
+                {
+                    _fileSystem.DeleteFile(image.Path);
+                }
+                catch (FileNotFoundException)
+                {
+                    // Nothing to do, already gone
+                }
+                catch (DirectoryNotFoundException)
+                {
+                    // Nothing to do, already gone
+                }
+                catch (UnauthorizedAccessException ex)
+                {
+                    _logger.LogWarning(ex, "Unable to delete {Image}", image.Path);
                 }
             }
         }
