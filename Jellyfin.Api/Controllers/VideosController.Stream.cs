@@ -242,6 +242,11 @@ public partial class VideosController
             return BadRequest($"Input protocol {state.InputProtocol} cannot be streamed statically");
         }
 
+        return await GetStaticOrTranscodedResultAsync(context, state).ConfigureAwait(false);
+    }
+
+    private async Task<ActionResult> GetStaticOrTranscodedResultAsync(VideoStreamContext context, StreamState state)
+    {
         // Static stream
         if (IsStaticNonDiscRequest(context, state))
         {
