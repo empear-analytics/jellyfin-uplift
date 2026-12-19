@@ -1001,11 +1001,16 @@ namespace Emby.Server.Implementations.Session
 
             SaveProgressIfChanged(user, item, data, changed);
 
-            if ((!user.RememberAudioSelections && info.AudioStreamIndex.HasValue)
-                || (!user.RememberSubtitleSelections && info.SubtitleStreamIndex.HasValue))
+            if (HasUnrememberedStreamSelection(user, info))
             {
                 _userDataManager.ResetPlaybackStreamSelections(user, item);
             }
+        }
+
+        private static bool HasUnrememberedStreamSelection(User user, PlaybackProgressInfo info)
+        {
+            return (!user.RememberAudioSelections && info.AudioStreamIndex.HasValue)
+                || (!user.RememberSubtitleSelections && info.SubtitleStreamIndex.HasValue);
         }
 
         private bool UpdateProgressPosition(BaseItem item, UserItemData data, long? positionTicks, bool changed)
