@@ -333,16 +333,7 @@ namespace MediaBrowser.Providers.MediaInfo
             ReadOnlySpan<char> prefix = audio.FileNameWithoutExtension;
             foreach (var file in files)
             {
-                var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.AsSpan());
-                if (IsExternalFileNameForPrefix(fileNameWithoutExtension, prefix))
-                {
-                    var externalPathInfo = _externalPathParser.ParseFile(file, fileNameWithoutExtension[prefix.Length..].ToString());
-
-                    if (externalPathInfo is not null)
-                    {
-                        externalPathInfos.Add(externalPathInfo);
-                    }
-                }
+                AddMatchingExternalFile(file, prefix, externalPathInfos);
             }
 
             return externalPathInfos;
