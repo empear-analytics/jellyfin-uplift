@@ -452,19 +452,7 @@ public class ItemsController : BaseJellyfinApiController
             query.CollapseBoxSetItems = false;
         }
 
-        if (query.SubtitleLanguages.Count > 0 && query.HasSubtitles.HasValue)
-        {
-            if (query.HasSubtitles.Value)
-            {
-                // if we check for specific subtitles we don't need a separate check for subtitle existence
-                query.HasSubtitles = null;
-            }
-            else
-            {
-                // if we search for items without subtitles, we don't need to check for subtitles of a specific language
-                query.SubtitleLanguages = [];
-            }
-        }
+        ApplySubtitleLanguageFilter(query);
 
         // for filter values that rely on media streams, we need to include alternative and linked versions
         if (RelaxesToMediaStreamFilters(query))
@@ -511,20 +499,7 @@ public class ItemsController : BaseJellyfinApiController
         }
 
         // Artists
-        if (artists.Length != 0)
-        {
-            query.ArtistIds = artists.Select(i =>
-            {
-                try
-                {
-                    return _libraryManager.GetArtist(i, new DtoOptions(false));
-                }
-                catch
-                {
-                    return null;
-                }
-            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
-        }
+        ApplyArtistNames(query, artists);
 
         // ExcludeArtistIds
         if (excludeArtistIds.Length != 0)
@@ -538,29 +513,10 @@ public class ItemsController : BaseJellyfinApiController
         }
 
         // Albums
-        if (albums.Length != 0)
-        {
-            query.AlbumIds = albums.SelectMany(i =>
-            {
-                return _libraryManager.GetItemIds(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.MusicAlbum], Name = i, Limit = 1 });
-            }).ToArray();
-        }
+        ApplyAlbumNames(query, albums);
 
         // Studios
-        if (studios.Length != 0)
-        {
-            query.StudioIds = studios.Select(i =>
-            {
-                try
-                {
-                    return _libraryManager.GetStudio(i);
-                }
-                catch
-                {
-                    return null;
-                }
-            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
-        }
+        ApplyStudioNames(query, studios);
 
         // Apply default sorting if none requested
         if (query.OrderBy.Count == 0)
@@ -1211,5 +1167,69 @@ public class ItemsController : BaseJellyfinApiController
     private static bool IsQueryServedByFolderItems(bool? recursive, Guid[] ids, BaseItem item, InternalItemsQuery query)
     {
         return (recursive.HasValue && recursive.Value) || ids.Length != 0 || item is not UserRootFolder || query.HasFilters;
+    }
+
+    private static void ApplySubtitleLanguageFilter(InternalItemsQuery query)
+    {
+        if (query.SubtitleLanguages.Count > 0 && query.HasSubtitles.HasValue)
+        {
+            if (query.HasSubtitles.Value)
+            {
+                // if we check for specific subtitles we don't need a separate check for subtitle existence
+                query.HasSubtitles = null;
+            }
+            else
+            {
+                // if we search for items without subtitles, we don't need to check for subtitles of a specific language
+                query.SubtitleLanguages = [];
+            }
+        }
+    }
+
+    private void ApplyArtistNames(InternalItemsQuery query, string[] artists)
+    {
+        if (artists.Length != 0)
+        {
+            query.ArtistIds = artists.Select(i =>
+            {
+                try
+                {
+                    return _libraryManager.GetArtist(i, new DtoOptions(false));
+                }
+                catch
+                {
+                    return null;
+                }
+            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
+        }
+    }
+
+    private void ApplyAlbumNames(InternalItemsQuery query, string[] albums)
+    {
+        if (albums.Length != 0)
+        {
+            query.AlbumIds = albums.SelectMany(i =>
+            {
+                return _libraryManager.GetItemIds(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.MusicAlbum], Name = i, Limit = 1 });
+            }).ToArray();
+        }
+    }
+
+    private void ApplyStudioNames(InternalItemsQuery query, string[] studios)
+    {
+        if (studios.Length != 0)
+        {
+            query.StudioIds = studios.Select(i =>
+            {
+                try
+                {
+                    return _libraryManager.GetStudio(i);
+                }
+                catch
+                {
+                    return null;
+                }
+            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
+        }
     }
 }
