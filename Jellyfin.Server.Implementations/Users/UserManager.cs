@@ -599,18 +599,7 @@ namespace Jellyfin.Server.Implementations.Users
                     }
                 }
 
-                if (success && user is not null && authenticationProvider is not null)
-                {
-                    var providerId = authenticationProvider.GetType().FullName;
-
-                    if (providerId is not null && !string.Equals(providerId, user.AuthenticationProviderId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        await dbContext.Users
-                            .Where(e => e.Id == user.Id)
-                            .ExecuteUpdateAsync(e => e.SetProperty(f => f.AuthenticationProviderId, providerId))
-                            .ConfigureAwait(false);
-                    }
-                }
+                await UpdateAuthenticationProviderIdAsync(dbContext, success, user, authenticationProvider).ConfigureAwait(false);
 
                 if (user is null)
                 {
@@ -621,91 +610,122 @@ namespace Jellyfin.Server.Implementations.Users
                     throw new AuthenticationException("Invalid username or password entered.");
                 }
 
-                if (user.HasPermission(PermissionKind.IsDisabled))
-                {
-                    _logger.LogInformation(
-                        "Authentication request for {UserName} has been denied because this account is currently disabled (IP: {IP}).",
-                        username,
-                        remoteEndPoint);
-                    throw new SecurityException(
-                        $"The {user.Username} account is currently disabled. Please consult with your administrator.");
-                }
-
-                if (!user.HasPermission(PermissionKind.EnableRemoteAccess) &&
-                    !_networkManager.IsInLocalNetwork(remoteEndPoint))
-                {
-                    _logger.LogInformation(
-                        "Authentication request for {UserName} forbidden: remote access disabled and user not in local network (IP: {IP}).",
-                        username,
-                        remoteEndPoint);
-                    throw new SecurityException("Forbidden.");
-                }
-
-                if (!user.IsParentalScheduleAllowed())
-                {
-                    _logger.LogInformation(
-                        "Authentication request for {UserName} is not allowed at this time due parental restrictions (IP: {IP}).",
-                        username,
-                        remoteEndPoint);
-                    throw new SecurityException("User is not allowed access at this time.");
-                }
+                EnsureLoginAllowed(user, username, remoteEndPoint);
 
                 // Update LastActivityDate and LastLoginDate, then save
                 if (success)
                 {
-                    if (isUserSession)
-                    {
-                        var date = DateTime.UtcNow;
-                        await dbContext.Users
-                            .Where(e => e.Id == user.Id)
-                            .ExecuteUpdateAsync(e => e
-                                .SetProperty(f => f.LastActivityDate, date)
-                                .SetProperty(f => f.LastLoginDate, date))
-                            .ConfigureAwait(false);
-
-                        // ExecuteUpdateAsync bypasses the change tracker, so keep the
-                        // returned entity in sync. Otherwise SessionManager.LogSessionActivity
-                        // saves this (stale) entity in full and reverts LastLoginDate.
-                        user.LastActivityDate = date;
-                        user.LastLoginDate = date;
-                    }
-
-                    await dbContext.Users
-                        .Where(e => e.Id == user.Id)
-                        .ExecuteUpdateAsync(e => e.SetProperty(f => f.InvalidLoginAttemptCount, 0))
-                        .ConfigureAwait(false);
-                    _logger.LogInformation("Authentication request for {UserName} has succeeded.", user.Username);
+                    await RecordSuccessfulLoginAsync(dbContext, user, isUserSession).ConfigureAwait(false);
                 }
                 else
                 {
-                    user.InvalidLoginAttemptCount++;
-                    int? maxInvalidLogins = user.LoginAttemptsBeforeLockout;
-                    if (maxInvalidLogins.HasValue && user.InvalidLoginAttemptCount >= maxInvalidLogins)
-                    {
-                        user.SetPermission(PermissionKind.IsDisabled, true);
-                        dbContext.Update(user);
-                        await dbContext.SaveChangesAsync()
-                            .ConfigureAwait(false);
-                        await _eventManager.PublishAsync(new UserLockedOutEventArgs(user)).ConfigureAwait(false);
-                        _logger.LogWarning(
-                            "Disabling user {Username} due to {Attempts} unsuccessful login attempts.",
-                            user.Username,
-                            user.InvalidLoginAttemptCount);
-                    }
-
-                    await dbContext.Users
-                        .Where(e => e.Id == user.Id)
-                        .ExecuteUpdateAsync(e => e.SetProperty(f => f.InvalidLoginAttemptCount, f => f.InvalidLoginAttemptCount + 1))
-                        .ConfigureAwait(false);
-
-                    _logger.LogInformation(
-                        "Authentication request for {UserName} has been denied (IP: {IP}).",
-                        user.Username,
-                        remoteEndPoint);
+                    await RecordFailedLoginAsync(dbContext, user, remoteEndPoint).ConfigureAwait(false);
                 }
             }
 
             return success ? user : null;
+        }
+
+        private async Task RecordSuccessfulLoginAsync(JellyfinDbContext dbContext, User user, bool isUserSession)
+        {
+            if (isUserSession)
+            {
+                var date = DateTime.UtcNow;
+                await dbContext.Users
+                    .Where(e => e.Id == user.Id)
+                    .ExecuteUpdateAsync(e => e
+                        .SetProperty(f => f.LastActivityDate, date)
+                        .SetProperty(f => f.LastLoginDate, date))
+                    .ConfigureAwait(false);
+
+                // ExecuteUpdateAsync bypasses the change tracker, so keep the
+                // returned entity in sync. Otherwise SessionManager.LogSessionActivity
+                // saves this (stale) entity in full and reverts LastLoginDate.
+                user.LastActivityDate = date;
+                user.LastLoginDate = date;
+            }
+
+            await dbContext.Users
+                .Where(e => e.Id == user.Id)
+                .ExecuteUpdateAsync(e => e.SetProperty(f => f.InvalidLoginAttemptCount, 0))
+                .ConfigureAwait(false);
+            _logger.LogInformation("Authentication request for {UserName} has succeeded.", user.Username);
+        }
+
+        private async Task RecordFailedLoginAsync(JellyfinDbContext dbContext, User user, string remoteEndPoint)
+        {
+            user.InvalidLoginAttemptCount++;
+            int? maxInvalidLogins = user.LoginAttemptsBeforeLockout;
+            if (maxInvalidLogins.HasValue && user.InvalidLoginAttemptCount >= maxInvalidLogins)
+            {
+                user.SetPermission(PermissionKind.IsDisabled, true);
+                dbContext.Update(user);
+                await dbContext.SaveChangesAsync()
+                    .ConfigureAwait(false);
+                await _eventManager.PublishAsync(new UserLockedOutEventArgs(user)).ConfigureAwait(false);
+                _logger.LogWarning(
+                    "Disabling user {Username} due to {Attempts} unsuccessful login attempts.",
+                    user.Username,
+                    user.InvalidLoginAttemptCount);
+            }
+
+            await dbContext.Users
+                .Where(e => e.Id == user.Id)
+                .ExecuteUpdateAsync(e => e.SetProperty(f => f.InvalidLoginAttemptCount, f => f.InvalidLoginAttemptCount + 1))
+                .ConfigureAwait(false);
+
+            _logger.LogInformation(
+                "Authentication request for {UserName} has been denied (IP: {IP}).",
+                user.Username,
+                remoteEndPoint);
+        }
+
+        private void EnsureLoginAllowed(User user, string username, string remoteEndPoint)
+        {
+        if (user.HasPermission(PermissionKind.IsDisabled))
+        {
+            _logger.LogInformation(
+                "Authentication request for {UserName} has been denied because this account is currently disabled (IP: {IP}).",
+                username,
+                remoteEndPoint);
+            throw new SecurityException(
+                $"The {user.Username} account is currently disabled. Please consult with your administrator.");
+        }
+
+        if (!user.HasPermission(PermissionKind.EnableRemoteAccess) &&
+            !_networkManager.IsInLocalNetwork(remoteEndPoint))
+        {
+            _logger.LogInformation(
+                "Authentication request for {UserName} forbidden: remote access disabled and user not in local network (IP: {IP}).",
+                username,
+                remoteEndPoint);
+            throw new SecurityException("Forbidden.");
+        }
+
+        if (!user.IsParentalScheduleAllowed())
+        {
+            _logger.LogInformation(
+                "Authentication request for {UserName} is not allowed at this time due parental restrictions (IP: {IP}).",
+                username,
+                remoteEndPoint);
+            throw new SecurityException("User is not allowed access at this time.");
+        }
+        }
+
+        private async Task UpdateAuthenticationProviderIdAsync(JellyfinDbContext dbContext, bool success, User? user, IAuthenticationProvider? authenticationProvider)
+        {
+        if (success && user is not null && authenticationProvider is not null)
+        {
+            var providerId = authenticationProvider.GetType().FullName;
+
+            if (providerId is not null && !string.Equals(providerId, user.AuthenticationProviderId, StringComparison.OrdinalIgnoreCase))
+            {
+                await dbContext.Users
+                    .Where(e => e.Id == user.Id)
+                    .ExecuteUpdateAsync(e => e.SetProperty(f => f.AuthenticationProviderId, providerId))
+                    .ConfigureAwait(false);
+            }
+        }
         }
 
         /// <inheritdoc/>
