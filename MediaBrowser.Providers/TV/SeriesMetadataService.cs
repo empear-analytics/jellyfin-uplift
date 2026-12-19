@@ -125,17 +125,7 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
 
             if (child is Episode episode)
             {
-                var seasonId = episode.FindSeasonId();
-                if (seasonId.IsEmpty() && episode.ParentIndexNumber.HasValue)
-                {
-                    seasonId = seasons.Find(s => s.IndexNumber == episode.ParentIndexNumber)?.Id ?? Guid.Empty;
-                }
-
-                if (!seasonId.IsEmpty() && !episode.SeasonId.Equals(seasonId))
-                {
-                    episode.SeasonId = seasonId;
-                    updateType |= ItemUpdateType.MetadataImport;
-                }
+                updateType = SyncEpisodeSeasonId(episode, seasons, updateType);
             }
 
             if (updateType > ItemUpdateType.None)
@@ -143,6 +133,23 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
                 await child.UpdateToRepositoryAsync(updateType, cancellationToken).ConfigureAwait(false);
             }
         }
+    }
+
+    private static ItemUpdateType SyncEpisodeSeasonId(Episode episode, List<Season> seasons, ItemUpdateType updateType)
+    {
+        var seasonId = episode.FindSeasonId();
+        if (seasonId.IsEmpty() && episode.ParentIndexNumber.HasValue)
+        {
+            seasonId = seasons.Find(s => s.IndexNumber == episode.ParentIndexNumber)?.Id ?? Guid.Empty;
+        }
+
+        if (!seasonId.IsEmpty() && !episode.SeasonId.Equals(seasonId))
+        {
+            episode.SeasonId = seasonId;
+            updateType |= ItemUpdateType.MetadataImport;
+        }
+
+        return updateType;
     }
 
     /// <inheritdoc />
@@ -163,10 +170,15 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
             targetItem.Status = sourceItem.Status;
         }
 
-        if (replaceData || targetItem.AirDays is null || targetItem.AirDays.Length == 0)
+        if (ShouldReplaceAirDays(replaceData, targetItem))
         {
             targetItem.AirDays = sourceItem.AirDays;
         }
+    }
+
+    private static bool ShouldReplaceAirDays(bool replaceData, Series targetItem)
+    {
+        return replaceData || targetItem.AirDays is null || targetItem.AirDays.Length == 0;
     }
 
     private void RemoveObsoleteSeasons(Series series)
@@ -186,12 +198,16 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
             }
         }
 
+        DeleteObsoleteVirtualSeasons(series, physicalSeasonNumbers, virtualSeasons);
+    }
+
+    private void DeleteObsoleteVirtualSeasons(Series series, HashSet<int> physicalSeasonNumbers, List<Season> virtualSeasons)
+    {
         foreach (var virtualSeason in virtualSeasons)
         {
             var seasonNumber = virtualSeason.IndexNumber;
             // If there's a physical season with the same number or no episodes in the season, delete it
-            if ((seasonNumber.HasValue && physicalSeasonNumbers.Contains(seasonNumber.Value))
-                || virtualSeason.GetEpisodes().Count == 0)
+            if (IsObsoleteVirtualSeason(seasonNumber, physicalSeasonNumbers, virtualSeason))
             {
                 Logger.LogInformation("Removing virtual season {SeasonNumber} in series {SeriesName}", virtualSeason.IndexNumber, series.Name);
 
@@ -207,6 +223,12 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
         }
     }
 
+    private static bool IsObsoleteVirtualSeason(int? seasonNumber, HashSet<int> physicalSeasonNumbers, Season virtualSeason)
+    {
+        return (seasonNumber.HasValue && physicalSeasonNumbers.Contains(seasonNumber.Value))
+            || virtualSeason.GetEpisodes().Count == 0;
+    }
+
     internal static HashSet<string> GetPresentEpisodeIds(IEnumerable<Episode> episodes)
     {
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -217,19 +239,24 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
                 continue;
             }
 
-            foreach (var (provider, id) in episode.ProviderIds)
-            {
-                if (string.IsNullOrWhiteSpace(id))
-                {
-                    continue;
-                }
-
-                var key = IdentityKey(provider, id);
-                counts[key] = counts.GetValueOrDefault(key) + 1;
-            }
+            CountProviderIds(episode, counts);
         }
 
         return [.. counts.Where(e => e.Value == 1).Select(e => e.Key)];
+    }
+
+    private static void CountProviderIds(Episode episode, Dictionary<string, int> counts)
+    {
+        foreach (var (provider, id) in episode.ProviderIds)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                continue;
+            }
+
+            var key = IdentityKey(provider, id);
+            counts[key] = counts.GetValueOrDefault(key) + 1;
+        }
     }
 
     internal static bool IsAlreadyPresent(Episode episode, HashSet<string> presentEpisodeIds)
@@ -273,26 +300,31 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
             }
 
             // Only consider non-physical episodes
-            foreach (var episode in nonPhysicalEpisodes)
+            DeleteObsoleteNonPhysicalEpisodes(nonPhysicalEpisodes, physicalEpisodes, presentEpisodeIds);
+        }
+    }
+
+    private void DeleteObsoleteNonPhysicalEpisodes(List<Episode> nonPhysicalEpisodes, List<Episode> physicalEpisodes, HashSet<string> presentEpisodeIds)
+    {
+        foreach (var episode in nonPhysicalEpisodes)
+        {
+            // Episodes without an episode number are practically orphaned and should be deleted
+            if (!episode.IndexNumber.HasValue)
             {
-                // Episodes without an episode number are practically orphaned and should be deleted
-                if (!episode.IndexNumber.HasValue)
-                {
-                    DeleteEpisode(episode, "it has no episode number");
-                    continue;
-                }
+                DeleteEpisode(episode, "it has no episode number");
+                continue;
+            }
 
-                // Episodes with a physical equivalent should be deleted (they are no longer missing)
-                if (physicalEpisodes.Any(e => e.ContainsEpisodeNumber(episode.IndexNumber.Value)))
-                {
-                    DeleteEpisode(episode, "a physical episode has that number");
-                    continue;
-                }
+            // Episodes with a physical equivalent should be deleted (they are no longer missing)
+            if (physicalEpisodes.Any(e => e.ContainsEpisodeNumber(episode.IndexNumber.Value)))
+            {
+                DeleteEpisode(episode, "a physical episode has that number");
+                continue;
+            }
 
-                if (IsAlreadyPresent(episode, presentEpisodeIds))
-                {
-                    DeleteEpisode(episode, "the same episode is already present under another number");
-                }
+            if (IsAlreadyPresent(episode, presentEpisodeIds))
+            {
+                DeleteEpisode(episode, "the same episode is already present under another number");
             }
         }
     }
@@ -354,22 +386,7 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
         // initial scan, so their ParentIndexNumber may still be unset. Resolve the season number
         // from the path first to avoid creating a premature "Season Unknown" instead of the real
         // season for episodes that live directly in a flat series folder.
-        foreach (var episode in seriesChildren.OfType<Episode>())
-        {
-            if (episode.ParentIndexNumber.HasValue)
-            {
-                continue;
-            }
-
-            try
-            {
-                LibraryManager.FillMissingEpisodeNumbersFromPath(episode, false);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Error resolving season number from path for {Path}", episode.Path);
-            }
-        }
+        FillMissingSeasonNumbersFromPath(seriesChildren);
 
         var seasons = seriesChildren.OfType<Season>().ToList();
         var episodes = seriesChildren.OfType<Episode>().ToList();
@@ -401,18 +418,31 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
                 var season = await CreateSeasonAsync(series, seasonName, seasonNumber, cancellationToken).ConfigureAwait(false);
                 seasons.Add(season);
             }
-            else if (existingSeason.IsVirtualItem)
+            else
             {
-                var episodeCount = episodes.Count(e => e.ParentIndexNumber == seasonNumber && !e.IsMissingEpisode);
-                if (episodeCount > 0)
-                {
-                    existingSeason.IsVirtualItem = false;
-                    await existingSeason.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-                }
+                await ConvertVirtualSeasonToPhysicalAsync(existingSeason, episodes, seasonNumber, cancellationToken).ConfigureAwait(false);
             }
         }
 
         // Loop through episodes
+        await AssignEpisodesToSeasonsAsync(seasons, episodes, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task ConvertVirtualSeasonToPhysicalAsync(Season existingSeason, List<Episode> episodes, int? seasonNumber, CancellationToken cancellationToken)
+    {
+        if (existingSeason.IsVirtualItem)
+        {
+            var episodeCount = episodes.Count(e => e.ParentIndexNumber == seasonNumber && !e.IsMissingEpisode);
+            if (episodeCount > 0)
+            {
+                existingSeason.IsVirtualItem = false;
+                await existingSeason.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task AssignEpisodesToSeasonsAsync(List<Season> seasons, List<Episode> episodes, CancellationToken cancellationToken)
+    {
         foreach (var episode in episodes)
         {
             var season = seasons.FirstOrDefault(i => i.IndexNumber == episode.ParentIndexNumber);
@@ -425,6 +455,26 @@ public class SeriesMetadataService : MetadataService<Series, SeriesInfo>
             episode.SeasonId = season.Id;
             episode.SeasonName = season.Name;
             await episode.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private void FillMissingSeasonNumbersFromPath(IReadOnlyList<BaseItem> seriesChildren)
+    {
+        foreach (var episode in seriesChildren.OfType<Episode>())
+        {
+            if (episode.ParentIndexNumber.HasValue)
+            {
+                continue;
+            }
+
+            try
+            {
+                LibraryManager.FillMissingEpisodeNumbersFromPath(episode, false);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Error resolving season number from path for {Path}", episode.Path);
+            }
         }
     }
 

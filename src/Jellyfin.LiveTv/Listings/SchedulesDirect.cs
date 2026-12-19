@@ -166,49 +166,54 @@ namespace Jellyfin.LiveTv.Listings
                     continue;
                 }
 
-                // Only add images which will be pre-cached until we can implement dynamic token fetching
-                var endDate = schedule.AirDateTime?.AddSeconds(schedule.Duration);
-                var willBeCached = endDate.HasValue && endDate.Value < DateTime.UtcNow.AddDays(GuideManager.MaxCacheDays);
-                if (willBeCached && images is not null)
-                {
-                    var imageIndex = images.FindIndex(i =>
-                        i.ProgramId is not null && schedule.ProgramId.StartsWith(i.ProgramId, StringComparison.Ordinal));
-                    if (imageIndex > -1)
-                    {
-                        var programEntry = programDict[schedule.ProgramId];
-
-                        var allImages = images[imageIndex].Data;
-                        var imagesWithText = allImages.Where(i => string.Equals(i.Text, "yes", StringComparison.OrdinalIgnoreCase)).ToList();
-                        var imagesWithoutText = allImages.Where(i => string.Equals(i.Text, "no", StringComparison.OrdinalIgnoreCase)).ToList();
-
-                        const double DesiredAspect = 2.0 / 3;
-
-                        programEntry.PrimaryImage = GetProgramImage(ApiUrl, imagesWithText, DesiredAspect, token) ??
-                                                    GetProgramImage(ApiUrl, allImages, DesiredAspect, token);
-
-                        const double WideAspect = 16.0 / 9;
-
-                        programEntry.ThumbImage = GetProgramImage(ApiUrl, imagesWithText, WideAspect, token);
-
-                        // Don't supply the same image twice
-                        if (string.Equals(programEntry.PrimaryImage, programEntry.ThumbImage, StringComparison.Ordinal))
-                        {
-                            programEntry.ThumbImage = null;
-                        }
-
-                        programEntry.BackdropImage = GetProgramImage(ApiUrl, imagesWithoutText, WideAspect, token);
-
-                        // programEntry.bannerImage = GetProgramImage(ApiUrl, data, "Banner", false) ??
-                        //    GetProgramImage(ApiUrl, data, "Banner-L1", false) ??
-                        //    GetProgramImage(ApiUrl, data, "Banner-LO", false) ??
-                        //    GetProgramImage(ApiUrl, data, "Banner-LOT", false);
-                    }
-                }
+                AssignScheduleImages(images, schedule, programDict, token);
 
                 programsInfo.Add(GetProgram(channelId, schedule, programDict[schedule.ProgramId]));
             }
 
             return programsInfo;
+        }
+
+        private static void AssignScheduleImages(IReadOnlyList<ShowImagesDto> images, ProgramDto schedule, Dictionary<string, ProgramDetailsDto> programDict, string token)
+        {
+            // Only add images which will be pre-cached until we can implement dynamic token fetching
+            var endDate = schedule.AirDateTime?.AddSeconds(schedule.Duration);
+            var willBeCached = endDate.HasValue && endDate.Value < DateTime.UtcNow.AddDays(GuideManager.MaxCacheDays);
+            if (willBeCached && images is not null)
+            {
+                var imageIndex = images.FindIndex(i =>
+                    i.ProgramId is not null && schedule.ProgramId.StartsWith(i.ProgramId, StringComparison.Ordinal));
+                if (imageIndex > -1)
+                {
+                    var programEntry = programDict[schedule.ProgramId];
+
+                    var allImages = images[imageIndex].Data;
+                    var imagesWithText = allImages.Where(i => string.Equals(i.Text, "yes", StringComparison.OrdinalIgnoreCase)).ToList();
+                    var imagesWithoutText = allImages.Where(i => string.Equals(i.Text, "no", StringComparison.OrdinalIgnoreCase)).ToList();
+
+                    const double DesiredAspect = 2.0 / 3;
+
+                    programEntry.PrimaryImage = GetProgramImage(ApiUrl, imagesWithText, DesiredAspect, token) ??
+                                                GetProgramImage(ApiUrl, allImages, DesiredAspect, token);
+
+                    const double WideAspect = 16.0 / 9;
+
+                    programEntry.ThumbImage = GetProgramImage(ApiUrl, imagesWithText, WideAspect, token);
+
+                    // Don't supply the same image twice
+                    if (string.Equals(programEntry.PrimaryImage, programEntry.ThumbImage, StringComparison.Ordinal))
+                    {
+                        programEntry.ThumbImage = null;
+                    }
+
+                    programEntry.BackdropImage = GetProgramImage(ApiUrl, imagesWithoutText, WideAspect, token);
+
+                    // programEntry.bannerImage = GetProgramImage(ApiUrl, data, "Banner", false) ??
+                    //    GetProgramImage(ApiUrl, data, "Banner-L1", false) ??
+                    //    GetProgramImage(ApiUrl, data, "Banner-LO", false) ??
+                    //    GetProgramImage(ApiUrl, data, "Banner-LOT", false);
+                }
+            }
         }
 
         private static int GetSizeOrder(ImageDataDto image)
@@ -258,29 +263,7 @@ namespace Jellyfin.LiveTv.Listings
 
             string newID = programId + "T" + startAt.Ticks + "C" + channelId;
 
-            if (programInfo.AudioProperties.Count != 0)
-            {
-                if (programInfo.AudioProperties.Contains("atmos", StringComparison.OrdinalIgnoreCase))
-                {
-                    audioType = ProgramAudio.Atmos;
-                }
-                else if (programInfo.AudioProperties.Contains("dd 5.1", StringComparison.OrdinalIgnoreCase))
-                {
-                    audioType = ProgramAudio.DolbyDigital;
-                }
-                else if (programInfo.AudioProperties.Contains("dd", StringComparison.OrdinalIgnoreCase))
-                {
-                    audioType = ProgramAudio.DolbyDigital;
-                }
-                else if (programInfo.AudioProperties.Contains("stereo", StringComparison.OrdinalIgnoreCase))
-                {
-                    audioType = ProgramAudio.Stereo;
-                }
-                else
-                {
-                    audioType = ProgramAudio.Mono;
-                }
-            }
+            audioType = GetProgramAudio(programInfo, audioType);
 
             string episodeTitle = null;
             if (details.EpisodeTitle150 is not null)
@@ -312,6 +295,155 @@ namespace Jellyfin.LiveTv.Listings
                 IsPremiere = programInfo.Premiere || (programInfo.IsPremiereOrFinale ?? string.Empty).Contains("premiere", StringComparison.OrdinalIgnoreCase)
             };
 
+            AssignShowId(info, programId, newID);
+
+            if (programInfo.VideoProperties is not null)
+            {
+                info.IsHD = programInfo.VideoProperties.Contains("hdtv", StringComparison.OrdinalIgnoreCase);
+                info.Is3D = programInfo.VideoProperties.Contains("3d", StringComparison.OrdinalIgnoreCase);
+            }
+
+            ApplyOfficialRating(info, details);
+
+            ApplyOverview(info, details);
+
+            ApplySeriesDetails(info, details, programId);
+
+            ApplyProductionYear(info, details);
+
+            ApplyGenres(info, details);
+
+            return info;
+        }
+
+        private static void ApplySeriesDetails(ProgramInfo info, ProgramDetailsDto details, string programId)
+        {
+            if (!info.IsSeries)
+            {
+                return;
+            }
+
+            info.SeriesId = programId.Substring(0, 10);
+
+            info.SeriesProviderIds[MetadataProvider.Zap2It.ToString()] = info.SeriesId;
+
+            if (details.Metadata is null)
+            {
+                return;
+            }
+
+            foreach (var metadataProgram in details.Metadata)
+            {
+                var gracenote = metadataProgram.Gracenote;
+                if (gracenote is null)
+                {
+                    continue;
+                }
+
+                info.SeasonNumber = gracenote.Season;
+
+                if (gracenote.Episode > 0)
+                {
+                    info.EpisodeNumber = gracenote.Episode;
+                }
+
+                break;
+            }
+        }
+
+        private static void ApplyOfficialRating(ProgramInfo info, ProgramDetailsDto details)
+        {
+            if (details.ContentRating is not null && details.ContentRating.Count > 0)
+            {
+                info.OfficialRating = details.ContentRating[0].Code.Replace("TV", "TV-", StringComparison.Ordinal)
+                    .Replace("--", "-", StringComparison.Ordinal);
+
+                var invalid = new[] { "N/A", "Approved", "Not Rated", "Passed" };
+                if (invalid.Contains(info.OfficialRating, StringComparison.OrdinalIgnoreCase))
+                {
+                    info.OfficialRating = null;
+                }
+            }
+        }
+
+        private static void ApplyOverview(ProgramInfo info, ProgramDetailsDto details)
+        {
+            if (details.Descriptions is not null)
+            {
+                if (details.Descriptions.Description1000 is not null && details.Descriptions.Description1000.Count > 0)
+                {
+                    info.Overview = details.Descriptions.Description1000[0].Description;
+                }
+                else if (details.Descriptions.Description100 is not null && details.Descriptions.Description100.Count > 0)
+                {
+                    info.Overview = details.Descriptions.Description100[0].Description;
+                }
+            }
+        }
+
+        private static void ApplyGenres(ProgramInfo info, ProgramDetailsDto details)
+        {
+            if (details.Genres is not null)
+            {
+                info.Genres = details.Genres.Where(g => !string.IsNullOrWhiteSpace(g)).ToList();
+                info.IsNews = details.Genres.Contains("news", StringComparison.OrdinalIgnoreCase);
+
+                if (info.Genres.Contains("children", StringComparison.OrdinalIgnoreCase))
+                {
+                    info.IsKids = true;
+                }
+            }
+        }
+
+        private static ProgramAudio GetProgramAudio(ProgramDto programInfo, ProgramAudio audioType)
+        {
+            if (programInfo.AudioProperties.Count != 0)
+            {
+                if (programInfo.AudioProperties.Contains("atmos", StringComparison.OrdinalIgnoreCase))
+                {
+                    audioType = ProgramAudio.Atmos;
+                }
+                else if (programInfo.AudioProperties.Contains("dd 5.1", StringComparison.OrdinalIgnoreCase))
+                {
+                    audioType = ProgramAudio.DolbyDigital;
+                }
+                else if (programInfo.AudioProperties.Contains("dd", StringComparison.OrdinalIgnoreCase))
+                {
+                    audioType = ProgramAudio.DolbyDigital;
+                }
+                else if (programInfo.AudioProperties.Contains("stereo", StringComparison.OrdinalIgnoreCase))
+                {
+                    audioType = ProgramAudio.Stereo;
+                }
+                else
+                {
+                    audioType = ProgramAudio.Mono;
+                }
+            }
+
+            return audioType;
+        }
+
+        private static void ApplyProductionYear(ProgramInfo info, ProgramDetailsDto details)
+        {
+            if (details.OriginalAirDate is not null)
+            {
+                info.OriginalAirDate = details.OriginalAirDate;
+                info.ProductionYear = info.OriginalAirDate.Value.Year;
+            }
+
+            if (details.Movie is not null)
+            {
+                if (!string.IsNullOrEmpty(details.Movie.Year)
+                    && int.TryParse(details.Movie.Year, out int year))
+                {
+                    info.ProductionYear = year;
+                }
+            }
+        }
+
+        private static void AssignShowId(ProgramInfo info, string programId, string newID)
+        {
             var showId = programId;
 
             if (!info.IsSeries)
@@ -331,90 +463,6 @@ namespace Jellyfin.LiveTv.Listings
             }
 
             info.ShowId = showId;
-
-            if (programInfo.VideoProperties is not null)
-            {
-                info.IsHD = programInfo.VideoProperties.Contains("hdtv", StringComparison.OrdinalIgnoreCase);
-                info.Is3D = programInfo.VideoProperties.Contains("3d", StringComparison.OrdinalIgnoreCase);
-            }
-
-            if (details.ContentRating is not null && details.ContentRating.Count > 0)
-            {
-                info.OfficialRating = details.ContentRating[0].Code.Replace("TV", "TV-", StringComparison.Ordinal)
-                    .Replace("--", "-", StringComparison.Ordinal);
-
-                var invalid = new[] { "N/A", "Approved", "Not Rated", "Passed" };
-                if (invalid.Contains(info.OfficialRating, StringComparison.OrdinalIgnoreCase))
-                {
-                    info.OfficialRating = null;
-                }
-            }
-
-            if (details.Descriptions is not null)
-            {
-                if (details.Descriptions.Description1000 is not null && details.Descriptions.Description1000.Count > 0)
-                {
-                    info.Overview = details.Descriptions.Description1000[0].Description;
-                }
-                else if (details.Descriptions.Description100 is not null && details.Descriptions.Description100.Count > 0)
-                {
-                    info.Overview = details.Descriptions.Description100[0].Description;
-                }
-            }
-
-            if (info.IsSeries)
-            {
-                info.SeriesId = programId.Substring(0, 10);
-
-                info.SeriesProviderIds[MetadataProvider.Zap2It.ToString()] = info.SeriesId;
-
-                if (details.Metadata is not null)
-                {
-                    foreach (var metadataProgram in details.Metadata)
-                    {
-                        var gracenote = metadataProgram.Gracenote;
-                        if (gracenote is not null)
-                        {
-                            info.SeasonNumber = gracenote.Season;
-
-                            if (gracenote.Episode > 0)
-                            {
-                                info.EpisodeNumber = gracenote.Episode;
-                            }
-
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (details.OriginalAirDate is not null)
-            {
-                info.OriginalAirDate = details.OriginalAirDate;
-                info.ProductionYear = info.OriginalAirDate.Value.Year;
-            }
-
-            if (details.Movie is not null)
-            {
-                if (!string.IsNullOrEmpty(details.Movie.Year)
-                    && int.TryParse(details.Movie.Year, out int year))
-                {
-                    info.ProductionYear = year;
-                }
-            }
-
-            if (details.Genres is not null)
-            {
-                info.Genres = details.Genres.Where(g => !string.IsNullOrWhiteSpace(g)).ToList();
-                info.IsNews = details.Genres.Contains("news", StringComparison.OrdinalIgnoreCase);
-
-                if (info.Genres.Contains("children", StringComparison.OrdinalIgnoreCase))
-                {
-                    info.IsKids = true;
-                }
-            }
-
-            return info;
         }
 
         private static string GetProgramImage(string apiUrl, IEnumerable<ImageDataDto> images, double desiredAspect, string token)
@@ -506,35 +554,7 @@ namespace Jellyfin.LiveTv.Listings
                 try
                 {
                     var batchResult = await Request<IReadOnlyList<ShowImagesDto>>(message, true, info, cancellationToken).ConfigureAwait(false);
-                    if (batchResult is not null)
-                    {
-                        foreach (var entry in batchResult)
-                        {
-                            if (entry.Code.HasValue)
-                            {
-                                _logger.LogWarning(
-                                    "Schedules Direct returned error for program {ProgramId}: code={Code}, message={Message}",
-                                    entry.ProgramId,
-                                    entry.Code,
-                                    entry.Message);
-
-                                // The image download limit can be reported per-entry inside an
-                                // otherwise successful (HTTP 200) response when the limit is hit
-                                // mid-batch. Back off so we stop requesting images until SD resets.
-                                if (entry.Code is (int)SdErrorCode.MaxImageDownloads or (int)SdErrorCode.MaxImageDownloadsTrial)
-                                {
-                                    _logger.LogError(
-                                        "Schedules Direct image download limit hit (code {Code}). Disabling image acquisition until SD reset.",
-                                        entry.Code);
-                                    SetImageLimitHit();
-                                }
-
-                                continue;
-                            }
-
-                            results.Add(entry);
-                        }
-                    }
+                    AddImageEntries(batchResult, results);
                 }
                 catch (Exception ex)
                 {
@@ -543,6 +563,41 @@ namespace Jellyfin.LiveTv.Listings
             }
 
             return results;
+        }
+
+        private void AddImageEntries(IReadOnlyList<ShowImagesDto> batchResult, List<ShowImagesDto> results)
+        {
+            if (batchResult is null)
+            {
+                return;
+            }
+
+            foreach (var entry in batchResult)
+            {
+                if (entry.Code.HasValue)
+                {
+                    _logger.LogWarning(
+                        "Schedules Direct returned error for program {ProgramId}: code={Code}, message={Message}",
+                        entry.ProgramId,
+                        entry.Code,
+                        entry.Message);
+
+                    // The image download limit can be reported per-entry inside an
+                    // otherwise successful (HTTP 200) response when the limit is hit
+                    // mid-batch. Back off so we stop requesting images until SD resets.
+                    if (entry.Code is (int)SdErrorCode.MaxImageDownloads or (int)SdErrorCode.MaxImageDownloadsTrial)
+                    {
+                        _logger.LogError(
+                            "Schedules Direct image download limit hit (code {Code}). Disabling image acquisition until SD reset.",
+                            entry.Code);
+                        SetImageLimitHit();
+                    }
+
+                    continue;
+                }
+
+                results.Add(entry);
+            }
         }
 
         public async Task<List<NameIdPair>> GetHeadends(ListingsProviderInfo info, string country, string location, CancellationToken cancellationToken)
@@ -560,6 +615,21 @@ namespace Jellyfin.LiveTv.Listings
             options.Headers.TryAddWithoutValidation("token", token);
 
             var root = await Request<IReadOnlyList<HeadendsDto>>(options, false, info, cancellationToken).ConfigureAwait(false);
+            AddLineups(root, lineups);
+
+            if (lineups.Count == 0)
+            {
+                _logger.LogWarning(
+                    "Schedules Direct has no lineups for country {Country} and postal code {PostalCode}",
+                    country,
+                    location);
+            }
+
+            return lineups;
+        }
+
+        private static void AddLineups(IReadOnlyList<HeadendsDto> root, List<NameIdPair> lineups)
+        {
             foreach (HeadendsDto headend in root ?? [])
             {
                 foreach (LineupDto lineup in headend.Lineups ?? [])
@@ -571,16 +641,6 @@ namespace Jellyfin.LiveTv.Listings
                     });
                 }
             }
-
-            if (lineups.Count == 0)
-            {
-                _logger.LogWarning(
-                    "Schedules Direct has no lineups for country {Country} and postal code {PostalCode}",
-                    country,
-                    location);
-            }
-
-            return lineups;
         }
 
         private void ResetErrorState(ListingsProviderInfo info)
@@ -611,19 +671,8 @@ namespace Jellyfin.LiveTv.Listings
                 return null;
             }
 
-            // Account error — SD stays disabled until the provider is saved again or the server restarts.
-            if (_accountError)
+            if (IsRequestSuppressed())
             {
-                _logger.LogWarning("Skipping Schedules Direct request because of an earlier account error. Save the listings provider again to retry.");
-
-                return null;
-            }
-
-            // Avoid hammering SD after transient login failures (e.g. max attempts / temporary lockout)
-            if ((DateTime.UtcNow - new DateTime(Interlocked.Read(ref _lastErrorResponseTicks), DateTimeKind.Utc)).TotalMinutes < 30)
-            {
-                _logger.LogWarning("Skipping Schedules Direct request because of a recent login failure. Retrying no earlier than 30 minutes after it.");
-
                 return null;
             }
 
@@ -643,6 +692,32 @@ namespace Jellyfin.LiveTv.Listings
                 }
             }
 
+            return await RefreshTokenAsync(savedToken, username, password, cancellationToken).ConfigureAwait(false);
+        }
+
+        private bool IsRequestSuppressed()
+        {
+            // Account error — SD stays disabled until the provider is saved again or the server restarts.
+            if (_accountError)
+            {
+                _logger.LogWarning("Skipping Schedules Direct request because of an earlier account error. Save the listings provider again to retry.");
+
+                return true;
+            }
+
+            // Avoid hammering SD after transient login failures (e.g. max attempts / temporary lockout)
+            if ((DateTime.UtcNow - new DateTime(Interlocked.Read(ref _lastErrorResponseTicks), DateTimeKind.Utc)).TotalMinutes < 30)
+            {
+                _logger.LogWarning("Skipping Schedules Direct request because of a recent login failure. Retrying no earlier than 30 minutes after it.");
+
+                return true;
+            }
+
+            return false;
+        }
+
+        private async Task<string> RefreshTokenAsync(NameValuePair savedToken, string username, string password, CancellationToken cancellationToken)
+        {
             using (await _tokenLock.LockAsync(cancellationToken).ConfigureAwait(false))
             {
                 try
@@ -657,10 +732,7 @@ namespace Jellyfin.LiveTv.Listings
                     // For 4xx errors not already handled by Request<T>'s SD code logic
                     // (e.g. unparseable response from the /token endpoint), apply a
                     // temporary backoff to avoid hammering SD.
-                    if (!_accountError
-                        && ex.StatusCode.HasValue
-                        && (int)ex.StatusCode.Value >= 400
-                        && (int)ex.StatusCode.Value < 500)
+                    if (IsUnhandledClientError(ex))
                     {
                         _tokens.Clear();
                         Interlocked.Exchange(ref _lastErrorResponseTicks, DateTime.UtcNow.Ticks);
@@ -669,6 +741,14 @@ namespace Jellyfin.LiveTv.Listings
                     throw;
                 }
             }
+        }
+
+        private bool IsUnhandledClientError(HttpRequestException ex)
+        {
+            return !_accountError
+                && ex.StatusCode.HasValue
+                && (int)ex.StatusCode.Value >= 400
+                && (int)ex.StatusCode.Value < 500;
         }
 
         private async Task<T> Request<T>(
@@ -689,28 +769,9 @@ namespace Jellyfin.LiveTv.Listings
             var responseBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
             // Try to extract the Schedules Direct error code from the response body.
-            SdErrorCode? sdCode = null;
-            try
-            {
-                using var doc = JsonDocument.Parse(responseBody);
-                if (doc.RootElement.TryGetProperty("code", out var codeProp)
-                    && codeProp.TryGetInt32(out var parsedCode)
-                    && Enum.IsDefined((SdErrorCode)parsedCode))
-                {
-                    sdCode = (SdErrorCode)parsedCode;
-                }
-            }
-            catch (JsonException)
-            {
-                // Response body is not valid JSON; sdCode stays null.
-            }
+            SdErrorCode? sdCode = ParseSdErrorCode(responseBody);
 
-            _logger.LogError(
-                "Request to {Url} failed with HTTP {StatusCode}, SD code {SdCode}: {Response}",
-                message.RequestUri,
-                (int)response.StatusCode,
-                sdCode?.ToString() ?? "N/A",
-                responseBody);
+            LogRequestFailure(message, response, sdCode, responseBody);
 
             if (sdCode is SdErrorCode.AccountExpired or SdErrorCode.InvalidHash or SdErrorCode.InvalidUser or SdErrorCode.AccountLocked or SdErrorCode.AppLocked or SdErrorCode.AccountInactive)
             {
@@ -745,9 +806,7 @@ namespace Jellyfin.LiveTv.Listings
                 _logger.LogError("Schedules Direct metadata download limit hit (code {SdCode}). Disabling metadata acquisition until SD reset.", sdCode);
                 SetMetadataLimitHit();
             }
-            else if (enableRetry
-                && (int)response.StatusCode < 500
-                && (sdCode == SdErrorCode.TokenExpired || (response.StatusCode == HttpStatusCode.Forbidden && sdCode is null)))
+            else if (IsTokenRetryable(enableRetry, response, sdCode))
             {
                 // Token expired — clear tokens and retry with a fresh token.
                 // Also retry on 403 with no parseable SD code (legacy/unexpected auth failure).
@@ -765,6 +824,50 @@ namespace Jellyfin.LiveTv.Listings
                 string.Format(CultureInfo.InvariantCulture, "Request failed: {0}", response.ReasonPhrase),
                 null,
                 response.StatusCode);
+        }
+
+        private static SdErrorCode? ParseSdErrorCode(string responseBody)
+        {
+            SdErrorCode? sdCode = null;
+            try
+            {
+                using var doc = JsonDocument.Parse(responseBody);
+                if (IsKnownSdErrorCode(doc, out var parsedCode))
+                {
+                    sdCode = (SdErrorCode)parsedCode;
+                }
+            }
+            catch (JsonException)
+            {
+                // Response body is not valid JSON; sdCode stays null.
+            }
+
+            return sdCode;
+        }
+
+        private static bool IsTokenRetryable(bool enableRetry, HttpResponseMessage response, SdErrorCode? sdCode)
+        {
+            return enableRetry
+                && (int)response.StatusCode < 500
+                && (sdCode == SdErrorCode.TokenExpired || (response.StatusCode == HttpStatusCode.Forbidden && sdCode is null));
+        }
+
+        private void LogRequestFailure(HttpRequestMessage message, HttpResponseMessage response, SdErrorCode? sdCode, string responseBody)
+        {
+            _logger.LogError(
+                "Request to {Url} failed with HTTP {StatusCode}, SD code {SdCode}: {Response}",
+                message.RequestUri,
+                (int)response.StatusCode,
+                sdCode?.ToString() ?? "N/A",
+                responseBody);
+        }
+
+        private static bool IsKnownSdErrorCode(JsonDocument doc, out int parsedCode)
+        {
+            parsedCode = default;
+            return doc.RootElement.TryGetProperty("code", out var codeProp)
+                && codeProp.TryGetInt32(out parsedCode)
+                && Enum.IsDefined((SdErrorCode)parsedCode);
         }
 
         private async Task<string> GetTokenInternal(
@@ -1006,26 +1109,36 @@ namespace Jellyfin.LiveTv.Listings
 
             if (validateLogin)
             {
-                ArgumentException.ThrowIfNullOrEmpty(info.Username);
-                ArgumentException.ThrowIfNullOrEmpty(info.Password);
-
-                var token = await GetToken(info, CancellationToken.None).ConfigureAwait(false);
-                if (string.IsNullOrWhiteSpace(token))
-                {
-                    throw new AuthenticationException("Could not authenticate with Schedules Direct");
-                }
+                await ValidateLoginAsync(info).ConfigureAwait(false);
             }
 
             if (validateListings)
             {
-                ArgumentException.ThrowIfNullOrEmpty(info.ListingsId);
+                await ValidateListingsAsync(info).ConfigureAwait(false);
+            }
+        }
 
-                var hasLineup = await HasLineup(info, CancellationToken.None).ConfigureAwait(false);
+        private async Task ValidateLoginAsync(ListingsProviderInfo info)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(info.Username);
+            ArgumentException.ThrowIfNullOrEmpty(info.Password);
 
-                if (!hasLineup)
-                {
-                    await AddLineupToAccount(info, CancellationToken.None).ConfigureAwait(false);
-                }
+            var token = await GetToken(info, CancellationToken.None).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                throw new AuthenticationException("Could not authenticate with Schedules Direct");
+            }
+        }
+
+        private async Task ValidateListingsAsync(ListingsProviderInfo info)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(info.ListingsId);
+
+            var hasLineup = await HasLineup(info, CancellationToken.None).ConfigureAwait(false);
+
+            if (!hasLineup)
+            {
+                await AddLineupToAccount(info, CancellationToken.None).ConfigureAwait(false);
             }
         }
 

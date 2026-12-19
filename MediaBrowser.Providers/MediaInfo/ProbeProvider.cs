@@ -127,7 +127,33 @@ namespace MediaBrowser.Providers.MediaInfo
         public bool HasChanged(BaseItem item, IDirectoryService directoryService)
         {
             var video = item as Video;
-            if (video is null || video.VideoType == VideoType.VideoFile || video.VideoType == VideoType.Iso)
+            if (IsFileSystemModified(item, video, directoryService))
+            {
+                return true;
+            }
+
+            if (IsMissingMediaInfo(item))
+            {
+                _logger.LogDebug("Refreshing {ItemPath} because it has no media information.", item.Path);
+                return true;
+            }
+
+            if (IsExternalSubtitleOrAudioChanged(item, video, directoryService))
+            {
+                return true;
+            }
+
+            if (IsExternalLyricsChanged(item, directoryService))
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool IsFileSystemModified(BaseItem item, Video video, IDirectoryService directoryService)
+        {
+            if (IsPlainFileOrNotVideo(video))
             {
                 var path = item.Path;
 
@@ -142,15 +168,17 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            if (IsMissingMediaInfo(item))
-            {
-                _logger.LogDebug("Refreshing {ItemPath} because it has no media information.", item.Path);
-                return true;
-            }
+            return false;
+        }
 
-            if (video is not null
-                && item.SupportsLocalMetadata
-                && !video.IsPlaceHolder)
+        private static bool IsPlainFileOrNotVideo(Video video)
+        {
+            return video is null || video.VideoType == VideoType.VideoFile || video.VideoType == VideoType.Iso;
+        }
+
+        private bool IsExternalSubtitleOrAudioChanged(BaseItem item, Video video, IDirectoryService directoryService)
+        {
+            if (IsLocalNonPlaceholderVideo(item, video))
             {
                 var externalFiles = new HashSet<string>(_subtitleResolver.GetExternalFiles(video, directoryService, false).Select(info => info.Path), StringComparer.OrdinalIgnoreCase);
                 if (!new HashSet<string>(video.SubtitleFiles, StringComparer.Ordinal).SetEquals(externalFiles))
@@ -167,6 +195,18 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
+            return false;
+        }
+
+        private static bool IsLocalNonPlaceholderVideo(BaseItem item, Video video)
+        {
+            return video is not null
+                && item.SupportsLocalMetadata
+                && !video.IsPlaceHolder;
+        }
+
+        private bool IsExternalLyricsChanged(BaseItem item, IDirectoryService directoryService)
+        {
             if (item is Audio audio
                 && item.SupportsLocalMetadata)
             {
@@ -183,11 +223,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private static bool IsMissingMediaInfo(BaseItem item)
         {
-            if (item.RunTimeTicks.HasValue
-                || item.TotalBitrate.HasValue
-                || item.IsVirtualItem
-                || item.IsShortcut
-                || !item.IsFileProtocol)
+            if (IsProbeNotNeeded(item))
             {
                 return false;
             }
@@ -198,6 +234,15 @@ namespace MediaBrowser.Providers.MediaInfo
                 Audio => true,
                 _ => false
             };
+        }
+
+        private static bool IsProbeNotNeeded(BaseItem item)
+        {
+            return item.RunTimeTicks.HasValue
+                || item.TotalBitrate.HasValue
+                || item.IsVirtualItem
+                || item.IsShortcut
+                || !item.IsFileProtocol;
         }
 
         /// <inheritdoc />
@@ -245,7 +290,7 @@ namespace MediaBrowser.Providers.MediaInfo
         /// <inheritdoc />
         public Task<ItemUpdateType> FetchAsync(Book item, MetadataRefreshOptions options, CancellationToken cancellationToken)
         {
-            if (item.IsVirtualItem || !item.IsFileProtocol)
+            if (IsVirtualOrRemote(item))
             {
                 return _cachedTask;
             }
@@ -291,6 +336,11 @@ namespace MediaBrowser.Providers.MediaInfo
             item.RunTimeTicks = pageCount * 10000;
 
             return Task.FromResult(ItemUpdateType.MetadataImport);
+        }
+
+        private static bool IsVirtualOrRemote(Book item)
+        {
+            return item.IsVirtualItem || !item.IsFileProtocol;
         }
 
         /// <summary>
@@ -352,11 +402,7 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             // Only allow remote URLs in .strm files to prevent local file access
-            if (Uri.TryCreate(shortcutPath, UriKind.Absolute, out var uri)
-                && (string.Equals(uri.Scheme, "http", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(uri.Scheme, "rtsp", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(uri.Scheme, "rtp", StringComparison.OrdinalIgnoreCase)))
+            if (IsRemoteShortcutUri(shortcutPath))
             {
                 item.ShortcutPath = shortcutPath;
             }
@@ -364,6 +410,15 @@ namespace MediaBrowser.Providers.MediaInfo
             {
                 _logger.LogWarning("Ignoring invalid or non-remote .strm path in {File}: {Path}", item.Path, shortcutPath);
             }
+        }
+
+        private static bool IsRemoteShortcutUri(string shortcutPath)
+        {
+            return Uri.TryCreate(shortcutPath, UriKind.Absolute, out var uri)
+                && (string.Equals(uri.Scheme, "http", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uri.Scheme, "rtsp", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uri.Scheme, "rtp", StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
