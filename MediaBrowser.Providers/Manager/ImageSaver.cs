@@ -77,47 +77,46 @@ namespace MediaBrowser.Providers.Manager
         /// <param name="item">The item.</param>
         /// <param name="source">The source.</param>
         /// <param name="mimeType">Type of the MIME.</param>
-        /// <param name="type">The type.</param>
-        /// <param name="imageIndex">Index of the image.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <param name="target">The image type, the index of the image and the cancellation token.</param>
         /// <returns>Task.</returns>
         /// <exception cref="ArgumentNullException">mimeType.</exception>
-        public Task SaveImage(BaseItem item, Stream source, string mimeType, ImageType type, int? imageIndex, CancellationToken cancellationToken)
+        public Task SaveImage(BaseItem item, Stream source, string mimeType, ImageSaveTarget target)
         {
-            return SaveImage(item, source, mimeType, type, imageIndex, null, cancellationToken);
+            return SaveImage(item, source, mimeType, new ImageSaveOptions(target.Type, target.ImageIndex, null, target.CancellationToken));
         }
 
-        public async Task SaveImage(BaseItem item, Stream source, string mimeType, ImageType type, int? imageIndex, bool? saveLocallyWithMedia, CancellationToken cancellationToken)
+        public async Task SaveImage(BaseItem item, Stream source, string mimeType, ImageSaveOptions options)
         {
+            var imageIndex = options.ImageIndex;
             ArgumentException.ThrowIfNullOrEmpty(mimeType);
 
-            var saveLocally = GetSaveLocally(item, type, saveLocallyWithMedia);
+            var saveLocally = GetSaveLocally(item, options.Type, options.SaveLocallyWithMedia);
 
-            if (!imageIndex.HasValue && item.AllowsMultipleImages(type))
+            if (!imageIndex.HasValue && item.AllowsMultipleImages(options.Type))
             {
-                imageIndex = item.GetImages(type).Count();
+                imageIndex = item.GetImages(options.Type).Count();
             }
 
             var index = imageIndex ?? 0;
 
-            var paths = GetSavePaths(new ImageSlot(item, type, imageIndex), new SaveRequest(mimeType, saveLocally));
+            var paths = GetSavePaths(new ImageSlot(item, options.Type, imageIndex), new SaveRequest(mimeType, saveLocally));
 
             string[] retryPaths = [];
             if (saveLocally)
             {
-                retryPaths = GetSavePaths(new ImageSlot(item, type, imageIndex), new SaveRequest(mimeType, false));
+                retryPaths = GetSavePaths(new ImageSlot(item, options.Type, imageIndex), new SaveRequest(mimeType, false));
             }
 
-            source = await GetSeekableSourceAsync(source, paths, cancellationToken).ConfigureAwait(false);
+            source = await GetSeekableSourceAsync(source, paths, options.CancellationToken).ConfigureAwait(false);
 
-            var currentImage = GetCurrentImage(item, type, index);
+            var currentImage = GetCurrentImage(item, options.Type, index);
             var currentImageIsLocalFile = currentImage is not null && currentImage.IsLocalFile;
             var currentImagePath = currentImage?.Path;
 
-            var savedPaths = await SaveImageToLocationsAsync(source, new SavePathSet(paths, retryPaths), cancellationToken).ConfigureAwait(false);
+            var savedPaths = await SaveImageToLocationsAsync(source, new SavePathSet(paths, retryPaths), options.CancellationToken).ConfigureAwait(false);
 
             // Set the path into the item
-            SetImagePath(item, type, imageIndex, savedPaths[0]);
+            SetImagePath(item, options.Type, imageIndex, savedPaths[0]);
 
             // Delete the current path
             if (ShouldDeleteCurrentImage(new CurrentImageFile(currentImageIsLocalFile, currentImagePath), savedPaths, saveLocally))
@@ -808,6 +807,25 @@ namespace MediaBrowser.Providers.Manager
 
             return Path.Combine(folder, Path.GetFileNameWithoutExtension(item.Path) + "-" + imageFilename + extension);
         }
+
+#pragma warning disable CA1034 // Parameter object of SaveImage; nested to keep it with its only user
+        /// <summary>
+        /// The image type, the index of the image and the cancellation token of a save.
+        /// </summary>
+        /// <param name="Type">The image type.</param>
+        /// <param name="ImageIndex">Index of the image.</param>
+        /// <param name="CancellationToken">The cancellation token.</param>
+        public readonly record struct ImageSaveTarget(ImageType Type, int? ImageIndex, CancellationToken CancellationToken);
+
+        /// <summary>
+        /// The image type, the index of the image, whether to save with the media, and the cancellation token of a save.
+        /// </summary>
+        /// <param name="Type">The image type.</param>
+        /// <param name="ImageIndex">Index of the image.</param>
+        /// <param name="SaveLocallyWithMedia">Whether to save the image with the media; null to decide from the item.</param>
+        /// <param name="CancellationToken">The cancellation token.</param>
+        public readonly record struct ImageSaveOptions(ImageType Type, int? ImageIndex, bool? SaveLocallyWithMedia, CancellationToken CancellationToken);
+#pragma warning restore CA1034
 
         private readonly record struct ImageSlot(BaseItem Item, ImageType Type, int? ImageIndex);
 
