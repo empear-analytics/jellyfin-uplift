@@ -71,13 +71,7 @@ public partial class ItemUpdateController
 
     private void ApplyArtists(BaseItemDto request, BaseItem item)
     {
-        if (request.AlbumArtists is not null)
-        {
-            if (item is IHasAlbumArtist hasAlbumArtists)
-            {
-                hasAlbumArtists.AlbumArtists = Array.ConvertAll(request.AlbumArtists, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            }
-        }
+        ApplyAlbumArtists(request, item);
 
         if (request.ArtistItems is not null)
         {

@@ -82,4 +82,15 @@ public partial class ItemUpdateController
     {
         return DateTime.SpecifyKind(val, DateTimeKind.Utc);
     }
+
+    private void ApplyAlbumArtists(BaseItemDto request, BaseItem item)
+    {
+        if (request.AlbumArtists is not null)
+        {
+            if (item is IHasAlbumArtist hasAlbumArtists)
+            {
+                hasAlbumArtists.AlbumArtists = Array.ConvertAll(request.AlbumArtists, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            }
+        }
+    }
 }
