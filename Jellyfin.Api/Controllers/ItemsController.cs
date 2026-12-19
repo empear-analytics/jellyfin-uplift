@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 using Jellyfin.Api.Extensions;
@@ -8,6 +9,7 @@ using Jellyfin.Api.Helpers;
 using Jellyfin.Api.ModelBinders;
 using Jellyfin.Data;
 using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Extensions;
 using MediaBrowser.Common.Extensions;
@@ -273,9 +275,7 @@ public class ItemsController : BaseJellyfinApiController
             return BadRequest("userId is required");
         }
 
-        if (user is not null
-            && user.GetPreference(PreferenceKind.AllowedTags).Length != 0
-            && !fields.Contains(ItemFields.Tags))
+        if (IsTagsFieldRequiredForAllowedTags(user, fields))
         {
             fields = [.. fields, ItemFields.Tags];
         }
@@ -289,16 +289,13 @@ public class ItemsController : BaseJellyfinApiController
         Guid[] linkedChildAncestorIds = [];
 
         includeItemTypes ??= [];
-        if (includeItemTypes.Length == 1
-            && (includeItemTypes[0] == BaseItemKind.BoxSet || includeItemTypes[0] == BaseItemKind.Playlist)
-            && item is not BoxSet
-            && item is not Playlist)
+        if (IsSingleBoxSetOrPlaylistTypeOutsideContainer(includeItemTypes, item))
         {
             var itemCollectionType = item is IHasCollectionType hct ? hct.CollectionType : null;
             var targetCollectionType = includeItemTypes[0] == BaseItemKind.BoxSet
                 ? CollectionType.boxsets
                 : CollectionType.playlists;
-            if (parentId.HasValue && item is not UserRootFolder && itemCollectionType != targetCollectionType)
+            if (IsParentOutsideTargetCollection(parentId, item, itemCollectionType, targetCollectionType))
             {
                 linkedChildAncestorIds = [parentId.Value];
             }
@@ -339,11 +336,7 @@ public class ItemsController : BaseJellyfinApiController
             recursive ??= true;
         }
 
-        if (item is not UserRootFolder
-            // api keys can always access all folders
-            && !isApiKey
-            // check the item is visible for the user
-            && !item.IsVisible(user))
+        if (IsItemHiddenFromUser(item, isApiKey, user))
         {
             _logger.LogWarning("{UserName} is not permitted to access Library {ItemName}", user!.Username, item.Name);
             return Unauthorized($"{user.Username} is not permitted to access Library {item.Name}.");
@@ -474,14 +467,7 @@ public class ItemsController : BaseJellyfinApiController
         }
 
         // for filter values that rely on media streams, we need to include alternative and linked versions
-        if (query.HasSubtitles.HasValue
-            || query.SubtitleLanguages.Count > 0
-            || query.AudioLanguages.Count > 0
-            || query.Is3D.HasValue
-            || query.IsHD.HasValue
-            || query.Is4K.HasValue
-            || query.VideoTypes.Length > 0
-        )
+        if (RelaxesToMediaStreamFilters(query))
         {
             query.IncludeOwnedItems = true;
         }
@@ -580,7 +566,7 @@ public class ItemsController : BaseJellyfinApiController
         if (query.OrderBy.Count == 0)
         {
             // Albums by artist
-            if (query.ArtistIds.Length > 0 && query.IncludeItemTypes.Length == 1 && query.IncludeItemTypes[0] == BaseItemKind.MusicAlbum)
+            if (IsAlbumsByArtistQuery(query))
             {
                 query.OrderBy = [(ItemSortBy.ProductionYear, SortOrder.Descending), (ItemSortBy.SortName, SortOrder.Ascending)];
             }
@@ -589,7 +575,7 @@ public class ItemsController : BaseJellyfinApiController
         query.Parent = null;
 
         // At the user root an unfiltered, non-recursive request is a plain listing of the user's libraries
-        if ((recursive.HasValue && recursive.Value) || ids.Length != 0 || item is not UserRootFolder || query.HasFilters)
+        if (IsQueryServedByFolderItems(recursive, ids, item, query))
         {
             // folder.GetItems applies user-access filtering via the InternalItemsQuery's User.
             result = folder.GetItems(query);
@@ -1176,4 +1162,54 @@ public class ItemsController : BaseJellyfinApiController
         [FromRoute, Required] Guid itemId,
         [FromBody, Required] UpdateUserItemDataDto userDataDto)
         => UpdateItemUserData(userId, itemId, userDataDto);
+
+    private static bool IsTagsFieldRequiredForAllowedTags(User? user, ItemFields[] fields)
+    {
+        return user is not null
+            && user.GetPreference(PreferenceKind.AllowedTags).Length != 0
+            && !fields.Contains(ItemFields.Tags);
+    }
+
+    private static bool IsSingleBoxSetOrPlaylistTypeOutsideContainer(BaseItemKind[] includeItemTypes, BaseItem item)
+    {
+        return includeItemTypes.Length == 1
+            && (includeItemTypes[0] == BaseItemKind.BoxSet || includeItemTypes[0] == BaseItemKind.Playlist)
+            && item is not BoxSet
+            && item is not Playlist;
+    }
+
+    private static bool IsParentOutsideTargetCollection([NotNullWhen(true)] Guid? parentId, BaseItem item, CollectionType? itemCollectionType, CollectionType targetCollectionType)
+    {
+        return parentId.HasValue && item is not UserRootFolder && itemCollectionType != targetCollectionType;
+    }
+
+    private static bool IsItemHiddenFromUser(BaseItem item, bool isApiKey, User? user)
+    {
+        return item is not UserRootFolder
+            // api keys can always access all folders
+            && !isApiKey
+            // check the item is visible for the user
+            && !item.IsVisible(user);
+    }
+
+    private static bool RelaxesToMediaStreamFilters(InternalItemsQuery query)
+    {
+        return query.HasSubtitles.HasValue
+            || query.SubtitleLanguages.Count > 0
+            || query.AudioLanguages.Count > 0
+            || query.Is3D.HasValue
+            || query.IsHD.HasValue
+            || query.Is4K.HasValue
+            || query.VideoTypes.Length > 0;
+    }
+
+    private static bool IsAlbumsByArtistQuery(InternalItemsQuery query)
+    {
+        return query.ArtistIds.Length > 0 && query.IncludeItemTypes.Length == 1 && query.IncludeItemTypes[0] == BaseItemKind.MusicAlbum;
+    }
+
+    private static bool IsQueryServedByFolderItems(bool? recursive, Guid[] ids, BaseItem item, InternalItemsQuery query)
+    {
+        return (recursive.HasValue && recursive.Value) || ids.Length != 0 || item is not UserRootFolder || query.HasFilters;
+    }
 }
