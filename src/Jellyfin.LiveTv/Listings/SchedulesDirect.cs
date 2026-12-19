@@ -263,29 +263,7 @@ namespace Jellyfin.LiveTv.Listings
 
             string newID = programId + "T" + startAt.Ticks + "C" + channelId;
 
-            if (programInfo.AudioProperties.Count != 0)
-            {
-                if (programInfo.AudioProperties.Contains("atmos", StringComparison.OrdinalIgnoreCase))
-                {
-                    audioType = ProgramAudio.Atmos;
-                }
-                else if (programInfo.AudioProperties.Contains("dd 5.1", StringComparison.OrdinalIgnoreCase))
-                {
-                    audioType = ProgramAudio.DolbyDigital;
-                }
-                else if (programInfo.AudioProperties.Contains("dd", StringComparison.OrdinalIgnoreCase))
-                {
-                    audioType = ProgramAudio.DolbyDigital;
-                }
-                else if (programInfo.AudioProperties.Contains("stereo", StringComparison.OrdinalIgnoreCase))
-                {
-                    audioType = ProgramAudio.Stereo;
-                }
-                else
-                {
-                    audioType = ProgramAudio.Mono;
-                }
-            }
+            audioType = GetProgramAudio(programInfo, audioType);
 
             string episodeTitle = null;
             if (details.EpisodeTitle150 is not null)
@@ -440,6 +418,35 @@ namespace Jellyfin.LiveTv.Listings
                     info.IsKids = true;
                 }
             }
+        }
+
+        private static ProgramAudio GetProgramAudio(ProgramDto programInfo, ProgramAudio audioType)
+        {
+            if (programInfo.AudioProperties.Count != 0)
+            {
+                if (programInfo.AudioProperties.Contains("atmos", StringComparison.OrdinalIgnoreCase))
+                {
+                    audioType = ProgramAudio.Atmos;
+                }
+                else if (programInfo.AudioProperties.Contains("dd 5.1", StringComparison.OrdinalIgnoreCase))
+                {
+                    audioType = ProgramAudio.DolbyDigital;
+                }
+                else if (programInfo.AudioProperties.Contains("dd", StringComparison.OrdinalIgnoreCase))
+                {
+                    audioType = ProgramAudio.DolbyDigital;
+                }
+                else if (programInfo.AudioProperties.Contains("stereo", StringComparison.OrdinalIgnoreCase))
+                {
+                    audioType = ProgramAudio.Stereo;
+                }
+                else
+                {
+                    audioType = ProgramAudio.Mono;
+                }
+            }
+
+            return audioType;
         }
 
         private static string GetProgramImage(string apiUrl, IEnumerable<ImageDataDto> images, double desiredAspect, string token)
