@@ -899,31 +899,12 @@ public class GuideManager : IGuideManager
                     }
 
                     var imageInfo = program.ImageInfos[i];
-                    if (imageInfo.IsLocalFile)
+                    if (IsImageSkippedForPreCache(imageInfo))
                     {
                         continue;
                     }
 
-                    // Skip SD downloads once the daily limit has been hit.
-                    if (IsSchedulesDirectImageLimited(imageInfo))
-                    {
-                        continue;
-                    }
-
-                    _logger.LogDebug("Caching image locally: {Url}", imageInfo.Path);
-                    try
-                    {
-                        program.ImageInfos[i] = await _libraryManager.ConvertImageToLocal(
-                                program,
-                                imageInfo,
-                                imageIndex: 0,
-                                removeOnFailure: false)
-                            .ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Unable to pre-cache {Url}", imageInfo.Path);
-                    }
+                    await CacheImageLocallyAsync(program, imageInfo, i).ConfigureAwait(false);
                 }
             }).ConfigureAwait(false);
     }
@@ -938,6 +919,40 @@ public class GuideManager : IGuideManager
     {
         return imageInfo.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)
             && _schedulesDirectService.IsImageDailyLimitActive();
+    }
+
+    private async Task CacheImageLocallyAsync(BaseItem program, ItemImageInfo imageInfo, int i)
+    {
+        _logger.LogDebug("Caching image locally: {Url}", imageInfo.Path);
+        try
+        {
+            program.ImageInfos[i] = await _libraryManager.ConvertImageToLocal(
+                    program,
+                    imageInfo,
+                    imageIndex: 0,
+                    removeOnFailure: false)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Unable to pre-cache {Url}", imageInfo.Path);
+        }
+    }
+
+    private bool IsImageSkippedForPreCache(ItemImageInfo imageInfo)
+    {
+        if (imageInfo.IsLocalFile)
+        {
+            return true;
+        }
+
+        // Skip SD downloads once the daily limit has been hit.
+        if (IsSchedulesDirectImageLimited(imageInfo))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private static bool HasOnlyLocalOrSchedulesDirectImages(BaseItem program)
