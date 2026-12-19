@@ -105,4 +105,92 @@ public partial class ItemPersistenceService
 
         return knownChildIds;
     }
+
+    private void AddFolderLinkedChildren(JellyfinDbContext context, BaseItemDto parent, Folder folder, HashSet<Guid> knownChildIds)
+    {
+#pragma warning disable CS0618 // Type or member is obsolete - legacy path resolution for old data
+        var pathsToResolve = folder.LinkedChildren
+            .Where(lc => !string.IsNullOrEmpty(lc.Path)
+                && (!lc.ItemId.HasValue || lc.ItemId.Value.IsEmpty() || !knownChildIds.Contains(lc.ItemId.Value)))
+            .Select(lc => lc.Path)
+            .Distinct()
+            .ToList();
+
+        var pathToIdMap = pathsToResolve.Count > 0
+            ? context.BaseItems
+                .Where(e => e.Path != null && pathsToResolve.Contains(e.Path))
+                .Select(e => new { e.Path, e.Id })
+                .GroupBy(e => e.Path!)
+                .ToDictionary(g => g.Key, g => g.First().Id)
+            : [];
+
+        var resolvedChildren = new List<(LinkedChild Child, Guid ChildId)>();
+        foreach (var linkedChild in folder.LinkedChildren)
+        {
+            var childItemId = linkedChild.ItemId;
+            if (!childItemId.HasValue || childItemId.Value.IsEmpty() || !knownChildIds.Contains(childItemId.Value))
+            {
+                if (!string.IsNullOrEmpty(linkedChild.Path) && pathToIdMap.TryGetValue(linkedChild.Path, out var resolvedId))
+                {
+                    childItemId = resolvedId;
+                }
+                else if (Guid.TryParse(linkedChild.LibraryItemId, out var libraryItemId) && !libraryItemId.IsEmpty())
+                {
+                    childItemId = libraryItemId;
+                }
+            }
+#pragma warning restore CS0618
+
+            if (childItemId.HasValue && !childItemId.Value.IsEmpty())
+            {
+                resolvedChildren.Add((linkedChild, childItemId.Value));
+            }
+        }
+
+        // Playlists may legitimately contain the same item multiple times (e.g. a song repeated
+        // in an .m3u file). Every other container type keeps a single entry per child.
+        var isPlaylist = folder is Playlist;
+        if (!isPlaylist)
+        {
+            resolvedChildren = resolvedChildren
+                .GroupBy(c => c.ChildId)
+                .Select(g => g.Last())
+                .ToList();
+        }
+
+        var childIdsToCheck = resolvedChildren.Select(c => c.ChildId).Distinct().ToList();
+        var existingChildIds = childIdsToCheck.Count > 0
+            ? context.BaseItems
+                .WhereOneOrMany(childIdsToCheck, e => e.Id)
+                .Select(e => e.Id)
+                .ToHashSet()
+            : [];
+
+        var sortOrder = 0;
+        foreach (var (linkedChild, childId) in resolvedChildren)
+        {
+            if (!existingChildIds.Contains(childId))
+            {
+#pragma warning disable CS0618 // Type or member is obsolete - legacy path is logged for diagnostics
+                _logger.LogWarning(
+                    "Skipping LinkedChild for parent {ParentName} ({ParentId}): child item {ChildId} (path {ChildPath}) does not exist in database",
+                    parent.Name,
+                    parent.Id,
+                    childId,
+                    linkedChild.Path ?? "unknown");
+#pragma warning restore CS0618
+                continue;
+            }
+
+            context.LinkedChildren.Add(new LinkedChildEntity()
+            {
+                ParentId = parent.Id,
+                ChildId = childId,
+                ChildType = (DbLinkedChildType)linkedChild.Type,
+                SortOrder = sortOrder
+            });
+
+            sortOrder++;
+        }
+    }
 }
