@@ -215,10 +215,26 @@ namespace Emby.Server.Implementations.SyncPlay
                 SyncPlayBroadcastType.AllGroup => _participants
                     .Values
                     .Select(member => member.SessionId),
+                _ => FilterSessionsExceptCurrentOrReady(fromId, type)
+            };
+        }
+
+        private IEnumerable<string> FilterSessionsExceptCurrentOrReady(string fromId, SyncPlayBroadcastType type)
+        {
+            return type switch
+            {
                 SyncPlayBroadcastType.AllExceptCurrentSession => _participants
                     .Values
                     .Select(member => member.SessionId)
                     .Where(sessionId => !sessionId.Equals(fromId, StringComparison.OrdinalIgnoreCase)),
+                _ => FilterReadySessions(type)
+            };
+        }
+
+        private IEnumerable<string> FilterReadySessions(SyncPlayBroadcastType type)
+        {
+            return type switch
+            {
                 SyncPlayBroadcastType.AllReady => _participants
                     .Values
                     .Where(member => !member.IsBuffering)
