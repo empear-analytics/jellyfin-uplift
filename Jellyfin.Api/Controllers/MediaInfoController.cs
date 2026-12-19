@@ -27,7 +27,7 @@ namespace Jellyfin.Api.Controllers;
 /// </summary>
 [Route("")]
 [Authorize]
-public class MediaInfoController : BaseJellyfinApiController
+public partial class MediaInfoController : BaseJellyfinApiController
 {
     private readonly IMediaSourceManager _mediaSourceManager;
     private readonly IDeviceManager _deviceManager;
@@ -187,64 +187,11 @@ public class MediaInfoController : BaseJellyfinApiController
             return info;
         }
 
-        if (profile is not null)
-        {
-            // set device specific data
-            foreach (var mediaSource in info.MediaSources)
-            {
-                _mediaInfoHelper.SetDeviceSpecificData(
-                    item,
-                    mediaSource,
-                    profile,
-                    User,
-                    maxStreamingBitrate ?? profile.MaxStreamingBitrate,
-                    startTimeTicks ?? 0,
-                    mediaSourceId ?? string.Empty,
-                    audioStreamIndex,
-                    subtitleStreamIndex,
-                    maxAudioChannels,
-                    info.PlaySessionId!,
-                    userId ?? Guid.Empty,
-                    enableDirectPlay.Value,
-                    enableDirectStream.Value,
-                    enableTranscoding.Value,
-                    allowVideoStreamCopy.Value,
-                    allowAudioStreamCopy.Value,
-                    playbackInfoDto?.AlwaysBurnInSubtitleWhenTranscoding ?? false,
-                    Request.HttpContext.GetNormalizedRemoteIP());
-            }
+        var requestContext = new PlaybackRequestContext(item, itemId, profile, mediaSourceId, userId, maxStreamingBitrate, startTimeTicks, audioStreamIndex, subtitleStreamIndex, maxAudioChannels);
+        var requestOptions = new PlaybackOptions(autoOpenLiveStream.Value, enableDirectPlay.Value, enableDirectStream.Value, enableTranscoding.Value, allowVideoStreamCopy.Value, allowAudioStreamCopy.Value, playbackInfoDto);
+        SetDeviceSpecificData(info, requestContext, requestOptions);
 
-            _mediaInfoHelper.SortMediaSources(info, maxStreamingBitrate, item.Id);
-        }
-
-        if (autoOpenLiveStream.Value)
-        {
-            var mediaSource = string.IsNullOrWhiteSpace(mediaSourceId) ? info.MediaSources[0] : info.MediaSources.FirstOrDefault(i => string.Equals(i.Id, mediaSourceId, StringComparison.Ordinal));
-
-            if (mediaSource is not null && mediaSource.RequiresOpening && string.IsNullOrWhiteSpace(mediaSource.LiveStreamId))
-            {
-                var openStreamResult = await _mediaInfoHelper.OpenMediaSource(
-                    HttpContext,
-                    new LiveStreamRequest
-                    {
-                        AudioStreamIndex = audioStreamIndex,
-                        DeviceProfile = playbackInfoDto?.DeviceProfile,
-                        EnableDirectPlay = enableDirectPlay.Value,
-                        EnableDirectStream = enableDirectStream.Value,
-                        ItemId = itemId,
-                        MaxAudioChannels = maxAudioChannels,
-                        MaxStreamingBitrate = maxStreamingBitrate,
-                        PlaySessionId = info.PlaySessionId,
-                        StartTimeTicks = startTimeTicks,
-                        SubtitleStreamIndex = subtitleStreamIndex,
-                        UserId = userId ?? Guid.Empty,
-                        OpenToken = mediaSource.OpenToken,
-                        AlwaysBurnInSubtitleWhenTranscoding = playbackInfoDto?.AlwaysBurnInSubtitleWhenTranscoding ?? false
-                    }).ConfigureAwait(false);
-
-                info.MediaSources = new[] { openStreamResult.MediaSource };
-            }
-        }
+        await OpenLiveStreamIfNeeded(info, requestContext, requestOptions).ConfigureAwait(false);
 
         return info;
     }
