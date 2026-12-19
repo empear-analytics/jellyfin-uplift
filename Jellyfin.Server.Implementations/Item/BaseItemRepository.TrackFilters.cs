@@ -35,13 +35,7 @@ public sealed partial class BaseItemRepository
             var versionsWithSubtitles = DescendantQueryHelper.GetPrimaryVersionIdsMatching(context, criteria);
             var foldersWithSubtitles = DescendantQueryHelper.GetFolderIdsMatching(context, criteria);
 
-            baseQuery = baseQuery
-                .Where(e =>
-                    (!e.IsFolder
-                        && !e.MediaStreams!.Any(ms => ms.StreamType == MediaStreamTypeEntity.Subtitle
-                            && (ms.Language == lang || (undetermined && string.IsNullOrEmpty(ms.Language))))
-                        && !versionsWithSubtitles.Contains(e.Id))
-                    || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id)));
+            baseQuery = baseQuery.Where(BuildNoSubtitleTrackPredicate(lang, undetermined, versionsWithSubtitles, foldersWithSubtitles));
         }
 
         return baseQuery;

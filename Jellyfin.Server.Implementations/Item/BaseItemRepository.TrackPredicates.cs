@@ -63,4 +63,14 @@ public sealed partial class BaseItemRepository
                     && !versionsWithSubtitles.Contains(e.Id))
                 || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id));
     }
+
+    private static Expression<Func<BaseItemEntity, bool>> BuildNoSubtitleTrackPredicate(string lang, bool undetermined, IQueryable<Guid> versionsWithSubtitles, IQueryable<Guid> foldersWithSubtitles)
+    {
+        return e =>
+                (!e.IsFolder
+                    && !e.MediaStreams!.Any(ms => ms.StreamType == MediaStreamTypeEntity.Subtitle
+                        && (ms.Language == lang || (undetermined && string.IsNullOrEmpty(ms.Language))))
+                    && !versionsWithSubtitles.Contains(e.Id))
+                || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id));
+    }
 }
