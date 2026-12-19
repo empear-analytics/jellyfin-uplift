@@ -33,7 +33,7 @@ public partial class TrickplayManager
     {
         var mediaDirFiles = mediaOutputDir.EnumerateFiles();
         var localDirExists = localOutputDir.Exists;
-        if (mediaDirFiles.Any() && ((localDirExists && localOutputDir.EnumerateFiles().Any()) || !localDirExists))
+        if (CanMoveMediaFilesToLocal(mediaDirFiles, localDirExists, localOutputDir))
         {
             // Move images from media dir to local dir
             MoveContent(mediaOutputDir.FullName, localOutputDir.FullName);
@@ -45,11 +45,21 @@ public partial class TrickplayManager
     {
         var localDirFiles = localOutputDir.EnumerateFiles();
         var mediaDirExists = mediaOutputDir.Exists;
-        if (localDirFiles.Any() && ((mediaDirExists && mediaOutputDir.EnumerateFiles().Any()) || !mediaDirExists))
+        if (CanMoveLocalFilesToMedia(localDirFiles, mediaDirExists, mediaOutputDir))
         {
             // Move images from local dir to media dir
             MoveContent(localOutputDir.FullName, mediaOutputDir.FullName);
             _logger.LogInformation("Moved trickplay images for {ItemName} to {Location}", video.Name, mediaOutputDir);
         }
+    }
+
+    private static bool CanMoveMediaFilesToLocal(IEnumerable<FileInfo> mediaDirFiles, bool localDirExists, DirectoryInfo localOutputDir)
+    {
+        return mediaDirFiles.Any() && ((localDirExists && localOutputDir.EnumerateFiles().Any()) || !localDirExists);
+    }
+
+    private static bool CanMoveLocalFilesToMedia(IEnumerable<FileInfo> localDirFiles, bool mediaDirExists, DirectoryInfo mediaOutputDir)
+    {
+        return localDirFiles.Any() && ((mediaDirExists && mediaOutputDir.EnumerateFiles().Any()) || !mediaDirExists);
     }
 }
