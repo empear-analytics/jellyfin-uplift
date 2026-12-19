@@ -622,9 +622,8 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                     continue;
                 }
 
-                var outputCodec = IsCodecCopyable(subtitleStream.Codec) ? "copy" : "srt";
-                // FFmpeg does not provide an .idx/.sub muxer, so VobSub streams must be written as MKS files.
-                var outputFormatOption = MediaStream.IsVobSubFormat(subtitleStream.Codec) ? " -f matroska" : string.Empty;
+                var outputCodec = GetSubtitleOutputCodec(subtitleStream.Codec);
+                var outputFormatOption = GetSubtitleOutputFormatOption(subtitleStream.Codec);
                 var streamIndex = EncodingHelper.FindIndex(mediaSource.MediaStreams, subtitleStream);
 
                 if (streamIndex == -1)
@@ -636,13 +635,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
 
                 outputPaths.Add(outputPath);
-                args += string.Format(
-                    CultureInfo.InvariantCulture,
-                    " -map 0:{0} -an -vn -c:s {1}{2} -flush_packets 1 \"{3}\"",
-                    streamIndex,
-                    outputCodec,
-                    outputFormatOption,
-                    outputPath.EscapeProcessArgument());
+                args += FormatSubtitleMapArguments(streamIndex, outputCodec, outputFormatOption, outputPath);
             }
 
             await ExtractSubtitlesForFile(inputPath, args, outputPaths, cancellationToken).ConfigureAwait(false);
@@ -651,6 +644,28 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             {
                 WriteCacheMeta(outputPath, mksFile);
             }
+        }
+
+        private string GetSubtitleOutputCodec(string codec)
+        {
+            return IsCodecCopyable(codec) ? "copy" : "srt";
+        }
+
+        private static string GetSubtitleOutputFormatOption(string codec)
+        {
+            // FFmpeg does not provide an .idx/.sub muxer, so VobSub streams must be written as MKS files.
+            return MediaStream.IsVobSubFormat(codec) ? " -f matroska" : string.Empty;
+        }
+
+        private static string FormatSubtitleMapArguments(int streamIndex, string outputCodec, string outputFormatOption, string outputPath)
+        {
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                " -map 0:{0} -an -vn -c:s {1}{2} -flush_packets 1 \"{3}\"",
+                streamIndex,
+                outputCodec,
+                outputFormatOption,
+                outputPath.EscapeProcessArgument());
         }
 
         private async Task ExtractAllExtractableSubtitlesInternal(
@@ -679,9 +694,8 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                     continue;
                 }
 
-                var outputCodec = IsCodecCopyable(subtitleStream.Codec) ? "copy" : "srt";
-                // FFmpeg does not provide an .idx/.sub muxer, so VobSub streams must be written as MKS files.
-                var outputFormatOption = MediaStream.IsVobSubFormat(subtitleStream.Codec) ? " -f matroska" : string.Empty;
+                var outputCodec = GetSubtitleOutputCodec(subtitleStream.Codec);
+                var outputFormatOption = GetSubtitleOutputFormatOption(subtitleStream.Codec);
                 var streamIndex = EncodingHelper.GetSubtitleStreamIndexForFfmpeg(mediaSource, subtitleStream);
 
                 if (streamIndex == -1)
@@ -693,13 +707,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new FileNotFoundException($"Calculated path ({outputPath}) is not valid."));
 
                 outputPaths.Add(outputPath);
-                args += string.Format(
-                    CultureInfo.InvariantCulture,
-                    " -map 0:{0} -an -vn -c:s {1}{2} -flush_packets 1 \"{3}\"",
-                    streamIndex,
-                    outputCodec,
-                    outputFormatOption,
-                    outputPath.EscapeProcessArgument());
+                args += FormatSubtitleMapArguments(streamIndex, outputCodec, outputFormatOption, outputPath);
             }
 
             if (outputPaths.Count > 0)
