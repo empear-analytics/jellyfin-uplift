@@ -2054,15 +2054,7 @@ public class ImageController : BaseJellyfinApiController
         }
         else
         {
-            if (cacheDuration.HasValue)
-            {
-                // When tag is provided, the URL is effectively immutable - the tag changes when the image changes
-                Response.Headers.Append(HeaderNames.CacheControl, "public, max-age=" + cacheDuration.Value.TotalSeconds + ", immutable");
-            }
-            else
-            {
-                Response.Headers.Append(HeaderNames.CacheControl, "public");
-            }
+            AppendPublicCacheControl(cacheDuration);
 
             Response.Headers.Append(HeaderNames.LastModified, dateImageModified.ToUniversalTime().ToString("ddd, dd MMM yyyy HH:mm:ss \"GMT\"", CultureInfo.InvariantCulture));
 
@@ -2093,6 +2085,19 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return PhysicalFile(imagePath, imageContentType ?? MediaTypeNames.Text.Plain);
+    }
+
+    private void AppendPublicCacheControl(TimeSpan? cacheDuration)
+    {
+        if (cacheDuration.HasValue)
+        {
+            // When tag is provided, the URL is effectively immutable - the tag changes when the image changes
+            Response.Headers.Append(HeaderNames.CacheControl, "public, max-age=" + cacheDuration.Value.TotalSeconds + ", immutable");
+        }
+        else
+        {
+            Response.Headers.Append(HeaderNames.CacheControl, "public");
+        }
     }
 
     private static bool IsEntityTagMatch(string ifNoneMatch, string? tag)
