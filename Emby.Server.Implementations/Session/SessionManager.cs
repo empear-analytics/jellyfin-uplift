@@ -1156,7 +1156,7 @@ namespace Emby.Server.Implementations.Session
                 info.MediaSourceId = info.ItemId.ToString("N", CultureInfo.InvariantCulture);
             }
 
-            if (!info.ItemId.IsEmpty() && info.Item is null && libraryItem is not null)
+            if (IsStoppedItemInfoMissing(info, libraryItem))
             {
                 var current = session.NowPlayingItem;
 
@@ -1176,6 +1176,11 @@ namespace Emby.Server.Implementations.Session
                     info.Item = current;
                 }
             }
+        }
+
+        private static bool IsStoppedItemInfoMissing(PlaybackStopInfo info, BaseItem libraryItem)
+        {
+            return !info.ItemId.IsEmpty() && info.Item is null && libraryItem is not null;
         }
 
         private void LogPlaybackStopped(SessionInfo session, PlaybackStopInfo info)
