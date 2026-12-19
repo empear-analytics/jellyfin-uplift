@@ -622,25 +622,7 @@ public sealed partial class BaseItemRepository
         }
 
         // Apply included tags filtering (allowed tags - item must have at least one).
-        if (filter.IncludeInheritedTags.Length > 0)
-        {
-            var includeTags = filter.IncludeInheritedTags.Select(e => e.GetCleanValue()).ToArray();
-            var personTypeName = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Person];
-            var allowedTagItemIds = context.ItemValuesMap
-                .Where(f => f.ItemValue.Type == ItemValueType.Tags && includeTags.Contains(f.ItemValue.CleanValue))
-                .Select(f => f.ItemId);
-
-            var allowedByAncestor = ItemsBelowTaggedAncestor(context, allowedTagItemIds);
-
-            baseQuery = baseQuery.Where(e =>
-                allowedTagItemIds.Contains(e.Id)
-                || (e.SeriesId.HasValue && allowedTagItemIds.Contains(e.SeriesId.Value))
-                || allowedByAncestor.Contains(e.Id)
-                || (e.TopParentId.HasValue && allowedTagItemIds.Contains(e.TopParentId.Value))
-
-                // People don't carry the tags of the media they appear in and would never match
-                || e.Type == personTypeName);
-        }
+        baseQuery = ApplyIncludedInheritedTagRestriction(context, baseQuery, filter);
 
         return baseQuery;
     }
