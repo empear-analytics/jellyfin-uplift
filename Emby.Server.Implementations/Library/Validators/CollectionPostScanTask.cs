@@ -103,6 +103,21 @@ public class CollectionPostScanTask : ILibraryPostScanTask
         progress.Report(100);
     }
 
+    private static void AddMovieToCollectionMap(BaseItem m, Dictionary<string, HashSet<Guid>> collectionNameMoviesMap)
+    {
+        if (m is Movie movie && !string.IsNullOrEmpty(movie.CollectionName) && !movie.PrimaryVersionId.HasValue)
+        {
+            if (collectionNameMoviesMap.TryGetValue(movie.CollectionName, out var movieList))
+            {
+                movieList.Add(movie.Id);
+            }
+            else
+            {
+                collectionNameMoviesMap[movie.CollectionName] = new HashSet<Guid> { movie.Id };
+            }
+        }
+    }
+
     private Dictionary<string, HashSet<Guid>> CollectMoviesByCollectionName()
     {
         var collectionNameMoviesMap = new Dictionary<string, HashSet<Guid>>();
@@ -133,17 +148,7 @@ public class CollectionPostScanTask : ILibraryPostScanTask
 
                 foreach (var m in movies)
                 {
-                    if (m is Movie movie && !string.IsNullOrEmpty(movie.CollectionName) && !movie.PrimaryVersionId.HasValue)
-                    {
-                        if (collectionNameMoviesMap.TryGetValue(movie.CollectionName, out var movieList))
-                        {
-                            movieList.Add(movie.Id);
-                        }
-                        else
-                        {
-                            collectionNameMoviesMap[movie.CollectionName] = new HashSet<Guid> { movie.Id };
-                        }
-                    }
+                    AddMovieToCollectionMap(m, collectionNameMoviesMap);
                 }
 
                 if (movies.Count < pagesize)
