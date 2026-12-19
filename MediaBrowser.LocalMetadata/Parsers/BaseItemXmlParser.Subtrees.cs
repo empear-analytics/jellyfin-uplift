@@ -124,5 +124,21 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 }
             }
         }
+
+        private static void FetchFullVideo3DFormat(Video video, string? val)
+        {
+            if (string.Equals("FTAB", val, StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.FullTopAndBottom;
+            }
+            else if (string.Equals("FSBS", val, StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.FullSideBySide;
+            }
+            else if (string.Equals("MVC", val, StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.MVC;
+            }
+        }
     }
 }
