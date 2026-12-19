@@ -335,33 +335,7 @@ public partial class ItemPersistenceService : IItemPersistenceService
 
         var allLinkedChildrenByParent = LoadLinkedChildren(context, tuples);
 
-        foreach (var item in tuples)
-        {
-            // A container that was never hydrated cannot be used to rewrite its links: its empty
-            // array means "unknown", so clearing the stored rows would silently empty the item.
-            if (item.Item is Folder { LinkedChildrenLoaded: false })
-            {
-                continue;
-            }
-
-            if (item.Item is Folder or Video
-                && allLinkedChildrenByParent.TryGetValue(item.Item.Id, out var existingLinks)
-                && existingLinks.Count > 0)
-            {
-                // A video only owns its alternate version links; any other link on that parent is
-                // written by the folder branch below and must survive.
-                var staleLinks = item.Item is Folder
-                    ? existingLinks
-                    : existingLinks
-                        .Where(e => e.ChildType is DbLinkedChildType.LocalAlternateVersion or DbLinkedChildType.LinkedAlternateVersion)
-                        .ToList();
-
-                if (staleLinks.Count > 0)
-                {
-                    context.LinkedChildren.RemoveRange(staleLinks);
-                }
-            }
-        }
+        RemoveStaleLinks(context, tuples, allLinkedChildrenByParent);
 
         context.SaveChanges();
 
