@@ -2124,17 +2124,7 @@ namespace Emby.Server.Implementations.Session
                     return [];
                 }
 
-                if (!controlledUser.HasPermission(PermissionKind.EnableSharedDeviceControl))
-                {
-                    // Controlled user has device sharing disabled
-                    result = result.Where(i => !i.UserId.IsEmpty());
-                }
-
-                if (!userCanControlOthers)
-                {
-                    // User cannot control other user's sessions, validate user id.
-                    result = result.Where(i => i.UserId.IsEmpty() || i.ContainsUser(userId));
-                }
+                result = FilterByControlPermissions(result, controlledUser, userCanControlOthers, userId);
 
                 result = FilterByDeviceAccess(result, isApiKey, user);
             }
@@ -2149,6 +2139,23 @@ namespace Emby.Server.Implementations.Session
             result = FilterActiveWithin(result, activeWithinSeconds);
 
             return result.Select(ToSessionInfoDto).ToList();
+        }
+
+        private static IEnumerable<SessionInfo> FilterByControlPermissions(IEnumerable<SessionInfo> result, User controlledUser, bool userCanControlOthers, Guid userId)
+        {
+            if (!controlledUser.HasPermission(PermissionKind.EnableSharedDeviceControl))
+            {
+                // Controlled user has device sharing disabled
+                result = result.Where(i => !i.UserId.IsEmpty());
+            }
+
+            if (!userCanControlOthers)
+            {
+                // User cannot control other user's sessions, validate user id.
+                result = result.Where(i => i.UserId.IsEmpty() || i.ContainsUser(userId));
+            }
+
+            return result;
         }
 
         private IEnumerable<SessionInfo> FilterByDeviceAccess(IEnumerable<SessionInfo> result, bool isApiKey, User user)
