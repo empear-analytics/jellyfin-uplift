@@ -1036,16 +1036,7 @@ namespace Jellyfin.LiveTv.Channels
                 hasAlbumArtists.AlbumArtists = info.AlbumArtists.ToArray();
             }
 
-            if (item is Trailer trailer)
-            {
-                if (!info.TrailerTypes.SequenceEqual(trailer.TrailerTypes))
-                {
-                    _logger.LogDebug("Forcing update due to TrailerTypes {0}", item.Name);
-                    forceUpdate = true;
-                }
-
-                trailer.TrailerTypes = info.TrailerTypes.ToArray();
-            }
+            forceUpdate = ApplyTrailerTypes(item, info, forceUpdate);
 
             if (info.DateModified > item.DateModified)
             {
@@ -1194,6 +1185,22 @@ namespace Jellyfin.LiveTv.Channels
                     item.Name = info.Name;
                     forceUpdate = true;
                 }
+            }
+
+            return forceUpdate;
+        }
+
+        private bool ApplyTrailerTypes(BaseItem item, ChannelItemInfo info, bool forceUpdate)
+        {
+            if (item is Trailer trailer)
+            {
+                if (!info.TrailerTypes.SequenceEqual(trailer.TrailerTypes))
+                {
+                    _logger.LogDebug("Forcing update due to TrailerTypes {0}", item.Name);
+                    forceUpdate = true;
+                }
+
+                trailer.TrailerTypes = info.TrailerTypes.ToArray();
             }
 
             return forceUpdate;
