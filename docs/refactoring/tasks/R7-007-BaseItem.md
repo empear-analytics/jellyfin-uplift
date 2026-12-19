@@ -262,3 +262,50 @@ Tests: PASS / FAIL
 Commits: <sha list>
 Unsure about: <free text, or NONE>
 ```
+
+## 10. Report (round 7, night run)
+
+```
+Task: R7-007 (MediaBrowser.Controller/Entities/BaseItem.cs)
+Baseline score: 4.04 (matches the task file)
+Final score:    8.03 (no split kept)
+Steps completed: 16 of 16 (every target method is clear of findings)
+Steps reverted:  3 trials, none committed
+  - GetMediaSourceName, D on the two version-label blocks before the P step: FLAT (4.30); UP after it (4.32 -> 4.42), committed then
+  - IsVisibleStandaloneInternal, ET of the whole checkFolders tail alone: UP 5.73 but the helper kept 2 bumps; G then ET
+    measured 5.82 together and was taken as two commits instead
+  - Recipe S, media-source group (GetMediaStreams..IsDecimalPoint, 27 functions) to BaseItem.MediaSources.cs: FLAT (8.03);
+    the new file scored 9.09 (Overall Code Complexity, Primitive Obsession). Reverted.
+Smells left without a recipe:
+  - Low Cohesion: no recipe
+  - Number of Functions in a Single Module: S blocked. Measured on trial copies: the smell clears only when about 66 of the
+    ~155 functions leave the file (trials with 89 and fewer of my grep-counted functions were clear, 94 and more flagged;
+    then 8.81, Low Cohesion only). No single themed group is that large (media sources 27, images ~24, metadata refresh and
+    owned items ~32, visibility ~12), and S allows one new file per grouping except under the four-file exception, which
+    needs every file free of smells, and Low Cohesion stays in BaseItem.cs. Not tried a second grouping for that reason.
+Recipes used: D 1, E 8, ET 5, G 1, P 7 (22 commits)
+Build: PASS (Jellyfin.sln --no-incremental: 0 errors, 211 warnings, the base count; the 38 in BaseItem.cs are on
+       pre-existing public members: CA1002, CA1033, CA1721, CA1819, CA2227)
+Tests: Controller PASS after every step (214 passed, 1197 skipped; the 58 BaseItemTests, which cover GetMediaSourceName
+       and GetCommonVersionPrefix, run and pass). Integration: first full run, under memory pressure from four parallel
+       runs, reported 3 failures (LinkedChildAccess_MatchRecording: collection empty after the 30 s wait;
+       WebSocket_MatchRecording; LinkedChildrenMigration_MatchRecording: 10 records instead of 9) and then hung
+       (no output for 70 min; stopped). Each of the three passes alone at HEAD. Second full run at HEAD with
+       --blame-hang-timeout: 1010 total, 1007 passed, 0 failed, 3 skipped (68 min).
+Guard: refactor_guard.py --dedup --base 9284519caa BaseItem.cs PASS (one fewer copy of ' ', from the Recipe D step);
+       without --dedup it reports that copy as removed, as expected for D. tests/ unchanged.
+Commits: 1405611376 d3be4f5f51 34bf8d991e 9f146fceb7 df2f302ca1 4fe324d15b 01b3ea0ffc ee6e33c9d6 690286b0e2 5739d54470
+         a663e53a2e b1ca51465e 132c4bcfaa 77a03d5bb4 53f768cf27 da6c27e172 33b889375d 74723ac30b b35f9d6517 a5948bd2e3
+         37c385badc 36e65fb0f5
+Candidate recipes (not added tonight, per the coordinator):
+  - Recipe S amendment: allow a split into two or three themed files when the only smell the original keeps is Low
+    Cohesion (no recipe), so that Number of Functions can clear (BaseItem.cs: media sources + metadata/images, trial 8.81).
+  - Recipe S for Low Cohesion directly (as R7-003 proposed): BaseItem's themes share no private field.
+Unsure about:
+  - Mutation score for this file is unknown (-), and most Controller test cases skip on this machine; the per-step tests
+    covered GetMediaSourceName and GetCommonVersionPrefix only. The rest relies on the recipes and the integration run.
+  - Several helpers take `item` where the original read `item` that was `this` (RefreshMetadataForOwnedItem,
+    OnMetadataChanged): same object, same virtual dispatch.
+  - Choosing the next step: the four Complex Conditional predicates were each measured alone (all UP 7.10 -> 7.32) and
+    committed one by one.
+```
