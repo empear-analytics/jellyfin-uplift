@@ -585,45 +585,8 @@ public class GuideManager : IGuideManager
         }
 
         var tags = new List<string>();
-        if (info.IsLive)
-        {
-            tags.Add("Live");
-        }
-
-        if (info.IsPremiere)
-        {
-            tags.Add("Premiere");
-        }
-
-        if (info.IsNews)
-        {
-            tags.Add("News");
-        }
-
-        if (info.IsSports)
-        {
-            tags.Add("Sports");
-        }
-
-        if (info.IsKids)
-        {
-            tags.Add("Kids");
-        }
-
-        if (info.IsRepeat)
-        {
-            tags.Add("Repeat");
-        }
-
-        if (info.IsMovie)
-        {
-            tags.Add("Movie");
-        }
-
-        if (isSeries)
-        {
-            tags.Add("Series");
-        }
+        AddBroadcastTags(tags, info);
+        AddContentTags(tags, info, isSeries);
 
         item.Tags = tags.ToArray();
         item.Genres = info.Genres.ToArray();
@@ -668,6 +631,52 @@ public class GuideManager : IGuideManager
         }
 
         return (item, false, false);
+    }
+
+    private static void AddBroadcastTags(List<string> tags, ProgramInfo info)
+    {
+        if (info.IsLive)
+        {
+            tags.Add("Live");
+        }
+
+        if (info.IsPremiere)
+        {
+            tags.Add("Premiere");
+        }
+
+        if (info.IsNews)
+        {
+            tags.Add("News");
+        }
+
+        if (info.IsSports)
+        {
+            tags.Add("Sports");
+        }
+    }
+
+    private static void AddContentTags(List<string> tags, ProgramInfo info, bool isSeries)
+    {
+        if (info.IsKids)
+        {
+            tags.Add("Kids");
+        }
+
+        if (info.IsRepeat)
+        {
+            tags.Add("Repeat");
+        }
+
+        if (info.IsMovie)
+        {
+            tags.Add("Movie");
+        }
+
+        if (isSeries)
+        {
+            tags.Add("Series");
+        }
     }
 
     private static bool RestoreProgramEtag(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
