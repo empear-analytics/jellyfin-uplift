@@ -544,18 +544,24 @@ public class ItemCountService : IItemCountService
 
         var mergedChildCounts = GetMergedChildCounts(dbContext, accessibleItems, parentIdsArray, includeVirtual);
 
+        var sources = new ChildCountSources(mergedChildCounts, hierarchicalCounts, seasonCounts, linkedCounts);
+        return CombineChildCounts(parentIds, sources);
+    }
+
+    private static Dictionary<Guid, int> CombineChildCounts(IReadOnlyList<Guid> parentIds, ChildCountSources sources)
+    {
         var result = new Dictionary<Guid, int>();
         foreach (var parentId in parentIds)
         {
-            if (mergedChildCounts.TryGetValue(parentId, out var mergedCount))
+            if (sources.MergedChildCounts.TryGetValue(parentId, out var mergedCount))
             {
                 result[parentId] = mergedCount;
                 continue;
             }
 
-            var hierarchicalCount = hierarchicalCounts.GetValueOrDefault(parentId, 0)
-                + seasonCounts.GetValueOrDefault(parentId, 0);
-            var linkedCount = linkedCounts.GetValueOrDefault(parentId, 0);
+            var hierarchicalCount = sources.HierarchicalCounts.GetValueOrDefault(parentId, 0)
+                + sources.SeasonCounts.GetValueOrDefault(parentId, 0);
+            var linkedCount = sources.LinkedCounts.GetValueOrDefault(parentId, 0);
 
             result[parentId] = linkedCount > 0 ? linkedCount : hierarchicalCount;
         }
@@ -788,6 +794,8 @@ public class ItemCountService : IItemCountService
     }
 
     private readonly record struct ItemValueCountScope(IQueryable<BaseItemEntity> Related, BaseItemKind Kind, BaseItemKind[] RelatedItemKinds, ItemValueType[] ValueTypes);
+
+    private readonly record struct ChildCountSources(Dictionary<Guid, int> MergedChildCounts, Dictionary<Guid, int> HierarchicalCounts, Dictionary<Guid, int> SeasonCounts, Dictionary<Guid, int> LinkedCounts);
 
     /// <summary>
     /// A by-name item, reduced to the three columns the counting keys off.
