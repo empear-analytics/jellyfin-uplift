@@ -638,17 +638,11 @@ public class LibraryController : BaseJellyfinApiController
 
         if (user is not null)
         {
-            if (!item.CanDownload(user))
-            {
-                throw new ArgumentException("Item does not support downloading");
-            }
+            EnsureUserCanDownload(item, user);
         }
         else
         {
-            if (!item.CanDownload())
-            {
-                throw new ArgumentException("Item does not support downloading");
-            }
+            EnsureCanDownload(item);
         }
 
         if (user is not null)
@@ -969,6 +963,22 @@ public class LibraryController : BaseJellyfinApiController
 
             DefaultImageOptions = defaultImageOptions ?? Array.Empty<ImageOption>()
         };
+    }
+
+    private static void EnsureUserCanDownload(BaseItem item, User user)
+    {
+        if (!item.CanDownload(user))
+        {
+            throw new ArgumentException("Item does not support downloading");
+        }
+    }
+
+    private static void EnsureCanDownload(BaseItem item)
+    {
+        if (!item.CanDownload())
+        {
+            throw new ArgumentException("Item does not support downloading");
+        }
     }
 
     private BaseItem? TranslateParentItem(BaseItem item, User user)
