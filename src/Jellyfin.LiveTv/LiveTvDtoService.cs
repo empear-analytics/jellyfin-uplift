@@ -81,6 +81,23 @@ namespace Jellyfin.LiveTv
                 dto.ProgramId = GetInternalProgramId(info.ProgramId).ToString("N", CultureInfo.InvariantCulture);
             }
 
+            FillTimerProgramInfo(dto, info, program);
+
+            if (channel is not null)
+            {
+                dto.ChannelName = channel.Name;
+
+                if (channel.HasImage(ImageType.Primary))
+                {
+                    dto.ChannelPrimaryImageTag = GetImageTag(channel);
+                }
+            }
+
+            return dto;
+        }
+
+        private void FillTimerProgramInfo(TimerInfoDto dto, TimerInfo info, LiveTvProgram program)
+        {
             if (program is not null)
             {
                 dto.ProgramInfo = _dtoService.GetBaseItemDto(program, new DtoOptions());
@@ -98,18 +115,6 @@ namespace Jellyfin.LiveTv
                     FillImages(dto.ProgramInfo, info.Name, info.SeriesId);
                 }
             }
-
-            if (channel is not null)
-            {
-                dto.ChannelName = channel.Name;
-
-                if (channel.HasImage(ImageType.Primary))
-                {
-                    dto.ChannelPrimaryImageTag = GetImageTag(channel);
-                }
-            }
-
-            return dto;
         }
 
         public SeriesTimerInfoDto GetSeriesTimerInfoDto(SeriesTimerInfo info, ILiveTvService service, string channelName)
