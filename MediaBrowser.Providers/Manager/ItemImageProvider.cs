@@ -239,7 +239,7 @@ namespace MediaBrowser.Providers.Manager
 
         private async Task RefreshDynamicImage(DynamicImageRefreshContext context, ImageType imageType, CancellationToken cancellationToken)
         {
-            if (!context.Item.HasImage(imageType) || (context.RefreshOptions.IsReplacingImage(imageType) && !context.DownloadedImages.Contains(imageType)))
+            if (IsImageMissingOrReplaced(context.Item, imageType, context.RefreshOptions, context.DownloadedImages))
             {
                 _logger.LogDebug("Running {Provider} for {Item}", context.Provider.GetType().Name, context.Item.Path ?? context.Item.Name);
 
