@@ -296,48 +296,8 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
 
             id += "_" + channelId.GetMD5().ToString("N", CultureInfo.InvariantCulture) + "_" + url.GetMD5().ToString("N", CultureInfo.InvariantCulture);
 
-            var mediaSource = new MediaSourceInfo
-            {
-                Path = url,
-                Protocol = MediaProtocol.Udp,
-                MediaStreams = new MediaStream[]
-                {
-                    new MediaStream
-                    {
-                        Type = MediaStreamType.Video,
-                        // Set the index to -1 because we don't know the exact index of the video stream within the container
-                        Index = -1,
-                        IsInterlaced = isInterlaced,
-                        Codec = videoCodec,
-                        Width = width,
-                        Height = height,
-                        BitRate = videoBitrate,
-                        NalLengthSize = nal
-                    },
-                    new MediaStream
-                    {
-                        Type = MediaStreamType.Audio,
-                        // Set the index to -1 because we don't know the exact index of the audio stream within the container
-                        Index = -1,
-                        Codec = audioCodec,
-                        BitRate = audioBitrate
-                    }
-                },
-                RequiresOpening = true,
-                RequiresClosing = true,
-                BufferMs = 0,
-                Container = "ts",
-                Id = id,
-                SupportsDirectPlay = true,
-                SupportsDirectStream = true,
-                SupportsTranscoding = true,
-                IsInfiniteStream = true,
-                IgnoreDts = true,
-                UseMostCompatibleTranscodingProfile = true, // All HDHR tuners require this
-                FallbackMaxStreamingBitrate = info.FallbackMaxStreamingBitrate,
-                // IgnoreIndex = true,
-                // ReadAtNativeFramerate = true
-            };
+            var context = new MediaSourceContext(url, id, isInterlaced, videoCodec, width, height, videoBitrate, nal, audioCodec, audioBitrate);
+            var mediaSource = CreateMediaSource(info, context);
 
             mediaSource.InferTotalBitrate();
 
@@ -363,6 +323,54 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             }
 
             return nal;
+        }
+
+        private static MediaSourceInfo CreateMediaSource(TunerHostInfo info, MediaSourceContext context)
+        {
+            var mediaSource = new MediaSourceInfo
+            {
+                Path = context.Url,
+                Protocol = MediaProtocol.Udp,
+                MediaStreams = new MediaStream[]
+                {
+                    new MediaStream
+                    {
+                        Type = MediaStreamType.Video,
+                        // Set the index to -1 because we don't know the exact index of the video stream within the container
+                        Index = -1,
+                        IsInterlaced = context.IsInterlaced,
+                        Codec = context.VideoCodec,
+                        Width = context.Width,
+                        Height = context.Height,
+                        BitRate = context.VideoBitrate,
+                        NalLengthSize = context.Nal
+                    },
+                    new MediaStream
+                    {
+                        Type = MediaStreamType.Audio,
+                        // Set the index to -1 because we don't know the exact index of the audio stream within the container
+                        Index = -1,
+                        Codec = context.AudioCodec,
+                        BitRate = context.AudioBitrate
+                    }
+                },
+                RequiresOpening = true,
+                RequiresClosing = true,
+                BufferMs = 0,
+                Container = "ts",
+                Id = context.Id,
+                SupportsDirectPlay = true,
+                SupportsDirectStream = true,
+                SupportsTranscoding = true,
+                IsInfiniteStream = true,
+                IgnoreDts = true,
+                UseMostCompatibleTranscodingProfile = true, // All HDHR tuners require this
+                FallbackMaxStreamingBitrate = info.FallbackMaxStreamingBitrate,
+                // IgnoreIndex = true,
+                // ReadAtNativeFramerate = true
+            };
+
+            return mediaSource;
         }
 
         protected override async Task<List<MediaSourceInfo>> GetChannelStreamMediaSources(TunerHostInfo tuner, ChannelInfo channel, CancellationToken cancellationToken)
@@ -571,6 +579,8 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
 
             return hostInfo;
         }
+
+        private readonly record struct MediaSourceContext(string Url, string Id, bool IsInterlaced, string VideoCodec, int? Width, int? Height, int? VideoBitrate, string Nal, string AudioCodec, int? AudioBitrate);
 
         private class HdHomerunChannelInfo : ChannelInfo
         {
