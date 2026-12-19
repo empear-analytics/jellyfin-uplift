@@ -182,12 +182,5 @@ namespace MediaBrowser.LocalMetadata.Parsers
 
             return false;
         }
-
-#pragma warning disable CS0618 // Type or member is obsolete - reading legacy XML format for backward compatibility
-        private static bool IsValidLinkedChild(LinkedChild linkedItem)
-        {
-            return !string.IsNullOrWhiteSpace(linkedItem.Path) || !string.IsNullOrWhiteSpace(linkedItem.LibraryItemId);
-        }
-#pragma warning restore CS0618
     }
 }

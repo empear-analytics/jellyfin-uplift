@@ -235,7 +235,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
             }
 
             // This is valid
-            if (!string.IsNullOrEmpty(userId) && Guid.TryParse(userId, out var guid))
+            if (IsValidShareUserId(userId, out var guid))
             {
                 return new PlaylistUserPermissions(guid, canEdit);
             }
