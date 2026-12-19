@@ -88,39 +88,22 @@ public sealed partial class BaseItemRepository
 
     private static void AddCategoryTags(InternalItemsQuery filter, List<string> tags, List<string> excludeTags)
     {
-        if (filter.IsSports.HasValue)
-        {
-            if (filter.IsSports.Value)
-            {
-                tags.Add("Sports");
-            }
-            else
-            {
-                excludeTags.Add("Sports");
-            }
-        }
+        AddCategoryTag(filter.IsSports, "Sports", tags, excludeTags);
+        AddCategoryTag(filter.IsNews, "News", tags, excludeTags);
+        AddCategoryTag(filter.IsKids, "Kids", tags, excludeTags);
+    }
 
-        if (filter.IsNews.HasValue)
+    private static void AddCategoryTag(bool? isCategory, string category, List<string> tags, List<string> excludeTags)
+    {
+        if (isCategory.HasValue)
         {
-            if (filter.IsNews.Value)
+            if (isCategory.Value)
             {
-                tags.Add("News");
+                tags.Add(category);
             }
             else
             {
-                excludeTags.Add("News");
-            }
-        }
-
-        if (filter.IsKids.HasValue)
-        {
-            if (filter.IsKids.Value)
-            {
-                tags.Add("Kids");
-            }
-            else
-            {
-                excludeTags.Add("Kids");
+                excludeTags.Add(category);
             }
         }
     }
