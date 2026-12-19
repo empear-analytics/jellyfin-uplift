@@ -1867,10 +1867,7 @@ public class ImageController : BaseJellyfinApiController
             { "realTimeInfo.dlna.org", "DLNA.ORG_TLAG=*" }
         };
 
-        if (!imageInfo.IsLocalFile && item is not null)
-        {
-            imageInfo = await _libraryManager.ConvertImageToLocal(item, imageInfo, imageIndex ?? 0).ConfigureAwait(false);
-        }
+        imageInfo = await ConvertImageToLocalIfRemote(item, imageInfo, imageIndex).ConfigureAwait(false);
 
         var options = new ImageProcessingOptions
         {
@@ -1943,6 +1940,16 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return cacheDuration;
+    }
+
+    private async Task<ItemImageInfo> ConvertImageToLocalIfRemote(BaseItem? item, ItemImageInfo imageInfo, int? imageIndex)
+    {
+        if (!imageInfo.IsLocalFile && item is not null)
+        {
+            imageInfo = await _libraryManager.ConvertImageToLocal(item, imageInfo, imageIndex ?? 0).ConfigureAwait(false);
+        }
+
+        return imageInfo;
     }
 
     private ImageFormat[] GetOutputFormats(ImageFormat? format)
