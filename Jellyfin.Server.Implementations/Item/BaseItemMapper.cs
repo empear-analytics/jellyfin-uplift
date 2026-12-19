@@ -77,6 +77,49 @@ public static class BaseItemMapper
     /// <returns>The dto to map.</returns>
     public static BaseItemDto Map(BaseItemEntity entity, BaseItemDto dto, IServerApplicationHost? appHost)
     {
+        ApplyCommonProperties(entity, dto, appHost);
+
+        ApplyOptionalProperties(entity, dto);
+
+        ApplyTypeSpecificProperties(entity, dto);
+
+        if (entity.Images is not null)
+        {
+            dto.ImageInfos = entity.Images.Select(e => MapImageFromEntity(e, appHost)).ToArray();
+        }
+
+        if (dto is IHasStartDate hasStartDate)
+        {
+            hasStartDate.StartDate = entity.StartDate.GetValueOrDefault();
+        }
+
+        // Fields that are present in the DB but are never actually used
+        // dto.UnratedType = entity.UnratedType;
+        // dto.TopParentId = entity.TopParentId;
+        // dto.CleanName = entity.CleanName;
+        // dto.UserDataKey = entity.UserDataKey;
+
+        if (dto is Folder folder)
+        {
+            folder.DateLastMediaAdded = entity.DateLastMediaAdded ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
+            if (entity.LinkedChildEntities is not null)
+            {
+                folder.LinkedChildren = entity.LinkedChildEntities
+                    .OrderBy(e => e.SortOrder)
+                    .Select(e => new LinkedChild
+                    {
+                        ItemId = e.ChildId,
+                        Type = (MediaBrowser.Controller.Entities.LinkedChildType)e.ChildType
+                    })
+                    .ToArray();
+            }
+        }
+
+        return dto;
+    }
+
+    private static void ApplyCommonProperties(BaseItemEntity entity, BaseItemDto dto, IServerApplicationHost? appHost)
+    {
         dto.Id = entity.Id;
         dto.ParentId = entity.ParentId.GetValueOrDefault();
         dto.Path = appHost?.ExpandVirtualPath(entity.Path) ?? entity.Path;
@@ -112,6 +155,12 @@ public static class BaseItemMapper
         dto.TotalBitrate = entity.TotalBitrate;
         dto.ExternalId = entity.ExternalId;
         dto.Size = entity.Size;
+
+        ApplyGenreAndDateProperties(entity, dto);
+    }
+
+    private static void ApplyGenreAndDateProperties(BaseItemEntity entity, BaseItemDto dto)
+    {
         dto.Genres = string.IsNullOrWhiteSpace(entity.Genres) ? [] : entity.Genres.Split('|');
         dto.DateCreated = entity.DateCreated ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
         dto.DateModified = entity.DateModified ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
@@ -122,7 +171,10 @@ public static class BaseItemMapper
         dto.Width = entity.Width.GetValueOrDefault();
         dto.Height = entity.Height.GetValueOrDefault();
         dto.UserData = DetachUserData(entity);
+    }
 
+    private static void ApplyOptionalProperties(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (entity.Provider is not null)
         {
             dto.ProviderIds = entity.Provider.ToDictionary(e => e.ProviderId, e => e.ProviderValue);
@@ -133,6 +185,11 @@ public static class BaseItemMapper
             dto.ExtraType = (ExtraType)entity.ExtraType;
         }
 
+        ApplyLockedFieldsAndListProperties(entity, dto);
+    }
+
+    private static void ApplyLockedFieldsAndListProperties(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (entity.LockedFields is not null)
         {
             dto.LockedFields = entity.LockedFields?.Select(e => (MetadataField)e.Id).ToArray() ?? [];
@@ -146,7 +203,10 @@ public static class BaseItemMapper
         dto.ProductionLocations = entity.ProductionLocations?.Split('|', StringSplitOptions.RemoveEmptyEntries) ?? [];
         dto.Studios = entity.Studios?.Split('|') ?? [];
         dto.Tags = string.IsNullOrWhiteSpace(entity.Tags) ? [] : entity.Tags.Split('|');
+    }
 
+    private static void ApplyTypeSpecificProperties(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (dto is IHasProgramAttributes hasProgramAttributes)
         {
             hasProgramAttributes.IsMovie = entity.IsMovie;
@@ -185,6 +245,11 @@ public static class BaseItemMapper
             }
         }
 
+        ApplySeriesAndArtistProperties(entity, dto);
+    }
+
+    private static void ApplySeriesAndArtistProperties(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (dto is IHasSeries hasSeriesName)
         {
             hasSeriesName.SeriesName = entity.SeriesName;
@@ -212,40 +277,6 @@ public static class BaseItemMapper
         {
             program.ShowId = entity.ShowId;
         }
-
-        if (entity.Images is not null)
-        {
-            dto.ImageInfos = entity.Images.Select(e => MapImageFromEntity(e, appHost)).ToArray();
-        }
-
-        if (dto is IHasStartDate hasStartDate)
-        {
-            hasStartDate.StartDate = entity.StartDate.GetValueOrDefault();
-        }
-
-        // Fields that are present in the DB but are never actually used
-        // dto.UnratedType = entity.UnratedType;
-        // dto.TopParentId = entity.TopParentId;
-        // dto.CleanName = entity.CleanName;
-        // dto.UserDataKey = entity.UserDataKey;
-
-        if (dto is Folder folder)
-        {
-            folder.DateLastMediaAdded = entity.DateLastMediaAdded ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
-            if (entity.LinkedChildEntities is not null)
-            {
-                folder.LinkedChildren = entity.LinkedChildEntities
-                    .OrderBy(e => e.SortOrder)
-                    .Select(e => new LinkedChild
-                    {
-                        ItemId = e.ChildId,
-                        Type = (MediaBrowser.Controller.Entities.LinkedChildType)e.ChildType
-                    })
-                    .ToArray();
-            }
-        }
-
-        return dto;
     }
 
     /// <summary>
