@@ -606,20 +606,7 @@ public sealed partial class BaseItemRepository
         // Apply excluded tags filtering (blocked tags).
         // Pre-build the blocked-item-id set as a sub-select; then four index-seek Contains checks
         // instead of one EXISTS over a 4-way OR predicate that defeats index seeks.
-        if (filter.ExcludeInheritedTags.Length > 0)
-        {
-            var excludedTags = filter.ExcludeInheritedTags.Select(e => e.GetCleanValue()).ToArray();
-            var blockedTagItemIds = context.ItemValuesMap
-                .Where(f => f.ItemValue.Type == ItemValueType.Tags && excludedTags.Contains(f.ItemValue.CleanValue))
-                .Select(f => f.ItemId);
-            var blockedByAncestor = ItemsBelowTaggedAncestor(context, blockedTagItemIds);
-
-            baseQuery = baseQuery.Where(e =>
-                !blockedTagItemIds.Contains(e.Id)
-                && !(e.SeriesId.HasValue && blockedTagItemIds.Contains(e.SeriesId.Value))
-                && !blockedByAncestor.Contains(e.Id)
-                && !(e.TopParentId.HasValue && blockedTagItemIds.Contains(e.TopParentId.Value)));
-        }
+        baseQuery = ApplyExcludedInheritedTagRestriction(context, baseQuery, filter);
 
         // Apply included tags filtering (allowed tags - item must have at least one).
         baseQuery = ApplyIncludedInheritedTagRestriction(context, baseQuery, filter);
