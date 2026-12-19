@@ -648,24 +648,25 @@ namespace Jellyfin.LiveTv
                 return false;
             }
 
+            return !MatchesSeriesTimerSchedule(seriesTimer, timer)
+                || (seriesTimer.SkipEpisodesInLibrary && IsProgramAlreadyInLibrary(timer));
+        }
+
+        private static bool MatchesSeriesTimerSchedule(SeriesTimerInfo seriesTimer, TimerInfo timer)
+        {
             if (!seriesTimer.RecordAnyTime
                 && Math.Abs(seriesTimer.StartDate.TimeOfDay.Ticks - timer.StartDate.TimeOfDay.Ticks) >= TimeSpan.FromMinutes(10).Ticks)
             {
-                return true;
+                return false;
             }
 
             if (seriesTimer.RecordNewOnly && timer.IsRepeat)
             {
-                return true;
+                return false;
             }
 
-            if (!seriesTimer.RecordAnyChannel
-                && !string.Equals(timer.ChannelId, seriesTimer.ChannelId, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            return seriesTimer.SkipEpisodesInLibrary && IsProgramAlreadyInLibrary(timer);
+            return seriesTimer.RecordAnyChannel
+                || string.Equals(timer.ChannelId, seriesTimer.ChannelId, StringComparison.OrdinalIgnoreCase);
         }
 
         private void HandleDuplicateShowIds(List<TimerInfo> timers)
@@ -684,26 +685,21 @@ namespace Jellyfin.LiveTv
 
             foreach (var group in groups)
             {
-                if (string.IsNullOrWhiteSpace(group.Key))
-                {
-                    continue;
-                }
-
                 var groupTimers = group.ToList();
 
-                if (groupTimers.Count < 2)
+                if (IsDuplicateShowGroup(group.Key, groupTimers))
                 {
-                    continue;
+                    HandleDuplicateShowIds(groupTimers);
                 }
-
-                // Skip ShowId without SubKey from duplicate removal actions - https://github.com/jellyfin/jellyfin/issues/5856
-                if (group.Key.EndsWith("0000", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                HandleDuplicateShowIds(groupTimers);
             }
+        }
+
+        private static bool IsDuplicateShowGroup(string showId, List<TimerInfo> groupTimers)
+        {
+            // Skip ShowId without SubKey from duplicate removal actions - https://github.com/jellyfin/jellyfin/issues/5856
+            return !string.IsNullOrWhiteSpace(showId)
+                && groupTimers.Count >= 2
+                && !showId.EndsWith("0000", StringComparison.Ordinal);
         }
 
         private void UpdateTimersForSeriesTimer(SeriesTimerInfo seriesTimer, bool updateTimerSettings, bool deleteInvalidTimers)
