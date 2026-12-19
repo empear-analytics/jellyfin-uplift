@@ -1060,12 +1060,12 @@ namespace Jellyfin.LiveTv.Channels
                 await item.UpdateToRepositoryAsync(ItemUpdateType.None, cancellationToken).ConfigureAwait(false);
             }
 
-            if ((isNew || forceUpdate) && info.Type == ChannelItemType.Media)
+            if (IsMediaItemChanged(isNew, forceUpdate, info))
             {
                 await SaveChannelMediaSourcesAsync(item, info, enableMediaProbe).ConfigureAwait(false);
             }
 
-            if (isNew || forceUpdate || item.DateLastRefreshed == DateTime.MinValue)
+            if (NeedsMetadataRefresh(isNew, forceUpdate, item))
             {
                 _providerManager.QueueRefresh(item.Id, new MetadataRefreshOptions(new DirectoryService(_fileSystem)), RefreshPriority.Normal);
             }
@@ -1297,6 +1297,16 @@ namespace Jellyfin.LiveTv.Channels
             };
 
             return new ChannelItemCreation(item, isNew);
+        }
+
+        private static bool IsMediaItemChanged(bool isNew, bool forceUpdate, ChannelItemInfo info)
+        {
+            return (isNew || forceUpdate) && info.Type == ChannelItemType.Media;
+        }
+
+        private static bool NeedsMetadataRefresh(bool isNew, bool forceUpdate, BaseItem item)
+        {
+            return isNew || forceUpdate || item.DateLastRefreshed == DateTime.MinValue;
         }
 
         internal IChannel GetChannelProvider(Channel channel)
