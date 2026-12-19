@@ -840,53 +840,7 @@ public class LibraryController : BaseJellyfinApiController
 
         foreach (var type in types)
         {
-            TypeOptions.DefaultImageOptions.TryGetValue(type, out var defaultImageOptions);
-
-            typeOptions.Add(new LibraryTypeOptionsDto
-            {
-                Type = type,
-
-                MetadataFetchers = plugins
-                    .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
-                    .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.MetadataFetcher))
-                    .Select(i => new LibraryOptionInfoDto
-                    {
-                        Name = i.Name,
-                        DefaultEnabled = IsMetadataFetcherEnabledByDefault(i.Name, type, isNewLibrary)
-                    })
-                    .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToArray(),
-
-                ImageFetchers = plugins
-                    .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
-                    .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.ImageFetcher))
-                    .Select(i => new LibraryOptionInfoDto
-                    {
-                        Name = i.Name,
-                        DefaultEnabled = IsImageFetcherEnabledByDefault(i.Name, type, isNewLibrary)
-                    })
-                    .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToArray(),
-
-                SimilarItemProviders = plugins
-                    .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
-                    .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.LocalSimilarityProvider || p.Type == MetadataPluginType.SimilarityProvider))
-                    .Select(i => new LibraryOptionInfoDto
-                    {
-                        Name = i.Name,
-                        DefaultEnabled = i.Type == MetadataPluginType.LocalSimilarityProvider
-                    })
-                    .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToArray(),
-
-                SupportedImageTypes = plugins
-                    .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
-                    .SelectMany(i => i.SupportedImageTypes ?? Array.Empty<ImageType>())
-                    .Distinct()
-                    .ToArray(),
-
-                DefaultImageOptions = defaultImageOptions ?? Array.Empty<ImageOption>()
-            });
+            typeOptions.Add(GetTypeOptions(plugins, type, isNewLibrary));
         }
 
         result.TypeOptions = typeOptions.ToArray();
@@ -964,6 +918,57 @@ public class LibraryController : BaseJellyfinApiController
             })
             .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
+    }
+
+    private LibraryTypeOptionsDto GetTypeOptions(List<MetadataPluginSummary> plugins, string type, bool isNewLibrary)
+    {
+        TypeOptions.DefaultImageOptions.TryGetValue(type, out var defaultImageOptions);
+
+        return new LibraryTypeOptionsDto
+        {
+            Type = type,
+
+            MetadataFetchers = plugins
+                .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.MetadataFetcher))
+                .Select(i => new LibraryOptionInfoDto
+                {
+                    Name = i.Name,
+                    DefaultEnabled = IsMetadataFetcherEnabledByDefault(i.Name, type, isNewLibrary)
+                })
+                .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray(),
+
+            ImageFetchers = plugins
+                .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.ImageFetcher))
+                .Select(i => new LibraryOptionInfoDto
+                {
+                    Name = i.Name,
+                    DefaultEnabled = IsImageFetcherEnabledByDefault(i.Name, type, isNewLibrary)
+                })
+                .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray(),
+
+            SimilarItemProviders = plugins
+                .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.LocalSimilarityProvider || p.Type == MetadataPluginType.SimilarityProvider))
+                .Select(i => new LibraryOptionInfoDto
+                {
+                    Name = i.Name,
+                    DefaultEnabled = i.Type == MetadataPluginType.LocalSimilarityProvider
+                })
+                .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray(),
+
+            SupportedImageTypes = plugins
+                .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(i => i.SupportedImageTypes ?? Array.Empty<ImageType>())
+                .Distinct()
+                .ToArray(),
+
+            DefaultImageOptions = defaultImageOptions ?? Array.Empty<ImageOption>()
+        };
     }
 
     private BaseItem? TranslateParentItem(BaseItem item, User user)
