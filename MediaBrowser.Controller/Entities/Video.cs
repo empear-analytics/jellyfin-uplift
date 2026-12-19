@@ -643,6 +643,11 @@ namespace MediaBrowser.Controller.Entities
             // Create LinkedChild entry for this local alternate version
             // This ensures the relationship exists in the database even if the alternate version
             // was created after the primary video was first saved
+            await LinkLocalAlternateVersion(id, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task LinkLocalAlternateVersion(Guid id, CancellationToken cancellationToken)
+        {
             if (LibraryManager.GetItemById(id) is Video video)
             {
                 LibraryManager.UpsertLinkedChild(Id, video.Id, LinkedChildType.LocalAlternateVersion);
