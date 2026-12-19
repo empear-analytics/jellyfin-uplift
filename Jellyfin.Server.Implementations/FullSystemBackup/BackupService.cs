@@ -173,36 +173,7 @@ public class BackupService : IBackupService
         var dbContext = await _dbProvider.CreateDbContextAsync().ConfigureAwait(false);
         await using (dbContext.ConfigureAwait(false))
         {
-            // restore migration history manually
-            var historyEntry = zipArchive.GetEntry(NormalizePathSeparator(Path.Combine("Database", $"{nameof(HistoryRow)}.json")));
-            if (historyEntry is null)
-            {
-                _logger.LogInformation("No backup of the history table in archive. This is required for Jellyfin operation");
-                throw new InvalidOperationException("Cannot restore backup that has no History data.");
-            }
-
-            HistoryRow[] historyEntries;
-            var historyArchive = await historyEntry.OpenAsync().ConfigureAwait(false);
-            await using (historyArchive.ConfigureAwait(false))
-            {
-                historyEntries = await JsonSerializer.DeserializeAsync<HistoryRow[]>(historyArchive).ConfigureAwait(false) ??
-                    throw new InvalidOperationException("Cannot restore backup that has no History data.");
-            }
-
-            var historyRepository = dbContext.GetService<IHistoryRepository>();
-            await historyRepository.CreateIfNotExistsAsync().ConfigureAwait(false);
-
-            foreach (var item in await historyRepository.GetAppliedMigrationsAsync(CancellationToken.None).ConfigureAwait(false))
-            {
-                var insertScript = historyRepository.GetDeleteScript(item.MigrationId);
-                await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
-            }
-
-            foreach (var item in historyEntries)
-            {
-                var insertScript = historyRepository.GetInsertScript(item);
-                await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
-            }
+            await RestoreHistoryAsync(dbContext, zipArchive).ConfigureAwait(false);
 
             dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
             var entityTypes = typeof(JellyfinDbContext).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
@@ -232,6 +203,40 @@ public class BackupService : IBackupService
             _logger.LogInformation("Try restore Database");
             await dbContext.SaveChangesAsync().ConfigureAwait(false);
             _logger.LogInformation("Restored database");
+        }
+    }
+
+    private async Task RestoreHistoryAsync(JellyfinDbContext dbContext, ZipArchive zipArchive)
+    {
+        // restore migration history manually
+        var historyEntry = zipArchive.GetEntry(NormalizePathSeparator(Path.Combine("Database", $"{nameof(HistoryRow)}.json")));
+        if (historyEntry is null)
+        {
+            _logger.LogInformation("No backup of the history table in archive. This is required for Jellyfin operation");
+            throw new InvalidOperationException("Cannot restore backup that has no History data.");
+        }
+
+        HistoryRow[] historyEntries;
+        var historyArchive = await historyEntry.OpenAsync().ConfigureAwait(false);
+        await using (historyArchive.ConfigureAwait(false))
+        {
+            historyEntries = await JsonSerializer.DeserializeAsync<HistoryRow[]>(historyArchive).ConfigureAwait(false) ??
+                throw new InvalidOperationException("Cannot restore backup that has no History data.");
+        }
+
+        var historyRepository = dbContext.GetService<IHistoryRepository>();
+        await historyRepository.CreateIfNotExistsAsync().ConfigureAwait(false);
+
+        foreach (var item in await historyRepository.GetAppliedMigrationsAsync(CancellationToken.None).ConfigureAwait(false))
+        {
+            var insertScript = historyRepository.GetDeleteScript(item.MigrationId);
+            await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
+        }
+
+        foreach (var item in historyEntries)
+        {
+            var insertScript = historyRepository.GetInsertScript(item);
+            await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
         }
     }
 
