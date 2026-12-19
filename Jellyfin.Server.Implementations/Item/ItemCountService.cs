@@ -235,27 +235,7 @@ public class ItemCountService : IItemCountService
             ? CountEpisodesOfTaggedSeriesByCleanName(context, scope.Related, scope.ValueTypes, cleanNames)
             : null;
 
-        foreach (var nameItem in nameItems)
-        {
-            if (nameItem.CleanName is null || !byCleanName.TryGetValue(nameItem.CleanName, out var counts))
-            {
-                continue;
-            }
-
-            var itemCounts = ItemCountBuilder.Build(_itemTypeLookup, counts);
-
-            if (episodeRollUp is not null)
-            {
-                var rollUp = episodeRollUp.GetValueOrDefault(nameItem.CleanName);
-
-                // Episodes of a tagged series count towards it even when untagged themselves, and
-                // a tagged episode of a tagged series must not be counted a second time.
-                var directEpisodeCount = itemCounts.EpisodeCount - rollUp.TaggedEpisodesOfTaggedSeries;
-                ItemCountBuilder.SetEpisodeCount(itemCounts, rollUp.EpisodesOfTaggedSeries + directEpisodeCount);
-            }
-
-            result[nameItem.Id] = itemCounts;
-        }
+        ApplyItemValueCounts(nameItems, byCleanName, episodeRollUp, result);
     }
 
     private void CountByPersonName(
@@ -291,15 +271,7 @@ public class ItemCountService : IItemCountService
         NameItem[] nameItems,
         Dictionary<Guid, ItemCounts> result)
     {
-        var years = new List<int>();
-        foreach (var nameItem in nameItems)
-        {
-            if (int.TryParse(nameItem.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var year)
-                && !years.Contains(year))
-            {
-                years.Add(year);
-            }
-        }
+        var years = ParseProductionYears(nameItems);
 
         if (years.Count == 0)
         {
@@ -318,6 +290,26 @@ public class ItemCountService : IItemCountService
             .GroupBy(g => g.Year)
             .ToDictionary(g => g.Key, g => g.Select(x => (x.Type, x.Count)).ToArray());
 
+        ApplyYearCounts(nameItems, byYear, result);
+    }
+
+    private static List<int> ParseProductionYears(NameItem[] nameItems)
+    {
+        var years = new List<int>();
+        foreach (var nameItem in nameItems)
+        {
+            if (int.TryParse(nameItem.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var year)
+                && !years.Contains(year))
+            {
+                years.Add(year);
+            }
+        }
+
+        return years;
+    }
+
+    private void ApplyYearCounts(NameItem[] nameItems, Dictionary<int, (string Type, int Count)[]> byYear, Dictionary<Guid, ItemCounts> result)
+    {
         foreach (var nameItem in nameItems)
         {
             if (int.TryParse(nameItem.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var year)
@@ -325,6 +317,31 @@ public class ItemCountService : IItemCountService
             {
                 result[nameItem.Id] = ItemCountBuilder.Build(_itemTypeLookup, counts);
             }
+        }
+    }
+
+    private void ApplyItemValueCounts(NameItem[] nameItems, Dictionary<string, (string Type, int Count)[]> byCleanName, Dictionary<string, (int EpisodesOfTaggedSeries, int TaggedEpisodesOfTaggedSeries)>? episodeRollUp, Dictionary<Guid, ItemCounts> result)
+    {
+        foreach (var nameItem in nameItems)
+        {
+            if (nameItem.CleanName is null || !byCleanName.TryGetValue(nameItem.CleanName, out var counts))
+            {
+                continue;
+            }
+
+            var itemCounts = ItemCountBuilder.Build(_itemTypeLookup, counts);
+
+            if (episodeRollUp is not null)
+            {
+                var rollUp = episodeRollUp.GetValueOrDefault(nameItem.CleanName);
+
+                // Episodes of a tagged series count towards it even when untagged themselves, and
+                // a tagged episode of a tagged series must not be counted a second time.
+                var directEpisodeCount = itemCounts.EpisodeCount - rollUp.TaggedEpisodesOfTaggedSeries;
+                ItemCountBuilder.SetEpisodeCount(itemCounts, rollUp.EpisodesOfTaggedSeries + directEpisodeCount);
+            }
+
+            result[nameItem.Id] = itemCounts;
         }
     }
 
