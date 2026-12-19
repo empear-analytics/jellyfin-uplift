@@ -34,20 +34,17 @@ namespace MediaBrowser.Providers.Manager
         private async Task<bool> DownloadImage(
             BaseItem item,
             IRemoteImageProvider provider,
-            RefreshResult result,
-            IEnumerable<RemoteImageInfo> images,
-            int minWidth,
-            ImageType type,
+            ImageDownloadParts parts,
             CancellationToken cancellationToken)
         {
-            var eligibleImages = images
-                .Where(i => IsEligibleImage(i, type, minWidth))
+            var eligibleImages = parts.Images
+                .Where(i => IsEligibleImage(i, parts.Type, parts.MinWidth))
                 .ToList();
 
             if (CanSaveImageStub(item, eligibleImages))
             {
-                SaveImageStub(item, type, eligibleImages.Select(i => i.Url));
-                result.UpdateType |= ItemUpdateType.ImageUpdate;
+                SaveImageStub(item, parts.Type, eligibleImages.Select(i => i.Url));
+                parts.Result.UpdateType |= ItemUpdateType.ImageUpdate;
                 return true;
             }
 
@@ -72,9 +69,9 @@ namespace MediaBrowser.Providers.Manager
                         break;
                     }
 
-                    await SaveImageResponse(item, response, type, cancellationToken).ConfigureAwait(false);
+                    await SaveImageResponse(item, response, parts.Type, cancellationToken).ConfigureAwait(false);
 
-                    result.UpdateType |= ItemUpdateType.ImageUpdate;
+                    parts.Result.UpdateType |= ItemUpdateType.ImageUpdate;
                     return true;
                 }
                 catch (HttpRequestException)
@@ -141,16 +138,16 @@ namespace MediaBrowser.Providers.Manager
                 newIndex);
         }
 
-        private async Task DownloadMultiImages(BaseItem item, ImageType imageType, ImageRefreshOptions refreshOptions, int limit, IRemoteImageProvider provider, RefreshResult result, IEnumerable<RemoteImageInfo> images, int minWidth, CancellationToken cancellationToken)
+        private async Task DownloadMultiImages(BaseItem item, MultiImageDownloadParts parts, CancellationToken cancellationToken)
         {
-            foreach (var image in images.Where(i => i.Type == imageType))
+            foreach (var image in parts.Images.Where(i => i.Type == parts.ImageType))
             {
-                if (item.GetImages(imageType).Count() >= limit)
+                if (item.GetImages(parts.ImageType).Count() >= parts.Limit)
                 {
                     break;
                 }
 
-                if (IsNarrowerThan(image, minWidth))
+                if (IsNarrowerThan(image, parts.MinWidth))
                 {
                     continue;
                 }
@@ -159,14 +156,14 @@ namespace MediaBrowser.Providers.Manager
 
                 if (EnableImageStub(item))
                 {
-                    SaveImageStub(item, imageType, new[] { url });
-                    result.UpdateType |= ItemUpdateType.ImageUpdate;
+                    SaveImageStub(item, parts.ImageType, new[] { url });
+                    parts.Result.UpdateType |= ItemUpdateType.ImageUpdate;
                     continue;
                 }
 
                 try
                 {
-                    using var response = await provider.GetImageResponse(url, cancellationToken).ConfigureAwait(false);
+                    using var response = await parts.Provider.GetImageResponse(url, cancellationToken).ConfigureAwait(false);
 
                     // Sometimes providers send back bad urls. Just move to the next image
                     if (IsIgnoredStatusCode(response))
@@ -182,14 +179,14 @@ namespace MediaBrowser.Providers.Manager
                     }
 
                     // If there's already an image of the same file size, skip it unless doing a full refresh
-                    if (IsSameSizeImageAlreadySaved(item, imageType, refreshOptions, response))
+                    if (IsSameSizeImageAlreadySaved(item, parts.ImageType, parts.RefreshOptions, response))
                     {
                         continue;
                     }
 
-                    await SaveImageResponse(item, response, imageType, cancellationToken).ConfigureAwait(false);
+                    await SaveImageResponse(item, response, parts.ImageType, cancellationToken).ConfigureAwait(false);
 
-                    result.UpdateType |= ItemUpdateType.ImageUpdate;
+                    parts.Result.UpdateType |= ItemUpdateType.ImageUpdate;
                 }
                 catch (HttpRequestException)
                 {
@@ -249,5 +246,9 @@ namespace MediaBrowser.Providers.Manager
         {
             return image.Width.HasValue && image.Width.Value < minWidth;
         }
+
+        private readonly record struct ImageDownloadParts(RefreshResult Result, IEnumerable<RemoteImageInfo> Images, int MinWidth, ImageType Type);
+
+        private readonly record struct MultiImageDownloadParts(ImageType ImageType, ImageRefreshOptions RefreshOptions, int Limit, IRemoteImageProvider Provider, RefreshResult Result, IEnumerable<RemoteImageInfo> Images, int MinWidth);
     }
 }

@@ -339,7 +339,7 @@ namespace MediaBrowser.Providers.Manager
                     if (IsImageMissingOrReplaced(item, imageType, refreshOptions, downloadedImages))
                     {
                         minWidth = savedOptions.GetMinWidth(imageType);
-                        var downloaded = await DownloadImage(item, provider, result, list, minWidth, imageType, cancellationToken).ConfigureAwait(false);
+                        var downloaded = await DownloadImage(item, provider, new ImageDownloadParts(result, list, minWidth, imageType), cancellationToken).ConfigureAwait(false);
 
                         if (downloaded)
                         {
@@ -350,7 +350,7 @@ namespace MediaBrowser.Providers.Manager
 
                 minWidth = savedOptions.GetMinWidth(ImageType.Backdrop);
                 var listWithNoLangFirst = list.OrderByDescending(i => string.IsNullOrEmpty(i.Language));
-                await DownloadMultiImages(item, ImageType.Backdrop, refreshOptions, backdropLimit, provider, result, listWithNoLangFirst, minWidth, cancellationToken).ConfigureAwait(false);
+                await DownloadMultiImages(item, new MultiImageDownloadParts(ImageType.Backdrop, refreshOptions, backdropLimit, provider, result, listWithNoLangFirst, minWidth), cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
