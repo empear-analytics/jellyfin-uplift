@@ -371,9 +371,7 @@ public class LibraryController : BaseJellyfinApiController
     {
         var isApiKey = User.GetIsApiKey();
         var userId = User.GetUserId();
-        var user = !isApiKey && !userId.IsEmpty()
-            ? _userManager.GetUserById(userId) ?? throw new ResourceNotFoundException()
-            : null;
+        var user = GetDeletingUser(isApiKey, userId);
 
         if (!isApiKey && user is null)
         {
@@ -978,6 +976,13 @@ public class LibraryController : BaseJellyfinApiController
     private static bool HasNoSimilarItems(BaseItem item)
     {
         return item is Episode || (item is IItemByName && item is not MusicArtist);
+    }
+
+    private User? GetDeletingUser(bool isApiKey, Guid userId)
+    {
+        return !isApiKey && !userId.IsEmpty()
+            ? _userManager.GetUserById(userId) ?? throw new ResourceNotFoundException()
+            : null;
     }
 
     private BaseItem? TranslateParentItem(BaseItem item, User user)
