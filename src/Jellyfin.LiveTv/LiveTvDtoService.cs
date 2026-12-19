@@ -541,14 +541,14 @@ namespace Jellyfin.LiveTv
             };
 
             // Convert internal server id's to external tv provider id's
-            if (!isNew && !string.IsNullOrEmpty(dto.Id) && string.IsNullOrEmpty(info.Id))
+            if (IsExternalSeriesIdMissing(isNew, dto, info))
             {
                 var timer = await liveTv.GetSeriesTimer(dto.Id, cancellationToken).ConfigureAwait(false);
 
                 info.Id = timer.ExternalId;
             }
 
-            if (!dto.ChannelId.IsEmpty() && string.IsNullOrEmpty(info.ChannelId))
+            if (IsExternalSeriesChannelIdMissing(dto, info))
             {
                 var channel = _libraryManager.GetItemById(dto.ChannelId);
 
@@ -558,7 +558,7 @@ namespace Jellyfin.LiveTv
                 }
             }
 
-            if (!string.IsNullOrEmpty(dto.ProgramId) && string.IsNullOrEmpty(info.ProgramId))
+            if (IsExternalSeriesProgramIdMissing(dto, info))
             {
                 var program = _libraryManager.GetItemById(dto.ProgramId);
 
@@ -589,6 +589,21 @@ namespace Jellyfin.LiveTv
         private static bool IsExternalSeriesTimerIdMissing(TimerInfoDto dto, TimerInfo info)
         {
             return !string.IsNullOrEmpty(dto.SeriesTimerId) && string.IsNullOrEmpty(info.SeriesTimerId);
+        }
+
+        private static bool IsExternalSeriesIdMissing(bool isNew, SeriesTimerInfoDto dto, SeriesTimerInfo info)
+        {
+            return !isNew && !string.IsNullOrEmpty(dto.Id) && string.IsNullOrEmpty(info.Id);
+        }
+
+        private static bool IsExternalSeriesChannelIdMissing(SeriesTimerInfoDto dto, SeriesTimerInfo info)
+        {
+            return !dto.ChannelId.IsEmpty() && string.IsNullOrEmpty(info.ChannelId);
+        }
+
+        private static bool IsExternalSeriesProgramIdMissing(SeriesTimerInfoDto dto, SeriesTimerInfo info)
+        {
+            return !string.IsNullOrEmpty(dto.ProgramId) && string.IsNullOrEmpty(info.ProgramId);
         }
     }
 }
