@@ -705,36 +705,41 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
                 return;
             }
 
-            var timersToDelete = _timerManager.GetAll()
-                .Where(timerInfo => timerInfo.Status == RecordingStatus.Completed
-                    && !string.IsNullOrWhiteSpace(timerInfo.RecordingPath)
-                    && string.Equals(timerInfo.SeriesTimerId, seriesTimerId, StringComparison.OrdinalIgnoreCase)
-                    && File.Exists(timerInfo.RecordingPath))
-                .OrderByDescending(i => i.EndDate)
-                .Skip(seriesTimer.KeepUpTo - 1)
-                .ToList();
-
-            DeleteLibraryItemsForTimers(timersToDelete);
-
-            if (_libraryManager.FindByPath(seriesPath, true) is not Folder librarySeries)
-            {
-                return;
-            }
-
-            var episodesToDelete = librarySeries.GetItemList(
-                    new InternalItemsQuery
-                    {
-                        OrderBy = [(ItemSortBy.DateCreated, SortOrder.Descending)],
-                        IsVirtualItem = false,
-                        IsFolder = false,
-                        Recursive = true,
-                        DtoOptions = new DtoOptions(true)
-                    })
-                .Where(i => i.IsFileProtocol && File.Exists(i.Path))
-                .Skip(seriesTimer.KeepUpTo - 1);
-
-            DeleteEpisodes(episodesToDelete);
+            DeleteExcessRecordings(seriesTimer, seriesTimerId, seriesPath);
         }
+    }
+
+    private void DeleteExcessRecordings(SeriesTimerInfo seriesTimer, string? seriesTimerId, string seriesPath)
+    {
+        var timersToDelete = _timerManager.GetAll()
+            .Where(timerInfo => timerInfo.Status == RecordingStatus.Completed
+                && !string.IsNullOrWhiteSpace(timerInfo.RecordingPath)
+                && string.Equals(timerInfo.SeriesTimerId, seriesTimerId, StringComparison.OrdinalIgnoreCase)
+                && File.Exists(timerInfo.RecordingPath))
+            .OrderByDescending(i => i.EndDate)
+            .Skip(seriesTimer.KeepUpTo - 1)
+            .ToList();
+
+        DeleteLibraryItemsForTimers(timersToDelete);
+
+        if (_libraryManager.FindByPath(seriesPath, true) is not Folder librarySeries)
+        {
+            return;
+        }
+
+        var episodesToDelete = librarySeries.GetItemList(
+                new InternalItemsQuery
+                {
+                    OrderBy = [(ItemSortBy.DateCreated, SortOrder.Descending)],
+                    IsVirtualItem = false,
+                    IsFolder = false,
+                    Recursive = true,
+                    DtoOptions = new DtoOptions(true)
+                })
+            .Where(i => i.IsFileProtocol && File.Exists(i.Path))
+            .Skip(seriesTimer.KeepUpTo - 1);
+
+        DeleteEpisodes(episodesToDelete);
     }
 
     private void DeleteEpisodes(IEnumerable<BaseItem> episodesToDelete)
