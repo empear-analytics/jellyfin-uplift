@@ -325,9 +325,7 @@ namespace Emby.Server.Implementations.TV
         private Episode GetPreferredVersion(Episode nextEpisode, BaseItem? lastWatched, Video? playedVersion)
         {
             // No version preference, or the primary was played
-            if (lastWatched is not Video lastWatchedVideo
-                || playedVersion is null
-                || !playedVersion.PrimaryVersionId.HasValue)
+            if (HasNoVersionPreference(lastWatched, playedVersion, out var lastWatchedVideo))
             {
                 return nextEpisode;
             }
@@ -345,15 +343,32 @@ namespace Emby.Server.Implementations.TV
             var matchingSource = nextEpisode.GetMediaSources(false)
                 .FirstOrDefault(source => string.Equals(source.Name, playedVersionName, StringComparison.OrdinalIgnoreCase));
 
-            if (matchingSource is not null
-                && Guid.TryParse(matchingSource.Id, out var matchingId)
-                && !matchingId.Equals(nextEpisode.Id)
+            if (IsOtherVersionOf(nextEpisode, matchingSource, out var matchingId)
                 && _libraryManager.GetItemById<Episode>(matchingId) is { } matchingVersion)
             {
                 return matchingVersion;
             }
 
             return nextEpisode;
+        }
+
+        private static bool HasNoVersionPreference(
+            BaseItem? lastWatched,
+            [NotNullWhen(false)] Video? playedVersion,
+            [NotNullWhen(false)] out Video? lastWatchedVideo)
+        {
+            lastWatchedVideo = lastWatched as Video;
+            return lastWatchedVideo is null
+                || playedVersion is null
+                || !playedVersion.PrimaryVersionId.HasValue;
+        }
+
+        private static bool IsOtherVersionOf(Episode nextEpisode, MediaBrowser.Model.Dto.MediaSourceInfo? matchingSource, out Guid matchingId)
+        {
+            matchingId = default;
+            return matchingSource is not null
+                && Guid.TryParse(matchingSource.Id, out matchingId)
+                && !matchingId.Equals(nextEpisode.Id);
         }
 
         private static string GetUniqueSeriesKey(Series series)
