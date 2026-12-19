@@ -188,55 +188,65 @@ namespace Emby.Server.Implementations.Localization
                 using var reader = new StreamReader(stream);
                 await foreach (var line in reader.ReadAllLinesAsync().ConfigureAwait(false))
                 {
-                    if (string.IsNullOrWhiteSpace(line))
+                    if (ReadCultureLine(line, list, iso6392BtoTdict))
                     {
                         continue;
                     }
-
-                    var parts = line.Split('|');
-                    if (parts.Length != 5)
-                    {
-                        throw new InvalidDataException($"Invalid culture data found at: '{line}'");
-                    }
-
-                    string name = parts[3];
-                    string displayname = parts[3];
-                    if (string.IsNullOrWhiteSpace(displayname))
-                    {
-                        continue;
-                    }
-
-                    string twoCharName = parts[2];
-                    if (string.IsNullOrWhiteSpace(twoCharName))
-                    {
-                        twoCharName = string.Empty;
-                    }
-                    else if (twoCharName.Contains('-', StringComparison.OrdinalIgnoreCase))
-                    {
-                        name = twoCharName;
-                    }
-
-                    string[] threeLetterNames;
-                    if (string.IsNullOrWhiteSpace(parts[1]))
-                    {
-                        threeLetterNames = [parts[0]];
-                    }
-                    else
-                    {
-                        threeLetterNames = [parts[0], parts[1]];
-
-                        // In cases where there are two TLN the first one is ISO 639-2/T and the second one is ISO 639-2/B
-                        // We need ISO 639-2/T for the .NET cultures so we cultivate a dictionary for the translation B->T
-                        iso6392BtoTdict.TryAdd(parts[1], parts[0]);
-                    }
-
-                    list.Add(new CultureDto(name, displayname, twoCharName, threeLetterNames));
                 }
 
                 _cultureCache.Clear();
                 _cultures = list;
                 _iso6392BtoT = iso6392BtoTdict.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
             }
+        }
+
+        private static bool ReadCultureLine(string line, List<CultureDto> list, Dictionary<string, string> iso6392BtoTdict)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                return true;
+            }
+
+            var parts = line.Split('|');
+            if (parts.Length != 5)
+            {
+                throw new InvalidDataException($"Invalid culture data found at: '{line}'");
+            }
+
+            string name = parts[3];
+            string displayname = parts[3];
+            if (string.IsNullOrWhiteSpace(displayname))
+            {
+                return true;
+            }
+
+            string twoCharName = parts[2];
+            if (string.IsNullOrWhiteSpace(twoCharName))
+            {
+                twoCharName = string.Empty;
+            }
+            else if (twoCharName.Contains('-', StringComparison.OrdinalIgnoreCase))
+            {
+                name = twoCharName;
+            }
+
+            string[] threeLetterNames;
+            if (string.IsNullOrWhiteSpace(parts[1]))
+            {
+                threeLetterNames = [parts[0]];
+            }
+            else
+            {
+                threeLetterNames = [parts[0], parts[1]];
+
+                // In cases where there are two TLN the first one is ISO 639-2/T and the second one is ISO 639-2/B
+                // We need ISO 639-2/T for the .NET cultures so we cultivate a dictionary for the translation B->T
+                iso6392BtoTdict.TryAdd(parts[1], parts[0]);
+            }
+
+            list.Add(new CultureDto(name, displayname, twoCharName, threeLetterNames));
+
+            return false;
         }
 
         /// <inheritdoc />
