@@ -518,15 +518,12 @@ public partial class TrickplayManager : ITrickplayManager
                     _encodingHelper,
                     cancellationToken).ConfigureAwait(false);
 
-                if (string.IsNullOrEmpty(imgTempDir) || !Directory.Exists(imgTempDir))
+                if (IsMissingDirectory(imgTempDir))
                 {
                     throw new InvalidOperationException("Null or invalid directory from media encoder.");
                 }
 
-                var images = _fileSystem.GetFiles(imgTempDir, _trickplayImgExtensions, false, false)
-                    .Select(i => i.FullName)
-                    .OrderBy(i => i)
-                    .ToList();
+                var images = GetSortedImagePaths(imgTempDir);
 
                 // Create tiles
                 var trickplayInfo = CreateTiles(images, actualWidth, parts.Options, outputDir.FullName);
@@ -546,6 +543,19 @@ public partial class TrickplayManager : ITrickplayManager
                 }
             }
         }
+    }
+
+    private static bool IsMissingDirectory(string imgTempDir)
+    {
+        return string.IsNullOrEmpty(imgTempDir) || !Directory.Exists(imgTempDir);
+    }
+
+    private List<string> GetSortedImagePaths(string imgTempDir)
+    {
+        return _fileSystem.GetFiles(imgTempDir, _trickplayImgExtensions, false, false)
+            .Select(i => i.FullName)
+            .OrderBy(i => i)
+            .ToList();
     }
 
     private bool IsBackdropMedia(Video video)
