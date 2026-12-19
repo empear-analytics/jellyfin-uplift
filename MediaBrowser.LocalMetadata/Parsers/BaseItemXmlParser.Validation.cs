@@ -46,5 +46,17 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 }
             }
         }
+
+        private static void FetchRunTime(XmlReader reader, T item)
+        {
+            var runtimeText = reader.ReadNormalizedString();
+            if (!string.IsNullOrEmpty(runtimeText))
+            {
+                if (int.TryParse(runtimeText.AsSpan().LeftPart(' '), NumberStyles.Integer, CultureInfo.InvariantCulture, out var runtime))
+                {
+                    item.RunTimeTicks = TimeSpan.FromMinutes(runtime).Ticks;
+                }
+            }
+        }
     }
 }

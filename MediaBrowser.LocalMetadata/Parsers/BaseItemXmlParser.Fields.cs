@@ -167,15 +167,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
 
                     break;
                 case "RunningTime":
-                    var runtimeText = reader.ReadNormalizedString();
-                    if (!string.IsNullOrEmpty(runtimeText))
-                    {
-                        if (int.TryParse(runtimeText.AsSpan().LeftPart(' '), NumberStyles.Integer, CultureInfo.InvariantCulture, out var runtime))
-                        {
-                            item.RunTimeTicks = TimeSpan.FromMinutes(runtime).Ticks;
-                        }
-                    }
-
+                    FetchRunTime(reader, item);
                     break;
                 default:
                     FetchCreditDataFromXmlNode(reader, itemResult, item);
