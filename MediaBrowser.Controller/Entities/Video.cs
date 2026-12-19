@@ -371,7 +371,7 @@ namespace MediaBrowser.Controller.Entities
         {
             ArgumentNullException.ThrowIfNull(user);
 
-            if (!PrimaryVersionId.HasValue && LinkedAlternateVersions.Length == 0 && !HasLocalAlternateVersions)
+            if (HasNoAlternateVersions())
             {
                 return;
             }
@@ -406,6 +406,11 @@ namespace MediaBrowser.Controller.Entities
                     UserDataManager.SaveUserData(user, item, data, UserDataSaveReason.TogglePlayed, CancellationToken.None);
                 }
             }
+        }
+
+        private bool HasNoAlternateVersions()
+        {
+            return !PrimaryVersionId.HasValue && LinkedAlternateVersions.Length == 0 && !HasLocalAlternateVersions;
         }
 
         /// <summary>
