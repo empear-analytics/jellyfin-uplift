@@ -364,15 +364,20 @@ namespace MediaBrowser.Providers.Manager
             }
             catch (Exception ex)
             {
-                result.Failures++;
-                result.ErrorMessage = ex.Message;
-                _logger.LogError(ex, "Error in {Provider} for {Item}", provider.Name, item.Path ?? item.Name);
+                RecordProviderFailure(result, ex, provider, item);
             }
         }
 
         private static bool IsImageMissingOrReplaced(BaseItem item, ImageType imageType, ImageRefreshOptions refreshOptions, List<ImageType> downloadedImages)
         {
             return !item.HasImage(imageType) || (refreshOptions.IsReplacingImage(imageType) && !downloadedImages.Contains(imageType));
+        }
+
+        private void RecordProviderFailure(RefreshResult result, Exception ex, IImageProvider provider, BaseItem item)
+        {
+            result.Failures++;
+            result.ErrorMessage = ex.Message;
+            _logger.LogError(ex, "Error in {Provider} for {Item}", provider.Name, item.Path ?? item.Name);
         }
 
         private static bool IsNotReplacingAnyImages(ImageRefreshOptions refreshOptions)
