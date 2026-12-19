@@ -140,5 +140,47 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 video.Video3DFormat = Video3DFormat.MVC;
             }
         }
+
+        private bool ReadShareNode(XmlReader reader, List<PlaylistUserPermissions> list)
+        {
+            if (reader.NodeType == XmlNodeType.Element)
+            {
+                switch (reader.Name)
+                {
+                    case "Share":
+                        {
+                            if (reader.IsEmptyElement)
+                            {
+                                reader.Read();
+                                return true;
+                            }
+
+                            using (var subReader = reader.ReadSubtree())
+                            {
+                                var child = GetShare(subReader);
+
+                                if (child is not null)
+                                {
+                                    list.Add(child);
+                                }
+                            }
+
+                            break;
+                        }
+
+                    default:
+                        {
+                            reader.Skip();
+                            break;
+                        }
+                }
+            }
+            else
+            {
+                reader.Read();
+            }
+
+            return false;
+        }
     }
 }
