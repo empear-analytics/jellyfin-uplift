@@ -323,30 +323,7 @@ public partial class ItemPersistenceService : IItemPersistenceService
         var ids = tuples.Select(f => f.Item.Id).ToArray();
         var existingItems = context.BaseItems.WhereOneOrMany(ids, e => e.Id).Select(f => f.Id).ToHashSet();
 
-        foreach (var item in tuples)
-        {
-            var entity = BaseItemMapper.Map(item.Item, _appHost);
-            entity.TopParentId = item.TopParent?.Id;
-
-            if (!existingItems.Contains(entity.Id))
-            {
-                context.BaseItems.Add(entity);
-            }
-            else
-            {
-                if (entity.Images is { Count: > 0 })
-                {
-                    context.BaseItemImageInfos.AddRange(entity.Images);
-                }
-
-                if (entity.LockedFields is { Count: > 0 })
-                {
-                    context.BaseItemMetadataFields.AddRange(entity.LockedFields);
-                }
-
-                context.BaseItems.Attach(entity).State = EntityState.Modified;
-            }
-        }
+        StoreEntities(context, tuples, existingItems);
 
         var itemValueMaps = tuples
             .Select(e => (e.Item, Values: GetItemValuesToSave(e.Item, e.InheritedTags)))
