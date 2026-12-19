@@ -90,25 +90,7 @@ namespace Jellyfin.Server.Implementations.Security
                 auth.TryGetValue("Token", out token);
             }
 
-            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
-            {
-                token = headers["X-Emby-Token"];
-            }
-
-            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
-            {
-                token = headers["X-MediaBrowser-Token"];
-            }
-
-            if (string.IsNullOrEmpty(token))
-            {
-                token = queryString["ApiKey"];
-            }
-
-            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
-            {
-                token = queryString["api_key"];
-            }
+            token = ResolveToken(token, headers, queryString);
 
             var authInfo = new AuthorizationInfo
             {
@@ -201,6 +183,31 @@ namespace Jellyfin.Server.Implementations.Security
 
                 return authInfo;
             }
+        }
+
+        private string? ResolveToken(string? token, IHeaderDictionary headers, IQueryCollection queryString)
+        {
+            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
+            {
+                token = headers["X-Emby-Token"];
+            }
+
+            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
+            {
+                token = headers["X-MediaBrowser-Token"];
+            }
+
+            if (string.IsNullOrEmpty(token))
+            {
+                token = queryString["ApiKey"];
+            }
+
+            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
+            {
+                token = queryString["api_key"];
+            }
+
+            return token;
         }
 
         private void ApplyApiKey(AuthorizationInfo authInfo, Jellyfin.Database.Implementations.Entities.Security.ApiKey key)
