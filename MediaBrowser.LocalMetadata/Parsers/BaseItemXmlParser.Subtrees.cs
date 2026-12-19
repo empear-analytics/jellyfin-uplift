@@ -75,11 +75,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 switch (reader.Name)
                 {
                     case "Trailer":
-                        var trailer = reader.ReadNormalizedString();
-                        if (!string.IsNullOrEmpty(trailer))
-                        {
-                            item.AddTrailerUrl(trailer);
-                        }
+                        FetchTrailerUrl(reader, item);
 
                         break;
                     default:

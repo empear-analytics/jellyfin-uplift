@@ -85,5 +85,14 @@ namespace MediaBrowser.LocalMetadata.Parsers
                 tags.Add(tag);
             }
         }
+
+        private static void FetchTrailerUrl(XmlReader reader, T item)
+        {
+            var trailer = reader.ReadNormalizedString();
+            if (!string.IsNullOrEmpty(trailer))
+            {
+                item.AddTrailerUrl(trailer);
+            }
+        }
     }
 }
