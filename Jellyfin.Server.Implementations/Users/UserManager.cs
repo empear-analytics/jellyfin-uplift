@@ -475,11 +475,7 @@ namespace Jellyfin.Server.Implementations.Users
             string remoteEndPoint,
             bool isUserSession)
         {
-            if (string.IsNullOrWhiteSpace(username))
-            {
-                _logger.LogInformation("Authentication request without username has been denied (IP: {IP}).", remoteEndPoint);
-                throw new ArgumentNullException(nameof(username));
-            }
+            ThrowIfUsernameMissing(username, remoteEndPoint);
 
             bool success;
             var user = GetUserByName(username);
@@ -490,22 +486,14 @@ namespace Jellyfin.Server.Implementations.Users
                 // Reload the user now that we hold the lock so the RowVersion is current.
                 // GetUserByName uses AsNoTracking and the snapshot may be stale if another
                 // write (e.g. a concurrent login) incremented RowVersion after our initial load.
-                if (user is not null)
-                {
-                    user = await UserQuery(dbContext).FirstOrDefaultAsync(e => e.Id == user.Id).ConfigureAwait(false) ?? user;
-                }
+                user = await ReloadUserAsync(dbContext, user).ConfigureAwait(false);
 
                 var authResult = await AuthenticateLocalUser(username, password, user)
                     .ConfigureAwait(false);
                 var authenticationProvider = authResult.AuthenticationProvider;
                 success = authResult.Success;
 
-                if (success && user is not null)
-                {
-                    // refresh the user if the auth provider might have updated it in the auth method.
-                    // this is a hack, this needs removal once the LDAP plugin uses the correct interface to get the user we hand in here and update that one instead.
-                    user = await UserQuery(dbContext).FirstOrDefaultAsync(e => e.Id == user.Id).ConfigureAwait(false);
-                }
+                user = await RefreshUserAfterAuthenticationAsync(dbContext, success, user).ConfigureAwait(false);
 
                 if (user is null)
                 {
@@ -557,6 +545,37 @@ namespace Jellyfin.Server.Implementations.Users
             }
 
             return success ? user : null;
+        }
+
+        private void ThrowIfUsernameMissing(string username, string remoteEndPoint)
+        {
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                _logger.LogInformation("Authentication request without username has been denied (IP: {IP}).", remoteEndPoint);
+                throw new ArgumentNullException(nameof(username));
+            }
+        }
+
+        private async Task<User?> ReloadUserAsync(JellyfinDbContext dbContext, User? user)
+        {
+            if (user is not null)
+            {
+                user = await UserQuery(dbContext).FirstOrDefaultAsync(e => e.Id == user.Id).ConfigureAwait(false) ?? user;
+            }
+
+            return user;
+        }
+
+        private async Task<User?> RefreshUserAfterAuthenticationAsync(JellyfinDbContext dbContext, bool success, User? user)
+        {
+            if (success && user is not null)
+            {
+                // refresh the user if the auth provider might have updated it in the auth method.
+                // this is a hack, this needs removal once the LDAP plugin uses the correct interface to get the user we hand in here and update that one instead.
+                user = await UserQuery(dbContext).FirstOrDefaultAsync(e => e.Id == user.Id).ConfigureAwait(false);
+            }
+
+            return user;
         }
 
         private async Task RecordSuccessfulLoginAsync(JellyfinDbContext dbContext, User user, bool isUserSession)
