@@ -952,9 +952,7 @@ namespace Emby.Server.Implementations
             if (ConfigurationManager.GetNetworkConfiguration().EnablePublishedServerUriByRequest)
             {
                 int? requestPort = request.Host.Port;
-                if (requestPort is null
-                    || (requestPort == 80 && string.Equals(request.Scheme, "http", StringComparison.OrdinalIgnoreCase))
-                    || (requestPort == 443 && string.Equals(request.Scheme, "https", StringComparison.OrdinalIgnoreCase)))
+                if (IsDefaultPortForScheme(requestPort, request.Scheme))
                 {
                     requestPort = -1;
                 }
@@ -963,6 +961,13 @@ namespace Emby.Server.Implementations
             }
 
             return GetSmartApiUrl(request.HttpContext.Connection.RemoteIpAddress ?? IPAddress.Loopback);
+        }
+
+        private static bool IsDefaultPortForScheme(int? requestPort, string scheme)
+        {
+            return requestPort is null
+                || (requestPort == 80 && string.Equals(scheme, "http", StringComparison.OrdinalIgnoreCase))
+                || (requestPort == 443 && string.Equals(scheme, "https", StringComparison.OrdinalIgnoreCase));
         }
 
         /// <inheritdoc/>
