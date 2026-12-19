@@ -553,25 +553,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
                 // Session is ready.
                 context.SetBuffering(session, false);
 
-                if (!context.IsBuffering())
-                {
-                    _logger.LogDebug("Session {SessionId} is ready, group {GroupId} is ready.", session.Id, context.GroupId.ToString());
-
-                    // Group is ready, returning to previous state.
-                    var pausedState = new PausedGroupState(LoggerFactory);
-                    context.SetState(pausedState);
-
-                    if (InitialState.Equals(GroupStateType.Playing))
-                    {
-                        // Group went from playing to waiting state and a pause request occurred while waiting.
-                        var pauseRequest = new PauseGroupRequest();
-                        pausedState.HandleRequest(pauseRequest, context, Type, session, cancellationToken);
-                    }
-                    else if (InitialState.Equals(GroupStateType.Paused))
-                    {
-                        pausedState.HandleRequest(request, context, Type, session, cancellationToken);
-                    }
-                }
+                ReturnToPausedStateWhenReady(context, request, session, cancellationToken);
             }
         }
 
@@ -691,6 +673,29 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
                     // Group is ready, returning to previous state.
                     var pausedState = new PausedGroupState(LoggerFactory);
                     context.SetState(pausedState);
+                }
+            }
+        }
+
+        private void ReturnToPausedStateWhenReady(IGroupStateContext context, ReadyGroupRequest request, SessionInfo session, CancellationToken cancellationToken)
+        {
+            if (!context.IsBuffering())
+            {
+                _logger.LogDebug("Session {SessionId} is ready, group {GroupId} is ready.", session.Id, context.GroupId.ToString());
+
+                // Group is ready, returning to previous state.
+                var pausedState = new PausedGroupState(LoggerFactory);
+                context.SetState(pausedState);
+
+                if (InitialState.Equals(GroupStateType.Playing))
+                {
+                    // Group went from playing to waiting state and a pause request occurred while waiting.
+                    var pauseRequest = new PauseGroupRequest();
+                    pausedState.HandleRequest(pauseRequest, context, Type, session, cancellationToken);
+                }
+                else if (InitialState.Equals(GroupStateType.Paused))
+                {
+                    pausedState.HandleRequest(request, context, Type, session, cancellationToken);
                 }
             }
         }
