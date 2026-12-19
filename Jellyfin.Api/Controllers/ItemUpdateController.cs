@@ -379,6 +379,11 @@ public class ItemUpdateController : BaseJellyfinApiController
             }
         }
 
+        ApplyAlbumOrSeriesFields(request, item);
+    }
+
+    private void ApplyAlbumOrSeriesFields(BaseItemDto request, BaseItem item)
+    {
         switch (item)
         {
             case Audio song:
