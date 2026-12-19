@@ -257,7 +257,7 @@ public class ItemPersistenceService : IItemPersistenceService
 
                 if (detached.Count > 0)
                 {
-                    await ReconcileUserDataAsync(dbContext, item, userKeys, detached, cancellationToken).ConfigureAwait(false);
+                    await ReconcileUserDataAsync(dbContext, new UserDataReconcileParts(item, userKeys, detached), cancellationToken).ConfigureAwait(false);
                 }
 
                 item.UserData = await dbContext.UserData
@@ -273,18 +273,16 @@ public class ItemPersistenceService : IItemPersistenceService
 
     private static async Task ReconcileUserDataAsync(
         JellyfinDbContext dbContext,
-        BaseItemDto item,
-        IReadOnlyList<string> userKeys,
-        List<UserData> detached,
+        UserDataReconcileParts parts,
         CancellationToken cancellationToken)
     {
         var existing = await dbContext.UserData
-            .Where(e => e.ItemId == item.Id)
+            .Where(e => e.ItemId == parts.Item.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         // Keys the item no longer reports are carried over: they may only be missing mid-refresh.
-        var winners = detached.Concat(existing)
+        var winners = parts.Detached.Concat(existing)
             .GroupBy(e => e.UserId)
             .Select(g => (
                 Winner: g
@@ -292,10 +290,10 @@ public class ItemPersistenceService : IItemPersistenceService
                     .ThenByDescending(e => e.PlayCount)
                     .ThenByDescending(e => e.PlaybackPositionTicks)
                     .First(),
-                Keys: userKeys.Union(g.Select(e => e.CustomDataKey)).ToList()))
+                Keys: parts.UserKeys.Union(g.Select(e => e.CustomDataKey)).ToList()))
             .ToList();
 
-        dbContext.UserData.RemoveRange(detached);
+        dbContext.UserData.RemoveRange(parts.Detached);
         dbContext.UserData.RemoveRange(existing);
         await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -305,7 +303,7 @@ public class ItemPersistenceService : IItemPersistenceService
             {
                 dbContext.UserData.Add(new UserData
                 {
-                    ItemId = item.Id,
+                    ItemId = parts.Item.Id,
                     Item = null,
                     UserId = winner.UserId,
                     User = null,
@@ -948,4 +946,6 @@ public class ItemPersistenceService : IItemPersistenceService
 
         return list;
     }
+
+    private readonly record struct UserDataReconcileParts(BaseItemDto Item, IReadOnlyList<string> UserKeys, List<UserData> Detached);
 }
