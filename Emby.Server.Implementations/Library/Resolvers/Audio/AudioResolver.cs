@@ -182,7 +182,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
                 }
 
                 // Until multi-part books are handled letting files stack hides them from browsing in the client
-                if (resolvedItem.Files.Count == 0 || resolvedItem.Extras.Count > 0 || resolvedItem.AlternateVersions.Count > 0)
+                if (IsUnbrowsable(resolvedItem))
                 {
                     continue;
                 }
@@ -193,6 +193,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             result.ExtraFiles.AddRange(files.Where(i => !ContainsFile(resolverResult, i)));
 
             return result;
+        }
+
+        private static bool IsUnbrowsable(AudioBookInfo resolvedItem)
+        {
+            return resolvedItem.Files.Count == 0 || resolvedItem.Extras.Count > 0 || resolvedItem.AlternateVersions.Count > 0;
         }
 
         private static void SplitFilesAndDirectories(IEnumerable<FileSystemMetadata> fileSystemEntries, List<FileSystemMetadata> files, List<FileSystemMetadata> leftOver)
