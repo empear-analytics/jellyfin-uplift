@@ -134,6 +134,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Movies
                 item = ResolveVideo<Video>(args, false);
             }
 
+            return IgnoreExtra(item);
+        }
+
+        private static Video IgnoreExtra(Video item)
+        {
             // Ignore extras
             if (item?.ExtraType is not null)
             {
