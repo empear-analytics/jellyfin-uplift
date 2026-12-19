@@ -448,9 +448,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
                 // it has no clue of the real position nor the playback state.
                 // A jump means the session has not applied the new position; without one it is
                 // catching up after buffering and is allowed to lag.
-                var maxOffsetTicks = request.IsPlaying && !PositionJumped
-                    ? TimeSpan.FromMilliseconds(context.MaxCatchUpOffset).Ticks
-                    : maxPlaybackOffsetTicks;
+                var maxOffsetTicks = GetMaxOffsetTicks(context, request, maxPlaybackOffsetTicks);
 
                 if (Math.Abs(delayTicks) > maxOffsetTicks)
                 {
@@ -705,6 +703,13 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
             }
 
             return elapsedTime;
+        }
+
+        private long GetMaxOffsetTicks(IGroupStateContext context, ReadyGroupRequest request, long maxPlaybackOffsetTicks)
+        {
+            return request.IsPlaying && !PositionJumped
+                ? TimeSpan.FromMilliseconds(context.MaxCatchUpOffset).Ticks
+                : maxPlaybackOffsetTicks;
         }
     }
 }
