@@ -187,24 +187,29 @@ namespace Emby.Server.Implementations.Updates
                 if (repository.Enabled && repository.Url is not null)
                 {
                     // Where repositories have the same content, the details from the first is taken.
-                    foreach (var package in await GetPackages(repository.Name ?? "Unnamed Repo", repository.Url, true, cancellationToken).ConfigureAwait(true))
-                    {
-                        var existing = FilterPackages(result, package.Name, package.Id).FirstOrDefault();
-
-                        await RemoveInvalidVersionsAsync(package).ConfigureAwait(false);
-
-                        // Don't add a package that doesn't have any compatible versions.
-                        if (package.Versions.Count == 0)
-                        {
-                            continue;
-                        }
-
-                        MergeOrAddPackage(result, package, existing);
-                    }
+                    await MergeRepositoryPackagesAsync(result, await GetPackages(repository.Name ?? "Unnamed Repo", repository.Url, true, cancellationToken).ConfigureAwait(true)).ConfigureAwait(false);
                 }
             }
 
             return result;
+        }
+
+        private async Task MergeRepositoryPackagesAsync(List<PackageInfo> result, PackageInfo[] packages)
+        {
+            foreach (var package in packages)
+            {
+                var existing = FilterPackages(result, package.Name, package.Id).FirstOrDefault();
+
+                await RemoveInvalidVersionsAsync(package).ConfigureAwait(false);
+
+                // Don't add a package that doesn't have any compatible versions.
+                if (package.Versions.Count == 0)
+                {
+                    continue;
+                }
+
+                MergeOrAddPackage(result, package, existing);
+            }
         }
 
         private void MergeOrAddPackage(List<PackageInfo> result, PackageInfo package, PackageInfo? existing)
