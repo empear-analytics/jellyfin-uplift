@@ -189,7 +189,7 @@ namespace MediaBrowser.LocalMetadata.Parsers
             }
 
             // This is valid
-            if (!string.IsNullOrWhiteSpace(linkedItem.Path) || !string.IsNullOrWhiteSpace(linkedItem.LibraryItemId))
+            if (IsValidLinkedChild(linkedItem))
             {
                 return linkedItem;
             }
