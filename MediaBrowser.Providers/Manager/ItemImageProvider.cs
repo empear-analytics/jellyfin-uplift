@@ -689,7 +689,7 @@ namespace MediaBrowser.Providers.Manager
                     break;
                 }
 
-                if (image.Width.HasValue && image.Width.Value < minWidth)
+                if (IsNarrowerThan(image, minWidth))
                 {
                     continue;
                 }
@@ -782,6 +782,11 @@ namespace MediaBrowser.Providers.Manager
         private static bool IsIgnoredStatusCode(HttpResponseMessage response)
         {
             return response.StatusCode == HttpStatusCode.NotFound || response.StatusCode == HttpStatusCode.Forbidden;
+        }
+
+        private static bool IsNarrowerThan(RemoteImageInfo image, int minWidth)
+        {
+            return image.Width.HasValue && image.Width.Value < minWidth;
         }
     }
 }
