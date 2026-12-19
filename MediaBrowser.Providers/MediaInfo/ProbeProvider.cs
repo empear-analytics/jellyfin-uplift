@@ -153,7 +153,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
         private bool IsFileSystemModified(BaseItem item, Video video, IDirectoryService directoryService)
         {
-            if (video is null || video.VideoType == VideoType.VideoFile || video.VideoType == VideoType.Iso)
+            if (IsPlainFileOrNotVideo(video))
             {
                 var path = item.Path;
 
@@ -169,6 +169,11 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             return false;
+        }
+
+        private static bool IsPlainFileOrNotVideo(Video video)
+        {
+            return video is null || video.VideoType == VideoType.VideoFile || video.VideoType == VideoType.Iso;
         }
 
         private bool IsExternalSubtitleOrAudioChanged(BaseItem item, Video video, IDirectoryService directoryService)
