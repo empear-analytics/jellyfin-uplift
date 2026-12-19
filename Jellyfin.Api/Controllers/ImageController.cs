@@ -1844,17 +1844,7 @@ public class ImageController : BaseJellyfinApiController
         BaseItem? item,
         ItemImageInfo? imageInfo = null)
     {
-        if (percentPlayed.HasValue)
-        {
-            if (percentPlayed.Value <= 0)
-            {
-                percentPlayed = null;
-            }
-            else if (percentPlayed.Value >= 100)
-            {
-                percentPlayed = null;
-            }
-        }
+        percentPlayed = NormalizePercentPlayed(percentPlayed);
 
         if (percentPlayed.HasValue)
         {
@@ -1922,6 +1912,23 @@ public class ImageController : BaseJellyfinApiController
             cacheDuration,
             responseHeaders,
             tag).ConfigureAwait(false);
+    }
+
+    private static double? NormalizePercentPlayed(double? percentPlayed)
+    {
+        if (percentPlayed.HasValue)
+        {
+            if (percentPlayed.Value <= 0)
+            {
+                percentPlayed = null;
+            }
+            else if (percentPlayed.Value >= 100)
+            {
+                percentPlayed = null;
+            }
+        }
+
+        return percentPlayed;
     }
 
     private ImageFormat[] GetOutputFormats(ImageFormat? format)
