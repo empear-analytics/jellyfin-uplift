@@ -247,31 +247,8 @@ public class SubtitleController : BaseJellyfinApiController
             }
         }
 
-        if (string.Equals(format, "vtt", StringComparison.OrdinalIgnoreCase) && addVttTimeMap)
-        {
-            Stream stream = await EncodeSubtitles(itemId.Value, mediaSourceId, index.Value, format, startPositionTicks, endPositionTicks, copyTimestamps).ConfigureAwait(false);
-            await using (stream.ConfigureAwait(false))
-            {
-                using var reader = new StreamReader(stream);
-
-                var text = await reader.ReadToEndAsync().ConfigureAwait(false);
-
-                text = text.Replace("WEBVTT", "WEBVTT\nX-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000", StringComparison.Ordinal);
-
-                return File(Encoding.UTF8.GetBytes(text), MimeTypes.GetMimeType("file." + format));
-            }
-        }
-
-        return File(
-            await EncodeSubtitles(
-                itemId.Value,
-                mediaSourceId,
-                index.Value,
-                format,
-                startPositionTicks,
-                endPositionTicks,
-                copyTimestamps).ConfigureAwait(false),
-            MimeTypes.GetMimeType("file." + format));
+        var subtitleRequest = new SubtitleStreamRequest(itemId.Value, mediaSourceId, index.Value, format, startPositionTicks, endPositionTicks, copyTimestamps);
+        return await GetEncodedSubtitleResult(subtitleRequest, addVttTimeMap).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -627,4 +604,35 @@ public class SubtitleController : BaseJellyfinApiController
         return !MediaStream.IsPgsFormat(extension)
             && !string.Equals(extension, "mks", StringComparison.OrdinalIgnoreCase);
     }
+
+    private async Task<ActionResult> GetEncodedSubtitleResult(SubtitleStreamRequest request, bool addVttTimeMap)
+    {
+        if (string.Equals(request.Format, "vtt", StringComparison.OrdinalIgnoreCase) && addVttTimeMap)
+        {
+            Stream stream = await EncodeSubtitles(request.Id, request.MediaSourceId, request.Index, request.Format, request.StartPositionTicks, request.EndPositionTicks, request.CopyTimestamps).ConfigureAwait(false);
+            await using (stream.ConfigureAwait(false))
+            {
+                using var reader = new StreamReader(stream);
+
+                var text = await reader.ReadToEndAsync().ConfigureAwait(false);
+
+                text = text.Replace("WEBVTT", "WEBVTT\nX-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000", StringComparison.Ordinal);
+
+                return File(Encoding.UTF8.GetBytes(text), MimeTypes.GetMimeType("file." + request.Format));
+            }
+        }
+
+        return File(
+            await EncodeSubtitles(
+                request.Id,
+                request.MediaSourceId,
+                request.Index,
+                request.Format,
+                request.StartPositionTicks,
+                request.EndPositionTicks,
+                request.CopyTimestamps).ConfigureAwait(false),
+            MimeTypes.GetMimeType("file." + request.Format));
+    }
+
+    private readonly record struct SubtitleStreamRequest(Guid Id, string? MediaSourceId, int Index, string Format, long StartPositionTicks, long? EndPositionTicks, bool CopyTimestamps);
 }
