@@ -753,32 +753,9 @@ public class ItemsController : BaseJellyfinApiController
         var dtoOptions = new DtoOptions { Fields = fields }
             .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
 
-        var ancestorIds = Array.Empty<Guid>();
+        var ancestorIds = GetResumeAncestorIds(user, parentIdGuid);
 
-        var excludeFolderIds = user.GetPreferenceValues<Guid>(PreferenceKind.LatestItemExcludes);
-        if (parentIdGuid.IsEmpty() && excludeFolderIds.Length > 0)
-        {
-            ancestorIds = _libraryManager.GetUserRootFolder().GetChildren(user, true)
-                .Where(i => i is Folder)
-                .Where(i => !excludeFolderIds.Contains(i.Id))
-                .Select(i => i.Id)
-                .ToArray();
-        }
-
-        var excludeItemIds = Array.Empty<Guid>();
-        if (excludeActiveSessions)
-        {
-            // NowPlayingItem.Id is the displayed/primary id, but resume queries surface the actually-played
-            // alternate version's own id. Expand each active session to every version id so an in-progress
-            // alternate is excluded too, instead of leaking back into the resume list.
-            excludeItemIds = _sessionManager.Sessions
-                .Where(s => s.UserId.Equals(requestUserId) && s.NowPlayingItem is not null)
-                .SelectMany(s => _libraryManager.GetItemById(s.NowPlayingItem.Id) is Video video
-                    ? video.GetAllVersions().Select(v => v.Id)
-                    : [s.NowPlayingItem.Id])
-                .Distinct()
-                .ToArray();
-        }
+        var excludeItemIds = GetActiveSessionItemIds(requestUserId, excludeActiveSessions);
 
         var itemsResult = _libraryManager.GetItemsResult(new InternalItemsQuery(user)
         {
@@ -1334,6 +1311,43 @@ public class ItemsController : BaseJellyfinApiController
         }
 
         return fields;
+    }
+
+    private Guid[] GetResumeAncestorIds(User user, Guid parentIdGuid)
+    {
+        var ancestorIds = Array.Empty<Guid>();
+
+        var excludeFolderIds = user.GetPreferenceValues<Guid>(PreferenceKind.LatestItemExcludes);
+        if (parentIdGuid.IsEmpty() && excludeFolderIds.Length > 0)
+        {
+            ancestorIds = _libraryManager.GetUserRootFolder().GetChildren(user, true)
+                .Where(i => i is Folder)
+                .Where(i => !excludeFolderIds.Contains(i.Id))
+                .Select(i => i.Id)
+                .ToArray();
+        }
+
+        return ancestorIds;
+    }
+
+    private Guid[] GetActiveSessionItemIds(Guid requestUserId, bool excludeActiveSessions)
+    {
+        var excludeItemIds = Array.Empty<Guid>();
+        if (excludeActiveSessions)
+        {
+            // NowPlayingItem.Id is the displayed/primary id, but resume queries surface the actually-played
+            // alternate version's own id. Expand each active session to every version id so an in-progress
+            // alternate is excluded too, instead of leaking back into the resume list.
+            excludeItemIds = _sessionManager.Sessions
+                .Where(s => s.UserId.Equals(requestUserId) && s.NowPlayingItem is not null)
+                .SelectMany(s => _libraryManager.GetItemById(s.NowPlayingItem.Id) is Video video
+                    ? video.GetAllVersions().Select(v => v.Id)
+                    : [s.NowPlayingItem.Id])
+                .Distinct()
+                .ToArray();
+        }
+
+        return excludeItemIds;
     }
 
     private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
