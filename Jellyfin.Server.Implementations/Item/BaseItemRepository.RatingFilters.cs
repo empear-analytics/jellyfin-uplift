@@ -53,4 +53,47 @@ public sealed partial class BaseItemRepository
 
         return baseQuery;
     }
+
+    private static Expression<Func<BaseItemEntity, bool>>? BuildMinParentalRatingFilter(InternalItemsQuery filter)
+    {
+        Expression<Func<BaseItemEntity, bool>>? minParentalRatingFilter = null;
+        if (filter.MinParentalRating != null)
+        {
+            var min = filter.MinParentalRating;
+            var minScore = min.Score;
+            var minSubScore = min.SubScore ?? 0;
+
+            minParentalRatingFilter = e =>
+                e.InheritedParentalRatingValue == null ||
+                e.InheritedParentalRatingValue > minScore ||
+                (e.InheritedParentalRatingValue == minScore && (e.InheritedParentalRatingSubValue ?? 0) >= minSubScore);
+        }
+
+        return minParentalRatingFilter;
+    }
+
+    private static IQueryable<BaseItemEntity> ApplyBlockedUnratedFilter(IQueryable<BaseItemEntity> baseQuery, InternalItemsQuery filter, Expression<Func<BaseItemEntity, bool>>? minParentalRatingFilter, Expression<Func<BaseItemEntity, bool>>? maxParentalRatingFilter)
+    {
+        var unratedItemTypes = filter.BlockUnratedItems.Select(f => f.ToString()).ToArray();
+        Expression<Func<BaseItemEntity, bool>> unratedItemFilter = e => e.InheritedParentalRatingValue != null || !unratedItemTypes.Contains(e.UnratedType);
+
+        if (minParentalRatingFilter != null && maxParentalRatingFilter != null)
+        {
+            baseQuery = baseQuery.Where(unratedItemFilter.And(minParentalRatingFilter.And(maxParentalRatingFilter)));
+        }
+        else if (minParentalRatingFilter != null)
+        {
+            baseQuery = baseQuery.Where(unratedItemFilter.And(minParentalRatingFilter));
+        }
+        else if (maxParentalRatingFilter != null)
+        {
+            baseQuery = baseQuery.Where(unratedItemFilter.And(maxParentalRatingFilter));
+        }
+        else
+        {
+            baseQuery = baseQuery.Where(unratedItemFilter);
+        }
+
+        return baseQuery;
+    }
 }
