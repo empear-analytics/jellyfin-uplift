@@ -446,11 +446,7 @@ namespace MediaBrowser.Providers.Manager
             }
 
             string filename;
-            var folderName = item is MusicAlbum ||
-                item is MusicArtist ||
-                item is PhotoAlbum ||
-                item is Person ||
-                (saveLocally && _config.Configuration.ImageSavingConvention == ImageSavingConvention.Legacy) ?
+            var folderName = UsesFolderImageName(item, saveLocally) ?
                 "folder" :
                 "poster";
 
@@ -509,6 +505,15 @@ namespace MediaBrowser.Providers.Manager
             }
 
             return path;
+        }
+
+        private bool UsesFolderImageName(BaseItem item, bool saveLocally)
+        {
+            return item is MusicAlbum ||
+                item is MusicArtist ||
+                item is PhotoAlbum ||
+                item is Person ||
+                (saveLocally && _config.Configuration.ImageSavingConvention == ImageSavingConvention.Legacy);
         }
 
         private static bool IsNumberedSeason(Season season)
