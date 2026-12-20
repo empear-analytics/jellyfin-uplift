@@ -58,28 +58,24 @@ public static class DtoExtensions
     /// Legacy order: 3.
     /// </remarks>
     /// <param name="dtoOptions">DtoOptions object.</param>
-    /// <param name="enableImages">Enable images.</param>
-    /// <param name="enableUserData">Enable user data.</param>
-    /// <param name="imageTypeLimit">Image type limit.</param>
+    /// <param name="imageOptions">The image and user data options.</param>
     /// <param name="enableImageTypes">Enable image types.</param>
     /// <returns>Modified DtoOptions object.</returns>
     internal static DtoOptions AddAdditionalDtoOptions(
         this DtoOptions dtoOptions,
-        bool? enableImages,
-        bool? enableUserData,
-        int? imageTypeLimit,
+        ImageOptions imageOptions,
         IReadOnlyList<ImageType> enableImageTypes)
     {
-        dtoOptions.EnableImages = enableImages ?? true;
+        dtoOptions.EnableImages = imageOptions.EnableImages ?? true;
 
-        if (imageTypeLimit.HasValue)
+        if (imageOptions.ImageTypeLimit.HasValue)
         {
-            dtoOptions.ImageTypeLimit = imageTypeLimit.Value;
+            dtoOptions.ImageTypeLimit = imageOptions.ImageTypeLimit.Value;
         }
 
-        if (enableUserData.HasValue)
+        if (imageOptions.EnableUserData.HasValue)
         {
-            dtoOptions.EnableUserData = enableUserData.Value;
+            dtoOptions.EnableUserData = imageOptions.EnableUserData.Value;
         }
 
         if (enableImageTypes.Count != 0)
@@ -89,4 +85,12 @@ public static class DtoExtensions
 
         return dtoOptions;
     }
+
+    /// <summary>
+    /// The image and user data options of a request.
+    /// </summary>
+    /// <param name="EnableImages">Enable images.</param>
+    /// <param name="EnableUserData">Enable user data.</param>
+    /// <param name="ImageTypeLimit">Image type limit.</param>
+    internal readonly record struct ImageOptions(bool? EnableImages, bool? EnableUserData, int? ImageTypeLimit);
 }
