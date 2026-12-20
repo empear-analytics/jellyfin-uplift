@@ -95,6 +95,8 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var processedCount = 0;
         var totalItems = itemsWithData.Count;
 
+        var lookup = new LinkedChildLookup(pathToIdMap, allItemIds, linkedChildrenToAdd);
+
         foreach (var item in itemsWithData)
         {
             if (string.IsNullOrEmpty(item.Data))
@@ -126,37 +128,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
                     continue;
                 }
 
-                // Legacy entries may hold a path relative to the container that holds them, so the
-                // container's own location has to be a real path, not a virtual one.
-                var itemPath = item.Path is null ? null : _appHost.ExpandVirtualPath(item.Path);
-                var containingFolderPath = item.IsFolder ? itemPath : Path.GetDirectoryName(itemPath);
-                var sortOrder = 0;
-                foreach (var childElement in linkedChildrenElement.EnumerateArray())
-                {
-                    var childId = ResolveChildId(childElement, containingFolderPath, pathToIdMap, allItemIds);
-                    if (!childId.HasValue)
-                    {
-                        droppedChildren++;
-                        _logger.LogWarning(
-                            "Dropping unresolvable LinkedChild of {ParentId}: ItemId {ItemId}, path {ChildPath}",
-                            item.Id,
-                            GetStringProperty(childElement, "ItemId") ?? "none",
-                            GetStringProperty(childElement, "Path") ?? "none");
-                        continue;
-                    }
-
-                    var childType = ParseLinkedChildType(childElement);
-
-                    linkedChildrenToAdd.Add(new LinkedChildEntity
-                    {
-                        ParentId = item.Id,
-                        ChildId = childId.Value,
-                        ChildType = childType,
-                        SortOrder = sortOrder
-                    });
-
-                    sortOrder++;
-                }
+                droppedChildren = AddLinkedChildren(new LinkedChildSource(item.Id, item.Path, item.IsFolder, linkedChildrenElement), lookup, droppedChildren);
 
                 processedCount++;
             }
@@ -178,6 +150,43 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         CleanupItemsFromDeletedLibraries(context);
         CleanupStaleFileEntries(context);
         CleanupOrphanedLinkedChildren(context);
+    }
+
+    private int AddLinkedChildren(LinkedChildSource source, LinkedChildLookup lookup, int droppedChildren)
+    {
+        // Legacy entries may hold a path relative to the container that holds them, so the
+        // container's own location has to be a real path, not a virtual one.
+        var itemPath = source.Path is null ? null : _appHost.ExpandVirtualPath(source.Path);
+        var containingFolderPath = source.IsFolder ? itemPath : Path.GetDirectoryName(itemPath);
+        var sortOrder = 0;
+        foreach (var childElement in source.Element.EnumerateArray())
+        {
+            var childId = ResolveChildId(childElement, containingFolderPath, lookup.PathToIdMap, lookup.AllItemIds);
+            if (!childId.HasValue)
+            {
+                droppedChildren++;
+                _logger.LogWarning(
+                    "Dropping unresolvable LinkedChild of {ParentId}: ItemId {ItemId}, path {ChildPath}",
+                    source.ParentId,
+                    GetStringProperty(childElement, "ItemId") ?? "none",
+                    GetStringProperty(childElement, "Path") ?? "none");
+                continue;
+            }
+
+            var childType = ParseLinkedChildType(childElement);
+
+            lookup.LinkedChildrenToAdd.Add(new LinkedChildEntity
+            {
+                ParentId = source.ParentId,
+                ChildId = childId.Value,
+                ChildType = childType,
+                SortOrder = sortOrder
+            });
+
+            sortOrder++;
+        }
+
+        return droppedChildren;
     }
 
     private static LinkedChildType ParseLinkedChildType(JsonElement childElement)
@@ -861,4 +870,8 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
 
         return sortOrder;
     }
+
+    private readonly record struct LinkedChildSource(Guid ParentId, string? Path, bool IsFolder, JsonElement Element);
+
+    private readonly record struct LinkedChildLookup(Dictionary<string, Guid> PathToIdMap, HashSet<Guid> AllItemIds, List<LinkedChildEntity> LinkedChildrenToAdd);
 }
