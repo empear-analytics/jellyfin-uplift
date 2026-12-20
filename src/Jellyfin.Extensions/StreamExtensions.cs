@@ -113,70 +113,80 @@ namespace Jellyfin.Extensions
 
             if (segmentA.Array is not null) // either a was non-null, or b was non-null and was swapped there
             {
-                // Fast path B: only one stream exposed a buffer, compare against the other chunk-by-chunk
-                var bufferB = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
-                try
-                {
-                    var memoryB = bufferB.AsMemory();
-                    int offset = 0;
-                    int bytesRead;
-                    while ((bytesRead = await b.ReadAtLeastAsync(memoryB, memoryB.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false)) > 0)
-                    {
-                        if (offset + bytesRead > segmentA.Count || !segmentA.AsSpan(offset, bytesRead).SequenceEqual(memoryB.Span[..bytesRead]))
-                        {
-                            return false;
-                        }
-
-                        offset += bytesRead;
-                    }
-
-                    return offset == segmentA.Count;
-                }
-                finally
-                {
-                    ArrayPool<byte>.Shared.Return(bufferB);
-                }
+                return await IsStreamIdenticalToBufferAsync(segmentA, b, cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                var bufferA = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
-                var bufferB = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
-                try
+                return await IsStreamIdenticalByChunksAsync(a, b, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        private static async Task<bool> IsStreamIdenticalToBufferAsync(ArraySegment<byte> segmentA, Stream b, CancellationToken cancellationToken)
+        {
+            // Fast path B: only one stream exposed a buffer, compare against the other chunk-by-chunk
+            var bufferB = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
+            try
+            {
+                var memoryB = bufferB.AsMemory();
+                int offset = 0;
+                int bytesRead;
+                while ((bytesRead = await b.ReadAtLeastAsync(memoryB, memoryB.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false)) > 0)
                 {
-                    var memoryA = bufferA.AsMemory();
-                    var memoryB = bufferB.AsMemory();
-                    while (true)
+                    if (offset + bytesRead > segmentA.Count || !segmentA.AsSpan(offset, bytesRead).SequenceEqual(memoryB.Span[..bytesRead]))
                     {
-                        cancellationToken.ThrowIfCancellationRequested();
+                        return false;
+                    }
 
-                        var taskA = a.ReadAtLeastAsync(memoryA, memoryA.Length, throwOnEndOfStream: false, cancellationToken).AsTask();
-                        var taskB = b.ReadAtLeastAsync(memoryB, memoryB.Length, throwOnEndOfStream: false, cancellationToken).AsTask();
-                        await Task.WhenAll(taskA, taskB).ConfigureAwait(false);
+                    offset += bytesRead;
+                }
 
-                        var bytesReadA = await taskA.ConfigureAwait(false);
-                        var bytesReadB = await taskB.ConfigureAwait(false);
+                return offset == segmentA.Count;
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(bufferB);
+            }
+        }
 
-                        if (bytesReadA != bytesReadB)
-                        {
-                            return false;
-                        }
+        private static async Task<bool> IsStreamIdenticalByChunksAsync(Stream a, Stream b, CancellationToken cancellationToken)
+        {
+            var bufferA = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
+            var bufferB = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
+            try
+            {
+                var memoryA = bufferA.AsMemory();
+                var memoryB = bufferB.AsMemory();
+                while (true)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                        if (bytesReadA == 0)
-                        {
-                            return true;
-                        }
+                    var taskA = a.ReadAtLeastAsync(memoryA, memoryA.Length, throwOnEndOfStream: false, cancellationToken).AsTask();
+                    var taskB = b.ReadAtLeastAsync(memoryB, memoryB.Length, throwOnEndOfStream: false, cancellationToken).AsTask();
+                    await Task.WhenAll(taskA, taskB).ConfigureAwait(false);
 
-                        if (!memoryA.Span[..bytesReadA].SequenceEqual(memoryB.Span[..bytesReadB]))
-                        {
-                            return false;
-                        }
+                    var bytesReadA = await taskA.ConfigureAwait(false);
+                    var bytesReadB = await taskB.ConfigureAwait(false);
+
+                    if (bytesReadA != bytesReadB)
+                    {
+                        return false;
+                    }
+
+                    if (bytesReadA == 0)
+                    {
+                        return true;
+                    }
+
+                    if (!memoryA.Span[..bytesReadA].SequenceEqual(memoryB.Span[..bytesReadB]))
+                    {
+                        return false;
                     }
                 }
-                finally
-                {
-                    ArrayPool<byte>.Shared.Return(bufferA);
-                    ArrayPool<byte>.Shared.Return(bufferB);
-                }
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(bufferA);
+                ArrayPool<byte>.Shared.Return(bufferB);
             }
         }
     }
