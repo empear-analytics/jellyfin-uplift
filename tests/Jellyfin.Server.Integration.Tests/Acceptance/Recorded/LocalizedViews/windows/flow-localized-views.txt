@@ -1,0 +1,46 @@
+display preferences for Télévision: 204
+display preferences for TV en direct: 204
+display preferences for Films: 204
+view order and exclusions saved: 204
+-- as older servers left them
+view Films: named Films
+view Live-TV: named Live-TV
+view Movies (the view looked up now): named Movies
+view Musique: named Musique
+view TV en direct: named TV en direct
+view Télévision: named Télévision
+Album Folder: parent Musique, top parent none, ancestors [Musique]
+Channel One: parent Télévision, top parent Télévision, ancestors [Télévision]
+Channel Three: parent TV en direct, top parent TV en direct, ancestors [TV en direct]
+Channel Two: parent Télévision, top parent Télévision, ancestors [Télévision]
+Film Folder: parent Movies (the view looked up now), top parent none, ancestors [Movies (the view looked up now)]
+Old Film Folder: parent Films, top parent none, ancestors [Films]
+not stored: Live TV (the view looked up now)
+display preferences for: [Films, TV en direct, Télévision]; item display preferences for: [Films, TV en direct, Télévision]
+view order: [TV en direct, Films, Télévision, Musique]; excluded: [Télévision, Live-TV]
+-- after the migration
+view Live TV (the view looked up now): named Télévision
+view Movies (the view looked up now): named Movies
+view Musique: named Musique
+Album Folder: parent Musique, top parent none, ancestors [Musique]
+Channel One: parent Live TV (the view looked up now), top parent Live TV (the view looked up now), ancestors [Live TV (the view looked up now)]
+Channel Three: parent Live TV (the view looked up now), top parent Live TV (the view looked up now), ancestors [Live TV (the view looked up now)]
+Channel Two: parent Live TV (the view looked up now), top parent Live TV (the view looked up now), ancestors [Live TV (the view looked up now)]
+Film Folder: parent Movies (the view looked up now), top parent none, ancestors [Movies (the view looked up now)]
+Old Film Folder: parent Movies (the view looked up now), top parent none, ancestors [Movies (the view looked up now)]
+not stored: Films, Live-TV, TV en direct, Télévision
+display preferences for: [Live TV (the view looked up now)]; item display preferences for: [Live TV (the view looked up now)]
+view order: [Live TV (the view looked up now), Movies (the view looked up now), Musique]; excluded: [Live TV (the view looked up now)]
+-- after the migration is run again
+view Live TV (the view looked up now): named Télévision
+view Movies (the view looked up now): named Movies
+view Musique: named Musique
+Album Folder: parent Musique, top parent none, ancestors [Musique]
+Channel One: parent Live TV (the view looked up now), top parent Live TV (the view looked up now), ancestors [Live TV (the view looked up now)]
+Channel Three: parent Live TV (the view looked up now), top parent Live TV (the view looked up now), ancestors [Live TV (the view looked up now)]
+Channel Two: parent Live TV (the view looked up now), top parent Live TV (the view looked up now), ancestors [Live TV (the view looked up now)]
+Film Folder: parent Movies (the view looked up now), top parent none, ancestors [Movies (the view looked up now)]
+Old Film Folder: parent Movies (the view looked up now), top parent none, ancestors [Movies (the view looked up now)]
+not stored: Films, Live-TV, TV en direct, Télévision
+display preferences for: [Live TV (the view looked up now)]; item display preferences for: [Live TV (the view looked up now)]
+view order: [Live TV (the view looked up now), Movies (the view looked up now), Musique]; excluded: [Live TV (the view looked up now)]

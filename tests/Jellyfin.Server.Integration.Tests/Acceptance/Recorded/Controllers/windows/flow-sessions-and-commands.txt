@@ -1,0 +1,244 @@
+POST /Sessions/Capabilities?playableMediaTypes=Audio,Video&supportedCommands=MoveUp,MoveDown,Select,GoHome,DisplayMessage&supportsMediaControl=true -> 204 NoContent [-]
+(empty)
+GET /Sessions -> 200 OK [application/json]
+[
+  {
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "IsMuted": false,
+      "RepeatMode": "RepeatNone",
+      "PlaybackOrder": "Default"
+    },
+    "AdditionalUsers": [],
+    "Capabilities": {
+      "PlayableMediaTypes": [
+        "Audio",
+        "Video"
+      ],
+      "SupportedCommands": [
+        "MoveUp",
+        "MoveDown",
+        "Select",
+        "GoHome",
+        "DisplayMessage"
+      ],
+      "SupportsMediaControl": true,
+      "SupportsPersistentIdentifier": true
+    },
+    "RemoteEndPoint": "127.0.0.1",
+    "PlayableMediaTypes": [
+      "Audio",
+      "Video"
+    ],
+    "Id": "<id1>",
+    "UserId": "<id2>",
+    "UserName": "<admin>",
+    "Client": "Jellyfin.Server Integration Tests",
+    "LastActivityDate": "<time>",
+    "LastPlaybackCheckIn": "<time>",
+    "DeviceName": "Apple II",
+    "DeviceId": "69420",
+    "ApplicationVersion": "10.8.0",
+    "IsActive": true,
+    "SupportsMediaControl": false,
+    "SupportsRemoteControl": false,
+    "NowPlayingQueue": [],
+    "HasCustomDeviceName": false,
+    "ServerId": "<id3>",
+    "SupportedCommands": [
+      "MoveUp",
+      "MoveDown",
+      "Select",
+      "GoHome",
+      "DisplayMessage"
+    ]
+  }
+]
+POST /Sessions/Capabilities/Full -> 204 NoContent [-]
+(empty)
+GET /Sessions -> 200 OK [application/json]
+[
+  {
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "IsMuted": false,
+      "RepeatMode": "RepeatNone",
+      "PlaybackOrder": "Default"
+    },
+    "AdditionalUsers": [],
+    "Capabilities": {
+      "PlayableMediaTypes": [
+        "Audio"
+      ],
+      "SupportedCommands": [
+        "MoveUp",
+        "Select",
+        "DisplayMessage"
+      ],
+      "SupportsMediaControl": true,
+      "SupportsPersistentIdentifier": true
+    },
+    "RemoteEndPoint": "127.0.0.1",
+    "PlayableMediaTypes": [
+      "Audio"
+    ],
+    "Id": "<id1>",
+    "UserId": "<id2>",
+    "UserName": "<admin>",
+    "Client": "Jellyfin.Server Integration Tests",
+    "LastActivityDate": "<time>",
+    "LastPlaybackCheckIn": "<time>",
+    "DeviceName": "Apple II",
+    "DeviceId": "69420",
+    "ApplicationVersion": "10.8.0",
+    "IsActive": true,
+    "SupportsMediaControl": false,
+    "SupportsRemoteControl": false,
+    "NowPlayingQueue": [],
+    "HasCustomDeviceName": false,
+    "ServerId": "<id3>",
+    "SupportedCommands": [
+      "MoveUp",
+      "Select",
+      "DisplayMessage"
+    ]
+  }
+]
+POST /Sessions/<id1>/Message -> 204 NoContent [-]
+(empty)
+POST /Sessions/<id1>/Command/MoveUp -> 204 NoContent [-]
+(empty)
+POST /Sessions/<id1>/Command -> 204 NoContent [-]
+(empty)
+POST /Sessions/<id1>/System/GoHome -> 204 NoContent [-]
+(empty)
+POST /Sessions/<id1>/Playing?playCommand=PlayNow&itemIds=<id4>&startPositionTicks=1000 -> 204 NoContent [-]
+(empty)
+POST /Sessions/<id1>/Playing/Pause -> 204 NoContent [-]
+(empty)
+POST /Sessions/<id1>/Viewing?itemType=Audio&itemId=<id4>&itemName=Track%201 -> 204 NoContent [-]
+(empty)
+POST /Sessions/Viewing?itemType=Audio&itemId=<id4>&itemName=Track%201 -> 204 NoContent [-]
+(empty)
+POST /Sessions/<id1>/User/<id5> -> 400 BadRequest [text/plain]
+Error processing request.
+DELETE /Sessions/<id1>/User/<id5> -> 400 BadRequest [text/plain]
+Error processing request.
+POST /Sessions/no-such-session/Command/MoveUp -> 404 NotFound [text/plain]
+Error processing request.
+POST /Sessions/no-such-session/Playing?playCommand=PlayNow&itemIds=<id4> -> 404 NotFound [text/plain]
+Error processing request.
+GET /Sessions?activeWithinSeconds=60&deviceId=69420 -> 200 OK [application/json]
+[
+  {
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "IsMuted": false,
+      "RepeatMode": "RepeatNone",
+      "PlaybackOrder": "Default"
+    },
+    "AdditionalUsers": [],
+    "Capabilities": {
+      "PlayableMediaTypes": [
+        "Audio"
+      ],
+      "SupportedCommands": [
+        "MoveUp",
+        "Select",
+        "DisplayMessage"
+      ],
+      "SupportsMediaControl": true,
+      "SupportsPersistentIdentifier": true
+    },
+    "RemoteEndPoint": "127.0.0.1",
+    "PlayableMediaTypes": [
+      "Audio"
+    ],
+    "Id": "<id1>",
+    "UserId": "<id2>",
+    "UserName": "<admin>",
+    "Client": "Jellyfin.Server Integration Tests",
+    "LastActivityDate": "<time>",
+    "LastPlaybackCheckIn": "<time>",
+    "DeviceName": "Apple II",
+    "NowViewingItem": {
+      "Name": "Track 1",
+      "ServerId": "<id3>",
+      "Id": "<id6>",
+      "DateCreated": "<time>",
+      "HasLyrics": false,
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "Path": "<media>\\controllers-acceptance-host\\music\\Album X\\Track 1",
+      "EnableMediaSourceDisplay": true,
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Pop",
+        "Jazz"
+      ],
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2004,
+      "IndexNumber": 1,
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id7>",
+      "Type": "Audio",
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Pop",
+          "Id": "<id8>"
+        },
+        {
+          "Name": "Jazz",
+          "Id": "<id9>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "SpecialFeatureCount": 0,
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id10>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id7>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id10>"
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    "DeviceId": "69420",
+    "ApplicationVersion": "10.8.0",
+    "IsActive": true,
+    "SupportsMediaControl": false,
+    "SupportsRemoteControl": false,
+    "NowPlayingQueue": [],
+    "HasCustomDeviceName": false,
+    "ServerId": "<id3>",
+    "SupportedCommands": [
+      "MoveUp",
+      "Select",
+      "DisplayMessage"
+    ]
+  }
+]
+GET /Sessions?deviceId=nobody -> 200 OK [application/json]
+[]

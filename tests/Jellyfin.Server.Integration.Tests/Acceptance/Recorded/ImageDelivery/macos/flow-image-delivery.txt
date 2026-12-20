@@ -1,0 +1,57 @@
+-- formats
+no Accept, the original size: 200, image/png, cache public, last modified
+no Accept: 200, image/png, cache public, last modified
+Accept image/webp: 200, image/webp, cache public, last modified
+Accept image/webp with a quality: 200, image/webp, cache public, last modified
+Accept image/gif: 200, image/png, cache public, last modified
+Accept */*: 200, image/png, cache public, last modified
+accept=webp parameter: 200, image/webp, cache public, last modified
+a Crosswalk Android user agent: 200, image/webp, cache public, last modified
+format=Png beats Accept image/webp: 200, image/png, cache public, last modified
+-- caching
+without a tag: 200, image/png, cache public, last modified
+with the tag: 200, image/png, cache public, max-age=31536000, immutable, etag of the tag, last modified
+If-None-Match the quoted tag: 304, image/png, cache public, max-age=31536000, immutable, etag of the tag, last modified
+If-None-Match the bare tag: 304, image/png, cache public, max-age=31536000, immutable, etag of the tag, last modified
+If-None-Match another tag: 200, image/png, cache public, max-age=31536000, immutable, etag of the tag, last modified
+If-Modified-Since in the future: 304, image/png, cache public, last modified
+If-Modified-Since long ago: 200, image/png, cache public, last modified
+Cache-Control no-cache with the tag: 200, image/png, cache no-store, must-revalidate, no-cache, pragma no-cache,no-store,must-revalidate, last modified
+-- indicators
+percentPlayed=0: 200, image/png, cache public, last modified
+percentPlayed=100: 200, image/png, cache public, last modified
+percentPlayed=50&unplayedCount=3: 200, image/png, cache public, last modified
+unplayedCount=0: 200, image/png, cache public, last modified
+unplayedCount=3: 200, image/png, cache public, last modified
+fillWidth=40&fillHeight=60: 200, image/png, cache public, last modified
+fillWidth=40&fillHeight=60&unplayedCount=2&format=Png: 200, image/png, cache public, last modified
+-- images that are not there
+/Items/{movie}/Images/Backdrop: 404, application/json, "Pictured does not have an image of type Backdrop"
+/Items/{movie}/Images/Primary/3: 404, application/json, "Pictured does not have an image of type Primary"
+/Items/<id1>/Images/Primary: 404, application/json, {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId": "<trace>"}
+/Items/<id1>/Images/Primary/0/tag/Png/100/100/0/0: 404, application/json, {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId": "<trace>"}
+/Artists/No Such Artist/Images/Primary/0: 404, application/json, "No Such Artist does not have an image of type Primary"
+/Genres/No Such Genre/Images/Primary: 404, application/json, "No Such Genre does not have an image of type Primary"
+/Genres/Imagery/Images/Primary: 200, image/png, cache public, last modified
+/Genres/No Such Genre/Images/Primary/0: 404, application/json, "No Such Genre does not have an image of type Primary"
+/MusicGenres/No Such Genre/Images/Primary: 404, application/json, "No Such Genre does not have an image of type Primary"
+/MusicGenres/No Such Genre/Images/Primary/0: 404, application/json, "No Such Genre does not have an image of type Primary"
+/Persons/No Such Person/Images/Primary: 404, application/json, {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId": "<trace>"}
+/Persons/No Such Person/Images/Primary/0: 404, application/json, {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId": "<trace>"}
+/Persons/Imaged Person/Images/Primary: 404, application/json, "Imaged Person does not have an image of type Primary"
+/Studios/No Such Studio/Images/Primary: 404, application/json, "No Such Studio does not have an image of type Primary"
+/Studios/No Such Studio/Images/Primary/0: 404, application/json, "No Such Studio does not have an image of type Primary"
+/Studios/Image Works/Images/Primary: 404, application/json, "Image Works does not have an image of type Primary"
+/Years/1850/Images/Primary/0: 404
+/UserImage?userId=<id1>: 404, application/json, {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId": "<trace>"}
+/UserImage?userId={admin}: 404, application/json, {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId": "<trace>"}
+/UserImage without a user, unauthenticated: 400, application/json, "UserId is required if unauthenticated"
+-- uploads that are refused
+item image as text/plain: 400
+profile image as text/plain: 400
+a user setting the administrator's profile image: 403
+a user deleting the administrator's profile image: 403
+a user setting their own profile image: 204
+their profile image: 200, image/png, cache public, last modified
+a user deleting their own profile image: 204
+their profile image after deleting it: 404, application/json, {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId": "<trace>"}

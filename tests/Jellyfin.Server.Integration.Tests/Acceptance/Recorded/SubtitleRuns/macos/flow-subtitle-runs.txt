@@ -1,0 +1,116 @@
+stand-in ffmpeg taken: True
+== embedded streams extracted at once
+-- subrip, ass and mov_text, ffmpeg writes them
+  ended
+  log Information: <ffmpeg> -nostdin -y -i file:"<media>/subtitle-runs-acceptance-host/text.mkv" -map 0:1 -an -vn -c:s copy -flush_packets 1 "<root>/data/subtitles/5a/<id1>/1.srt" -map 0:2 -an -vn -c:s copy -flush_packets 1 "<root>/data/subtitles/5a/<id1>/2.ass" -map 0:3 -an -vn -c:s srt -flush_packets 1 "<root>/data/subtitles/5a/<id1>/3.srt"
+  log Information: ffmpeg subtitle extraction completed for file:"<media>/subtitle-runs-acceptance-host/text.mkv" to <root>/data/subtitles/5a/<id1>/1.srt
+  log Information: Setting ass font within <root>/data/subtitles/5a/<id1>/2.ass
+  log Information: ffmpeg subtitle extraction completed for file:"<media>/subtitle-runs-acceptance-host/text.mkv" to <root>/data/subtitles/5a/<id1>/2.ass
+  log Information: ffmpeg subtitle extraction completed for file:"<media>/subtitle-runs-acceptance-host/text.mkv" to <root>/data/subtitles/5a/<id1>/3.srt
+  subtitle cache: 1.srt (51 bytes), 1.srt.meta (21 bytes), 2.ass (192 bytes), 2.ass.meta (21 bytes), 3.srt (51 bytes), 3.srt.meta (21 bytes)
+-- the same again, from the cache
+  ended
+  subtitle cache: 1.srt (51 bytes), 1.srt.meta (21 bytes), 2.ass (192 bytes), 2.ass.meta (21 bytes), 3.srt (51 bytes), 3.srt.meta (21 bytes)
+-- ffmpeg writes empty files
+  ended
+  log Information: <ffmpeg> -nostdin -y -i file:"<media>/subtitle-runs-acceptance-host/empty.mkv" -map 0:1 -an -vn -c:s copy -flush_packets 1 "<root>/data/subtitles/5a/<id2>/1.srt" -map 0:2 -an -vn -c:s copy -flush_packets 1 "<root>/data/subtitles/5a/<id2>/2.ass"
+  log Error: ffmpeg subtitle extraction failed for file:"<media>/subtitle-runs-acceptance-host/empty.mkv" to <root>/data/subtitles/5a/<id2>/1.srt
+  log Warning: Deleting extracted subtitle due to failure: <root>/data/subtitles/5a/<id2>/1.srt
+  log Error: ffmpeg subtitle extraction failed for file:"<media>/subtitle-runs-acceptance-host/empty.mkv" to <root>/data/subtitles/5a/<id2>/2.ass
+  log Warning: Deleting extracted subtitle due to failure: <root>/data/subtitles/5a/<id2>/2.ass
+  log Warning: Unable to get streams for File:<media>/subtitle-runs-acceptance-host/empty.mkv (FfmpegException)
+  subtitle cache: empty
+-- ffmpeg fails and says why
+  ended
+  log Information: <ffmpeg> -nostdin -y -i file:"<media>/subtitle-runs-acceptance-host/failing.mkv" -map 0:1 -an -vn -c:s copy -flush_packets 1 "<root>/data/subtitles/5a/<id3>/1.srt"
+  log Error: ffmpeg subtitle extraction failed for file:"<media>/subtitle-runs-acceptance-host/failing.mkv" to <root>/data/subtitles/5a/<id3>/1.srt
+  log Warning: Deleting extracted subtitle due to failure: <root>/data/subtitles/5a/<id3>/1.srt
+  log Error: ffmpeg subtitle extraction failed for file:"<media>/subtitle-runs-acceptance-host/failing.mkv": Invalid data found when processing input
+  log Warning: Unable to get streams for File:<media>/subtitle-runs-acceptance-host/failing.mkv (FfmpegException)
+  subtitle cache: empty
+-- ffmpeg writes the file and exits 2
+  ended
+  log Information: <ffmpeg> -nostdin -y -i file:"<media>/subtitle-runs-acceptance-host/exit-two.mkv" -map 0:1 -an -vn -c:s copy -flush_packets 1 "<root>/data/subtitles/5a/<id4>/1.srt"
+  log Information: ffmpeg subtitle extraction completed for file:"<media>/subtitle-runs-acceptance-host/exit-two.mkv" to <root>/data/subtitles/5a/<id4>/1.srt
+  subtitle cache: 1.srt (51 bytes), 1.srt.meta (21 bytes)
+-- VobSub and PGS (outputs the stand-in does not write)
+  ended
+  log Information: <ffmpeg> -nostdin -y -i file:"<media>/subtitle-runs-acceptance-host/images.mkv" -map 0:1 -an -vn -c:s srt -flush_packets 1 "<root>/data/subtitles/5a/<id5>/1.srt" -map 0:2 -an -vn -c:s copy -flush_packets 1 "<root>/data/subtitles/5a/<id5>/2.sup"
+  log Information: ffmpeg subtitle extraction completed for file:"<media>/subtitle-runs-acceptance-host/images.mkv" to <root>/data/subtitles/5a/<id5>/1.srt
+  log Error: ffmpeg subtitle extraction failed for file:"<media>/subtitle-runs-acceptance-host/images.mkv" to <root>/data/subtitles/5a/<id5>/2.sup
+  log Warning: Deleting extracted subtitle due to failure: <root>/data/subtitles/5a/<id5>/2.sup
+  log Warning: Unable to get streams for File:<media>/subtitle-runs-acceptance-host/images.mkv (FfmpegException)
+  subtitle cache: 1.srt (51 bytes)
+-- two streams in an external .mks
+  ended
+  log Debug: Subtitle file:"<media>/subtitle-runs-acceptance-host/mks-only.mkv" for file 1 is part in an MKS file. Skipping
+  log Debug: Subtitle file:"<media>/subtitle-runs-acceptance-host/mks-only.mkv" for file 2 is part in an MKS file. Skipping
+  log Information: <ffmpeg> -nostdin -y -i file:"<media>/subtitle-runs-acceptance-host/external.mks" -map 0:0 -an -vn -c:s copy -flush_packets 1 "<root>/data/subtitles/5a/<id6>/1.srt" -map 0:1 -an -vn -c:s copy -flush_packets 1 "<root>/data/subtitles/5a/<id6>/2.ass"
+  log Information: ffmpeg subtitle extraction completed for file:"<media>/subtitle-runs-acceptance-host/external.mks" to <root>/data/subtitles/5a/<id6>/1.srt
+  log Information: Setting ass font within <root>/data/subtitles/5a/<id6>/2.ass
+  log Information: ffmpeg subtitle extraction completed for file:"<media>/subtitle-runs-acceptance-host/external.mks" to <root>/data/subtitles/5a/<id6>/2.ass
+  subtitle cache: 1.srt (51 bytes), 1.srt.meta (21 bytes), 2.ass (192 bytes), 2.ass.meta (21 bytes)
+-- one embedded stream and one in an external .mks
+  ended
+  log Debug: Subtitle file:"<media>/subtitle-runs-acceptance-host/with-mks.mkv" for file 2 is part in an MKS file. Skipping
+  log Information: <ffmpeg> -nostdin -y -i file:"<media>/subtitle-runs-acceptance-host/with-mks.mkv" -map 0:1 -an -vn -c:s copy -flush_packets 1 "<root>/data/subtitles/5a/<id7>/1.srt"
+  log Information: ffmpeg subtitle extraction completed for file:"<media>/subtitle-runs-acceptance-host/with-mks.mkv" to <root>/data/subtitles/5a/<id7>/1.srt
+  log Warning: Unable to get streams for File:<media>/subtitle-runs-acceptance-host/with-mks.mkv (NullReferenceException)
+  subtitle cache: 1.srt (51 bytes), 1.srt.meta (21 bytes)
+== character sets of external files
+-- utf8.srt
+  character set: "utf-8"
+  ended
+  log Debug: charset utf-8 detected for <media>/subtitle-runs-acceptance-host/utf8.srt
+  subtitle cache: no folder
+-- latin1.srt
+  character set: "iso-8859-1"
+  ended
+  log Debug: charset iso-8859-1 detected for <media>/subtitle-runs-acceptance-host/latin1.srt
+  subtitle cache: no folder
+-- utf16.ass
+  character set: ""
+  ended
+  log Debug: charset  detected for <media>/subtitle-runs-acceptance-host/utf16.ass
+  subtitle cache: no folder
+-- utf16.srt
+  character set: ""
+  ended
+  log Debug: charset  detected for <media>/subtitle-runs-acceptance-host/utf16.srt
+  subtitle cache: no folder
+== external subtitles of a video
+-- the UTF-8 .srt as srt
+  served a file stream, writable False, no buffer to be had
+  body: 1 | 00:00:01,000 --> 00:00:02,500 | Plain text, naïve café | 2 | 00:00:03,000 --> 00:00:04,500 | Plain text, naïve café
+  ended
+  subtitle cache: no folder
+-- the Latin-1 .srt as srt
+  served a memory stream, writable True, no buffer to be had
+  body: 1 | 00:00:01,000 --> 00:00:02,500 | Le café était très bon, à côté de la fenêtre. Où êtes-vous allé? Déjà vu, garçon, élève, août, Noël. | 2 | 00:00:03,000 --> 00:00:04,500 | Le café était très bon, à côté de la fenêtre. Où êtes-vous allé? Déjà vu, garçon, élève, août, Noël.
+  ended
+  log Debug: charset iso-8859-1 detected for <media>/subtitle-runs-acceptance-host/movie/subs.fr.srt
+  subtitle cache: no folder
+-- the UTF-8 .srt as vtt
+  served a memory stream, writable False, its buffer can be had
+  body: WEBVTT | 00:00:01.000 --> 00:00:02.500 | Plain text, naïve café | 00:00:03.000 --> 00:00:04.500 | Plain text, naïve café | 00:00:05.000 --> 00:00:06.500
+  ended
+  subtitle cache: no folder
+-- the UTF-16 .sami as srt
+  served a file stream, writable False, no buffer to be had
+  body: 1 | 00:00:01,000 --> 00:00:02,500 | Line from stream
+  ended
+  log Debug: charset utf-16le detected for <media>/subtitle-runs-acceptance-host/movie/subs.ja.sami
+  log Information: <ffmpeg> -nostdin -y  -i "<media>/subtitle-runs-acceptance-host/movie/subs.ja.sami" -c:s srt "<the movie's subtitle folder>/3.srt"
+  log Information: ffmpeg subtitle extraction completed for <media>/subtitle-runs-acceptance-host/movie/subs.ja.sami to <the movie's subtitle folder>/3.srt
+  subtitle cache: 3.srt (50 bytes), 3.srt.meta (22 bytes)
+-- the Latin-1 .sami as srt
+  served a file stream, writable False, no buffer to be had
+  body: 1 | 00:00:01,000 --> 00:00:02,500 | Line from stream
+  ended
+  log Debug: charset iso-8859-1 detected for <media>/subtitle-runs-acceptance-host/movie/subs.de.sami
+  log Information: <ffmpeg> -nostdin -y  -sub_charenc iso-8859-1 -i "<media>/subtitle-runs-acceptance-host/movie/subs.de.sami" -c:s srt "<the movie's subtitle folder>/4.srt"
+  log Information: ffmpeg subtitle extraction completed for <media>/subtitle-runs-acceptance-host/movie/subs.de.sami to <the movie's subtitle folder>/4.srt
+  subtitle cache: 3.srt (50 bytes), 3.srt.meta (22 bytes), 4.srt (50 bytes), 4.srt.meta (22 bytes)
+-- without a media source id
+  threw ArgumentNullException: Value cannot be null. (Parameter 'mediaSourceId')
+  subtitle cache: 3.srt (50 bytes), 3.srt.meta (22 bytes), 4.srt (50 bytes), 4.srt.meta (22 bytes)

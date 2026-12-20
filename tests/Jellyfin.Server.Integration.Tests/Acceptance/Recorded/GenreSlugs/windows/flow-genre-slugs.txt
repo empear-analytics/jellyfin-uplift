@@ -1,0 +1,36 @@
+-- genres by name
+GET /Genres/Action - Adventure?userId=<user>: 200 Genre "Action & Adventure"
+GET /Genres/Action & Adventure?userId=<user>: 200 Genre "Action & Adventure"
+GET /Genres/War-Politics?userId=<user>: 200 Genre ""
+GET /Genres/Who Knows-?userId=<user>: 200 Genre "Who Knows?"
+GET /Genres/Sci-Fi?userId=<user>: 200 Genre "Sci-Fi"
+GET /Genres/No Such-Genre?userId=<user>: 200 Genre ""
+GET /MusicGenres/Rock - Roll?userId=<user>: 200 MusicGenre "Rock & Roll"
+GET /MusicGenres/Rock & Roll?userId=<user>: 200 MusicGenre "Rock & Roll"
+GET /MusicGenres/Drum-n-Bass?userId=<user>: 200 MusicGenre "Drum-n-Bass"
+GET /MusicGenres/No Such-Genre?userId=<user>: 404
+GET /MusicGenres/Nothing?userId=<user>: 200 MusicGenre "Nothing"
+GET /Artists/Slug Band?userId=<user>: 200 MusicArtist "Slug Band"
+-- lists
+GET /Genres?userId=<user>&parentId=<movies>: Action & Adventure, Politics, Sci-Fi, War, Who Knows?
+GET /Genres?userId=<user>&parentId=<music>: Drum-n-Bass, Rock & Roll
+GET /Genres?userId=<user>&parentId=<movie>: Action & Adventure, Politics, Sci-Fi, War, Who Knows?
+GET /Genres?userId=<user>&parentId=<movies>&includeItemTypes=Movie: Action & Adventure (movie 1), Politics (movie 1), Sci-Fi (movie 1), War (movie 1), Who Knows? (movie 1)
+GET /MusicGenres?userId=<user>&parentId=<music>: Drum-n-Bass, Rock & Roll
+GET /MusicGenres?userId=<user>&parentId=<album>&includeItemTypes=MusicAlbum: 
+GET /Artists?userId=<user>&parentId=<music>&includeItemTypes=MusicAlbum: 
+GET /Artists?userId=<user>&parentId=<album>: 
+GET /Artists?userId=<user>&parentId=<music>&studios=Slug%20Label: 
+GET /Artists?userId=<user>&parentId=<music>&studios=No%20Such%20Label: 
+GET /Artists/AlbumArtists?userId=<user>&parentId=<music>&includeItemTypes=MusicAlbum: 
+GET /Artists/AlbumArtists?userId=<user>&parentId=<album>: 
+GET /Artists/AlbumArtists?userId=<user>&parentId=<music>&studios=Slug%20Label: 
+-- search hints
+Audio 01 - Slug Song: Album Slug Album
+Episode Slug Show S01E01: Series Slug Show, thumb image, backdrop image
+Movie Slug Movie: 
+MusicAlbum Slug Album: IsFolder true
+MusicArtist Slug Band: IsFolder true
+Series Slug Show: IsFolder true, Status Continuing, primary image, thumb image, backdrop image
+Studio Slug Label: 
+Studio Slug Studio:

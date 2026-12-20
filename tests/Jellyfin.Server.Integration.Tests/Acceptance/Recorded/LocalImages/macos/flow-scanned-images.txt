@@ -1,0 +1,294 @@
+-- Movie: 4
+movies/Bare (2004)/Bare (2004).mkv
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[]
+movies/Loose (2003).mkv
+GET /Items/<id2>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Loose (2003).png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+movies/Named (2002)/Named (2002).mkv
+GET /Items/<id3>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Named (2002)/Named (2002)-poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Named (2002)/Named (2002)-fanart.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 1,
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Named (2002)/Named (2002)-fanart.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+movies/Posters (2001)/Posters (2001).mkv
+GET /Items/<id4>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Art",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/clearart.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Banner",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/banner.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Disc",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/disc.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Logo",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/logo.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Thumb",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/landscape.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/fanart.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 1,
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/extrafanart/two.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 2,
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/extrafanart/one.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 3,
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/movies/Posters (2001)/backdrop2.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+-- Series: 1
+shows/Show I
+GET /Items/<id5>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/shows/Show I/poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Banner",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/shows/Show I/banner.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/shows/Show I/fanart.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+-- Season: 2
+shows/Show I/Season 01
+GET /Items/<id6>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/shows/Show I/season01-poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Banner",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/shows/Show I/season01-banner.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+shows/Show I/Specials
+GET /Items/<id7>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/shows/Show I/season-specials-poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+-- Episode: 3
+shows/Show I/Season 01/Show I S01E01.mkv
+GET /Items/<id8>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/shows/Show I/Season 01/Show I S01E01-thumb.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+shows/Show I/Season 01/Show I S01E02.mkv
+GET /Items/<id9>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/shows/Show I/Season 01/metadata/Show I S01E02.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+shows/Show I/Specials/Show I S00E01.mkv
+GET /Items/<id10>/Images -> 200 OK [application/json]
+[]
+-- MusicArtist: 1
+music/Band I
+GET /Items/<id11>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/music/Band I/folder.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/music/Band I/backdrop.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+-- MusicAlbum: 1
+music/Band I/Album I
+GET /Items/<id12>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/music/Band I/Album I/cover.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Disc",
+    "ImageTag": "<etag>",
+    "Path": "<media>/images-acceptance-host/music/Band I/Album I/disc.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]

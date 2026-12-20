@@ -1,0 +1,25 @@
+recording folders set: 204
+listings: 200
+favourite channel: 200
+liked channel: 200
+disliked channel: 200
+watched channel: 200
+recommended airing: Favourite Hour, Liked Hour, Watched Hour, Plain Hour, Disliked Hour (of 5)
+recommended airing, two: Favourite Hour, Liked Hour (of 5)
+recommended airing series: Liked Hour (of 1)
+recommended airing news: Disliked Hour (of 1)
+recommended to come: Later Kids, Later Talk (of 2)
+recommended to come, kids: Later Kids (of 1)
+timer for Later Kids: 204
+timers recording true: 
+timers recording false: Later Kids
+recording folders: Recorded Movies/movies, Recorded Shows/tvshows, Recordings/-
+recordings all: Cup Final/Movie, Old Film (2001)/Movie, Old Show S01E01 Pilot/Episode, Toon Time/Movie (of 4)
+recordings movies: Cup Final/Movie, Old Film (2001)/Movie, Toon Time/Movie (of 3)
+recordings not movies: Old Show S01E01 Pilot/Episode (of 1)
+recordings series: Old Show S01E01 Pilot/Episode (of 1)
+recordings not series: Cup Final/Movie, Old Film (2001)/Movie, Toon Time/Movie (of 3)
+recordings sports: Cup Final/Movie (of 1)
+recordings kids: Toon Time/Movie (of 1)
+recordings in progress:  (of 0)
+recordings first two: Cup Final/Movie, Toon Time/Movie (of 4)

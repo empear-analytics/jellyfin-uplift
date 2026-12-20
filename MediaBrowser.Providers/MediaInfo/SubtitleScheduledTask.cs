@@ -92,43 +92,8 @@ namespace MediaBrowser.Providers.MediaInfo
                 skipIfEmbeddedSubtitlesPresent = libraryOptions.SkipSubtitlesIfEmbeddedSubtitlesPresent;
                 skipIfAudioTrackMatches = libraryOptions.SkipSubtitlesIfAudioTrackMatches;
 
-                foreach (var lang in subtitleDownloadLanguages)
-                {
-                    var query = new InternalItemsQuery
-                    {
-                        MediaTypes = new[] { MediaType.Video },
-                        IsVirtualItem = false,
-                        IncludeItemTypes = types,
-                        DtoOptions = new DtoOptions(true),
-                        SourceTypes = new[] { SourceType.Library },
-                        Parent = library,
-                        Recursive = true,
-                        IncludeOwnedItems = true
-                    };
-
-                    if (skipIfAudioTrackMatches)
-                    {
-                        query.HasNoAudioTrackWithLanguage = lang;
-                    }
-
-                    if (skipIfEmbeddedSubtitlesPresent)
-                    {
-                        // Exclude if it already has any subtitles of the same language
-                        query.HasNoSubtitleTrackWithLanguage = lang;
-                    }
-                    else
-                    {
-                        // Exclude if it already has external subtitles of the same language
-                        query.HasNoExternalSubtitleTrackWithLanguage = lang;
-                    }
-
-                    var videosByLanguage = _libraryManager.GetItemList(query);
-
-                    foreach (var video in videosByLanguage)
-                    {
-                        dict[video.Id] = video;
-                    }
-                }
+                var scanContext = new LibraryScanContext(library, types, skipIfAudioTrackMatches, skipIfEmbeddedSubtitlesPresent);
+                AddVideosMissingSubtitles(scanContext, subtitleDownloadLanguages, dict);
             }
 
             var videos = dict.Values.ToList();
@@ -137,6 +102,38 @@ namespace MediaBrowser.Providers.MediaInfo
                 return;
             }
 
+            await DownloadSubtitlesForVideos(videos, progress, cancellationToken).ConfigureAwait(false);
+        }
+
+        private void AddVideosMissingSubtitles(LibraryScanContext scanContext, string[] subtitleDownloadLanguages, Dictionary<Guid, BaseItem> dict)
+        {
+            foreach (var lang in subtitleDownloadLanguages)
+            {
+                var query = new InternalItemsQuery
+                {
+                    MediaTypes = new[] { MediaType.Video },
+                    IsVirtualItem = false,
+                    IncludeItemTypes = scanContext.Types,
+                    DtoOptions = new DtoOptions(true),
+                    SourceTypes = new[] { SourceType.Library },
+                    Parent = scanContext.Library,
+                    Recursive = true,
+                    IncludeOwnedItems = true
+                };
+
+                ApplyLanguageFilters(query, lang, scanContext.SkipIfAudioTrackMatches, scanContext.SkipIfEmbeddedSubtitlesPresent);
+
+                var videosByLanguage = _libraryManager.GetItemList(query);
+
+                foreach (var video in videosByLanguage)
+                {
+                    dict[video.Id] = video;
+                }
+            }
+        }
+
+        private async Task DownloadSubtitlesForVideos(List<BaseItem> videos, IProgress<double> progress, CancellationToken cancellationToken)
+        {
             var numComplete = 0;
 
             foreach (var video in videos)
@@ -158,6 +155,25 @@ namespace MediaBrowser.Providers.MediaInfo
                 percent /= videos.Count;
 
                 progress.Report(100 * percent);
+            }
+        }
+
+        private static void ApplyLanguageFilters(InternalItemsQuery query, string lang, bool skipIfAudioTrackMatches, bool skipIfEmbeddedSubtitlesPresent)
+        {
+            if (skipIfAudioTrackMatches)
+            {
+                query.HasNoAudioTrackWithLanguage = lang;
+            }
+
+            if (skipIfEmbeddedSubtitlesPresent)
+            {
+                // Exclude if it already has any subtitles of the same language
+                query.HasNoSubtitleTrackWithLanguage = lang;
+            }
+            else
+            {
+                // Exclude if it already has external subtitles of the same language
+                query.HasNoExternalSubtitleTrackWithLanguage = lang;
             }
         }
 
@@ -216,5 +232,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 new TaskTriggerInfo { Type = TaskTriggerInfoType.IntervalTrigger, IntervalTicks = TimeSpan.FromHours(24).Ticks }
             };
         }
+
+        private readonly record struct LibraryScanContext(BaseItem Library, BaseItemKind[] Types, bool SkipIfAudioTrackMatches, bool SkipIfEmbeddedSubtitlesPresent);
     }
 }

@@ -86,9 +86,7 @@ namespace Emby.Naming.TV
                 filename = filename.Replace(cleanParent, string.Empty, StringComparison.OrdinalIgnoreCase);
             }
 
-            if (supportSpecialAliases &&
-                (filename.Equals("specials", StringComparison.OrdinalIgnoreCase) ||
-                 filename.Equals("extras", StringComparison.OrdinalIgnoreCase)))
+            if (IsSpecialAlias(supportSpecialAliases, filename))
             {
                 return (0, true);
             }
@@ -99,6 +97,11 @@ namespace Emby.Naming.TV
                 return (val, true);
             }
 
+            return MatchSeasonKeywordPattern(fileName, filename, supportSpecialAliases, supportNumericSeasonFolders);
+        }
+
+        private static (int? SeasonNumber, bool IsSeasonFolder) MatchSeasonKeywordPattern(string fileName, string filename, bool supportSpecialAliases, bool supportNumericSeasonFolders)
+        {
             bool isMixedLibrary = !supportNumericSeasonFolders && !supportSpecialAliases;
             var preMatch = ProcessPre().Match(filename);
             if (preMatch.Success)
@@ -110,16 +113,21 @@ namespace Emby.Naming.TV
 
                 return CheckMatch(preMatch);
             }
-            else
-            {
-                var postMatch = ProcessPost().Match(filename);
-                if (postMatch.Success && isMixedLibrary && !SeasonKeyword().IsMatch(fileName))
-                {
-                    return (null, false);
-                }
 
-                return CheckMatch(postMatch);
+            var postMatch = ProcessPost().Match(filename);
+            if (postMatch.Success && isMixedLibrary && !SeasonKeyword().IsMatch(fileName))
+            {
+                return (null, false);
             }
+
+            return CheckMatch(postMatch);
+        }
+
+        private static bool IsSpecialAlias(bool supportSpecialAliases, string filename)
+        {
+            return supportSpecialAliases &&
+                (filename.Equals("specials", StringComparison.OrdinalIgnoreCase) ||
+                 filename.Equals("extras", StringComparison.OrdinalIgnoreCase));
         }
 
         private static (int? SeasonNumber, bool IsSeasonFolder) CheckMatch(Match match)

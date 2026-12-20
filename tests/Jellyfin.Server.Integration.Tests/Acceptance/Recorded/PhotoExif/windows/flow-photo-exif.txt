@@ -1,0 +1,441 @@
+photos: 7
+-- blank-title.jpg
+GET /Items/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "Name": "blank-title",
+  "ServerId": "<id3>",
+  "Id": "<id1>",
+  "Etag": "<id4>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "blanktitle",
+  "ExternalUrls": "<masked>",
+  "Path": "<media>\\photo-exif-acceptance-host\\Exif\\blank-title.jpg",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Overview": "",
+  "Taglines": [],
+  "Genres": [],
+  "CommunityRating": 2,
+  "PlayAccess": "Full",
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "ParentId": "<id5>",
+  "Type": "Photo",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id6>",
+    "ItemId": "<id1>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id7>",
+  "Tags": [
+    "only keyword"
+  ],
+  "PrimaryImageAspectRatio": 2,
+  "Album": "Exif",
+  "AlbumId": "<id5>",
+  "ImageTags": {
+    "Primary": "<id8>"
+  },
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {
+    "Primary": [
+      "N504%Tg$fQg$fQg$hef+fQf+fQf+fQfQfQfQfQfQ"
+    ]
+  },
+  "Chapters": [],
+  "LocationType": "FileSystem",
+  "MediaType": "Photo",
+  "LockedFields": [],
+  "LockData": false,
+  "Width": 24,
+  "Height": 12
+}
+-- date-only.jpg
+GET /Items/<id9>?userId=<id2> -> 200 OK [application/json]
+{
+  "Name": "date-only",
+  "ServerId": "<id3>",
+  "Id": "<id9>",
+  "Etag": "<id10>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "dateonly",
+  "PremiereDate": "<time>",
+  "ExternalUrls": "<masked>",
+  "Path": "<media>\\photo-exif-acceptance-host\\Exif\\date-only.jpg",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Overview": "",
+  "Taglines": [],
+  "Genres": [],
+  "PlayAccess": "Full",
+  "ProductionYear": 1999,
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "ParentId": "<id5>",
+  "Type": "Photo",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id11>",
+    "ItemId": "<id9>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id7>",
+  "Tags": [],
+  "PrimaryImageAspectRatio": 2,
+  "Album": "Exif",
+  "AlbumId": "<id5>",
+  "ImageTags": {
+    "Primary": "<id12>"
+  },
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {
+    "Primary": [
+      "N504%Tg$fQg$fQg$hef+fQf+fQf+fQfQfQfQfQfQ"
+    ]
+  },
+  "Chapters": [],
+  "LocationType": "FileSystem",
+  "MediaType": "Photo",
+  "LockedFields": [],
+  "LockData": false,
+  "Width": 24,
+  "Height": 12,
+  "Software": "Edge Scanner"
+}
+-- full.jpg
+GET /Items/<id13>?userId=<id2> -> 200 OK [application/json]
+{
+  "Name": "Harbour Seen From The Pier",
+  "ServerId": "<id3>",
+  "Id": "<id13>",
+  "Etag": "<id14>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "harbour seen from pier",
+  "PremiereDate": "<time>",
+  "ExternalUrls": "<masked>",
+  "Path": "<media>\\photo-exif-acceptance-host\\Exif\\full.jpg",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Overview": "Boats in the fog",
+  "Taglines": [],
+  "Genres": [],
+  "CommunityRating": 4,
+  "PlayAccess": "Full",
+  "ProductionYear": 2024,
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "ParentId": "<id5>",
+  "Type": "Photo",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id15>",
+    "ItemId": "<id13>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id7>",
+  "Tags": [
+    "harbour",
+    "fog"
+  ],
+  "PrimaryImageAspectRatio": 2,
+  "Album": "Exif",
+  "AlbumId": "<id5>",
+  "ImageTags": {
+    "Primary": "<id16>"
+  },
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {
+    "Primary": [
+      "N504%Tg$fQg$fQg$hef+fQf+fQf+fQfQfQfQfQfQ"
+    ]
+  },
+  "Chapters": [],
+  "LocationType": "FileSystem",
+  "MediaType": "Photo",
+  "LockedFields": [],
+  "LockData": false,
+  "Width": 24,
+  "Height": 12,
+  "CameraMake": "Edge Optics",
+  "CameraModel": "Edge One",
+  "Software": "Edge Darkroom 2",
+  "ExposureTime": 0.004,
+  "FocalLength": 35,
+  "ImageOrientation": "RightTop",
+  "Aperture": 3,
+  "ShutterSpeed": 8,
+  "Latitude": 55.6,
+  "Longitude": 12.991666666666665,
+  "Altitude": 42,
+  "IsoSpeedRating": 400
+}
+-- signed-shutter.jpg
+GET /Items/<id17>?userId=<id2> -> 200 OK [application/json]
+{
+  "Name": "signed-shutter",
+  "ServerId": "<id3>",
+  "Id": "<id17>",
+  "Etag": "<id18>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "signedshutter",
+  "ExternalUrls": "<masked>",
+  "Path": "<media>\\photo-exif-acceptance-host\\Exif\\signed-shutter.jpg",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Overview": "",
+  "Taglines": [],
+  "Genres": [],
+  "PlayAccess": "Full",
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "ParentId": "<id5>",
+  "Type": "Photo",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id19>",
+    "ItemId": "<id17>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id7>",
+  "Tags": [],
+  "PrimaryImageAspectRatio": 2,
+  "Album": "Exif",
+  "AlbumId": "<id5>",
+  "ImageTags": {
+    "Primary": "<id20>"
+  },
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {
+    "Primary": [
+      "N504%Tg$fQg$fQg$hef+fQf+fQf+fQfQfQfQfQfQ"
+    ]
+  },
+  "Chapters": [],
+  "LocationType": "FileSystem",
+  "MediaType": "Photo",
+  "LockedFields": [],
+  "LockData": false,
+  "Width": 24,
+  "Height": 12,
+  "ImageOrientation": "BottomRight",
+  "Aperture": 4
+}
+-- titled.jpg
+GET /Items/<id21>?userId=<id2> -> 200 OK [application/json]
+{
+  "Name": "Title From The Camera",
+  "ServerId": "<id3>",
+  "Id": "<id21>",
+  "Etag": "<id22>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "title from camera",
+  "ExternalUrls": "<masked>",
+  "Path": "<media>\\photo-exif-acceptance-host\\Exif\\titled.jpg",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Overview": "Description From The Camera",
+  "Taglines": [],
+  "Genres": [],
+  "PlayAccess": "Full",
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "ParentId": "<id5>",
+  "Type": "Photo",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id23>",
+    "ItemId": "<id21>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id7>",
+  "Tags": [],
+  "PrimaryImageAspectRatio": 2,
+  "Album": "Exif",
+  "AlbumId": "<id5>",
+  "ImageTags": {
+    "Primary": "<id24>"
+  },
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {
+    "Primary": [
+      "N504%Tg$fQg$fQg$hef+fQf+fQf+fQfQfQfQfQfQ"
+    ]
+  },
+  "Chapters": [],
+  "LocationType": "FileSystem",
+  "MediaType": "Photo",
+  "LockedFields": [],
+  "LockData": false,
+  "Width": 24,
+  "Height": 12
+}
+-- top-left.jpg
+GET /Items/<id25>?userId=<id2> -> 200 OK [application/json]
+{
+  "Name": "top-left",
+  "ServerId": "<id3>",
+  "Id": "<id25>",
+  "Etag": "<id26>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "topleft",
+  "ExternalUrls": "<masked>",
+  "Path": "<media>\\photo-exif-acceptance-host\\Exif\\top-left.jpg",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Overview": "",
+  "Taglines": [],
+  "Genres": [],
+  "PlayAccess": "Full",
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "ParentId": "<id5>",
+  "Type": "Photo",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id27>",
+    "ItemId": "<id25>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id7>",
+  "Tags": [],
+  "PrimaryImageAspectRatio": 2,
+  "Album": "Exif",
+  "AlbumId": "<id5>",
+  "ImageTags": {
+    "Primary": "<id28>"
+  },
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {
+    "Primary": [
+      "N504%Tg$fQg$fQg$hef+fQf+fQf+fQfQfQfQfQfQ"
+    ]
+  },
+  "Chapters": [],
+  "LocationType": "FileSystem",
+  "MediaType": "Photo",
+  "LockedFields": [],
+  "LockData": false,
+  "Width": 24,
+  "Height": 12,
+  "CameraMake": "Edge Optics",
+  "ImageOrientation": "TopLeft",
+  "IsoSpeedRating": 100
+}
+-- untagged.webp
+GET /Items/<id29>?userId=<id2> -> 200 OK [application/json]
+{
+  "Name": "untagged",
+  "ServerId": "<id3>",
+  "Id": "<id29>",
+  "Etag": "<id30>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "untagged",
+  "ExternalUrls": "<masked>",
+  "Path": "<media>\\photo-exif-acceptance-host\\Exif\\untagged.webp",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Taglines": [],
+  "Genres": [],
+  "PlayAccess": "Full",
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "ParentId": "<id5>",
+  "Type": "Photo",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id31>",
+    "ItemId": "<id29>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id7>",
+  "Tags": [],
+  "PrimaryImageAspectRatio": 2,
+  "Album": "Exif",
+  "AlbumId": "<id5>",
+  "ImageTags": {
+    "Primary": "<id32>"
+  },
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {
+    "Primary": [
+      "N604%Sg$fQg$fQg$hef+fQf+fQf+fQfQfQfQfQfQ"
+    ]
+  },
+  "Chapters": [],
+  "LocationType": "FileSystem",
+  "MediaType": "Photo",
+  "LockedFields": [],
+  "LockData": false,
+  "Width": 20,
+  "Height": 10
+}
+-- the name of the titled photo is locked, renamed and the photo refreshed
+POST /Items/<id21> -> 204 NoContent [-]
+(empty)
+POST /Items/<id21>/Refresh?metadataRefreshMode=FullRefresh&replaceAllMetadata=true -> 204 NoContent [-]
+(empty)
+after the refresh: name Name Chosen By Hand, locked [Name]

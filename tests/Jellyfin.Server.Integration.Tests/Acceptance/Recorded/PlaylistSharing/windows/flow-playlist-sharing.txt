@@ -1,0 +1,41 @@
+-- the media type, from what a playlist is made of
+made of a movie: 200
+  made of a movie: Made of a movie, Video, public true, shares 0, items List One, runtime 0
+made of the album: 200
+  made of the album: Made of the album, Audio, public true, shares 0, items 01 - First Song, 02 - Second Song, runtime 0
+made of the artist: 200
+  made of the artist: Made of the artist, Audio, public true, shares 0, items , runtime 0
+made of the genre: 200
+  made of the genre: Made of the genre, Video, public true, shares 0, items , runtime 0
+made of the show: 200
+  made of the show: Made of the show, Video, public true, shares 0, items List Show S01E01, List Show S01E02, runtime 0
+made of an unknown item: 400
+-- two of the same name, and replacing the items
+Twice, first: 200
+Twice, second: 200
+  first: Twice, Video, public true, shares 0, items List One, runtime 0
+  second: Twice, Video, public true, shares 0, items List Two, runtime 0
+  playlist folders: Twice, Twice1
+replacing the first one's items: 204
+  first: Twice, Video, public true, shares 0, items List Two, List Three, runtime 0
+-- sharing
+Lister's playlist shared with an editor and a viewer: 200
+Lister's playlist shared with a viewer: 200
+Lister's public playlist: 200
+Lister's private playlist: 200
+sharing Shared Viewer with the viewer again, to edit: 204
+  shares of Shared Viewer: 200 Viewer (edits)
+unsharing Shared Both with the viewer: 204
+  shares of Shared Both: 200 Viewer, Editor (edits)
+- who may open each playlist while Lister exists
+Shared Both: administrator 404, Editor 200, Viewer 200
+Shared Viewer: administrator 404, Editor 404, Viewer 200
+Open List: administrator 200, Editor 200, Viewer 200
+Closed List: administrator 404, Editor 404, Viewer 404
+-- Lister is deleted
+deleting Lister: 204
+- who may open each playlist after Lister is deleted
+Shared Both: administrator 404, Editor 200, Viewer 200
+Shared Viewer: administrator 404, Editor 404, Viewer 200
+Open List: administrator 200, Editor 200, Viewer 200
+Closed List: administrator 404, Editor 404, Viewer 404

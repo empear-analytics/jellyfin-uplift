@@ -1,0 +1,10 @@
+-- after the scan
+movies: Stacked (2021) (Movie), file Stacked (2021) - 1080p - part1.mkv, part count 2, versions: 1080p - part1 [Stacked (2021) - 1080p - part1.mkv]; 720p [Stacked (2021) - 720p.mkv]
+movies: Versions (2020) (Movie), file Versions (2020) - 1080p.mkv, part count -, versions: 1080p [Versions (2020) - 1080p.mkv]; 720p [Versions (2020) - 720p.mkv]
+mixed: Stacked (2021) (Movie), file Stacked (2021) - 1080p - part1.mkv, part count 2, versions: 1080p - part1 [Stacked (2021) - 1080p - part1.mkv]; 720p [Stacked (2021) - 720p.mkv]
+mixed: Versions (2020) (Movie), file Versions (2020) - 1080p.mkv, part count -, versions: 1080p [Versions (2020) - 1080p.mkv]; 720p [Versions (2020) - 720p.mkv]
+-- after a third version is added to the mixed library and it is scanned
+movies: Stacked (2021) (Movie), file Stacked (2021) - 1080p - part1.mkv, part count 2, versions: 1080p - part1 [Stacked (2021) - 1080p - part1.mkv]; 720p [Stacked (2021) - 720p.mkv]
+movies: Versions (2020) (Movie), file Versions (2020) - 1080p.mkv, part count -, versions: 1080p [Versions (2020) - 1080p.mkv]; 720p [Versions (2020) - 720p.mkv]
+mixed: Stacked (2021) (Movie), file Stacked (2021) - 1080p - part1.mkv, part count 2, versions: 1080p - part1 [Stacked (2021) - 1080p - part1.mkv]; 720p [Stacked (2021) - 720p.mkv]
+mixed: Versions (2020) (Movie), file Versions (2020) - 1080p.mkv, part count -, versions: 1080p [Versions (2020) - 1080p.mkv]; 4K [Versions (2020) - 4K.mkv]; 720p [Versions (2020) - 720p.mkv]

@@ -1,0 +1,20 @@
+-- as an older server left them
+Folded Drama (Genre, a folder): modified as an older server left it, added as an older server left it
+Loose Comedy (Genre, a folder): modified as an older server left it, added as an older server left it
+Folded Studio (Studio, a folder): modified as an older server left it, added as an older server left it
+Folded Actor (Person, a folder): modified as an older server left it, added as an older server left it
+Loose Actor (Person, a folder): modified as an older server left it, added as an older server left it
+-- after the migration
+Folded Drama (Genre, a folder): modified the empty date (year 1), added the empty date (year 1)
+Loose Comedy (Genre, a folder): modified the empty date (year 1), added the empty date (year 1)
+Folded Studio (Studio, a folder): modified the empty date (year 1), added the empty date (year 1)
+Folded Actor (Person, a folder): modified as an older server left it, added as an older server left it
+Loose Actor (Person, a folder): modified as an older server left it, added as an older server left it
+dates added set not to follow the file creation time: 204
+dates added follow the file creation time, as read back: false
+-- after the migration with dates added not following the file creation time
+Folded Drama (Genre, a folder): modified the empty date (year 1), added as an older server left it
+Loose Comedy (Genre, a folder): modified the empty date (year 1), added as an older server left it
+Folded Studio (Studio, a folder): modified the empty date (year 1), added as an older server left it
+Folded Actor (Person, a folder): modified as an older server left it, added as an older server left it
+Loose Actor (Person, a folder): modified as an older server left it, added as an older server left it

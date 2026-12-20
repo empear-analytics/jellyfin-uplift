@@ -1,0 +1,88 @@
+GET /Items?userId=<id1>&parentId=<id2>&adjacentTo=<id3>&sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id4>",
+      "Id": "<id5>",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id6>",
+        "ItemId": "<id5>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id4>",
+      "Id": "<id7>",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id3>",
+        "ItemId": "<id7>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id4>",
+      "Id": "<id8>",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id9>",
+        "ItemId": "<id8>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+}

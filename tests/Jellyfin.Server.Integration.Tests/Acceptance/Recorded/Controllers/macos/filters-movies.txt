@@ -1,0 +1,26 @@
+GET /Items/Filters?parentId=<id1>&includeItemTypes=Movie -> 200 OK [application/json]
+{
+  "Genres": [
+    "Action",
+    "Comedy",
+    "Drama"
+  ],
+  "Tags": [
+    "tag1",
+    "tag2",
+    "tag3",
+    "tag4",
+    "tag5"
+  ],
+  "OfficialRatings": [
+    "PG",
+    "R"
+  ],
+  "Years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ]
+}

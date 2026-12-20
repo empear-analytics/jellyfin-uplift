@@ -1,0 +1,29 @@
+stand-in ffmpeg taken: True
+-- Failing (2021)
+listed: index 2, codec ttf, file broken.ttf, mime font/ttf, url -
+attachment 2: 500, text/plain, 25 bytes
+attachment 3: 404, application/json; charset=utf-8, 84 bytes
+attachment 4: 404, application/json; charset=utf-8, 84 bytes
+attachment 5: 404, application/json; charset=utf-8, 84 bytes
+attachment 2: 500, text/plain, 25 bytes
+attachment 99: 404, application/json; charset=utf-8, 85 bytes
+-- Fonts (2020)
+listed: index 2, codec ttf, file font.ttf, mime application/x-truetype-font, url -
+listed: index 3, codec otf, file fonts/nested.otf, mime application/vnd.ms-opentype, url -
+listed: index 4, codec mjpeg, file cover.jpg, mime image/jpeg, url -
+listed: index 5, codec ttf, file -, mime font/ttf, url -
+attachment 2: 200, application/x-truetype-font, "attachment 2"
+attachment 3: 200, application/vnd.ms-opentype, "attachment 3"
+attachment 4: 404, application/json; charset=utf-8, 105 bytes
+attachment 5: 200, font/ttf, "attachment 5"
+attachment 2: 200, application/x-truetype-font, "attachment 2"
+attachment 99: 404, application/json; charset=utf-8, 85 bytes
+-- Silent (2022)
+listed: index 2, codec ttf, file silent.ttf, mime font/ttf, url -
+attachment 2: 500, text/plain, 25 bytes
+attachment 3: 404, application/json; charset=utf-8, 84 bytes
+attachment 4: 404, application/json; charset=utf-8, 84 bytes
+attachment 5: 404, application/json; charset=utf-8, 84 bytes
+attachment 2: 500, text/plain, 25 bytes
+attachment 99: 404, application/json; charset=utf-8, 85 bytes
+unknown media source: 404, application/json; charset=utf-8, 56 bytes

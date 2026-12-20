@@ -1,0 +1,16 @@
+the source is used for songs: 204
+== after the scan
+Bare: artists [Remote Artist], album Remote Album, ids [MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzReleaseGroup=<id3>], asked the source 1 times
+Quiet: artists [Band], album Tag Album, ids [MusicBrainzAlbum=<id4>, MusicBrainzAlbumArtist=<id5>], asked the source 1 times
+Same: artists [Band], album -, ids [MusicBrainzAlbum=<id6>, MusicBrainzReleaseGroup=<id7>], asked the source 1 times
+Tagged: artists [band, Guest], album Remote Album, ids [MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzReleaseGroup=<id3>], asked the source 1 times
+== after a full refresh
+Bare: artists [Remote Artist], album Remote Album, ids [MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzReleaseGroup=<id3>], asked the source 2 times
+Quiet: artists [Band], album Tag Album, ids [MusicBrainzAlbum=<id4>, MusicBrainzAlbumArtist=<id5>], asked the source 2 times
+Same: artists [Band], album -, ids [MusicBrainzAlbum=<id6>, MusicBrainzReleaseGroup=<id7>], asked the source 2 times
+Tagged: artists [band, Guest], album Remote Album, ids [MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzReleaseGroup=<id3>], asked the source 2 times
+== after a full refresh replacing all metadata
+Bare: artists [Remote Artist], album Remote Album, ids [MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzReleaseGroup=<id3>], asked the source 3 times
+Quiet: artists [], album -, ids [MusicBrainzAlbum=<id4>, MusicBrainzAlbumArtist=<id5>], asked the source 3 times
+Same: artists [Band], album -, ids [MusicBrainzAlbum=<id6>, MusicBrainzReleaseGroup=<id7>], asked the source 3 times
+Tagged: artists [band, Guest], album Remote Album, ids [MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzReleaseGroup=<id3>], asked the source 3 times

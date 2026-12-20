@@ -1,0 +1,28 @@
+GET /Artists/<id1>/Similar?userId=<id2> -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Nobody",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "ChannelId": null,
+      "ProviderIds": {},
+      "Type": "MusicArtist",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Artist-Nobody",
+        "ItemId": "<id4>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

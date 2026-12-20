@@ -1,0 +1,67 @@
+stand-in ffmpeg taken: True
+trickplay options (320 wide, 2x2 tiles, every 10000 ms): 204
+Edges Local: extraction on, during scan False, next to the media False: 204
+Edges Beside: extraction on, during scan False, next to the media True: 204
+videos: Backdropped (2021), Deleted (2020), Linked (2022), Odd Folders (2020), Png Tiles (2021), theme video Loop
+== after the trickplay task
+-- Backdropped (2021): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/, 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+-- Deleted (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/, 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+-- Linked (2022): none
+   in the data folder: no folder
+   next to the media: no folder
+-- Odd Folders (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/, 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+-- Png Tiles (2021): 320: 320x180, tiles 2x2, thumbnails 2, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/, 320 - 2x2/0.png, 320 - 2x2/1.png
+-- theme video Loop: none
+   in the data folder: no folder
+   next to the media: no folder
+the data folder of Deleted (2020) is deleted
+== after the task runs again
+-- Backdropped (2021): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/, 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+-- Deleted (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/, 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+-- Linked (2022): none
+   in the data folder: no folder
+   next to the media: no folder
+-- Odd Folders (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/, 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+-- Png Tiles (2021): 320: 320x180, tiles 2x2, thumbnails 2, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/, 320 - 2x2/0.png, 320 - 2x2/1.png
+-- theme video Loop: none
+   in the data folder: no folder
+   next to the media: no folder
+trickplay options (320 wide, 2x2 tiles, every 500 ms): 204
+Edges Local: extraction on, during scan True, next to the media False: 204
+regenerate trickplay of Deleted (2020): 204
+configured interval afterwards: 1000
+== after regenerating with an interval of half a second
+-- Backdropped (2021): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/, 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+-- Deleted (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 1000, bandwidth set
+   in the data folder: 320 - 2x2/, 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+-- Linked (2022): none
+   in the data folder: no folder
+   next to the media: no folder
+-- Odd Folders (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/, 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+-- Png Tiles (2021): 320: 320x180, tiles 2x2, thumbnails 2, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/, 320 - 2x2/0.png, 320 - 2x2/1.png
+-- theme video Loop: none
+   in the data folder: no folder
+   next to the media: no folder

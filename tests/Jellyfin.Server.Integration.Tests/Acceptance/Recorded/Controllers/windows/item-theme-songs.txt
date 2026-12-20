@@ -1,0 +1,7 @@
+GET /Items/<id1>/ThemeSongs?userId=<id2> -> 200 OK [application/json]
+{
+  "OwnerId": "<id3>",
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

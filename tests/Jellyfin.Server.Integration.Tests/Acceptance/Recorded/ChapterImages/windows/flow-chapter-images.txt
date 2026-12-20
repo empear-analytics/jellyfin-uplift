@@ -1,0 +1,16 @@
+stand-in ffmpeg taken: True
+dummy chapters every 120 s: 204
+chapter image extraction on, during the scan True: 204
+== after the scan
+Chaptered (2020): Opening at 0.0 s (image); Chapter 2 at 120.0 s (image); Chapter 3 at 300.0 s (image); first chapter image 200, 320x180
+Dense (2023): One at 0.0 s; Two at 0.4 s; Three at 0.8 s; first chapter image 404, none
+Endless (2022): no chapters; first chapter image 404, none
+Plain (2021): Chapter 1 at 0.0 s (image); Chapter 2 at 120.0 s (image); Chapter 3 at 240.0 s (image); Chapter 4 at 360.0 s (image); Chapter 5 at 480.0 s (image); first chapter image 200, 320x180
+Unreadable (2024): First at 0.0 s; Second at 300.0 s; first chapter image 404, none
+chapter image extraction on, during the scan False: 204
+== after the chapter image task, with the failing grab working again
+Chaptered (2020): Opening at 0.0 s (image); Chapter 2 at 120.0 s (image); Chapter 3 at 300.0 s (image); first chapter image 200, 320x180
+Dense (2023): One at 0.0 s; Two at 0.4 s; Three at 0.8 s; first chapter image 404, none
+Endless (2022): no chapters; first chapter image 404, none
+Plain (2021): Chapter 1 at 0.0 s (image); Chapter 2 at 120.0 s (image); Chapter 3 at 240.0 s (image); Chapter 4 at 360.0 s (image); Chapter 5 at 480.0 s (image); first chapter image 200, 320x180
+Unreadable (2024): First at 0.0 s (image); Second at 300.0 s (image); first chapter image 200, 320x180

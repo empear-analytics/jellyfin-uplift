@@ -1,0 +1,25 @@
+items: 24
+books: Folder "books", shares its folder False, link False, source -
+books/Folder Book/Folder Book.mp3: AudioBook "Folder Book", shares its folder False, link False, source File
+books/Loose Book.mp3: AudioBook "Loose Book", shares its folder True, link False, source File
+books/Saga: Folder "Saga", shares its folder False, link False, source -
+books/Saga/Saga part1.mp3: AudioBook "Saga part1", shares its folder True, link False, source File
+books/Saga/Saga part2.mp3: AudioBook "Saga part2", shares its folder True, link False, source File
+books/Shelf: Folder "Shelf", shares its folder False, link False, source -
+books/Shelf/Bonus/Bonus Book.mp3: AudioBook "Bonus", shares its folder False, link False, source File
+books/Shelf/Book A.mp3: AudioBook "Book A", shares its folder True, link False, source File
+books/Shelf/Book B.mp3: AudioBook "Book B", shares its folder True, link False, source File
+books/Streamed Book.strm: AudioBook "Streamed Book", shares its folder True, link False, source File
+mixed: Folder "mixed", shares its folder False, link False, source -
+mixed/Mixed Link.strm: Movie "Mixed Link", shares its folder True, link True, source Http
+mixed/Mixed Song.mp3: Audio "Mixed Song", shares its folder True, link False, source File
+music: Folder "music", shares its folder False, link False, source -
+music/Cue Artist: MusicArtist "Cue Artist", shares its folder False, link False, source -
+music/Cue Artist/Cue Album: MusicAlbum "Cue Album", shares its folder False, link False, source -
+music/Cue Artist/Cue Album/Cue Album.flac: Audio "Cue Album", shares its folder True, link False, source File
+music/Plain Artist: MusicArtist "Plain Artist", shares its folder False, link False, source -
+music/Plain Artist/Plain Album: MusicAlbum "Plain Album", shares its folder False, link False, source -
+music/Plain Artist/Plain Album/01 - Plain.mp3: Audio "01 - Plain", shares its folder True, link False, source File
+music/Stream Artist: MusicArtist "Stream Artist", shares its folder False, link False, source -
+music/Stream Artist/Stream Album: MusicAlbum "Stream Album", shares its folder False, link False, source -
+music/Stream Artist/Stream Album/01 - Streamed.strm: Audio "01 - Streamed", shares its folder True, link True, source File

@@ -1,0 +1,61 @@
+versions: the movie 1080p, other 720p
+POST /UserItems/<id1>/UserData?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 30000000000,
+  "PlayCount": 0,
+  "IsFavorite": false,
+  "LastPlayedDate": "<time>",
+  "Played": false,
+  "Key": "<id3>",
+  "ItemId": "<id1>"
+}
+== the movie stopped halfway
+the movie alone: played false, position 30000000000, percentage -, last played <time>
+the movie in a list: played false, position 30000000000, percentage -, last played <time>
+the other version: played false, position 0, percentage -, last played -
+to resume: [the movie at 30000000000]
+POST /UserItems/<id4>/UserData?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 10000000000,
+  "PlayCount": 0,
+  "IsFavorite": false,
+  "LastPlayedDate": "<time>",
+  "Played": false,
+  "Key": "<id5>",
+  "ItemId": "<id4>"
+}
+== the other version started more recently
+the movie alone: played false, position 30000000000, percentage -, last played <time>
+the movie in a list: played false, position 30000000000, percentage -, last played <time>
+the other version: played false, position 10000000000, percentage -, last played <time>
+to resume: [the other version at 10000000000]
+POST /UserItems/<id4>/UserData?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": false,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id5>",
+  "ItemId": "<id4>"
+}
+== the other version finished more recently
+the movie alone: played true, position 0, percentage -, last played <time>
+the movie in a list: played true, position 0, percentage -, last played <time>
+the other version: played true, position 0, percentage -, last played <time>
+to resume: [the movie at 0]
+POST /UserItems/<id1>/UserData?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 15000000000,
+  "PlayCount": 0,
+  "IsFavorite": false,
+  "LastPlayedDate": "<time>",
+  "Played": false,
+  "Key": "<id3>",
+  "ItemId": "<id1>"
+}
+== the movie played again, most recently of all
+the movie alone: played false, position 15000000000, percentage -, last played <time>
+the movie in a list: played false, position 15000000000, percentage -, last played <time>
+the other version: played true, position 0, percentage -, last played <time>
+to resume: [the movie at 15000000000]

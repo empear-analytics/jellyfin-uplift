@@ -1,0 +1,260 @@
+stand-in ffmpeg taken: True
+own encoder took the stand-in: True
+default thread count is 2: False
+-- the defaults
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- 2 threads, quality 1
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads 2 -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads 2 -c:v mjpeg -qscale:v 1 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- quality 0
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 1 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- quality 31
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 31 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- quality 40
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 31 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- frame rate 23.976
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/23.976/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- no frame rate
+  threw InvalidOperationException: EncodingHelper returned invalid filter parameters.
+  stream height afterwards: 1080
+-- no frame rate, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- 1440x1080 stored as 16:9
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 810
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- 1440x1080 stored as 4:3
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- key frames only, failing on key frames
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\key-fail.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  log Warning: I-frame trickplay extraction failed, will attempt standard way. Input: <media>\trickplay-runs-acceptance-host\key-fail.mkv (FfmpegException)
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\key-fail.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+  output folder gone
+-- all frames, a file that fails on key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\key-fail.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- below normal priority
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- a stream the media source does not hold
+  threw InvalidOperationException: Unable to locate requested stream 
+  stream height afterwards: 1080
+-- hardware none, enhanced nvdec and native decoder off, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware none, enhanced nvdec and native decoder off, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware none, enhanced nvdec and native decoder on, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware none, enhanced nvdec and native decoder on, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware amf, enhanced nvdec and native decoder off, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware amf, enhanced nvdec and native decoder off, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware amf, enhanced nvdec and native decoder on, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware amf, enhanced nvdec and native decoder on, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware qsv, enhanced nvdec and native decoder off, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware qsv, enhanced nvdec and native decoder off, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -init_hw_device d3d11va=dx11:,vendor=0x8086 -init_hw_device qsv=qs@dx11 -filter_hw_device qs -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2:out_range=pc,format=nv12" -threads <default> -c:v mjpeg_qsv -global_quality:v 91 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware qsv, enhanced nvdec and native decoder on, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -init_hw_device d3d11va=dx11:,vendor=0x8086 -init_hw_device qsv=qs@dx11 -filter_hw_device qs -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware qsv, enhanced nvdec and native decoder on, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -init_hw_device d3d11va=dx11:,vendor=0x8086 -init_hw_device qsv=qs@dx11 -filter_hw_device qs -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2:out_range=pc,format=nv12" -threads <default> -c:v mjpeg_qsv -global_quality:v 91 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware nvenc, enhanced nvdec and native decoder off, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware nvenc, enhanced nvdec and native decoder off, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware nvenc, enhanced nvdec and native decoder on, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware nvenc, enhanced nvdec and native decoder on, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware v4l2m2m, enhanced nvdec and native decoder off, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware v4l2m2m, enhanced nvdec and native decoder off, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware v4l2m2m, enhanced nvdec and native decoder on, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware v4l2m2m, enhanced nvdec and native decoder on, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware vaapi, enhanced nvdec and native decoder off, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware vaapi, enhanced nvdec and native decoder off, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware vaapi, enhanced nvdec and native decoder on, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware vaapi, enhanced nvdec and native decoder on, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware videotoolbox, enhanced nvdec and native decoder off, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -hwaccel_flags +low_priority -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware videotoolbox, enhanced nvdec and native decoder off, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -hwaccel_flags +low_priority -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg_videotoolbox -qscale:v 109 -allow_sw 1 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware videotoolbox, enhanced nvdec and native decoder on, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -hwaccel_flags +low_priority -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware videotoolbox, enhanced nvdec and native decoder on, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -hwaccel_flags +low_priority -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg_videotoolbox -qscale:v 109 -allow_sw 1 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware rkmpp, enhanced nvdec and native decoder off, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware rkmpp, enhanced nvdec and native decoder off, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg_rkmpp -qp_init:v 90 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware rkmpp, enhanced nvdec and native decoder on, key frames only
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -skip_frame nokey -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- hardware rkmpp, enhanced nvdec and native decoder on, hardware encoding
+  returned a folder in the temp folder: True, 5 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg_rkmpp -qp_init:v 90 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- an ffmpeg that fails
+  threw FfmpegException: ffmpeg image extraction failed for <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\failing.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\failing.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- an ffmpeg that writes the images and exits 2
+  threw FfmpegException: ffmpeg image extraction failed for <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- an ffmpeg that writes no images
+  returned a folder in the temp folder: True, 0 images
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\none.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  output folder gone
+-- an ffmpeg that hangs, with a timeout of 300 ms
+  threw FfmpegException: ffmpeg image extraction failed for <hanging ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  stream height afterwards: 1080
+  log Information: Trickplay generation: <hanging ffmpeg> -loglevel error -threads <default> -i file:"<media>\trickplay-runs-acceptance-host\plain.mkv" -map 0:1 -an -sn -vf "setpts=N/25.000/TB,fps=0.10000000149011612,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=trunc(min(max(iw\,ih*(a*sar))\,320)/2)*2:trunc(ow/(a*sar)/2)*2,format=yuv420p" -threads <default> -c:v mjpeg -qscale:v 4 -fps_mode passthrough -f image2 "<temp>/<new folder>\%08d.jpg"
+  log Information: Trickplay process unresponsive.
+  log Information: Stopping trickplay extraction.
+  log Information: Killing ffmpeg process
+  output folder gone

@@ -1,0 +1,24 @@
+-- after the scan
+people found by "doe": Jane Doe
+First Credit: Jane Doe as Hero, Someone Else as Friend
+Second Credit: Jane Doe as Villain, Someone Else as Friend
+Third Credit: Jane Doe as Mentor, Someone Else as Friend
+lookup rows: Jane Doe/Actor with 3 credits; person items: Jane Doe
+-- with the duplicates older servers left
+people found by "doe": Jane Doe
+First Credit: Jane Doe as Hero, Someone Else as Friend, jane doe as Cameo, jane doe as Hero
+Second Credit: Jane Doe as Villain, Someone Else as Friend
+Third Credit: Jane Doe as Mentor, Someone Else as Friend
+lookup rows: Jane Doe/Actor with 3 credits, jane doe/Actor with 2 credits; person items: JANE DOE, Jane Doe
+-- after the migration
+people found by "doe": none
+First Credit: Someone Else as Friend
+Second Credit: Someone Else as Friend
+Third Credit: Someone Else as Friend
+lookup rows: Jane Doe/Actor with 4 credits; person items: JANE DOE
+-- after the migration is run again
+people found by "doe": none
+First Credit: Someone Else as Friend
+Second Credit: Someone Else as Friend
+Third Credit: Someone Else as Friend
+lookup rows: Jane Doe/Actor with 4 credits; person items: JANE DOE

@@ -1,0 +1,474 @@
+GET /LiveTv/Timers/Defaults?programId=<id1> -> 200 OK [application/json]
+{
+  "RecordAnyTime": true,
+  "SkipEpisodesInLibrary": true,
+  "RecordAnyChannel": false,
+  "KeepUpTo": 0,
+  "RecordNewOnly": true,
+  "Days": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "DayPattern": "Daily",
+  "ImageTags": {},
+  "Id": "<id2>",
+  "Type": "SeriesTimer",
+  "ServerId": "<id3>",
+  "ChannelId": "<id4>",
+  "ChannelName": "Acceptance Movies",
+  "ProgramId": "<id1>",
+  "ExternalProgramId": "movies.acc_<time>_<id5>",
+  "Name": "Sequel of Acceptance",
+  "StartDate": "<time>",
+  "EndDate": "<time>",
+  "ServiceName": "Emby",
+  "Priority": 0,
+  "PrePaddingSeconds": 0,
+  "PostPaddingSeconds": 0,
+  "IsPrePaddingRequired": false,
+  "IsPostPaddingRequired": false,
+  "KeepUntil": "UntilDeleted"
+}
+POST /LiveTv/Timers -> 204 NoContent [-]
+(empty)
+GET /LiveTv/Timers?isActive=false&isScheduled=true -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Status": "New",
+      "RunTimeTicks": 72000000000,
+      "ProgramInfo": {
+        "Name": "Sequel of Acceptance",
+        "ServerId": "<id3>",
+        "Id": "<id1>",
+        "Etag": "<id6>",
+        "DateCreated": "<time>",
+        "CanDelete": false,
+        "CanDownload": false,
+        "SortName": "sequel of acceptance",
+        "ExternalUrls": "<masked>",
+        "EnableMediaSourceDisplay": true,
+        "ChannelId": "<id4>",
+        "ChannelName": "Acceptance Movies",
+        "Taglines": [],
+        "Genres": [
+          "Movie",
+          "Action"
+        ],
+        "RunTimeTicks": 72000000000,
+        "ProductionYear": 2001,
+        "ChannelNumber": "2",
+        "RemoteTrailers": [],
+        "ProviderIds": {
+          "ProgramEtag": "<masked>"
+        },
+        "ParentId": "<id4>",
+        "Type": "Program",
+        "People": [],
+        "Studios": [],
+        "GenreItems": [
+          {
+            "Name": "Movie",
+            "Id": "<id7>"
+          },
+          {
+            "Name": "Action",
+            "Id": "<id8>"
+          }
+        ],
+        "LocalTrailerCount": 0,
+        "SpecialFeatureCount": 0,
+        "DisplayPreferencesId": "<id9>",
+        "Status": "New",
+        "Tags": [
+          "Premiere",
+          "Movie"
+        ],
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "Chapters": [],
+        "MediaType": "Video",
+        "EndDate": "<time>",
+        "LockedFields": [],
+        "LockData": false,
+        "StartDate": "<time>",
+        "IsMovie": true,
+        "IsPremiere": true,
+        "TimerId": "<id10>"
+      },
+      "Id": "<id10>",
+      "Type": "Timer",
+      "ServerId": "<id3>",
+      "ExternalId": "<id11>",
+      "ChannelId": "<id4>",
+      "ExternalChannelId": "<id5>",
+      "ChannelName": "Acceptance Movies",
+      "ProgramId": "<id1>",
+      "ExternalProgramId": "movies.acc_<time>_<id5>",
+      "Name": "Sequel of Acceptance",
+      "StartDate": "<time>",
+      "EndDate": "<time>",
+      "ServiceName": "Emby",
+      "Priority": 0,
+      "PrePaddingSeconds": 0,
+      "PostPaddingSeconds": 0,
+      "IsPrePaddingRequired": false,
+      "IsPostPaddingRequired": false,
+      "KeepUntil": "UntilDeleted"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /LiveTv/Timers/<id10> -> 200 OK [application/json]
+{
+  "Status": "New",
+  "RunTimeTicks": 72000000000,
+  "ProgramInfo": {
+    "Name": "Sequel of Acceptance",
+    "ServerId": "<id3>",
+    "Id": "<id1>",
+    "Etag": "<id6>",
+    "DateCreated": "<time>",
+    "CanDelete": false,
+    "CanDownload": false,
+    "SortName": "sequel of acceptance",
+    "ExternalUrls": "<masked>",
+    "EnableMediaSourceDisplay": true,
+    "ChannelId": "<id4>",
+    "ChannelName": "Acceptance Movies",
+    "Taglines": [],
+    "Genres": [
+      "Movie",
+      "Action"
+    ],
+    "RunTimeTicks": 72000000000,
+    "ProductionYear": 2001,
+    "ChannelNumber": "2",
+    "RemoteTrailers": [],
+    "ProviderIds": {
+      "ProgramEtag": "<masked>"
+    },
+    "ParentId": "<id4>",
+    "Type": "Program",
+    "People": [],
+    "Studios": [],
+    "GenreItems": [
+      {
+        "Name": "Movie",
+        "Id": "<id7>"
+      },
+      {
+        "Name": "Action",
+        "Id": "<id8>"
+      }
+    ],
+    "LocalTrailerCount": 0,
+    "SpecialFeatureCount": 0,
+    "DisplayPreferencesId": "<id9>",
+    "Status": "New",
+    "Tags": [
+      "Premiere",
+      "Movie"
+    ],
+    "ImageTags": {},
+    "BackdropImageTags": [],
+    "ImageBlurHashes": {},
+    "Chapters": [],
+    "MediaType": "Video",
+    "EndDate": "<time>",
+    "LockedFields": [],
+    "LockData": false,
+    "StartDate": "<time>",
+    "IsMovie": true,
+    "IsPremiere": true,
+    "TimerId": "<id10>"
+  },
+  "Id": "<id10>",
+  "Type": "Timer",
+  "ServerId": "<id3>",
+  "ExternalId": "<id11>",
+  "ChannelId": "<id4>",
+  "ExternalChannelId": "<id5>",
+  "ChannelName": "Acceptance Movies",
+  "ProgramId": "<id1>",
+  "ExternalProgramId": "movies.acc_<time>_<id5>",
+  "Name": "Sequel of Acceptance",
+  "StartDate": "<time>",
+  "EndDate": "<time>",
+  "ServiceName": "Emby",
+  "Priority": 0,
+  "PrePaddingSeconds": 0,
+  "PostPaddingSeconds": 0,
+  "IsPrePaddingRequired": false,
+  "IsPostPaddingRequired": false,
+  "KeepUntil": "UntilDeleted"
+}
+POST /LiveTv/Timers/<id10> -> 204 NoContent [-]
+(empty)
+GET /LiveTv/Timers/<id10> -> 200 OK [application/json]
+{
+  "Status": "New",
+  "RunTimeTicks": 72000000000,
+  "ProgramInfo": {
+    "Name": "Sequel of Acceptance",
+    "ServerId": "<id3>",
+    "Id": "<id1>",
+    "Etag": "<id6>",
+    "DateCreated": "<time>",
+    "CanDelete": false,
+    "CanDownload": false,
+    "SortName": "sequel of acceptance",
+    "ExternalUrls": "<masked>",
+    "EnableMediaSourceDisplay": true,
+    "ChannelId": "<id4>",
+    "ChannelName": "Acceptance Movies",
+    "Taglines": [],
+    "Genres": [
+      "Movie",
+      "Action"
+    ],
+    "RunTimeTicks": 72000000000,
+    "ProductionYear": 2001,
+    "ChannelNumber": "2",
+    "RemoteTrailers": [],
+    "ProviderIds": {
+      "ProgramEtag": "<masked>"
+    },
+    "ParentId": "<id4>",
+    "Type": "Program",
+    "People": [],
+    "Studios": [],
+    "GenreItems": [
+      {
+        "Name": "Movie",
+        "Id": "<id7>"
+      },
+      {
+        "Name": "Action",
+        "Id": "<id8>"
+      }
+    ],
+    "LocalTrailerCount": 0,
+    "SpecialFeatureCount": 0,
+    "DisplayPreferencesId": "<id9>",
+    "Status": "New",
+    "Tags": [
+      "Premiere",
+      "Movie"
+    ],
+    "ImageTags": {},
+    "BackdropImageTags": [],
+    "ImageBlurHashes": {},
+    "Chapters": [],
+    "MediaType": "Video",
+    "EndDate": "<time>",
+    "LockedFields": [],
+    "LockData": false,
+    "StartDate": "<time>",
+    "IsMovie": true,
+    "IsPremiere": true,
+    "TimerId": "<id10>"
+  },
+  "Id": "<id10>",
+  "Type": "Timer",
+  "ServerId": "<id3>",
+  "ExternalId": "<id11>",
+  "ChannelId": "<id4>",
+  "ExternalChannelId": "<id5>",
+  "ChannelName": "Acceptance Movies",
+  "ProgramId": "<id1>",
+  "ExternalProgramId": "movies.acc_<time>_<id5>",
+  "Name": "Sequel of Acceptance",
+  "StartDate": "<time>",
+  "EndDate": "<time>",
+  "ServiceName": "Emby",
+  "Priority": 0,
+  "PrePaddingSeconds": 120,
+  "PostPaddingSeconds": 300,
+  "IsPrePaddingRequired": false,
+  "IsPostPaddingRequired": false,
+  "KeepUntil": "UntilDeleted"
+}
+GET /LiveTv/Programs/<id1>?userId=<id12> -> 200 OK [application/json]
+{
+  "Name": "Sequel of Acceptance",
+  "ServerId": "<id3>",
+  "Id": "<id1>",
+  "Etag": "<id6>",
+  "DateCreated": "<time>",
+  "CanDelete": false,
+  "CanDownload": false,
+  "SortName": "sequel of acceptance",
+  "ExternalUrls": "<masked>",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": "<id4>",
+  "ChannelName": "Acceptance Movies",
+  "Taglines": [],
+  "Genres": [
+    "Movie",
+    "Action"
+  ],
+  "RunTimeTicks": 72000000000,
+  "PlayAccess": "Full",
+  "ProductionYear": 2001,
+  "ChannelNumber": "2",
+  "RemoteTrailers": [],
+  "ProviderIds": {
+    "ProgramEtag": "<masked>"
+  },
+  "ParentId": "<id4>",
+  "Type": "Program",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [
+    {
+      "Name": "Movie",
+      "Id": "<id7>"
+    },
+    {
+      "Name": "Action",
+      "Id": "<id8>"
+    }
+  ],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id13>",
+    "ItemId": "<id1>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id9>",
+  "Status": "New",
+  "Tags": [
+    "Premiere",
+    "Movie"
+  ],
+  "ImageTags": {},
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {},
+  "Chapters": [],
+  "MediaType": "Video",
+  "EndDate": "<time>",
+  "LockedFields": [],
+  "LockData": false,
+  "StartDate": "<time>",
+  "IsMovie": true,
+  "IsPremiere": true,
+  "TimerId": "<id10>"
+}
+GET /LiveTv/Timers?channelId=<id4> -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Status": "New",
+      "RunTimeTicks": 72000000000,
+      "ProgramInfo": {
+        "Name": "Sequel of Acceptance",
+        "ServerId": "<id3>",
+        "Id": "<id1>",
+        "Etag": "<id6>",
+        "DateCreated": "<time>",
+        "CanDelete": false,
+        "CanDownload": false,
+        "SortName": "sequel of acceptance",
+        "ExternalUrls": "<masked>",
+        "EnableMediaSourceDisplay": true,
+        "ChannelId": "<id4>",
+        "ChannelName": "Acceptance Movies",
+        "Taglines": [],
+        "Genres": [
+          "Movie",
+          "Action"
+        ],
+        "RunTimeTicks": 72000000000,
+        "ProductionYear": 2001,
+        "ChannelNumber": "2",
+        "RemoteTrailers": [],
+        "ProviderIds": {
+          "ProgramEtag": "<masked>"
+        },
+        "ParentId": "<id4>",
+        "Type": "Program",
+        "People": [],
+        "Studios": [],
+        "GenreItems": [
+          {
+            "Name": "Movie",
+            "Id": "<id7>"
+          },
+          {
+            "Name": "Action",
+            "Id": "<id8>"
+          }
+        ],
+        "LocalTrailerCount": 0,
+        "SpecialFeatureCount": 0,
+        "DisplayPreferencesId": "<id9>",
+        "Status": "New",
+        "Tags": [
+          "Premiere",
+          "Movie"
+        ],
+        "ImageTags": {},
+        "BackdropImageTags": [],
+        "ImageBlurHashes": {},
+        "Chapters": [],
+        "MediaType": "Video",
+        "EndDate": "<time>",
+        "LockedFields": [],
+        "LockData": false,
+        "StartDate": "<time>",
+        "IsMovie": true,
+        "IsPremiere": true,
+        "TimerId": "<id10>"
+      },
+      "Id": "<id10>",
+      "Type": "Timer",
+      "ServerId": "<id3>",
+      "ExternalId": "<id11>",
+      "ChannelId": "<id4>",
+      "ExternalChannelId": "<id5>",
+      "ChannelName": "Acceptance Movies",
+      "ProgramId": "<id1>",
+      "ExternalProgramId": "movies.acc_<time>_<id5>",
+      "Name": "Sequel of Acceptance",
+      "StartDate": "<time>",
+      "EndDate": "<time>",
+      "ServiceName": "Emby",
+      "Priority": 0,
+      "PrePaddingSeconds": 120,
+      "PostPaddingSeconds": 300,
+      "IsPrePaddingRequired": false,
+      "IsPostPaddingRequired": false,
+      "KeepUntil": "UntilDeleted"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /LiveTv/Timers?channelId=<id14> -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+DELETE /LiveTv/Timers/<id10> -> 204 NoContent [-]
+(empty)
+GET /LiveTv/Timers -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+DELETE /LiveTv/Timers/nosuch -> 404 NotFound [text/plain]
+Error processing request.

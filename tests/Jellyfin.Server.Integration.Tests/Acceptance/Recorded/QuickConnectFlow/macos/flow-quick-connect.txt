@@ -1,0 +1,19 @@
+device starts a request: 200, authenticated false, device Quick Phone, app Jellyfin Acceptance 10.8.0, code of 6 digits
+device polls: 200, authenticated false, device Quick Phone, app Jellyfin Acceptance 10.8.0, code of 6 digits
+device signs in before the code is authorized: 404
+administrator authorizes the code: 200, true
+device polls again: 200, authenticated true, device Quick Phone, app Jellyfin Acceptance 10.8.0, code of 6 digits
+administrator authorizes the code again: 500
+device signs in: 200, as the administrator, token yes, session device Quick Phone
+device with its token asks who it is: 200, the administrator
+another user authorizes a code for themselves: 200, true
+  device signs in with it: 200, as the other user
+another user authorizes a code for the administrator: 403, -
+  device signs in with it: 404, as -
+administrator authorizes an unknown code: 404
+quick connect switched off: 204
+  enabled: 200, false
+  device starts a request: 401
+  device polls: 401
+  administrator authorizes: 401
+  device signs in: 401

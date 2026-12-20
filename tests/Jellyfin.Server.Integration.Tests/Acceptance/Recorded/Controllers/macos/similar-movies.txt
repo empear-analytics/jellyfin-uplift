@@ -1,0 +1,49 @@
+GET /Movies/<id1>/Similar?userId=<id2>&limit=3&fields=Genres -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "Genres": [
+        "Action",
+        "Drama"
+      ],
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "ProviderIds": {},
+      "IsFolder": false,
+      "Type": "Movie",
+      "GenreItems": [
+        {
+          "Name": "Action",
+          "Id": "<id5>"
+        },
+        {
+          "Name": "Drama",
+          "Id": "<id6>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id7>",
+        "ItemId": "<id4>"
+      },
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

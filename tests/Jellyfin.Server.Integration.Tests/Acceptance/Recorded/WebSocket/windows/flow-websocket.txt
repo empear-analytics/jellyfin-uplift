@@ -1,0 +1,20 @@
+connect with no token: refused (Incomplete handshake, status code: 403)
+connect with a wrong token: refused (Incomplete handshake, status code: 403)
+connect with the token: Open
+on connect: ForceKeepAlive (Open)
+after KeepAlive: KeepAlive (Open)
+sessions pushed: True
+a pushed session has: Client, DeviceName, Id, PlayState, SupportsRemoteControl, UserId
+after SessionsStart: Sessions (Open)
+scheduled tasks pushed: True
+pushed tasks: 18
+after ScheduledTasksInfoStart: ScheduledTasksInfo (Open)
+activity log pushed: True
+while subscribed: ActivityLogEntry (Open)
+after stopping the subscriptions (periodic types should be gone):  (Open)
+after a late subscription stopped early:  (Open)
+sent {"MessageType":"NoSuchMessage","Data":"x"}: ForceKeepAlive, close NormalClosure; then CloseReceived
+sent {}: ForceKeepAlive; then Open
+sent {"MessageType":"KeepAlive","Data":{"odd":1}}: ForceKeepAlive, KeepAlive; then Open
+sent not json: ForceKeepAlive, close NormalClosure; then CloseReceived
+sent [1,2]: ForceKeepAlive, close NormalClosure; then CloseReceived

@@ -1,0 +1,143 @@
+listings: 200
+programmes: One Off on Series Alt at +30h; Weekly Show Fifth on Series Alt at +97h; Weekly Show Fifth on Series SD at +96h; Weekly Show First on Series HD at +25h; Weekly Show First on Series SD at +24h; Weekly Show Fourth on Series Alt at +84h; Weekly Show Second on Series SD at +48h; Weekly Show Third on Series SD at +72h
+defaults: any channel false, any time true, new only true, skip in library true, days 7
+series timer created: 204
+series timer Weekly Show: days Saturday,Sunday (Weekends), any channel false, any time false, new only true, skip in library true, keep up to 3, image True
+-- timers for one channel, one time, new only
+Weekly Show / Fifth on Series SD at +96h: New (series)
+Weekly Show / First on Series SD at +24h: New (series)
+Weekly Show / Second on Series SD at +48h: New (series)
+Weekly Show / Third on Series SD at +72h: Cancelled (series)
+series timer updated (any channel, any time, weekdays): 204
+series timer Weekly Show: days Monday,Tuesday,Wednesday,Thursday,Friday (Weekdays), any channel true, any time true, new only true, skip in library true, keep up to 3, image True
+-- timers any channel, any time, weekdays
+Weekly Show / Fifth on Series Alt at +97h: Cancelled (series)
+Weekly Show / Fifth on Series SD at +96h: New (series)
+Weekly Show / First on Series HD at +25h: Cancelled (series)
+Weekly Show / First on Series SD at +24h: New (series)
+Weekly Show / Fourth on Series Alt at +84h: New (series)
+Weekly Show / Second on Series SD at +48h: New (series)
+Weekly Show / Third on Series SD at +72h: Cancelled (series)
+series timer updated (repeats too, every day): 204
+series timer Weekly Show: days Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday (Daily), any channel true, any time true, new only false, skip in library true, keep up to 3, image True
+-- timers repeats too, every day
+Weekly Show / Fifth on Series Alt at +97h: Cancelled (series)
+Weekly Show / Fifth on Series SD at +96h: New (series)
+Weekly Show / First on Series HD at +25h: Cancelled (series)
+Weekly Show / First on Series SD at +24h: New (series)
+Weekly Show / Fourth on Series Alt at +84h: New (series)
+Weekly Show / Second on Series SD at +48h: New (series)
+Weekly Show / Third on Series SD at +72h: New (series)
+series timer updated (one odd day): 204
+series timer Weekly Show: days Wednesday (no pattern), any channel true, any time true, new only false, skip in library true, keep up to 3, image True
+-- timers one odd day
+Weekly Show / Fifth on Series Alt at +97h: Cancelled (series)
+Weekly Show / Fifth on Series SD at +96h: New (series)
+Weekly Show / First on Series HD at +25h: Cancelled (series)
+Weekly Show / First on Series SD at +24h: New (series)
+Weekly Show / Fourth on Series Alt at +84h: New (series)
+Weekly Show / Second on Series SD at +48h: New (series)
+Weekly Show / Third on Series SD at +72h: New (series)
+single timer: 204
+single timer again: 400
+GET /LiveTv/Timers/<id1> -> 200 OK [application/json]
+{
+  "Status": "New",
+  "RunTimeTicks": 36000000000,
+  "ProgramInfo": {
+    "Name": "One Off",
+    "ServerId": "<id2>",
+    "Id": "<id3>",
+    "Etag": "<id4>",
+    "DateCreated": "<time>",
+    "CanDelete": false,
+    "CanDownload": false,
+    "SortName": "one off",
+    "ExternalUrls": "<masked>",
+    "EnableMediaSourceDisplay": true,
+    "ChannelId": "<id5>",
+    "ChannelName": "Series Alt",
+    "Taglines": [],
+    "Genres": [
+      "News"
+    ],
+    "RunTimeTicks": 36000000000,
+    "ChannelNumber": "43",
+    "RemoteTrailers": [],
+    "ProviderIds": {
+      "ProgramEtag": "<masked>"
+    },
+    "ParentId": "<id5>",
+    "Type": "Program",
+    "People": [],
+    "Studios": [],
+    "GenreItems": [
+      {
+        "Name": "News",
+        "Id": "<id6>"
+      }
+    ],
+    "LocalTrailerCount": 0,
+    "SpecialFeatureCount": 0,
+    "DisplayPreferencesId": "<id7>",
+    "Status": "New",
+    "Tags": [
+      "News"
+    ],
+    "ImageTags": {},
+    "BackdropImageTags": [],
+    "ImageBlurHashes": {},
+    "Chapters": [],
+    "MediaType": "Video",
+    "EndDate": "<time>",
+    "LockedFields": [],
+    "LockData": false,
+    "StartDate": "<time>",
+    "IsNews": true,
+    "TimerId": "<id1>"
+  },
+  "Id": "<id1>",
+  "Type": "Timer",
+  "ServerId": "<id2>",
+  "ExternalId": "<id8>",
+  "ChannelId": "<id5>",
+  "ExternalChannelId": "seriestuner_st.alt",
+  "ChannelName": "Series Alt",
+  "ProgramId": "<id3>",
+  "ExternalProgramId": "st.alt_<time>_seriestuner_st.alt",
+  "Name": "One Off",
+  "StartDate": "<time>",
+  "EndDate": "<time>",
+  "ServiceName": "Emby",
+  "Priority": 0,
+  "PrePaddingSeconds": 0,
+  "PostPaddingSeconds": 0,
+  "IsPrePaddingRequired": false,
+  "IsPostPaddingRequired": false,
+  "KeepUntil": "UntilDeleted"
+}
+single timer cancelled: 204
+-- timers after cancelling the single timer
+Weekly Show / Fifth on Series Alt at +97h: Cancelled (series)
+Weekly Show / Fifth on Series SD at +96h: New (series)
+Weekly Show / First on Series HD at +25h: Cancelled (series)
+Weekly Show / First on Series SD at +24h: New (series)
+Weekly Show / Fourth on Series Alt at +84h: New (series)
+Weekly Show / Second on Series SD at +48h: New (series)
+Weekly Show / Third on Series SD at +72h: New (series)
+single timer once more: 204
+-- timers after timing it once more
+One Off / - on Series Alt at +30h: New
+Weekly Show / Fifth on Series Alt at +97h: Cancelled (series)
+Weekly Show / Fifth on Series SD at +96h: New (series)
+Weekly Show / First on Series HD at +25h: Cancelled (series)
+Weekly Show / First on Series SD at +24h: New (series)
+Weekly Show / Fourth on Series Alt at +84h: New (series)
+Weekly Show / Second on Series SD at +48h: New (series)
+Weekly Show / Third on Series SD at +72h: New (series)
+timers of the series timer: 7
+scheduled timers: 6
+series timer deleted: 204
+deleted series timer read: 404
+-- timers after deleting the series timer
+One Off / - on Series Alt at +30h: New

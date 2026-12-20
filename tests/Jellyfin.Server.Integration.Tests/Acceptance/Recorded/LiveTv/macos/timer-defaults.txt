@@ -1,0 +1,37 @@
+GET /LiveTv/Timers/Defaults?programId=<id1> -> 200 OK [application/json]
+{
+  "RecordAnyTime": true,
+  "SkipEpisodesInLibrary": true,
+  "RecordAnyChannel": false,
+  "KeepUpTo": 0,
+  "RecordNewOnly": true,
+  "Days": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "DayPattern": "Daily",
+  "ImageTags": {},
+  "Id": "<id2>",
+  "Type": "SeriesTimer",
+  "ServerId": "<id3>",
+  "ChannelId": "<id4>",
+  "ChannelName": "Acceptance Movies",
+  "ProgramId": "<id1>",
+  "ExternalProgramId": "movies.acc_<time>_<id5>",
+  "Name": "The Acceptance Movie",
+  "Overview": "A film about tests.",
+  "StartDate": "<time>",
+  "EndDate": "<time>",
+  "ServiceName": "Emby",
+  "Priority": 0,
+  "PrePaddingSeconds": 0,
+  "PostPaddingSeconds": 0,
+  "IsPrePaddingRequired": false,
+  "IsPostPaddingRequired": false,
+  "KeepUntil": "UntilDeleted"
+}

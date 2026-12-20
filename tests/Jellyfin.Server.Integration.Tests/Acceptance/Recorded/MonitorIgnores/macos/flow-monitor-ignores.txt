@@ -1,0 +1,13 @@
+POST /System/Configuration -> 204 NoContent [-]
+(empty)
+the folder of Ignores Vanished is deleted
+POST /Library/VirtualFolders/LibraryOptions -> 204 NoContent [-]
+(empty)
+libraries: Ignores Nested (realtime true, 1 location, exists True); Ignores Vanished (realtime true, 1 location, exists False); Ignores Watched (realtime false, 1 location, exists True)
+movies after the scan: Kept (2020) (versions 1)
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+files next to Kept: Kept (2020).mkv, folder.png, movie.nfo
+POST /Library/Media/Updated -> 204 NoContent [-]
+(empty)
+movies after the reports: Kept (2020) (versions 1)

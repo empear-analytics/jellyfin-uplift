@@ -1,0 +1,53 @@
+episodes: Alpha S00E01, Alpha S01E01, Alpha S01E02, Alpha S01E03, Alpha S02E01, Alpha S02E02, Bravo S01E01 - 1080p, Bravo S01E02 - 1080p, Charlie S01E01, Charlie S01E02, Charlie S01E03, Delta S01E01, Delta S01E02, Delta S01E03, Echo S01E01, Echo S01E02
+-- nothing played yet (total 0)
+
+-- after playing (total 3)
+Delta S1E2 Delta S01E02 [Delta S01E02.mkv]
+Bravo S1E2 Bravo S01E02 - 720p [Bravo S01E02 - 720p.mkv]
+Alpha S1E3 Alpha S01E03 [Alpha S01E03.mkv]
+-- without episodes in progress (total 2)
+Bravo S1E2 Bravo S01E02 - 720p [Bravo S01E02 - 720p.mkv]
+Alpha S1E3 Alpha S01E03 [Alpha S01E03.mkv]
+-- with rewatching (total 5)
+Charlie S1E2 Charlie S01E02 [Charlie S01E02.mkv]
+Delta S1E2 Delta S01E02 [Delta S01E02.mkv]
+Bravo S1E2 Bravo S01E02 - 720p [Bravo S01E02 - 720p.mkv]
+Alpha S1E3 Alpha S01E03 [Alpha S01E03.mkv]
+Alpha S0E1 Alpha Special [Alpha S00E01.mkv]
+-- watched since 2024-01-05 (total 2)
+Delta S1E2 Delta S01E02 [Delta S01E02.mkv]
+Bravo S1E2 Bravo S01E02 - 720p [Bravo S01E02 - 720p.mkv]
+-- first page of one (total 3)
+Delta S1E2 Delta S01E02 [Delta S01E02.mkv]
+-- second page of one (total 3)
+Bravo S1E2 Bravo S01E02 - 720p [Bravo S01E02 - 720p.mkv]
+-- Alpha alone (total 1)
+Alpha S1E3 Alpha S01E03 [Alpha S01E03.mkv]
+-- Charlie alone, all played (total 0)
+
+-- Charlie alone, rewatching (total 1)
+Charlie S1E2 Charlie S01E02 [Charlie S01E02.mkv]
+-- in the library (total 3)
+Delta S1E2 Delta S01E02 [Delta S01E02.mkv]
+Bravo S1E2 Bravo S01E02 - 720p [Bravo S01E02 - 720p.mkv]
+Alpha S1E3 Alpha S01E03 [Alpha S01E03.mkv]
+-- in a folder that does not exist (total 0)
+
+-- for a series that does not exist (total 3)
+Delta S1E2 Delta S01E02 [Delta S01E02.mkv]
+Bravo S1E2 Bravo S01E02 - 720p [Bravo S01E02 - 720p.mkv]
+Alpha S1E3 Alpha S01E03 [Alpha S01E03.mkv]
+-- Alpha after its first season, specials apart (total 1)
+Alpha S0E1 Alpha Special [Alpha S00E01.mkv]
+-- Alpha after its first season, specials within seasons (total 1)
+Alpha S0E1 Alpha Special [Alpha S00E01.mkv]
+-- Alpha after the special, specials within seasons (total 1)
+Alpha S2E1 Alpha S02E01 [Alpha S02E01.mkv]
+-- everything, specials within seasons and rewatching (total 5)
+Charlie S1E2 Charlie S01E02 [Charlie S01E02.mkv]
+Alpha S2E1 Alpha S02E01 [Alpha S02E01.mkv]
+Alpha S0E1 Alpha Special [Alpha S00E01.mkv]
+Delta S1E2 Delta S01E02 [Delta S01E02.mkv]
+Bravo S1E2 Bravo S01E02 - 720p [Bravo S01E02 - 720p.mkv]
+-- Alpha with its second episode unplayed again (total 1)
+Alpha S2E1 Alpha S02E01 [Alpha S02E01.mkv]

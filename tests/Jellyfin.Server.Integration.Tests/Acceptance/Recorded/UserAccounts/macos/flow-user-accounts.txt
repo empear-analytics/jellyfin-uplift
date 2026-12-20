@@ -1,0 +1,239 @@
+-- providers
+GET /Auth/Providers -> 200 OK [application/json]
+[
+  {
+    "Name": "Default",
+    "Id": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider"
+  }
+]
+GET /Auth/PasswordResetProviders -> 200 OK [application/json]
+[
+  {
+    "Name": "Default Password Reset Provider",
+    "Id": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider"
+  }
+]
+-- names that are not allowed
+POST /Users/New -> 400 BadRequest [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "Name": [
+      "The Name field is required."
+    ]
+  },
+  "traceId": "<trace>"
+}
+POST /Users/New -> 400 BadRequest [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "Name": [
+      "The Name field is required."
+    ]
+  },
+  "traceId": "<trace>"
+}
+POST /Users/New -> 400 BadRequest [text/plain]
+Error processing request.
+POST /Users/New -> 400 BadRequest [text/plain]
+Error processing request.
+-- renames
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Account Holder",
+  "ServerId": "<id1>",
+  "Id": "<id2>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Second Account",
+  "ServerId": "<id1>",
+  "Id": "<id3>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+POST /Users/<id2> -> 204 NoContent [-]
+(empty)
+name now: account holder
+POST /Users/<id2> -> 400 BadRequest [text/plain]
+Error processing request.
+name now: account holder
+POST /Users/<id2> -> 204 NoContent [-]
+(empty)
+name now: Account Holder
+-- policies
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+saved: schedules [{"Id":1,"UserId":"<id2>","DayOfWeek":"Monday","StartHour":8,"EndHour":17}], login attempts 3, all folders false, provider Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+saved: schedules [], login attempts -1, all folders true, provider Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+saved: schedules [], login attempts 5, all folders true, provider Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider
+-- profile picture
+POST /UserImage?userId=<id2> -> 204 NoContent [-]
+(empty)
+has a picture: True
+POST /UserImage?userId=<id2> -> 204 NoContent [-]
+(empty)
+has a picture: True
+DELETE /UserImage?userId=<id2> -> 204 NoContent [-]
+(empty)
+has a picture: False
+-- deleting
+DELETE /Users/<id4> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+-- logins (status only)
+login, no user name: 400
+login, blank user name: 400
+login, the holder: 200
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+saved: schedules [], login attempts 5, all folders true, provider No.Such.AuthenticationProvider
+login, the holder with an unknown provider: 401
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+saved: schedules [], login attempts 5, all folders true, provider jellyfin.server.implementations.users.defaultauthenticationprovider
+login, the holder with the provider in other letter case: 200
+provider after that login: jellyfin.server.implementations.users.defaultauthenticationprovider

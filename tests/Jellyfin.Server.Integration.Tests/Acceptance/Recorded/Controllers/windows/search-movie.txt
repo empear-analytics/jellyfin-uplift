@@ -1,0 +1,61 @@
+GET /Search/Hints?searchTerm=Movie -> 200 OK [application/json]
+{
+  "SearchHints": [
+    {
+      "ItemId": "<id1>",
+      "Id": "<id1>",
+      "Name": "Movie 1",
+      "ProductionYear": 2025,
+      "Type": "Movie",
+      "RunTimeTicks": 54000000000,
+      "MediaType": "Video",
+      "Artists": [],
+      "ChannelId": null
+    },
+    {
+      "ItemId": "<id2>",
+      "Id": "<id2>",
+      "Name": "Movie 2",
+      "ProductionYear": 2024,
+      "Type": "Movie",
+      "RunTimeTicks": 54000000000,
+      "MediaType": "Video",
+      "Artists": [],
+      "ChannelId": null
+    },
+    {
+      "ItemId": "<id3>",
+      "Id": "<id3>",
+      "Name": "Movie 3",
+      "ProductionYear": 2023,
+      "Type": "Movie",
+      "RunTimeTicks": 54000000000,
+      "MediaType": "Video",
+      "Artists": [],
+      "ChannelId": null
+    },
+    {
+      "ItemId": "<id4>",
+      "Id": "<id4>",
+      "Name": "Movie 4",
+      "ProductionYear": 2022,
+      "Type": "Movie",
+      "RunTimeTicks": 54000000000,
+      "MediaType": "Video",
+      "Artists": [],
+      "ChannelId": null
+    },
+    {
+      "ItemId": "<id5>",
+      "Id": "<id5>",
+      "Name": "Movie 5",
+      "ProductionYear": 2021,
+      "Type": "Movie",
+      "RunTimeTicks": 54000000000,
+      "MediaType": "Video",
+      "Artists": [],
+      "ChannelId": null
+    }
+  ],
+  "TotalRecordCount": 5
+}

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -168,9 +169,7 @@ public class AlbumMetadataService : MetadataService<MusicAlbum, AlbumInfo>
         if (ids.Length != 0)
         {
             var firstId = ids[0];
-            if (!string.IsNullOrEmpty(firstId)
-                && (string.IsNullOrEmpty(id)
-                    || !id.Equals(firstId, StringComparison.OrdinalIgnoreCase)))
+            if (IsFirstIdToSet(firstId, id))
             {
                 item.SetProviderId(provider, firstId);
                 return ItemUpdateType.MetadataEdit;
@@ -180,16 +179,28 @@ public class AlbumMetadataService : MetadataService<MusicAlbum, AlbumInfo>
         return ItemUpdateType.None;
     }
 
+    private static bool IsFirstIdToSet([NotNullWhen(true)] string? firstId, string? id)
+    {
+        return !string.IsNullOrEmpty(firstId)
+            && (string.IsNullOrEmpty(id)
+                || !id.Equals(firstId, StringComparison.OrdinalIgnoreCase));
+    }
+
     private void SetProviderId(MusicAlbum sourceItem, MusicAlbum targetItem, MetadataProvider provider)
     {
         var source = sourceItem.GetProviderId(provider);
         var target = targetItem.GetProviderId(provider);
-        if (!string.IsNullOrEmpty(source)
-            && (string.IsNullOrEmpty(target)
-                || !target.Equals(source, StringComparison.Ordinal)))
+        if (IsSourceIdToCopy(source, target))
         {
             targetItem.SetProviderId(provider, source);
         }
+    }
+
+    private static bool IsSourceIdToCopy([NotNullWhen(true)] string? source, string? target)
+    {
+        return !string.IsNullOrEmpty(source)
+            && (string.IsNullOrEmpty(target)
+                || !target.Equals(source, StringComparison.Ordinal));
     }
 
     private void SetPeople(MusicAlbum item)
@@ -198,31 +209,25 @@ public class AlbumMetadataService : MetadataService<MusicAlbum, AlbumInfo>
         {
             var people = new List<PersonInfo>();
 
-            foreach (var albumArtist in item.AlbumArtists)
-            {
-                if (!string.IsNullOrWhiteSpace(albumArtist))
-                {
-                    PeopleHelper.AddPerson(people, new PersonInfo
-                    {
-                        Name = albumArtist,
-                        Type = PersonKind.AlbumArtist
-                    });
-                }
-            }
-
-            foreach (var artist in item.Artists)
-            {
-                if (!string.IsNullOrWhiteSpace(artist))
-                {
-                    PeopleHelper.AddPerson(people, new PersonInfo
-                    {
-                        Name = artist,
-                        Type = PersonKind.Artist
-                    });
-                }
-            }
+            AddPeopleOfKind(people, item.AlbumArtists, PersonKind.AlbumArtist);
+            AddPeopleOfKind(people, item.Artists, PersonKind.Artist);
 
             LibraryManager.UpdatePeople(item, people);
+        }
+    }
+
+    private static void AddPeopleOfKind(List<PersonInfo> people, IEnumerable<string> names, PersonKind kind)
+    {
+        foreach (var name in names)
+        {
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                PeopleHelper.AddPerson(people, new PersonInfo
+                {
+                    Name = name,
+                    Type = kind
+                });
+            }
         }
     }
 
@@ -248,19 +253,16 @@ public class AlbumMetadataService : MetadataService<MusicAlbum, AlbumInfo>
             targetItem.Artists = targetItem.Artists.Concat(sourceItem.Artists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
-        if (replaceData || string.IsNullOrEmpty(targetItem.GetProviderId(MetadataProvider.MusicBrainzAlbumArtist)))
-        {
-            SetProviderId(sourceItem, targetItem, MetadataProvider.MusicBrainzAlbumArtist);
-        }
+        SetProviderIdIfReplaceable(sourceItem, targetItem, MetadataProvider.MusicBrainzAlbumArtist, replaceData);
+        SetProviderIdIfReplaceable(sourceItem, targetItem, MetadataProvider.MusicBrainzAlbum, replaceData);
+        SetProviderIdIfReplaceable(sourceItem, targetItem, MetadataProvider.MusicBrainzReleaseGroup, replaceData);
+    }
 
-        if (replaceData || string.IsNullOrEmpty(targetItem.GetProviderId(MetadataProvider.MusicBrainzAlbum)))
+    private void SetProviderIdIfReplaceable(MusicAlbum sourceItem, MusicAlbum targetItem, MetadataProvider provider, bool replaceData)
+    {
+        if (replaceData || string.IsNullOrEmpty(targetItem.GetProviderId(provider)))
         {
-            SetProviderId(sourceItem, targetItem, MetadataProvider.MusicBrainzAlbum);
-        }
-
-        if (replaceData || string.IsNullOrEmpty(targetItem.GetProviderId(MetadataProvider.MusicBrainzReleaseGroup)))
-        {
-            SetProviderId(sourceItem, targetItem, MetadataProvider.MusicBrainzReleaseGroup);
+            SetProviderId(sourceItem, targetItem, provider);
         }
     }
 }

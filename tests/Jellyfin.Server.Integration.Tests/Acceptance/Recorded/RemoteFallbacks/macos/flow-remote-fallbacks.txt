@@ -1,0 +1,36 @@
+stand-in ffmpeg taken: True
+-- after the scan
+  German First [de en en]: overview Overview from B (en); tagline Tagline from B (en); ids Tvdb=100
+  Sandwich [en de en]: overview Overview from A (en); tagline Tagline from A (en); ids Tvdb=100
+  German Alone [de en- en-]: overview Overview from A (de); tagline Tagline from A (de); ids Tvdb=100
+  German Last [en- en- de]: overview Overview from C (de); tagline Tagline from C (de); ids Tvdb=100
+  English Silent [en- none en]: overview Overview from C (en); tagline Tagline from C (en); ids Tvdb=100
+  Bad Ids [badid none none]: overview Overview from A (en); tagline Tagline from A (en); ids Imdb=tt0000042, Tvdb=100
+  Failing [de fail en]: overview Overview from C (en); tagline Tagline from C (en); ids Tvdb=100
+  Nothing [none none none]: overview -; tagline -; ids 
+  Cancelled [en cancel en]: overview Overview from A (en); tagline Tagline from A (en); ids Tvdb=100
+  Local Text [en de en]: overview Overview from the NFO; tagline Tagline from the NFO; ids Tvdb=100
+  Split Fields [de-o en-t en]: overview Overview from C (en); tagline Tagline from B (en); ids Tvdb=100
+-- after a refresh replacing all metadata, with cancelling armed
+  German First [de en en]: overview Overview from B (en); tagline Tagline from B (en); ids Tvdb=100
+    refresh ended with None, MetadataImport, MetadataDownload; asked A B C; stamped as refreshed: True
+  Sandwich [en de en]: overview Overview from A (en); tagline Tagline from A (en); ids Tvdb=100
+    refresh ended with None, MetadataImport, MetadataDownload; asked A B C; stamped as refreshed: True
+  German Alone [de en- en-]: overview Overview from A (de); tagline Tagline from A (de); ids Tvdb=100
+    refresh ended with None, MetadataImport, MetadataDownload; asked A B C; stamped as refreshed: True
+  German Last [en- en- de]: overview Overview from C (de); tagline Tagline from C (de); ids Tvdb=100
+    refresh ended with None, MetadataImport, MetadataDownload; asked A B C; stamped as refreshed: True
+  English Silent [en- none en]: overview Overview from C (en); tagline Tagline from C (en); ids Tvdb=100
+    refresh ended with None, MetadataImport, MetadataDownload; asked A B C; stamped as refreshed: True
+  Bad Ids [badid none none]: overview Overview from A (en); tagline Tagline from A (en); ids Imdb=tt0000042, Tvdb=100
+    refresh ended with None, MetadataImport, MetadataDownload; asked A B C; stamped as refreshed: True
+  Failing [de fail en]: overview Overview from C (en); tagline Tagline from C (en); ids Tvdb=100
+    refresh ended with None, MetadataImport, MetadataDownload; asked A B C; stamped as refreshed: False
+  Nothing [none none none]: overview -; tagline -; ids 
+    refresh ended with None, MetadataImport, MetadataDownload; asked A B C; stamped as refreshed: True
+  Cancelled [en cancel en]: overview Overview from A (en); tagline Tagline from A (en); ids Tvdb=100
+    refresh threw OperationCanceledException; asked A B; stamped as refreshed: False
+  Local Text [en de en]: overview Overview from the NFO; tagline Tagline from the NFO; ids Tvdb=100
+    refresh ended with None, MetadataImport, MetadataDownload; asked A B C; stamped as refreshed: True
+  Split Fields [de-o en-t en]: overview Overview from C (en); tagline Tagline from B (en); ids Tvdb=100
+    refresh ended with None, MetadataImport, MetadataDownload; asked A B C; stamped as refreshed: True

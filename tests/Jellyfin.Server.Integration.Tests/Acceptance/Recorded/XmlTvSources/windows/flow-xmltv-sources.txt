@@ -1,0 +1,33 @@
+-- a guide downloaded as it is
+provider saved: 200
+refresh 1: downloads GET files/xmltvsources-plain.xml; programmes Plain Morning (English text), Plain Nur Deutsch
+provider removed: 204
+-- a gzipped guide
+provider saved: 200
+refresh 1: downloads GET files/xmltvsources-zipped.xml.gz; programmes Zipped Morning (English text), Zipped Nur Deutsch
+provider removed: 204
+-- a guide named .gz that is not gzipped
+provider saved: 200
+refresh 1: downloads GET files/xmltvsources-fake.xml.gz; programmes Zipped Morning (English text), Zipped Nur Deutsch
+provider removed: 204
+-- an empty guide
+provider saved: 200
+refresh 1: downloads GET files/xmltvsources-empty.xml; programmes Zipped Morning (English text), Zipped Nur Deutsch
+provider removed: 204
+-- a guide that is not found, refreshed twice
+provider saved: 200
+refresh 1: downloads GET files/xmltvsources-missing.xml; programmes Zipped Morning (English text), Zipped Nur Deutsch
+refresh 2: downloads none; programmes Zipped Morning (English text), Zipped Nur Deutsch
+provider removed: 204
+-- a guide that is not found, validated
+provider saved with validation: 200
+refresh 1: downloads GET files/xmltvsources-missing-too.xml; programmes Zipped Morning (English text), Zipped Nur Deutsch
+provider removed: 204
+-- a local guide in German
+provider saved: 200
+refresh 1: downloads none; programmes Local Morgen (Deutscher Text), Local Nur Deutsch
+provider removed: 204
+-- a local guide in a language it lacks
+provider saved: 200
+refresh 1: downloads none; programmes Local Morning (English text), Local Nur Deutsch
+provider removed: 204

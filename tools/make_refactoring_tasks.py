@@ -26,29 +26,103 @@ DOCS = REPO / "docs" / "refactoring"
 
 # The recipes whose "use when" names the smell (PLAYBOOK.md). Anything else has no recipe.
 RECIPES = {
-    "Bumpy Road Ahead": "E",
-    "Deep, Nested Complexity": "G",
+    "Bumpy Road Ahead": "E, ET, CI, CX, XL, XR, EH",
+    "Deep, Nested Complexity": "G, CI, CX, XR, EH",
     "Complex Conditional": "P",
-    "Complex Method": "G, E, P",
+    "Complex Method": "G, E, P, ET, CI, SS, CX, XL, XR, OR",
     "Brain Method": "G, E, P",
-    "Large Method": "E",
+    "Large Method": "E, ET, SS",
     "Code Duplication": "D",
     "Lines of Code in a Single File": "S (not first)",
     "Number of Functions in a Single Module": "S (not first)",
     "Overall Code Complexity": "follows the functions",
-    "Excess Number of Function Arguments": "E (context struct, rule 12; a signature itself is frozen)",
+    "Excess Number of Function Arguments": "CX, PO (a non-private signature only as Recipe PO allows)",
+    "Primitive Obsession": "PO",
+    "String Heavy Function Arguments": "PO",
 }
 
-PARTS = {
-    "MediaBrowser.MediaEncoding/Probing": ("probing", ["Jellyfin.MediaEncoding.Tests"]),
-    "MediaBrowser.Controller/MediaEncoding": ("encoding", ["Jellyfin.Controller.Tests", "Jellyfin.Server.Integration.Tests"]),
-    "MediaBrowser.Model/Dlna": ("dlna", ["Jellyfin.Model.Tests", "Jellyfin.Server.Integration.Tests"]),
-    "Emby.Server.Implementations/Library": ("library", ["Jellyfin.Server.Implementations.Tests", "Jellyfin.Server.Integration.Tests"]),
-    "Jellyfin.Api/Helpers": ("api", ["Jellyfin.Api.Tests", "Jellyfin.Server.Integration.Tests"]),
-    "Jellyfin.Api/Controllers": ("api", ["Jellyfin.Api.Tests", "Jellyfin.Server.Integration.Tests"]),
+# Phase 2 (whole codebase): each project is a lane, with the unit-test project that covers it.
+# The fast loop (PLAYBOOK.md, "The verification loop") runs these after every step; the
+# integration tests run once at the end of a task, the full suite once per lane batch.
+TESTS = {
+    "MediaBrowser.Controller": ["Jellyfin.Controller.Tests"],
+    "MediaBrowser.Model": ["Jellyfin.Model.Tests"],
+    "MediaBrowser.Common": ["Jellyfin.Common.Tests"],
+    "MediaBrowser.MediaEncoding": ["Jellyfin.MediaEncoding.Tests"],
+    "MediaBrowser.Providers": ["Jellyfin.Providers.Tests"],
+    "MediaBrowser.XbmcMetadata": ["Jellyfin.XbmcMetadata.Tests"],
+    "Emby.Naming": ["Jellyfin.Naming.Tests"],
+    "Emby.Server.Implementations": ["Jellyfin.Server.Implementations.Tests"],
+    "Jellyfin.Server.Implementations": ["Jellyfin.Server.Implementations.Tests"],
+    "Jellyfin.Api": ["Jellyfin.Api.Tests"],
+    "Jellyfin.Server": ["Jellyfin.Server.Tests"],
+    "src/Jellyfin.LiveTv": ["Jellyfin.LiveTv.Tests"],
+    "src/Jellyfin.Networking": ["Jellyfin.Networking.Tests"],
+    "src/Jellyfin.Extensions": ["Jellyfin.Extensions.Tests"],
+    "src/Jellyfin.Drawing.Skia": ["Jellyfin.Drawing.Skia.Tests"],
+    "src/Jellyfin.MediaEncoding.Hls": ["Jellyfin.MediaEncoding.Hls.Tests"],
+    "src/Jellyfin.MediaEncoding.Keyframes": ["Jellyfin.MediaEncoding.Keyframes.Tests"],
 }
+INTEGRATION_TESTS = "Jellyfin.Server.Integration.Tests"
 
-PLUGIN_API = ("MediaBrowser.Controller/", "MediaBrowser.Model/")
+# The projects published as plugin packages (a <PackageId> in the .csproj). Their public and
+# protected members are plugin API; Recipe PO's public-method exception never applies here.
+PLUGIN_API = ("MediaBrowser.Controller/", "MediaBrowser.Model/", "MediaBrowser.Common/", "Emby.Naming/",
+              "Jellyfin.Data/", "src/Jellyfin.Extensions/", "src/Jellyfin.MediaEncoding.Keyframes/",
+              "src/Jellyfin.Database/Jellyfin.Database.Implementations/")
+
+# Smells that only a signature change removes. With public and protected signatures frozen
+# (owner, 2026-12-11), a file whose every remaining smell is one of these on a non-private
+# member has reached its plateau: it gets no task, only a row in the backlog's plateau table.
+SIGNATURE_SMELLS = {"Excess Number of Function Arguments", "Constructor Over-Injection",
+                    "Primitive Obsession", "String Heavy Function Arguments"}
+ACCESS = re.compile(r"\b(public|protected|internal)\b")
+
+
+def project_of(rel: str) -> tuple[str, Path | None]:
+    """The project folder of a file (the nearest folder above it holding a .csproj) and that .csproj."""
+    folder = (REPO / rel).parent
+    while folder != REPO:
+        found = sorted(folder.glob("*.csproj"))
+        if found:
+            return folder.relative_to(REPO).as_posix(), found[0].relative_to(REPO)
+        folder = folder.parent
+    return Path(rel).parts[0], None
+
+
+def lane_of(rel: str) -> str:
+    """The lane: the project, with src/Jellyfin.Database/* as one lane."""
+    project, _ = project_of(rel)
+    return "src/Jellyfin.Database" if project.startswith("src/Jellyfin.Database/") else project
+
+
+def frozen_member(rel: str, function: dict) -> bool:
+    """Whether a flagged member's declaration is public, protected or internal (so PO cannot change it)."""
+    line = function.get("start-line")
+    if not line:
+        return True
+    lines = (REPO / rel).read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    declaration = " ".join(lines[line - 1:line + 1]) if line <= len(lines) else ""
+    if not ACCESS.search(declaration):
+        return False  # private, explicitly or by default
+    outside_packages = not rel.startswith(PLUGIN_API)
+    # Recipe PO's exception: a public method outside the plugin packages may take a parameter object.
+    return not (outside_packages and "public" in declaration and "override" not in declaration)
+
+
+def at_plateau(entry: dict) -> bool:
+    """Every remaining smell needs a frozen signature changed: nothing in the playbook can move the file."""
+    smells = entry["smells"]
+    if not smells or any(s["category"] not in SIGNATURE_SMELLS for s in smells):
+        return False
+    for s in smells:
+        if s["category"] == "Constructor Over-Injection":
+            continue  # constructors are never changed (dependency injection)
+        if not s["functions"]:
+            return False  # file-level Primitive Obsession or String Heavy Function Arguments: PO groups may clear it
+        if not all(frozen_member(entry["path"], f) for f in s["functions"]):
+            return False
+    return True
 
 # Internal members that the existing tests call directly; see test-harness.md, "What the tests freeze".
 FROZEN_INTERNALS = {
@@ -143,7 +217,7 @@ def recipes_for(row: dict) -> list[str]:
         steps.append("**Recipe D (deduplicate)** - only if the copies are identical or differ by one or two values (see the recipe).")
     if "Excess Number of Function Arguments" in row["smells"]:
         detail = f" ({row['arguments']} arguments)" if row.get("arguments") else ""
-        steps.append(f"*Excess Number of Function Arguments*{detail} - **Recipe E rule 12 (context struct)** applies to a block that needs more than four values from this method; a non-private signature itself stays frozen.")
+        steps.append(f"*Excess Number of Function Arguments*{detail} - **Recipe CX (context struct)** applies to a block that needs more than four values from this method, **Recipe PO (parameter object)** to the method's own parameters when it is private (or public outside the plugin packages, as the recipe says); any other signature stays frozen.")
     for smell in sorted(row["smells"] - set(RECIPES)):
         detail = f" ({row['arguments']} arguments)" if smell == "Excess Number of Function Arguments" and row.get("arguments") else ""
         steps.append(f"*{smell}*{detail} - **no recipe in the playbook.** Leave it and report it.")
@@ -151,7 +225,7 @@ def recipes_for(row: dict) -> list[str]:
 
 
 def suitable(recipes: set[str]) -> str:
-    if recipes & {"E", "D", "S"}:
+    if recipes & {"E", "D", "S", "ET", "CI", "SS", "CX", "XL", "PO", "XR", "EH"}:
         return "strongest available agent"
     if "G" in recipes:
         return "mid-capability agent or better"
@@ -165,9 +239,12 @@ def show(value) -> str:
 def task_text(task_id: str, entry: dict) -> str:
     rel, score = entry["path"], entry["score"]
     stem = Path(rel).stem
-    part, tests = PARTS[str(Path(rel).parent).replace("\\", "/")]
+    lane = lane_of(rel)
+    _, csproj = project_of(rel)
+    tests = TESTS.get(project_of(rel)[0], [])
     rows = entry["functions"]
-    recipes = sorted({r for s in entry["smells"] for r in RECIPES.get(s["category"], "").replace(" (not first)", "").split(", ") if len(r) == 1})
+    codes = (r.split(" (")[0] for s in entry["smells"] for r in RECIPES.get(s["category"], "").split(", "))
+    recipes = sorted({c for c in codes if re.fullmatch(r"[A-Z]{1,3}", c)})
     uncovered = sorted({s["category"] for s in entry["smells"]} - set(RECIPES))
 
     out = [f"# {task_id} - refactor `{rel}`", ""]
@@ -176,7 +253,7 @@ def task_text(task_id: str, entry: dict) -> str:
     out += ["| Exit target | **10.00** |"]
     out += [f"| File size | {entry['lines']} lines ({entry['code_lines']} lines of code) |"]
     out += [f"| Git churn | {entry['churn']} commits |"]
-    out += [f"| Part | {part} (`{Path(rel).parent.as_posix()}`) |"]
+    out += [f"| Lane | `{lane}` |"]
     out += [f"| Recipes needed | {', '.join(recipes) if recipes else 'none'} |"]
     out += [f"| Smells without a recipe | {', '.join(uncovered) if uncovered else 'none'} |"]
     out += [f"| Suitable for | {suitable(set(recipes))} |"]
@@ -211,12 +288,13 @@ def task_text(task_id: str, entry: dict) -> str:
     out += ["Module*, that is the signal for Recipe S (see the playbook).", ""]
 
     out += ["## 4. What must not change here", ""]
+    out += ["- **Public and protected signatures are frozen** (owner, 2026-12-11, as in the ImageMagick campaign):"]
+    out += ["  do not change their names, parameters, return types or accessibility. New members you add are `private`."]
     if rel.startswith(PLUGIN_API):
-        out += ["- This file is in a **plugin-facing package**. Public and protected members are plugin API:"]
-        out += ["  do not change their names, signatures or accessibility. New members you add are `private`."]
+        out += ["- This file is in a **plugin package**: Recipe PO's public-method exception does not apply here."]
     else:
-        out += ["- Public members may be called from the tests or other projects. The solution build, which"]
-        out += ["  includes every test project, tells you if you broke one: never change a test to fix it."]
+        out += ["- Recipe PO's public-method exception may apply (see its conditions). Public members may be called"]
+        out += ["  from the tests or other projects: the solution build at the end of the task tells you if you broke one."]
     if rel in FROZEN_INTERNALS:
         names = ", ".join(f"`{n}`" for n in FROZEN_INTERNALS[rel])
         out += [f"- The existing tests call these internal members directly: {names}. Keep each one, with"]
@@ -244,13 +322,18 @@ def task_text(task_id: str, entry: dict) -> str:
         out += [""]
     out += ["### Final step: re-measure, then stop", "", "Once the score reaches 10.00, **stop**.", ""]
 
-    out += ["## 7. Verification - run all four after EVERY step, before committing it", ""]
+    out += ["## 7. Verification - the fast loop: all four after EVERY step, before committing it", ""]
     out += ["The tools compare your working tree with `HEAD`, so run them before `git commit`. To"]
     out += ["re-check a commit you already made, add `--base HEAD~1`.", ""]
-    out += ["**1 - it still builds, warnings included.**", "", "```bash", "dotnet build Jellyfin.sln", "```", ""]
-    out += ["Zero errors, and no new warning in the file you changed.", ""]
-    out += ["**2 - the tests that cover this part still pass.**", "", "```bash"]
-    out += [f"dotnet test tests/{t} --no-build" for t in tests]
+    build = csproj.as_posix() if csproj else "Jellyfin.sln"
+    out += ["**1 - the project still builds, warnings included.**", "", "```bash", f"dotnet build {build}", "```", ""]
+    out += ["Zero errors, and no new warning in the file you changed. If the step changed another file or a"]
+    out += ["non-private signature (Recipe PO's public exception), build `Jellyfin.sln` instead.", ""]
+    out += ["**2 - the unit tests of this project still pass.**", "", "```bash"]
+    if tests:
+        out += [f"dotnet test tests/{t}" for t in tests]
+    else:
+        out += ["# this project has no unit-test project: the build and the guard are the only per-step checks"]
     out += ["```", ""]
     out += ["**3 - no constant was removed or altered.**", "", "```bash", f"python tools/refactor_guard.py {rel}", "```", ""]
     out += ["A `FAIL` here means a literal disappeared or changed value - that is not a legal refactor."]
@@ -263,8 +346,8 @@ def task_text(task_id: str, entry: dict) -> str:
 
     out += ["## 8. Definition of done", ""]
     out += ["- [ ] `python tools/codehealth_check.py` reports 10.00, or every remaining smell is one the playbook has no recipe for and is listed in the report"]
-    out += ["- [ ] `dotnet build Jellyfin.sln --no-incremental` succeeds with no new warnings (211 on the base)"]
-    out += ["- [ ] `dotnet test Jellyfin.sln --no-build` passes in full"]
+    out += ["- [ ] `dotnet build Jellyfin.sln` succeeds with no new warnings"]
+    out += [f"- [ ] `dotnet test tests/{INTEGRATION_TESTS} --no-build` passes (the full suite runs once per lane batch, not per task)"]
     dedup = "--dedup " if "D" in recipes else ""
     out += [f"- [ ] `python tools/refactor_guard.py --base <start commit> {dedup}--together {rel} <any files split off it>` reports no removed literals"]
     out += ["- [ ] Each commit covers one method and uses the message format above"]
@@ -319,15 +402,18 @@ def main() -> None:
         entry["mutation"] = mutation.get(f["path"], {})
         entries.append(entry)
     entries.sort(key=lambda e: (e["score"], -e["code_lines"]))
+    plateau = [e for e in entries if at_plateau(e)]
+    entries = [e for e in entries if not at_plateau(e)]
+    width = 3 if len(entries) > 99 else 2
 
     tasks = DOCS / "tasks"
     tasks.mkdir(exist_ok=True)
     for old in tasks.glob(prefix + "*.md"):
-        if re.match(re.escape(prefix) + r"\d\d-", old.name):
+        if re.match(re.escape(prefix) + r"\d{2,3}-", old.name):
             old.unlink()
     rows = []
     for i, entry in enumerate(entries, 1):
-        task_id = f"{prefix}{i:02d}"
+        task_id = f"{prefix}{i:0{width}d}"
         name = f"{task_id}-{Path(entry['path']).stem}.md"
         (tasks / name).write_text(task_text(task_id, entry), encoding="utf-8", newline="\n")
         worst = max(entry["functions"], key=lambda r: r.get("cc") or 0, default=None)
@@ -340,19 +426,39 @@ def main() -> None:
             + sweep.get("commit", "?")[:10] + ").", ""]
     out += ["See [`README.md`](README.md) for the campaign rules and [`PLAYBOOK.md`](PLAYBOOK.md) for the"]
     out += ["allowed transformations.", ""]
-    out += ["| Task | File | Score | LoC | Churn | Mutation (S / M) | Recipes | Smells without a recipe | Worst method |"]
-    out += ["| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    lanes: dict[str, list] = defaultdict(list)
+    for row in rows:
+        lanes[lane_of(row[2]["path"])].append(row)
+    out += ["## Lanes", ""]
+    out += ["One lane per project. Lanes share no files, so agents in different lanes can work at the"]
+    out += ["same time, each in its own worktree. Within a lane, take the tasks worst first.", ""]
+    out += ["| Lane | Tasks | Lines of code | Red | Yellow | Green | Unit tests |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for lane, lrows in sorted(lanes.items(), key=lambda kv: -sum(r[2]["code_lines"] for r in kv[1])):
+        es = [r[2] for r in lrows]
+        tests = ", ".join(TESTS.get(project_of(es[0]["path"])[0], [])) or "none"
+        out += [f"| `{lane}` | {len(es)} | {sum(e['code_lines'] for e in es):,} | {sum(e['score'] < 4 for e in es)} | "
+                f"{sum(4 <= e['score'] < 9 for e in es)} | {sum(e['score'] >= 9 for e in es)} | {tests} |"]
+    out += ["", "## Tasks", ""]
+    out += ["| Task | Lane | File | Score | LoC | Churn | Mutation (S / M) | Recipes | Smells without a recipe | Worst method |"]
+    out += ["| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for task_id, name, e, worst in rows:
         recipes = sorted({r for s in e["smells"] for r in RECIPES.get(s["category"], "").replace(" (not first)", "").split(", ") if len(r) == 1})
         uncovered = sorted({s["category"] for s in e["smells"]} - set(RECIPES))
         m = e["mutation"]
         low = " (low)" if m and min(m.values()) < PROTECTION_FLOOR else ""
         mutation_text = " / ".join(f"{100 * m[p]:.0f}" if p in m else "-" for p in ("stryker", "mull")) + low
-        out += [f"| [{task_id}](tasks/{name}) | `{e['path']}` | **{e['score']:.2f}** | {e['code_lines']} | {e['churn']} | {mutation_text} | "
+        out += [f"| [{task_id}](tasks/{name}) | `{lane_of(e['path'])}` | `{e['path']}` | **{e['score']:.2f}** | {e['code_lines']} | {e['churn']} | {mutation_text} | "
                 f"{', '.join(recipes) or '-'} | {', '.join(uncovered) or '-'} | {worst} |"]
     total_loc = sum(e["code_lines"] for _, _, e, _ in rows)
+    if plateau:
+        out += ["", "## Plateau: no task", ""]
+        out += ["Every smell left in these files needs a public or protected signature changed (or is"]
+        out += ["Constructor Over-Injection), and those signatures are frozen. They count as done.", ""]
+        out += ["| File | Score | Smells |", "| --- | --- | --- |"]
+        for e in plateau:
+            out += [f"| `{e['path']}` | {e['score']:.2f} | {', '.join(sorted({s['category'] for s in e['smells']}))} |"]
     out += ["", "## Aggregate", ""]
-    out += [f"- **{len(rows)} files** below 10.00, {total_loc:,} lines of code"]
+    out += [f"- **{len(rows)} files** below 10.00 with a task, {total_loc:,} lines of code; {len(plateau)} more at the frozen-signature plateau"]
     out += [f"- {sum(len(e['functions']) for _, _, e, _ in rows)} flagged methods"]
     optimal = sum(1 for f in sweep["files"] if f.get("score") is not None and f["score"] >= 10)
     unscored = sum(1 for f in sweep["files"] if f.get("score") is None)

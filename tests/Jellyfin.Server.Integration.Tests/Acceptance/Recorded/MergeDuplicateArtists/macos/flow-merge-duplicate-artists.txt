@@ -1,0 +1,10 @@
+-- after the scan
+artist "Thirty Seconds To Mars": children [First Album, Second Album], items below 4
+the first artist is the library folder
+-- with the duplicate older servers left
+artist "THIRTY SECONDS TO MARS" (favourite): children [Second Album], items below 1
+artist "Thirty Seconds To Mars": children [First Album], items below 4
+-- after the migration
+artist "Thirty Seconds To Mars": children [First Album, Second Album], items below 4
+-- after the migration is run again
+artist "Thirty Seconds To Mars": children [First Album, Second Album], items below 4

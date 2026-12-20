@@ -1,0 +1,26 @@
+Shared: made: 200
+Shared With Nobody: made: 200
+Owned: made: 200
+Shared To View: made: 200
+-- as made
+Shared: kept: owner the administrator, open access False, shares []; served to the administrator: open access false, shares []
+Shared With Nobody: kept: owner the administrator, open access False, shares []; served to the administrator: open access false, shares []
+Owned: kept: owner the administrator, open access False, shares []; served to the administrator: open access false, shares []
+Shared To View: kept: owner the administrator, open access False, shares []; served to the administrator: open access false, shares []
+-- as older servers left them
+Shared: kept: owner nobody, open access False, shares [Viewer, Editor (edit), Second Editor (edit)]; served to the administrator: 404
+Shared With Nobody: kept: owner nobody, open access False, shares []; served to the administrator: 404
+Owned: kept: owner the administrator, open access False, shares []; served to the administrator: open access false, shares []
+Shared To View: kept: owner the administrator, open access False, shares []; served to the administrator: open access false, shares []
+migration: completed
+-- after the migration
+Shared: kept: owner Editor, open access False, shares [Viewer, Second Editor (edit)]; served to the administrator: 404
+Shared With Nobody: kept: owner nobody, open access True, shares []; served to the administrator: open access true, shares []
+Owned: kept: owner the administrator, open access False, shares []; served to the administrator: open access false, shares []
+Shared To View: kept: owner the administrator, open access False, shares []; served to the administrator: open access false, shares []
+migration with a playlist shared only to view: failed with InvalidOperationException
+-- after the migration is run again
+Shared: kept: owner Editor, open access False, shares [Viewer, Second Editor (edit)]; served to the administrator: 404
+Shared With Nobody: kept: owner nobody, open access True, shares []; served to the administrator: open access true, shares []
+Owned: kept: owner the administrator, open access False, shares []; served to the administrator: open access false, shares []
+Shared To View: kept: owner nobody, open access False, shares [Viewer]; served to the administrator: 404

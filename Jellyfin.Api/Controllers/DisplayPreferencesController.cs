@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -143,8 +144,29 @@ public class DisplayPreferencesController : BaseJellyfinApiController
         existingDisplayPreferences.ShowSidebar = displayPreferences.ShowSidebar;
 
         existingDisplayPreferences.ScrollDirection = displayPreferences.ScrollDirection;
-        existingDisplayPreferences.ChromecastVersion = displayPreferences.CustomPrefs.TryGetValue("chromecastVersion", out var chromecastVersion)
-                                                       && !string.IsNullOrEmpty(chromecastVersion)
+        ApplyCustomPreferences(existingDisplayPreferences, displayPreferences);
+
+        ReplaceHomeSections(existingDisplayPreferences, displayPreferences, defaults);
+
+        RemoveInvalidLandingPreferences(displayPreferences);
+
+        var itemPrefs = _displayPreferencesManager.GetItemDisplayPreferences(existingDisplayPreferences.UserId, itemId, existingDisplayPreferences.Client);
+        itemPrefs.SortBy = displayPreferences.SortBy ?? "SortName";
+        itemPrefs.SortOrder = displayPreferences.SortOrder;
+        itemPrefs.RememberIndexing = displayPreferences.RememberIndexing;
+        itemPrefs.RememberSorting = displayPreferences.RememberSorting;
+        itemPrefs.ItemId = itemId;
+
+        // Set all remaining custom preferences.
+        _displayPreferencesManager.SetCustomItemDisplayPreferences(userId.Value, itemId, existingDisplayPreferences.Client, displayPreferences.CustomPrefs);
+        _displayPreferencesManager.UpdateItemDisplayPreferences(itemPrefs);
+        _displayPreferencesManager.UpdateDisplayPreferences(existingDisplayPreferences);
+        return NoContent();
+    }
+
+    private static void ApplyCustomPreferences(DisplayPreferences existingDisplayPreferences, DisplayPreferencesDto displayPreferences)
+    {
+        existingDisplayPreferences.ChromecastVersion = TryGetNonEmptyPreference(displayPreferences.CustomPrefs, "chromecastVersion", out var chromecastVersion)
             ? Enum.Parse<ChromecastVersion>(chromecastVersion, true)
             : ChromecastVersion.Stable;
         displayPreferences.CustomPrefs.Remove("chromecastVersion");
@@ -154,14 +176,12 @@ public class DisplayPreferencesController : BaseJellyfinApiController
                                                                 || bool.Parse(enableNextVideoInfoOverlay);
         displayPreferences.CustomPrefs.Remove("enableNextVideoInfoOverlay");
 
-        existingDisplayPreferences.SkipBackwardLength = displayPreferences.CustomPrefs.TryGetValue("skipBackLength", out var skipBackLength)
-                                                        && !string.IsNullOrEmpty(skipBackLength)
+        existingDisplayPreferences.SkipBackwardLength = TryGetNonEmptyPreference(displayPreferences.CustomPrefs, "skipBackLength", out var skipBackLength)
             ? int.Parse(skipBackLength, CultureInfo.InvariantCulture)
             : 15000;
         displayPreferences.CustomPrefs.Remove("skipBackLength");
 
-        existingDisplayPreferences.SkipForwardLength = displayPreferences.CustomPrefs.TryGetValue("skipForwardLength", out var skipForwardLength)
-                                                       && !string.IsNullOrEmpty(skipForwardLength)
+        existingDisplayPreferences.SkipForwardLength = TryGetNonEmptyPreference(displayPreferences.CustomPrefs, "skipForwardLength", out var skipForwardLength)
             ? int.Parse(skipForwardLength, CultureInfo.InvariantCulture)
             : 15000;
         displayPreferences.CustomPrefs.Remove("skipForwardLength");
@@ -175,7 +195,15 @@ public class DisplayPreferencesController : BaseJellyfinApiController
             ? home
             : string.Empty;
         displayPreferences.CustomPrefs.Remove("tvhome");
+    }
 
+    private static bool TryGetNonEmptyPreference(Dictionary<string, string?> customPrefs, string key, [NotNullWhen(true)] out string? value)
+    {
+        return customPrefs.TryGetValue(key, out value) && !string.IsNullOrEmpty(value);
+    }
+
+    private static void ReplaceHomeSections(DisplayPreferences existingDisplayPreferences, DisplayPreferencesDto displayPreferences, HomeSectionType[] defaults)
+    {
         existingDisplayPreferences.HomeSections.Clear();
 
         foreach (var key in displayPreferences.CustomPrefs.Keys.Where(key => key.StartsWith("homesection", StringComparison.OrdinalIgnoreCase)))
@@ -189,7 +217,10 @@ public class DisplayPreferencesController : BaseJellyfinApiController
             displayPreferences.CustomPrefs.Remove(key);
             existingDisplayPreferences.HomeSections.Add(new HomeSection { Order = order, Type = type });
         }
+    }
 
+    private void RemoveInvalidLandingPreferences(DisplayPreferencesDto displayPreferences)
+    {
         foreach (var key in displayPreferences.CustomPrefs.Keys.Where(key => key.StartsWith("landing-", StringComparison.OrdinalIgnoreCase)))
         {
             var viewType = displayPreferences.CustomPrefs[key];
@@ -206,18 +237,5 @@ public class DisplayPreferencesController : BaseJellyfinApiController
                 displayPreferences.CustomPrefs.Remove(key);
             }
         }
-
-        var itemPrefs = _displayPreferencesManager.GetItemDisplayPreferences(existingDisplayPreferences.UserId, itemId, existingDisplayPreferences.Client);
-        itemPrefs.SortBy = displayPreferences.SortBy ?? "SortName";
-        itemPrefs.SortOrder = displayPreferences.SortOrder;
-        itemPrefs.RememberIndexing = displayPreferences.RememberIndexing;
-        itemPrefs.RememberSorting = displayPreferences.RememberSorting;
-        itemPrefs.ItemId = itemId;
-
-        // Set all remaining custom preferences.
-        _displayPreferencesManager.SetCustomItemDisplayPreferences(userId.Value, itemId, existingDisplayPreferences.Client, displayPreferences.CustomPrefs);
-        _displayPreferencesManager.UpdateItemDisplayPreferences(itemPrefs);
-        _displayPreferencesManager.UpdateDisplayPreferences(existingDisplayPreferences);
-        return NoContent();
     }
 }

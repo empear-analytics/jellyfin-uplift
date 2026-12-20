@@ -40,7 +40,7 @@ namespace MediaBrowser.Controller.Entities
     /// <summary>
     /// Class Folder.
     /// </summary>
-    public class Folder : BaseItem
+    public partial class Folder : BaseItem
     {
         private IEnumerable<BaseItem> _children;
         private LinkedChild[] _linkedChildren = [];
@@ -261,17 +261,24 @@ namespace MediaBrowser.Controller.Entities
                         return false;
                     }
                 }
-                else
+                else if (IsOutsideEnabledFolders(user))
                 {
-                    if (!user.HasPermission(PermissionKind.EnableAllFolders)
-                        && !user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders).Contains(Id))
-                    {
-                        return false;
-                    }
+                    return false;
                 }
             }
 
             return base.IsVisible(user, skipAllowedTagsCheck);
+        }
+
+        private bool IsOutsideEnabledFolders(User user)
+        {
+            if (!user.HasPermission(PermissionKind.EnableAllFolders)
+                && !user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders).Contains(Id))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -312,619 +319,6 @@ namespace MediaBrowser.Controller.Entities
             return ProviderManager.GetRefreshProgress(Id);
         }
 
-        public Task ValidateChildren(IProgress<double> progress, CancellationToken cancellationToken)
-        {
-            return ValidateChildren(progress, new MetadataRefreshOptions(new DirectoryService(FileSystem)), cancellationToken: cancellationToken);
-        }
-
-        /// <summary>
-        /// Validates that the children of the folder still exist.
-        /// </summary>
-        /// <param name="progress">The progress.</param>
-        /// <param name="metadataRefreshOptions">The metadata refresh options.</param>
-        /// <param name="recursive">if set to <c>true</c> [recursive].</param>
-        /// <param name="allowRemoveRoot">remove item even this folder is root.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>Task.</returns>
-        public Task ValidateChildren(IProgress<double> progress, MetadataRefreshOptions metadataRefreshOptions, bool recursive = true, bool allowRemoveRoot = false, CancellationToken cancellationToken = default)
-        {
-            Children = null; // invalidate cached children.
-            return ValidateChildrenInternal(progress, recursive, true, allowRemoveRoot, metadataRefreshOptions, metadataRefreshOptions.DirectoryService, cancellationToken);
-        }
-
-        private Dictionary<Guid, BaseItem> GetActualChildrenDictionary()
-        {
-            var dictionary = new Dictionary<Guid, BaseItem>();
-
-            Children = null; // invalidate cached children.
-            var childrenList = GetChildrenForValidation();
-
-            foreach (var child in childrenList)
-            {
-                var id = child.Id;
-                if (dictionary.ContainsKey(id))
-                {
-                    Logger.LogError(
-                        "Found folder containing items with duplicate id. Path: {Path}, Child Name: {ChildName}",
-                        Path ?? Name,
-                        child.Path ?? child.Name);
-                }
-                else
-                {
-                    dictionary[id] = child;
-                }
-            }
-
-            return dictionary;
-        }
-
-        /// <summary>
-        /// Validates the children internal.
-        /// </summary>
-        /// <param name="progress">The progress.</param>
-        /// <param name="recursive">if set to <c>true</c> [recursive].</param>
-        /// <param name="refreshChildMetadata">if set to <c>true</c> [refresh child metadata].</param>
-        /// <param name="allowRemoveRoot">remove item even this folder is root.</param>
-        /// <param name="refreshOptions">The refresh options.</param>
-        /// <param name="directoryService">The directory service.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>Task.</returns>
-        protected virtual async Task ValidateChildrenInternal(IProgress<double> progress, bool recursive, bool refreshChildMetadata, bool allowRemoveRoot, MetadataRefreshOptions refreshOptions, IDirectoryService directoryService, CancellationToken cancellationToken)
-        {
-            if (recursive)
-            {
-                ProviderManager.OnRefreshStart(this);
-            }
-
-            try
-            {
-                if (GetParents().Any(f => f.Id.Equals(Id)))
-                {
-                    throw new InvalidOperationException("Recursive datastructure detected abort processing this item.");
-                }
-
-                await ValidateChildrenInternal2(progress, recursive, refreshChildMetadata, allowRemoveRoot, refreshOptions, directoryService, cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                if (recursive)
-                {
-                    ProviderManager.OnRefreshComplete(this);
-                }
-
-                // The subtree is done with, so stop holding it.
-                ReleaseCachedChildren();
-            }
-        }
-
-        private static bool IsLibraryFolderAccessible(IDirectoryService directoryService, BaseItem item, bool checkCollection)
-        {
-            if (!checkCollection && (item is BoxSet || string.Equals(item.FileNameWithoutExtension, "collections", StringComparison.OrdinalIgnoreCase)))
-            {
-                return true;
-            }
-
-            // For top parents i.e. Library folders, skip the validation if it's empty or inaccessible
-            if (item.IsTopParent && !directoryService.IsAccessible(item.ContainingFolderPath))
-            {
-                Logger.LogWarning("Library folder {LibraryFolderPath} is inaccessible or empty, skipping", item.ContainingFolderPath);
-                return false;
-            }
-
-            return true;
-        }
-
-        private async Task ValidateChildrenInternal2(IProgress<double> progress, bool recursive, bool refreshChildMetadata, bool allowRemoveRoot, MetadataRefreshOptions refreshOptions, IDirectoryService directoryService, CancellationToken cancellationToken)
-        {
-            if (!IsLibraryFolderAccessible(directoryService, this, allowRemoveRoot))
-            {
-                return;
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var validChildren = new List<BaseItem>();
-            var accessibleChildren = new List<BaseItem>();
-            var validChildrenNeedGeneration = false;
-
-            if (IsFileProtocol)
-            {
-                IEnumerable<BaseItem> nonCachedChildren;
-
-                try
-                {
-                    // Finish enumeration before mutating the library. An I/O failure, including
-                    // one partway through a lazy enumeration, must not look like removed files.
-                    nonCachedChildren = GetNonCachedChildren(directoryService).ToArray();
-                }
-                catch (IOException ex)
-                {
-                    Logger.LogError(ex, "Error retrieving children from file system");
-                    return;
-                }
-                catch (SecurityException ex)
-                {
-                    Logger.LogError(ex, "Error retrieving children from file system");
-                    return;
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogError(ex, "Error retrieving children");
-                    return;
-                }
-
-                progress.Report(ProgressHelpers.RetrievedChildren);
-
-                if (recursive)
-                {
-                    ProviderManager.OnRefreshProgress(this, ProgressHelpers.RetrievedChildren);
-                }
-
-                // Build a dictionary of the current children we have now by Id so we can compare quickly and easily
-                var currentChildren = GetActualChildrenDictionary();
-
-                // Create a list for our validated children
-                var newItems = new List<BaseItem>();
-                var actuallyRemoved = new List<BaseItem>();
-
-                // Build a reverse path→item lookup for detecting type changes
-                var currentChildrenByPath = new Dictionary<string, BaseItem>(StringComparer.OrdinalIgnoreCase);
-                foreach (var kvp in currentChildren)
-                {
-                    if (!string.IsNullOrEmpty(kvp.Value.Path))
-                    {
-                        currentChildrenByPath.TryAdd(kvp.Value.Path, kvp.Value);
-                    }
-                }
-
-                cancellationToken.ThrowIfCancellationRequested();
-
-                foreach (var child in nonCachedChildren)
-                {
-                    if (!IsLibraryFolderAccessible(directoryService, child, allowRemoveRoot))
-                    {
-                        // Preserve inaccessible items so they aren't treated as removed.
-                        if (currentChildren.TryGetValue(child.Id, out var childrenToKeep))
-                        {
-                            validChildren.Add(childrenToKeep);
-                        }
-
-                        continue;
-                    }
-
-                    if (currentChildren.TryGetValue(child.Id, out BaseItem currentChild))
-                    {
-                        validChildren.Add(currentChild);
-                        accessibleChildren.Add(currentChild);
-
-                        if (currentChild.UpdateFromResolvedItem(child) > ItemUpdateType.None)
-                        {
-                            await currentChild.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
-                        }
-                        else
-                        {
-                            // metadata is up-to-date; make sure DB has correct images dimensions and hash
-                            await LibraryManager.UpdateImagesAsync(currentChild).ConfigureAwait(false);
-                        }
-
-                        continue;
-                    }
-
-                    // Check if an existing item occupies the same path with different type/ID
-                    if (!string.IsNullOrEmpty(child.Path)
-                        && currentChildrenByPath.TryGetValue(child.Path, out var staleItem)
-                        && !staleItem.Id.Equals(child.Id))
-                    {
-                        Logger.LogInformation(
-                            "Item type changed at {Path}: {OldType} -> {NewType}, removing stale entry",
-                            child.Path,
-                            staleItem.GetType().Name,
-                            child.GetType().Name);
-
-                        currentChildren.Remove(staleItem.Id);
-                        currentChildrenByPath.Remove(child.Path);
-                        staleItem.SetParent(null);
-                        LibraryManager.DeleteItem(staleItem, new DeleteOptions { DeleteFileLocation = false }, this, false);
-                        actuallyRemoved.Add(staleItem);
-                    }
-
-                    // Brand new item - needs to be added
-                    child.SetParent(this);
-                    newItems.Add(child);
-                    validChildren.Add(child);
-                    accessibleChildren.Add(child);
-                }
-
-                // That's all the new and changed ones - now see if any have been removed and need cleanup
-                var itemsRemoved = currentChildren.Values.Except(validChildren).ToList();
-
-                // If it's an AggregateFolder, don't remove
-                // Collect replaced primaries for deferred deletion (after CreateItems)
-                var replacedPrimaries = new List<(Video OldPrimary, Video NewPrimary)>();
-
-                // Build a set of paths that are alternate versions of valid children
-                // These items should not be deleted - they're managed by their primary video
-                var alternateVersionPaths = validChildren
-                    .OfType<Video>()
-                    .SelectMany(v => v.LocalAlternateVersions ?? [])
-                    .Where(p => !string.IsNullOrEmpty(p))
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-                if (itemsRemoved.Count > 0)
-                {
-                    foreach (var item in itemsRemoved)
-                    {
-                        if (!item.CanDelete())
-                        {
-                            Logger.LogDebug("Item marked as non-removable, skipping: {Path}", item.Path ?? item.Name);
-                            continue;
-                        }
-
-                        // Skip items that are alternate versions of another video
-                        if (item is Video video)
-                        {
-                            // Check if path is in LocalAlternateVersions of any valid child
-                            if (!string.IsNullOrEmpty(item.Path) && alternateVersionPaths.Contains(item.Path))
-                            {
-                                Logger.LogDebug("Item path matches an alternate version, skipping deletion: {Path}", item.Path);
-                                continue;
-                            }
-                        }
-
-                        // Defer deletion if this primary video is being replaced by a new primary
-                        // that takes over its alternates. Deleting now would trigger premature
-                        // promotion inside DeleteItem and write stale paths to collection NFOs.
-                        if (item is Video primaryVideo
-                            && !primaryVideo.PrimaryVersionId.HasValue
-                            && primaryVideo.OwnerId.IsEmpty()
-                            && (primaryVideo.LocalAlternateVersions ?? []).Any(p => alternateVersionPaths.Contains(p)))
-                        {
-                            var newPrimary = validChildren
-                                .OfType<Video>()
-                                .FirstOrDefault(v => (v.LocalAlternateVersions ?? [])
-                                    .Any(p => (primaryVideo.LocalAlternateVersions ?? [])
-                                        .Any(op => string.Equals(op, p, StringComparison.OrdinalIgnoreCase))));
-                            if (newPrimary is not null)
-                            {
-                                Logger.LogDebug("Deferring deletion of replaced primary: {Path}", item.Path);
-                                replacedPrimaries.Add((primaryVideo, newPrimary));
-                                actuallyRemoved.Add(item);
-                                item.SetParent(null);
-                                continue;
-                            }
-                        }
-
-                        if (item.IsFileProtocol)
-                        {
-                            Logger.LogDebug("Removed item: {Path}", item.Path);
-
-                            actuallyRemoved.Add(item);
-                            item.SetParent(null);
-                            LibraryManager.DeleteItem(item, new DeleteOptions { DeleteFileLocation = false }, this, false);
-                        }
-                    }
-                }
-
-                if (newItems.Count > 0)
-                {
-                    LibraryManager.CreateItems(newItems, this, cancellationToken);
-                }
-
-                // Process deferred replaced-primary deletions now that new primaries exist in DB/cache.
-                // This avoids the premature promotion that would occur if DeleteItem ran before CreateItems.
-                foreach (var (oldPrimary, newPrimary) in replacedPrimaries)
-                {
-                    Logger.LogInformation(
-                        "Processing deferred deletion of replaced primary {OldName} ({OldId}), new primary {NewName} ({NewId})",
-                        oldPrimary.Name,
-                        oldPrimary.Id,
-                        newPrimary.Name,
-                        newPrimary.Id);
-
-                    await PromoteToPrimaryVersionAsync(newPrimary, cancellationToken).ConfigureAwait(false);
-
-                    // Reroute collection/playlist references from old primary to new primary
-                    await LibraryManager.RerouteLinkedChildReferencesAsync(oldPrimary.Id, newPrimary.Id).ConfigureAwait(false);
-
-                    // Transfer alternates from old primary to new primary
-                    var localAlternateIds = LibraryManager.GetLocalAlternateVersionIds(oldPrimary).ToHashSet();
-                    var allAlternateIds = localAlternateIds
-                        .Concat(LibraryManager.GetLinkedAlternateVersions(oldPrimary).Select(v => v.Id))
-                        .Distinct()
-                        .ToList();
-
-                    foreach (var altId in allAlternateIds)
-                    {
-                        if (LibraryManager.GetItemById(altId) is Video altVideo && !altVideo.Id.Equals(newPrimary.Id))
-                        {
-                            altVideo.SetPrimaryVersionId(newPrimary.Id);
-                            altVideo.OwnerId = localAlternateIds.Contains(altVideo.Id) ? newPrimary.Id : Guid.Empty;
-                            await altVideo.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-                        }
-                    }
-
-                    // Clear alternate arrays so DeleteItem won't trigger promotion
-                    oldPrimary.LocalAlternateVersions = [];
-                    oldPrimary.LinkedAlternateVersions = [];
-
-                    // Safe to delete now — no promotion will happen
-                    LibraryManager.DeleteItem(oldPrimary, new DeleteOptions { DeleteFileLocation = false }, this, false);
-                }
-
-                // Demote old primaries that are now alternate versions of another primary.
-                // This handles the case where a new file is added that becomes the new primary
-                // (e.g. movie-2 added, movie-3 was primary → movie-3 needs demotion), and the case
-                // where the file that takes over was already in the library and merely traded
-                // places with this one — so the new primary is looked up among all valid children
-                // rather than only the newly created ones.
-                // Items in replacedPrimaries are excluded (already in actuallyRemoved).
-                var oldPrimariesToDemote = new List<(Video OldPrimary, Video NewPrimary)>();
-                foreach (var item in itemsRemoved.Except(actuallyRemoved))
-                {
-                    if (item is Video video
-                        && video.OwnerId.IsEmpty()
-                        && !string.IsNullOrEmpty(item.Path)
-                        && alternateVersionPaths.Contains(item.Path))
-                    {
-                        var newPrimary = validChildren
-                            .OfType<Video>()
-                            .FirstOrDefault(v => (v.LocalAlternateVersions ?? [])
-                                .Any(p => string.Equals(p, item.Path, StringComparison.OrdinalIgnoreCase)));
-                        if (newPrimary is not null)
-                        {
-                            oldPrimariesToDemote.Add((video, newPrimary));
-                        }
-                    }
-                }
-
-                foreach (var (oldPrimary, newPrimary) in oldPrimariesToDemote)
-                {
-                    Logger.LogInformation(
-                        "Demoting old primary {OldName} ({OldId}) to alternate of new primary {NewName} ({NewId})",
-                        oldPrimary.Name,
-                        oldPrimary.Id,
-                        newPrimary.Name,
-                        newPrimary.Id);
-
-                    await PromoteToPrimaryVersionAsync(newPrimary, cancellationToken).ConfigureAwait(false);
-
-                    // First: update old primary's alternate items to point to new primary.
-                    // Order matters — update alternates FIRST so they don't get orphan-deleted
-                    // when old primary's arrays are cleared.
-                    var oldLocalAlternateIds = LibraryManager.GetLocalAlternateVersionIds(oldPrimary).ToHashSet();
-                    var oldAlternateIds = oldLocalAlternateIds
-                        .Concat(LibraryManager.GetLinkedAlternateVersions(oldPrimary).Select(v => v.Id))
-                        .Distinct()
-                        .ToList();
-
-                    foreach (var altId in oldAlternateIds)
-                    {
-                        if (LibraryManager.GetItemById(altId) is Video altVideo && !altVideo.Id.Equals(newPrimary.Id))
-                        {
-                            altVideo.SetPrimaryVersionId(newPrimary.Id);
-
-                            // Only a version stored next to the new primary is owned by it; one that
-                            // was merged in by hand keeps its own row and must stay unowned.
-                            altVideo.OwnerId = oldLocalAlternateIds.Contains(altVideo.Id) ? newPrimary.Id : Guid.Empty;
-                            await altVideo.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-                        }
-                    }
-
-                    // Then: demote old primary — clear its arrays and set it as alternate of new primary
-                    oldPrimary.LocalAlternateVersions = [];
-                    oldPrimary.LinkedAlternateVersions = [];
-                    oldPrimary.SetPrimaryVersionId(newPrimary.Id);
-                    oldPrimary.OwnerId = newPrimary.Id;
-                    await oldPrimary.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-
-                    // Re-route playlist/collection references from old primary to new primary
-                    await LibraryManager.RerouteLinkedChildReferencesAsync(oldPrimary.Id, newPrimary.Id).ConfigureAwait(false);
-                }
-
-                // After removing items, reattach any detached user data to remaining children
-                // that share the same user data keys (eg. same episode replaced with a new file).
-                if (actuallyRemoved.Count > 0)
-                {
-                    var removedKeys = actuallyRemoved.SelectMany(i => i.GetUserDataKeys()).ToHashSet();
-                    foreach (var child in validChildren)
-                    {
-                        if (child.GetUserDataKeys().Any(removedKeys.Contains))
-                        {
-                            await child.ReattachUserDataAsync(cancellationToken).ConfigureAwait(false);
-                        }
-                    }
-                }
-            }
-            else
-            {
-                validChildrenNeedGeneration = true;
-            }
-
-            progress.Report(ProgressHelpers.UpdatedChildItems);
-
-            if (recursive)
-            {
-                ProviderManager.OnRefreshProgress(this, ProgressHelpers.UpdatedChildItems);
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (recursive)
-            {
-                var folder = this;
-                var innerProgress = new Progress<double>(innerPercent =>
-                {
-                    var percent = ProgressHelpers.GetProgress(ProgressHelpers.UpdatedChildItems, ProgressHelpers.ScannedSubfolders, innerPercent);
-
-                    progress.Report(percent);
-
-                    ProviderManager.OnRefreshProgress(folder, percent);
-                });
-
-                if (validChildrenNeedGeneration)
-                {
-                    validChildren = Children.ToList();
-                    validChildrenNeedGeneration = false;
-                }
-
-                await ValidateSubFolders(accessibleChildren.OfType<Folder>().ToList(), directoryService, innerProgress, cancellationToken).ConfigureAwait(false);
-            }
-
-            if (refreshChildMetadata)
-            {
-                progress.Report(ProgressHelpers.ScannedSubfolders);
-
-                if (recursive)
-                {
-                    ProviderManager.OnRefreshProgress(this, ProgressHelpers.ScannedSubfolders);
-                }
-
-                var container = this as IMetadataContainer;
-
-                var folder = this;
-                var innerProgress = new Progress<double>(innerPercent =>
-                {
-                    var percent = ProgressHelpers.GetProgress(ProgressHelpers.ScannedSubfolders, ProgressHelpers.RefreshedMetadata, innerPercent);
-
-                    progress.Report(percent);
-
-                    if (recursive)
-                    {
-                        ProviderManager.OnRefreshProgress(folder, percent);
-                    }
-                });
-
-                if (container is not null)
-                {
-                    await RefreshAllMetadataForContainer(container, refreshOptions, innerProgress, cancellationToken).ConfigureAwait(false);
-                }
-                else
-                {
-                    if (validChildrenNeedGeneration)
-                    {
-                        Children = null; // invalidate cached children.
-                        validChildren = Children.ToList();
-                    }
-
-                    await RefreshMetadataRecursive(accessibleChildren, refreshOptions, recursive, innerProgress, cancellationToken).ConfigureAwait(false);
-                }
-            }
-        }
-
-        private async Task PromoteToPrimaryVersionAsync(Video newPrimary, CancellationToken cancellationToken)
-        {
-            if (!newPrimary.PrimaryVersionId.HasValue && newPrimary.OwnerId.IsEmpty())
-            {
-                return;
-            }
-
-            Logger.LogInformation(
-                "Promoting {Name} ({Id}) to the primary version of its group",
-                newPrimary.Name,
-                newPrimary.Id);
-
-            newPrimary.SetPrimaryVersionId(null);
-            newPrimary.OwnerId = Guid.Empty;
-            await newPrimary.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, cancellationToken).ConfigureAwait(false);
-        }
-
-        private async Task RefreshMetadataRecursive(IList<BaseItem> children, MetadataRefreshOptions refreshOptions, bool recursive, IProgress<double> progress, CancellationToken cancellationToken)
-        {
-            await RunTasks(
-                (baseItem, innerProgress) => RefreshChildMetadata(baseItem, refreshOptions, recursive && baseItem.IsFolder, innerProgress, cancellationToken),
-                children,
-                progress,
-                cancellationToken).ConfigureAwait(false);
-        }
-
-        private async Task RefreshAllMetadataForContainer(IMetadataContainer container, MetadataRefreshOptions refreshOptions, IProgress<double> progress, CancellationToken cancellationToken)
-        {
-            if (container is Series series)
-            {
-                await series.RefreshMetadata(refreshOptions, cancellationToken).ConfigureAwait(false);
-            }
-
-            await container.RefreshAllMetadata(refreshOptions, progress, cancellationToken).ConfigureAwait(false);
-        }
-
-        private async Task RefreshChildMetadata(BaseItem child, MetadataRefreshOptions refreshOptions, bool recursive, IProgress<double> progress, CancellationToken cancellationToken)
-        {
-            if (child is IMetadataContainer container)
-            {
-                await RefreshAllMetadataForContainer(container, refreshOptions, progress, cancellationToken).ConfigureAwait(false);
-            }
-            else
-            {
-                if (refreshOptions.RefreshItem(child))
-                {
-                    await child.RefreshMetadata(refreshOptions, cancellationToken).ConfigureAwait(false);
-                }
-
-                if (recursive && child is Folder folder)
-                {
-                    folder.Children = null; // invalidate cached children.
-                    try
-                    {
-                        await folder.RefreshMetadataRecursive(folder.Children.Except([this, child]).ToList(), refreshOptions, true, progress, cancellationToken).ConfigureAwait(false);
-                    }
-                    finally
-                    {
-                        folder.ReleaseCachedChildren();
-                    }
-                }
-            }
-        }
-
-        /// <summary>
-        /// Refreshes the children.
-        /// </summary>
-        /// <param name="children">The children.</param>
-        /// <param name="directoryService">The directory service.</param>
-        /// <param name="progress">The progress.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>Task.</returns>
-        private async Task ValidateSubFolders(IList<Folder> children, IDirectoryService directoryService, IProgress<double> progress, CancellationToken cancellationToken)
-        {
-            await RunTasks(
-                (folder, innerProgress) => folder.ValidateChildrenInternal(innerProgress, true, false, false, null, directoryService, cancellationToken),
-                children,
-                progress,
-                cancellationToken).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Runs an action block on a list of children.
-        /// </summary>
-        /// <param name="task">The task to run for each child.</param>
-        /// <param name="children">The list of children.</param>
-        /// <param name="progress">The progress.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>Task.</returns>
-        private async Task RunTasks<T>(Func<T, IProgress<double>, Task> task, IList<T> children, IProgress<double> progress, CancellationToken cancellationToken)
-        {
-            await LimitedConcurrencyLibraryScheduler
-                .Enqueue(
-                    children.ToArray(),
-                    task,
-                    progress,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Get the children of this folder from the actual file system.
-        /// </summary>
-        /// <returns>IEnumerable{BaseItem}.</returns>
-        /// <param name="directoryService">The directory service to use for operation.</param>
-        /// <returns>Returns set of base items.</returns>
-        protected virtual IEnumerable<BaseItem> GetNonCachedChildren(IDirectoryService directoryService)
-        {
-            var collectionType = LibraryManager.GetContentType(this);
-            var libraryOptions = LibraryManager.GetLibraryOptions(this);
-
-            return LibraryManager.ResolvePaths(GetFileSystemChildren(directoryService), directoryService, this, libraryOptions, collectionType);
-        }
-
         /// <summary>
         /// Get our children from the repo - stubbed for now.
         /// </summary>
@@ -935,17 +329,6 @@ namespace MediaBrowser.Controller.Entities
             {
                 Parent = this,
                 GroupByPresentationUniqueKey = false,
-                DtoOptions = new DtoOptions(true)
-            });
-        }
-
-        private IReadOnlyList<BaseItem> GetChildrenForValidation()
-        {
-            return ItemRepository.GetItemList(new InternalItemsQuery
-            {
-                Parent = this,
-                GroupByPresentationUniqueKey = false,
-                IncludeAlternateVersions = true,
                 DtoOptions = new DtoOptions(true)
             });
         }
@@ -998,22 +381,32 @@ namespace MediaBrowser.Controller.Entities
                 SetCollapseBoxSetItemTypes(query);
             }
 
-            if (this is not UserRootFolder
-                && this is not AggregateFolder
-                && query.ParentId.IsEmpty())
+            if (IsUnparentedQueryOnOwnFolder(query))
             {
                 query.Parent = this;
             }
 
             // BoxSets and Playlists can have per-user visibility (shares/open access) that is stored in the
             // serialized item data and cannot be evaluated by the database query, so filter them in memory.
-            if (query.IncludeItemTypes.Length > 0
-                && query.IncludeItemTypes.All(t => t == BaseItemKind.BoxSet || t == BaseItemKind.Playlist))
+            if (IsBoxSetOrPlaylistOnlyQuery(query))
             {
                 return QueryWithPostFiltering(query);
             }
 
             return LibraryManager.GetItemsResult(query);
+        }
+
+        private bool IsUnparentedQueryOnOwnFolder(InternalItemsQuery query)
+        {
+            return this is not UserRootFolder
+                && this is not AggregateFolder
+                && query.ParentId.IsEmpty();
+        }
+
+        private static bool IsBoxSetOrPlaylistOnlyQuery(InternalItemsQuery query)
+        {
+            return query.IncludeItemTypes.Length > 0
+                && query.IncludeItemTypes.All(t => t == BaseItemKind.BoxSet || t == BaseItemKind.Playlist);
         }
 
         protected QueryResult<BaseItem> QueryWithPostFiltering(InternalItemsQuery query)
@@ -1167,7 +560,7 @@ namespace MediaBrowser.Controller.Entities
             // Check recursive - don't substitute in plain folder views
             if (user is not null)
             {
-                items = CollapseBoxSetItemsIfNeeded(items, query, this, user, ConfigurationManager, CollectionManager);
+                items = CollapseBoxSetItemsIfNeeded(items, new BoxSetQueryParts(query, this, user), ConfigurationManager, CollectionManager);
 
                 // After collapse, BoxSets may have replaced items whose names matched the filter
                 // but the BoxSet's own name may not match. Re-apply name filtering so BoxSets
@@ -1200,15 +593,13 @@ namespace MediaBrowser.Controller.Entities
 
         private static IEnumerable<BaseItem> CollapseBoxSetItemsIfNeeded(
             IEnumerable<BaseItem> items,
-            InternalItemsQuery query,
-            BaseItem queryParent,
-            User user,
+            BoxSetQueryParts parts,
             IServerConfigurationManager configurationManager,
             ICollectionManager collectionManager)
         {
             ArgumentNullException.ThrowIfNull(items);
 
-            if (!CollapseBoxSetItems(query, queryParent, user, configurationManager))
+            if (!CollapseBoxSetItems(parts.Query, parts.QueryParent, parts.User, configurationManager))
             {
                 return items;
             }
@@ -1218,9 +609,9 @@ namespace MediaBrowser.Controller.Entities
             bool collapseMovies = config.EnableGroupingMoviesIntoCollections;
             bool collapseSeries = config.EnableGroupingShowsIntoCollections;
 
-            if (user is null || (collapseMovies && collapseSeries))
+            if (CollapsesAllItemTypes(parts.User, collapseMovies, collapseSeries))
             {
-                return collectionManager.CollapseItemsWithinBoxSets(items, user);
+                return collectionManager.CollapseItemsWithinBoxSets(items, parts.User);
             }
 
             if (!collapseMovies && !collapseSeries)
@@ -1233,7 +624,7 @@ namespace MediaBrowser.Controller.Entities
 
             foreach (var item in items)
             {
-                if ((collapseMovies && item is Movie) || (collapseSeries && item is Series))
+                if (IsCollapsibleItem(item, collapseMovies, collapseSeries))
                 {
                     collapsibleItems.Add(item);
                 }
@@ -1248,9 +639,19 @@ namespace MediaBrowser.Controller.Entities
                 return remainingItems;
             }
 
-            var collapsedItems = collectionManager.CollapseItemsWithinBoxSets(collapsibleItems, user);
+            var collapsedItems = collectionManager.CollapseItemsWithinBoxSets(collapsibleItems, parts.User);
 
             return collapsedItems.Concat(remainingItems);
+        }
+
+        private static bool CollapsesAllItemTypes(User user, bool collapseMovies, bool collapseSeries)
+        {
+            return user is null || (collapseMovies && collapseSeries);
+        }
+
+        private static bool IsCollapsibleItem(BaseItem item, bool collapseMovies, bool collapseSeries)
+        {
+            return (collapseMovies && item is Movie) || (collapseSeries && item is Series);
         }
 
         private static bool CollapseBoxSetItems(
@@ -1286,6 +687,11 @@ namespace MediaBrowser.Controller.Entities
                 return param.Value && AllowBoxSetCollapsing(query);
             }
 
+            return IsCollapsingEnabledForQueryTypes(query, user, configurationManager);
+        }
+
+        private static bool IsCollapsingEnabledForQueryTypes(InternalItemsQuery query, User user, IServerConfigurationManager configurationManager)
+        {
             var config = configurationManager.Configuration;
 
             bool queryHasMovies = query.IncludeItemTypes.Length == 0 || query.IncludeItemTypes.Contains(BaseItemKind.Movie);
@@ -1296,11 +702,16 @@ namespace MediaBrowser.Controller.Entities
 
             if (user is not null)
             {
-                bool canCollapse = (queryHasMovies && collapseMovies) || (queryHasSeries && collapseSeries);
+                bool canCollapse = CanCollapseQueriedType(queryHasMovies, collapseMovies, queryHasSeries, collapseSeries);
                 return canCollapse && AllowBoxSetCollapsing(query);
             }
 
             return (queryHasMovies || queryHasSeries) && AllowBoxSetCollapsing(query);
+        }
+
+        private static bool CanCollapseQueriedType(bool queryHasMovies, bool collapseMovies, bool queryHasSeries, bool collapseSeries)
+        {
+            return (queryHasMovies && collapseMovies) || (queryHasSeries && collapseSeries);
         }
 
         private void SetCollapseBoxSetItemTypes(InternalItemsQuery query)
@@ -1362,6 +773,11 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
+            return HasNoGenreOrMetadataFilters(request);
+        }
+
+        private static bool HasNoGenreOrMetadataFilters(InternalItemsQuery request)
+        {
             if (request.Genres.Count > 0)
             {
                 return false;
@@ -1397,6 +813,11 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
+            return HasNoMediaFeatureFilters(request);
+        }
+
+        private static bool HasNoMediaFeatureFilters(InternalItemsQuery request)
+        {
             if (request.HasSubtitles.HasValue)
             {
                 return false;
@@ -1497,15 +918,20 @@ namespace MediaBrowser.Controller.Entities
                 return false;
             }
 
-            if (request.OrderBy.Any(o =>
-                o.OrderBy == ItemSortBy.CommunityRating ||
-                o.OrderBy == ItemSortBy.CriticRating ||
-                o.OrderBy == ItemSortBy.Runtime))
+            if (IsSortedByRatingOrRuntime(request))
             {
                 return false;
             }
 
             return true;
+        }
+
+        private static bool IsSortedByRatingOrRuntime(InternalItemsQuery request)
+        {
+            return request.OrderBy.Any(o =>
+                o.OrderBy == ItemSortBy.CommunityRating ||
+                o.OrderBy == ItemSortBy.CriticRating ||
+                o.OrderBy == ItemSortBy.Runtime);
         }
 
         public virtual IReadOnlyList<BaseItem> GetChildren(User user, bool includeLinkedChildren, out int totalItemCount, InternalItemsQuery query = null)
@@ -1522,7 +948,7 @@ namespace MediaBrowser.Controller.Entities
 
             var result = new Dictionary<Guid, BaseItem>();
 
-            totalItemCount = AddChildren(user, includeLinkedChildren, result, false, query);
+            totalItemCount = AddChildren(new ChildCollectionParts(user, includeLinkedChildren, result, false), query);
 
             return result.Values.ToArray();
         }
@@ -1540,7 +966,7 @@ namespace MediaBrowser.Controller.Entities
         /// <summary>
         /// Adds the children to list.
         /// </summary>
-        private int AddChildren(User user, bool includeLinkedChildren, Dictionary<Guid, BaseItem> result, bool recursive, InternalItemsQuery query, HashSet<Folder> visitedFolders = null)
+        private int AddChildren(ChildCollectionParts parts, InternalItemsQuery query, HashSet<Folder> visitedFolders = null)
         {
             // Prevent infinite recursion of nested folders
             visitedFolders ??= new HashSet<Folder>();
@@ -1560,31 +986,48 @@ namespace MediaBrowser.Controller.Entities
             // If there are not sub-folders, proceed as normal.
             if (children is null)
             {
-                children = GetEligibleChildrenForRecursiveChildren(user);
+                children = GetEligibleChildrenForRecursiveChildren(parts.User);
             }
 
-            if (includeLinkedChildren)
+            if (parts.IncludeLinkedChildren)
             {
-                children = children.Concat(GetLinkedChildren(user)).ToArray();
+                children = children.Concat(GetLinkedChildren(parts.User)).ToArray();
             }
 
-            return AddChildrenFromCollection(children, user, includeLinkedChildren, result, recursive, query, visitedFolders);
+            return AddChildrenFromCollection(children, parts, query, visitedFolders);
         }
 
-        private int AddChildrenFromCollection(IEnumerable<BaseItem> children, User user, bool includeLinkedChildren, Dictionary<Guid, BaseItem> result, bool recursive, InternalItemsQuery query, HashSet<Folder> visitedFolders)
+        private int AddChildrenFromCollection(IEnumerable<BaseItem> children, ChildCollectionParts parts, InternalItemsQuery query, HashSet<Folder> visitedFolders)
         {
             query ??= new InternalItemsQuery();
             var limit = query.Limit > 0 ? query.Limit : int.MaxValue;
             query.Limit = 0;
 
             var visibleChildren = children
-                .Where(e => e.IsVisible(user))
+                .Where(e => e.IsVisible(parts.User))
                 .ToArray();
 
             var realChildren = UserViewBuilder.Filter(visibleChildren, query.User, query, UserDataManager, LibraryManager)
                 .ToArray();
 
             var childCount = realChildren.Length;
+            AddChildrenUpToLimit(parts.Result, realChildren, limit, query);
+
+            if (parts.Recursive)
+            {
+                foreach (var child in visibleChildren
+                    .Where(e => e.IsFolder)
+                    .OfType<Folder>())
+                {
+                    childCount += child.AddChildren(new ChildCollectionParts(parts.User, parts.IncludeLinkedChildren, parts.Result, true), query, visitedFolders);
+                }
+            }
+
+            return childCount;
+        }
+
+        private static void AddChildrenUpToLimit(Dictionary<Guid, BaseItem> result, BaseItem[] realChildren, int? limit, InternalItemsQuery query)
+        {
             if (result.Count < limit)
             {
                 var remainingCount = (int)(limit - result.Count);
@@ -1595,18 +1038,6 @@ namespace MediaBrowser.Controller.Entities
                     result[child.Id] = child;
                 }
             }
-
-            if (recursive)
-            {
-                foreach (var child in visibleChildren
-                    .Where(e => e.IsFolder)
-                    .OfType<Folder>())
-                {
-                    childCount += child.AddChildren(user, includeLinkedChildren, result, true, query, visitedFolders);
-                }
-            }
-
-            return childCount;
         }
 
         public virtual IReadOnlyList<BaseItem> GetRecursiveChildren(User user, InternalItemsQuery query, out int totalCount)
@@ -1615,7 +1046,7 @@ namespace MediaBrowser.Controller.Entities
 
             var result = new Dictionary<Guid, BaseItem>();
 
-            totalCount = AddChildren(user, true, result, true, query);
+            totalCount = AddChildren(new ChildCollectionParts(user, true, result, true), query);
 
             return result.Values.ToArray();
         }
@@ -1655,10 +1086,7 @@ namespace MediaBrowser.Controller.Entities
         {
             foreach (var child in Children)
             {
-                if (filter is null || filter(child))
-                {
-                    result[child.Id] = child;
-                }
+                AddIfMatchesFilter(result, child, filter);
 
                 if (recursive && child.IsFolder)
                 {
@@ -1669,15 +1097,22 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
-            if (includeLinkedChildren)
+            if (!includeLinkedChildren)
             {
-                foreach (var child in GetLinkedChildren())
-                {
-                    if (filter is null || filter(child))
-                    {
-                        result[child.Id] = child;
-                    }
-                }
+                return;
+            }
+
+            foreach (var child in GetLinkedChildren())
+            {
+                AddIfMatchesFilter(result, child, filter);
+            }
+        }
+
+        private static void AddIfMatchesFilter(Dictionary<Guid, BaseItem> result, BaseItem child, Func<BaseItem, bool> filter)
+        {
+            if (filter is null || filter(child))
+            {
+                result[child.Id] = child;
             }
         }
 
@@ -1735,7 +1170,7 @@ namespace MediaBrowser.Controller.Entities
 
         public List<BaseItem> GetLinkedChildren(User user)
         {
-            if (!FilterLinkedChildrenPerUser || user is null)
+            if (IsUnfilteredLinkedChildrenRequest(user))
             {
                 return GetLinkedChildren();
             }
@@ -1766,34 +1201,56 @@ namespace MediaBrowser.Controller.Entities
                     continue;
                 }
 
-                var childOwner = child.GetOwner() ?? child;
-
-                if (child is not IItemByName)
+                if (IsLinkedChildHiddenFromUser(child, user, allUserRootChildren, collectionFolderIds))
                 {
-                    var childProtocol = childOwner.PathProtocol;
-                    if (!childProtocol.HasValue || childProtocol.Value != Model.MediaInfo.MediaProtocol.File)
-                    {
-                        if (!childOwner.IsVisibleStandalone(user))
-                        {
-                            continue;
-                        }
-                    }
-                    else
-                    {
-                        var itemCollectionFolderIds =
-                            LibraryManager.GetCollectionFolders(childOwner, allUserRootChildren).Select(f => f.Id);
-
-                        if (!itemCollectionFolderIds.Any(collectionFolderIds.Contains))
-                        {
-                            continue;
-                        }
-                    }
+                    continue;
                 }
 
                 list.Add(child);
             }
 
             return list;
+        }
+
+        private bool IsUnfilteredLinkedChildrenRequest(User user)
+        {
+            return !FilterLinkedChildrenPerUser || user is null;
+        }
+
+        private static bool IsLinkedChildHiddenFromUser(BaseItem child, User user, List<Folder> allUserRootChildren, List<Guid> collectionFolderIds)
+        {
+            var childOwner = child.GetOwner() ?? child;
+
+            if (child is not IItemByName)
+            {
+                var childProtocol = childOwner.PathProtocol;
+                if (!childProtocol.HasValue || childProtocol.Value != Model.MediaInfo.MediaProtocol.File)
+                {
+                    if (!childOwner.IsVisibleStandalone(user))
+                    {
+                        return true;
+                    }
+                }
+                else if (IsOutsideUserCollectionFolders(childOwner, allUserRootChildren, collectionFolderIds))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsOutsideUserCollectionFolders(BaseItem childOwner, List<Folder> allUserRootChildren, List<Guid> collectionFolderIds)
+        {
+            var itemCollectionFolderIds =
+                LibraryManager.GetCollectionFolders(childOwner, allUserRootChildren).Select(f => f.Id);
+
+            if (!itemCollectionFolderIds.Any(collectionFolderIds.Contains))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -1824,6 +1281,25 @@ namespace MediaBrowser.Controller.Entities
                 return resolved;
             }
 
+            var idsToBatch = CollectBatchableItemIds(linkedChildren);
+
+            var byId = LoadBatchedLinkedItems(idsToBatch, options);
+
+            foreach (var info in linkedChildren)
+            {
+                var item = ResolveLinkedChildItem(info, byId);
+
+                if (item is not null)
+                {
+                    resolved.Add((info, item));
+                }
+            }
+
+            return resolved;
+        }
+
+        private static HashSet<Guid> CollectBatchableItemIds(IReadOnlyList<LinkedChild> linkedChildren)
+        {
             var idsToBatch = new HashSet<Guid>();
             foreach (var info in linkedChildren)
             {
@@ -1833,6 +1309,11 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
+            return idsToBatch;
+        }
+
+        private static Dictionary<Guid, BaseItem> LoadBatchedLinkedItems(HashSet<Guid> idsToBatch, DtoOptions options)
+        {
             Dictionary<Guid, BaseItem> byId = null;
             if (idsToBatch.Count > 0)
             {
@@ -1848,28 +1329,31 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
-            foreach (var info in linkedChildren)
-            {
-                BaseItem item = null;
-                if (byId is not null && info.ItemId.HasValue && byId.TryGetValue(info.ItemId.Value, out var batchedItem))
-                {
-                    item = batchedItem;
-                }
-                else
-                {
-                    // ItemId is missing/empty or the batched query couldn't return the item
-                    // (e.g. it has been removed). Fall back to per-entry resolution, which also
-                    // handles legacy path-based linked children.
-                    item = GetLinkedChild(info);
-                }
+            return byId;
+        }
 
-                if (item is not null)
-                {
-                    resolved.Add((info, item));
-                }
+        private BaseItem ResolveLinkedChildItem(LinkedChild info, Dictionary<Guid, BaseItem> byId)
+        {
+            BaseItem item = null;
+            if (TryGetBatchedItem(info, byId, out var batchedItem))
+            {
+                item = batchedItem;
+            }
+            else
+            {
+                // ItemId is missing/empty or the batched query couldn't return the item
+                // (e.g. it has been removed). Fall back to per-entry resolution, which also
+                // handles legacy path-based linked children.
+                item = GetLinkedChild(info);
             }
 
-            return resolved;
+            return item;
+        }
+
+        private static bool TryGetBatchedItem(LinkedChild info, Dictionary<Guid, BaseItem> byId, out BaseItem batchedItem)
+        {
+            batchedItem = default;
+            return byId is not null && info.ItemId.HasValue && byId.TryGetValue(info.ItemId.Value, out batchedItem);
         }
 
         protected override async Task<bool> RefreshedOwnedItems(MetadataRefreshOptions options, IReadOnlyList<FileSystemMetadata> fileSystemChildren, CancellationToken cancellationToken)
@@ -2082,44 +1566,8 @@ namespace MediaBrowser.Controller.Entities
             }
         }
 
-        /// <summary>
-        /// Contains constants used when reporting scan progress.
-        /// </summary>
-        private static class ProgressHelpers
-        {
-            /// <summary>
-            /// Reported after the folders immediate children are retrieved.
-            /// </summary>
-            public const int RetrievedChildren = 5;
+        private readonly record struct BoxSetQueryParts(InternalItemsQuery Query, BaseItem QueryParent, User User);
 
-            /// <summary>
-            /// Reported after add, updating, or deleting child items from the LibraryManager.
-            /// </summary>
-            public const int UpdatedChildItems = 10;
-
-            /// <summary>
-            /// Reported once subfolders are scanned.
-            /// When scanning subfolders, the progress will be between [UpdatedItems, ScannedSubfolders].
-            /// </summary>
-            public const int ScannedSubfolders = 50;
-
-            /// <summary>
-            /// Reported once metadata is refreshed.
-            /// When refreshing metadata, the progress will be between [ScannedSubfolders, MetadataRefreshed].
-            /// </summary>
-            public const int RefreshedMetadata = 100;
-
-            /// <summary>
-            /// Gets the current progress given the previous step, next step, and progress in between.
-            /// </summary>
-            /// <param name="previousProgressStep">The previous progress step.</param>
-            /// <param name="nextProgressStep">The next progress step.</param>
-            /// <param name="currentProgress">The current progress step.</param>
-            /// <returns>The progress.</returns>
-            public static double GetProgress(int previousProgressStep, int nextProgressStep, double currentProgress)
-            {
-                return previousProgressStep + ((nextProgressStep - previousProgressStep) * (currentProgress / 100));
-            }
-        }
+        private readonly record struct ChildCollectionParts(User User, bool IncludeLinkedChildren, Dictionary<Guid, BaseItem> Result, bool Recursive);
     }
 }

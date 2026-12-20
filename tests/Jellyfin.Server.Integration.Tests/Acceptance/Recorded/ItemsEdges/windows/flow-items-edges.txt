@@ -1,0 +1,848 @@
+-- a user that does not exist
+GET /Items?userId=<id1> -> 404 NotFound [text/plain]
+Error processing request.
+-- an API key without a user
+key made: 200
+-- as API key
+GET /Items?fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "movies folder",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "SortName": "movies folder",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "Folder",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "music folder",
+      "ServerId": "<id2>",
+      "Id": "<id4>",
+      "SortName": "music folder",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "Folder",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Playlists",
+      "ServerId": "<id2>",
+      "Id": "<id5>",
+      "SortName": "playlists",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "ManualPlaylistsFolder",
+      "CollectionType": "playlists",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "tvshows folder",
+      "ServerId": "<id2>",
+      "Id": "<id6>",
+      "SortName": "tvshows folder",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "Folder",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Items?recursive=true&includeItemTypes=MusicAlbum&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Album X",
+      "ServerId": "<id2>",
+      "Id": "<id7>",
+      "SortName": "album x",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2005,
+      "IsFolder": true,
+      "Type": "MusicAlbum",
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+-- as administrator
+-- the playlists folder and the user's root
+POST /Playlists -> 200 OK [application/json]
+{
+  "Id": "<id9>"
+}
+the user's views have a playlists folder: True
+GET /Items?userId=<id10>&parentId=<id11>&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Edge Mix",
+      "ServerId": "<id2>",
+      "Id": "<id9>",
+      "SortName": "edge mix",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "IsFolder": true,
+      "Type": "Playlist",
+      "ChildCount": 1,
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /Items?userId=<id10>&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "books",
+      "ServerId": "<id2>",
+      "Id": "<id12>",
+      "SortName": "books",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "books",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "boxsets",
+      "ServerId": "<id2>",
+      "Id": "<id13>",
+      "SortName": "boxsets",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "boxsets",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "homevideos",
+      "ServerId": "<id2>",
+      "Id": "<id14>",
+      "SortName": "homevideos",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "homevideos",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "mixed",
+      "ServerId": "<id2>",
+      "Id": "<id15>",
+      "SortName": "mixed",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "movies",
+      "ServerId": "<id2>",
+      "Id": "<id16>",
+      "SortName": "movies",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "movies",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "music",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "SortName": "music",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "music",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "musicvideos",
+      "ServerId": "<id2>",
+      "Id": "<id18>",
+      "SortName": "musicvideos",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "musicvideos",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "tvshows",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "SortName": "tvshows",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "CollectionFolder",
+      "CollectionType": "tvshows",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Playlists",
+      "ServerId": "<id2>",
+      "Id": "<id5>",
+      "SortName": "playlists",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "ManualPlaylistsFolder",
+      "CollectionType": "playlists",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 9,
+  "StartIndex": 0
+}
+-- ids, a search term, subtitles, artists and studios
+GET /Items?userId=<id10>&ids=<id20>,<id21>&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id2>",
+      "Id": "<id20>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id2>",
+      "Id": "<id21>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+GET /Items?userId=<id10>&recursive=true&searchTerm=Movie&startIndex=1&limit=2&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id2>",
+      "Id": "<id21>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id2>",
+      "Id": "<id22>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 6,
+  "StartIndex": 1
+}
+GET /Items?userId=<id10>&recursive=true&searchTerm=Movie&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id2>",
+      "Id": "<id20>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id2>",
+      "Id": "<id21>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id2>",
+      "Id": "<id22>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id2>",
+      "Id": "<id23>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id2>",
+      "Id": "<id24>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "movies folder",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "SortName": "movies folder",
+      "ChannelId": null,
+      "IsFolder": true,
+      "Type": "Folder",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 6,
+  "StartIndex": 0
+}
+GET /Items?userId=<id10>&recursive=true&includeItemTypes=Movie&hasSubtitles=true&subtitleLanguages=eng&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id10>&recursive=true&includeItemTypes=Movie&hasSubtitles=false&subtitleLanguages=eng&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 1",
+      "ServerId": "<id2>",
+      "Id": "<id20>",
+      "SortName": "movie 0000000001",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 1,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2025,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id2>",
+      "Id": "<id21>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 3",
+      "ServerId": "<id2>",
+      "Id": "<id22>",
+      "SortName": "movie 0000000003",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 4",
+      "ServerId": "<id2>",
+      "Id": "<id23>",
+      "SortName": "movie 0000000004",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Movie 5",
+      "ServerId": "<id2>",
+      "Id": "<id24>",
+      "SortName": "movie 0000000005",
+      "PremiereDate": "<time>",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "CommunityRating": 5,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2021,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}
+GET /Items?userId=<id10>&recursive=true&artists=Nobody%20We%20Know&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id10>&recursive=true&studios=Nowhere%20Studio&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id10>&recursive=true&includeItemTypes=MusicAlbum&artists=Zzyzx%20Acceptance%20Quartet&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Album X",
+      "ServerId": "<id2>",
+      "Id": "<id7>",
+      "SortName": "album x",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2005,
+      "IsFolder": true,
+      "Type": "MusicAlbum",
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id8>"
+        }
+      ],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+-- a user whose libraries and tags are restricted
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Edge User",
+  "ServerId": "<id2>",
+  "Id": "<id25>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+POST /Users/<id25>/Policy -> 204 NoContent [-]
+(empty)
+-- as Edge User
+GET /Items?userId=<id25>&parentId=<id16>&fields=SortName&enableImages=false&enableUserData=false -> 401 Unauthorized [application/json]
+"Edge User is not permitted to access Library movies."
+GET /Items?userId=<id25>&recursive=true&includeItemTypes=MusicAlbum&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /UserItems/<id20>/UserData?userId=<id10> -> 403 Forbidden [text/plain]
+Error processing request.
+POST /UserItems/<id20>/UserData?userId=<id10> -> 403 Forbidden [text/plain]
+Error processing request.
+-- as administrator
+-- a user's data on an item
+GET /UserItems/<id20>/UserData?userId=<id1> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /UserItems/<id1>/UserData?userId=<id10> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /UserItems/<id20>/UserData?userId=<id1> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /UserItems/<id1>/UserData?userId=<id10> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Users/<id10>/Items/<id20>/UserData -> 200 OK [application/json]
+{
+  "Rating": 7.5,
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": true,
+  "Likes": true,
+  "Played": false,
+  "Key": "<id26>",
+  "ItemId": "<id20>"
+}
+GET /Users/<id10>/Items/<id20>/UserData -> 200 OK [application/json]
+{
+  "Rating": 7.5,
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": true,
+  "Likes": true,
+  "Played": false,
+  "Key": "<id26>",
+  "ItemId": "<id20>"
+}
+POST /UserItems/<id21>/UserData?userId=<id10> -> 200 OK [application/json]
+{
+  "PlayedPercentage": 1.1111111111111112,
+  "PlaybackPositionTicks": 600000000,
+  "PlayCount": 0,
+  "IsFavorite": false,
+  "Played": false,
+  "Key": "<id27>",
+  "ItemId": "<id21>"
+}
+-- the items to resume
+GET /UserItems/Resume?userId=<id1> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /UserItems/Resume?userId=<id10>&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id2>",
+      "Id": "<id21>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+POST /Users/<id10>/Configuration -> 204 NoContent [-]
+(empty)
+GET /UserItems/Resume?userId=<id10>&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id2>",
+      "Id": "<id21>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+POST /Users/<id10>/Configuration -> 204 NoContent [-]
+(empty)
+POST /Sessions/Playing -> 204 NoContent [-]
+(empty)
+GET /UserItems/Resume?userId=<id10>&excludeActiveSessions=true&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /UserItems/Resume?userId=<id10>&excludeActiveSessions=false&fields=SortName&enableImages=false&enableUserData=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Movie 2",
+      "ServerId": "<id2>",
+      "Id": "<id21>",
+      "SortName": "movie 0000000002",
+      "PremiereDate": "<time>",
+      "OfficialRating": "PG",
+      "ChannelId": null,
+      "CommunityRating": 2,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2024,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+POST /Sessions/Playing/Stopped -> 204 NoContent [-]
+(empty)

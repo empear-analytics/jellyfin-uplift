@@ -1,0 +1,286 @@
+POST /System/Configuration/xbmcmetadata -> 204 NoContent [-]
+(empty)
+POST /System/Configuration -> 204 NoContent [-]
+(empty)
+-- a movie with streams, artwork, play state and every field
+POST /UserPlayedItems/<id1>?userId=<id2>&datePlayed=<time> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 1,
+  "IsFavorite": false,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id3>",
+  "ItemId": "<id1>"
+}
+POST /UserFavoriteItems/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 1,
+  "IsFavorite": true,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id3>",
+  "ItemId": "<id1>"
+}
+POST /Items/<id1> -> 204 NoContent [-]
+(empty)
+-- movies/Saved (2010)/movie.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <plot />
+  <customrating>Grown-ups</customrating>
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Saved (2010)</title>
+  <originaltitle>Sauvé</originaltitle>
+  <writer>Wri Ter</writer>
+  <credits>Wri Ter</credits>
+  <rating>7.5</rating>
+  <year>2010</year>
+  <sorttitle>Saved, The</sorttitle>
+  <collectionnumber>1000</collectionnumber>
+  <imdbid>tt0000100</imdbid>
+  <tmdbid>100</tmdbid>
+  <language>fr</language>
+  <countrycode>FR</countrycode>
+  <criticrating>88</criticrating>
+  <country>Belgium</country>
+  <country>France</country>
+  <customid>c-100</customid>
+  <art>
+    <poster>smb://nas/media/movies/Saved (2010)/poster.png</poster>
+    <fanart>smb://nas/media/movies/Saved (2010)/fanart.png</fanart>
+  </art>
+  <isuserfavorite>true</isuserfavorite>
+  <playcount>1</playcount>
+  <watched>true</watched>
+  <lastplayed><time></lastplayed>
+  <resume>
+    <position>0</position>
+    <total>0</total>
+  </resume>
+  <actor>
+    <name>Ann Actor</name>
+    <role>Lead</role>
+    <type>Actor</type>
+  </actor>
+  <actor>
+    <name>Gus Guest</name>
+    <type>GuestStar</type>
+  </actor>
+  <actor>
+    <name>Pro Ducer</name>
+    <type>Producer</type>
+  </actor>
+  <id>tt0000100</id>
+  <fileinfo>
+    <streamdetails>
+      <video>
+        <codec>xvid</codec>
+        <micodec>xvid</micodec>
+        <bitrate>2000000</bitrate>
+        <width>1280</width>
+        <height>720</height>
+        <aspect>16:9</aspect>
+        <aspectratio>16:9</aspectratio>
+        <framerate>23.976</framerate>
+        <language>eng</language>
+        <scantype>interlaced</scantype>
+        <default>True</default>
+        <forced>False</forced>
+      </video>
+      <video>
+        <codec>divx</codec>
+        <micodec>divx</micodec>
+        <width>640</width>
+        <height>360</height>
+        <scantype>progressive</scantype>
+        <default>False</default>
+        <forced>False</forced>
+      </video>
+      <audio>
+        <codec>ac3</codec>
+        <micodec>ac3</micodec>
+        <bitrate>448000</bitrate>
+        <language>fra</language>
+        <scantype>progressive</scantype>
+        <channels>6</channels>
+        <samplingrate>48000</samplingrate>
+        <default>True</default>
+        <forced>False</forced>
+        <original>True</original>
+      </audio>
+      <subtitle>
+        <codec>srt</codec>
+        <micodec>srt</micodec>
+        <language>eng</language>
+        <scantype>progressive</scantype>
+        <default>False</default>
+        <forced>True</forced>
+      </subtitle>
+      <embeddedimage>
+        <codec>png</codec>
+        <micodec>png</micodec>
+        <scantype>progressive</scantype>
+        <default>False</default>
+        <forced>False</forced>
+      </embeddedimage>
+    </streamdetails>
+  </fileinfo>
+</movie>
+-- 3D movies
+POST /Items/<id4> -> 204 NoContent [-]
+(empty)
+-- movies/Half (2011)/movie.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <plot>In 3D.</plot>
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Half (2011)</title>
+  <year>2011</year>
+  <art />
+  <isuserfavorite>false</isuserfavorite>
+  <playcount>0</playcount>
+  <watched>false</watched>
+  <resume>
+    <position>0</position>
+    <total>0</total>
+  </resume>
+  <fileinfo>
+    <streamdetails />
+  </fileinfo>
+</movie>
+POST /Items/<id5> -> 204 NoContent [-]
+(empty)
+-- movies/Full (2012)/movie.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <plot>In 3D.</plot>
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Full (2012)</title>
+  <year>2012</year>
+  <art />
+  <isuserfavorite>false</isuserfavorite>
+  <playcount>0</playcount>
+  <watched>false</watched>
+  <resume>
+    <position>0</position>
+    <total>0</total>
+  </resume>
+  <fileinfo>
+    <streamdetails />
+  </fileinfo>
+</movie>
+POST /Items/<id6> -> 204 NoContent [-]
+(empty)
+-- movies/Mvc (2013)/movie.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <plot>In 3D.</plot>
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Mvc (2013)</title>
+  <year>2013</year>
+  <art />
+  <isuserfavorite>false</isuserfavorite>
+  <playcount>0</playcount>
+  <watched>false</watched>
+  <resume>
+    <position>0</position>
+    <total>0</total>
+  </resume>
+  <fileinfo>
+    <streamdetails />
+  </fileinfo>
+</movie>
+-- a series, an episode, an artist and an album with ids of their own
+POST /Items/<id7> -> 204 NoContent [-]
+(empty)
+-- shows/Saved Show/tvshow.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<tvshow>
+  <plot />
+  <outline />
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Saved Show</title>
+  <imdb_id>tt0000200</imdb_id>
+  <premiered>2015-01-02</premiered>
+  <releasedate>2015-01-02</releasedate>
+  <enddate>2016-01-02</enddate>
+  <zap2itid>EP000200</zap2itid>
+  <tvdbid>200</tvdbid>
+  <art />
+  <id>200</id>
+  <episodeguide>
+    <url cache="200.xml">http://www.thetvdb.com/api/1D62F2F90030C444/series/200/all/en.zip</url>
+  </episodeguide>
+  <season>-1</season>
+  <episode>-1</episode>
+</tvshow>
+POST /Items/<id8> -> 204 NoContent [-]
+(empty)
+-- shows/Saved Show/Season 1/Saved Show S01E01.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <plot>An episode.</plot>
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Saved Show S01E01</title>
+  <art />
+  <isuserfavorite>false</isuserfavorite>
+  <playcount>0</playcount>
+  <watched>false</watched>
+  <resume>
+    <position>0</position>
+    <total>0</total>
+  </resume>
+  <showtitle>Saved Show</showtitle>
+  <episode>1</episode>
+  <season>1</season>
+  <aired>2015-01-02</aired>
+  <fileinfo>
+    <streamdetails />
+  </fileinfo>
+</episodedetails>
+POST /Items/<id9> -> 204 NoContent [-]
+(empty)
+-- music/Saved Band/artist.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<artist>
+  <biography />
+  <outline />
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Saved Band</title>
+  <formed>1990-01-01</formed>
+  <runtime>0</runtime>
+  <genre>Rock</genre>
+  <style>loud</style>
+  <audiodbartistid>300</audiodbartistid>
+  <art />
+  <album>
+    <title>Saved Album</title>
+  </album>
+</artist>
+POST /Items/<id10> -> 204 NoContent [-]
+(empty)
+-- music/Saved Band/Saved Album/album.nfo:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<album>
+  <review />
+  <outline />
+  <lockdata>false</lockdata>
+  <dateadded><time></dateadded>
+  <title>Saved Album</title>
+  <criticrating>70</criticrating>
+  <runtime>0</runtime>
+  <audiodbalbumid>400</audiodbalbumid>
+  <art />
+  <track>
+    <title>01 - Saved Song</title>
+  </track>
+</album>

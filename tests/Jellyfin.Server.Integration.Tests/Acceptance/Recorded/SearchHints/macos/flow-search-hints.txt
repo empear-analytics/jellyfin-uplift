@@ -1,0 +1,26 @@
+-- ranking and matching
+zephyr: total 15, best match first: exact [Audio Zephyr, Audio Zephyr, Audio Zephyr] start [Movie Zephyrus Rising] word start [Movie The Zephyr Road] elsewhere [Person Actor Zephyr, MusicAlbum Album Zephyr, Movie Alpha, MusicArtist Band Zephyr, Person Band Zephyr, Movie Blue Zephyrs, Genre Genre Zephyr, Movie Kaze, Studio Studio Zephyr, MusicGenre Wave Zephyr]
+zephyr, from the third, three of them: total 3, best match first: exact [Audio Zephyr]
+ancien (an original title): total 1, best match first: elsewhere [Movie Kaze]
+sorted (a sort title): total 1, best match first: elsewhere [Movie Alpha]
+dot: total 1, best match first: start [Movie Dot.Com]
+a full stop: total 0, best match first: 
+a plus: total 0, best match first: 
+-- item types, where tracks match better than movies
+movies, two of them: total 2, best match first: start [Movie Zephyrus Rising] word start [Movie The Zephyr Road]
+movies, one of them: total 1, best match first: start [Movie Zephyrus Rising]
+all but tracks, one of them: total 1, best match first: start [Movie Zephyrus Rising]
+all but tracks and movies: total 7, best match first: elsewhere [Person Actor Zephyr, MusicAlbum Album Zephyr, MusicArtist Band Zephyr, Person Band Zephyr, Genre Genre Zephyr, Studio Studio Zephyr, MusicGenre Wave Zephyr]
+-- genres, people, studios and artists
+no media: total 2, best match first: elsewhere [Genre Genre Zephyr, MusicGenre Wave Zephyr]
+no media, people or genres: total 1, best match first: elsewhere [Studio Studio Zephyr]
+no media, no studios or artists: total 2, best match first: elsewhere [Genre Genre Zephyr, MusicGenre Wave Zephyr]
+no media, people asked for: total 2, best match first: elsewhere [Person Actor Zephyr, Person Band Zephyr]
+no media, genres asked for: total 2, best match first: elsewhere [Genre Genre Zephyr, MusicGenre Wave Zephyr]
+no media, studios and artists asked for: total 2, best match first: elsewhere [MusicArtist Band Zephyr, Studio Studio Zephyr]
+media, no people, genres, studios or artists: total 9, best match first: exact [Audio Zephyr, Audio Zephyr, Audio Zephyr] start [Movie Zephyrus Rising] word start [Movie The Zephyr Road] elsewhere [MusicAlbum Album Zephyr, Movie Alpha, Movie Blue Zephyrs, Movie Kaze]
+-- within one library
+artists: total 0, best match first: 
+artists in the music library: total 0, best match first: 
+artists in the movie library: total 0, best match first: 
+all in the movie library: total 5, best match first: start [Movie Zephyrus Rising] word start [Movie The Zephyr Road] elsewhere [Movie Alpha, Movie Blue Zephyrs, Movie Kaze]

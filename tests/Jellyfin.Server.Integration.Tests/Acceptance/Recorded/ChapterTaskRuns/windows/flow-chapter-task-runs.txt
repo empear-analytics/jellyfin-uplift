@@ -1,0 +1,45 @@
+stand-in ffmpeg taken: True
+chapter image extraction on, not during the scan: 204
+Plain (2020).mkv: a video
+Versioned (2021) - 1080p.mkv: a video, owned, an alternate version
+Versioned (2021) - 2160p.mkv: a video
+Failing (2022).mkv: a video
+-- after the scan, which extracts no chapter images
+Plain (2020).mkv: Opening; Closing
+Versioned (2021) - 1080p.mkv: Opening; Closing
+Versioned (2021) - 2160p.mkv: Opening; Closing
+Failing (2022).mkv: Opening; Closing
+failure list: none
+== a run cancelled before it starts
+the run threw OperationCanceledException
+progress reported: 
+chapter manager asked to refresh images: 0 times
+-- after it
+Plain (2020).mkv: Opening; Closing
+Versioned (2021) - 1080p.mkv: Opening; Closing
+Versioned (2021) - 2160p.mkv: Opening; Closing
+Failing (2022).mkv: Opening; Closing
+failure list: none
+== a run that finds the server shut down at its second video
+the run ended
+progress reported: 25
+chapter manager asked to refresh images: 2 times
+log Error: Object Disposed (ObjectDisposedException)
+-- after it
+Plain (2020).mkv: Opening; Closing
+Versioned (2021) - 1080p.mkv: Opening; Closing
+Versioned (2021) - 2160p.mkv: Opening; Closing
+Failing (2022).mkv: Opening; Closing
+failure list: none
+cache folder removed: True
+== a run over every video
+the run ended
+progress reported: 25 50 75 100
+chapter manager asked to refresh images: 4 times
+-- after it
+Plain (2020).mkv: Opening (image); Closing (image)
+Versioned (2021) - 1080p.mkv: Opening (image); Closing (image)
+Versioned (2021) - 2160p.mkv: Opening (image); Closing (image)
+Failing (2022).mkv: Opening; Closing
+failure list: Failing (2022).mkv
+cache folder there again: True

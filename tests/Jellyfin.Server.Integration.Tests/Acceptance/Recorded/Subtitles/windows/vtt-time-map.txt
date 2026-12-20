@@ -1,0 +1,9 @@
+GET /Videos/<id1>/<id2>/Subtitles/5/Stream.vtt?addVttTimeMap=true&copyTimestamps=true -> 200 OK [text/vtt]
+WEBVTT
+X-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000
+
+00:00:00.500 --> 00:00:02.000
+Bonjour
+
+00:00:20.000 --> 00:00:22.500 align:start
+<b>Au revoir</b>

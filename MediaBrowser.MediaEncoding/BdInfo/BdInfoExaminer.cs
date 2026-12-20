@@ -59,7 +59,23 @@ public class BdInfoExaminer : IBlurayExaminer
 
         outputStream.RunTimeTicks = TimeSpan.FromSeconds(playlist.TotalLength).Ticks;
 
-        var sortedStreams = playlist.SortedStreams;
+        var mediaStreams = GetMediaStreams(playlist.SortedStreams);
+
+        outputStream.MediaStreams = mediaStreams.ToArray();
+
+        outputStream.PlaylistName = playlist.Name;
+
+        if (playlist.StreamClips is not null && playlist.StreamClips.Count > 0)
+        {
+            // Get the files in the playlist
+            outputStream.Files = playlist.StreamClips.Where(i => i.AngleIndex == 0).Select(i => i.StreamFile.FileInfo.FullName).ToArray();
+        }
+
+        return outputStream;
+    }
+
+    private List<MediaStream> GetMediaStreams(List<TSStream> sortedStreams)
+    {
         var mediaStreams = new List<MediaStream>(sortedStreams.Count);
 
         for (int i = 0; i < sortedStreams.Count; i++)
@@ -80,17 +96,7 @@ public class BdInfoExaminer : IBlurayExaminer
             }
         }
 
-        outputStream.MediaStreams = mediaStreams.ToArray();
-
-        outputStream.PlaylistName = playlist.Name;
-
-        if (playlist.StreamClips is not null && playlist.StreamClips.Count > 0)
-        {
-            // Get the files in the playlist
-            outputStream.Files = playlist.StreamClips.Where(i => i.AngleIndex == 0).Select(i => i.StreamFile.FileInfo.FullName).ToArray();
-        }
-
-        return outputStream;
+        return mediaStreams;
     }
 
     /// <summary>
@@ -175,6 +181,12 @@ public class BdInfoExaminer : IBlurayExaminer
             TSStreamType.MPEG1_VIDEO => "mpeg1video",
             TSStreamType.MPEG2_VIDEO => "mpeg2video",
             TSStreamType.VC1_VIDEO => "vc1",
+            _ => GetNormalizedAudioOrGraphicsCodec(stream)
+        };
+
+    private string GetNormalizedAudioOrGraphicsCodec(TSStream stream)
+        => stream.StreamType switch
+        {
             TSStreamType.AC3_PLUS_AUDIO or TSStreamType.AC3_PLUS_SECONDARY_AUDIO => "eac3",
             TSStreamType.DTS_AUDIO or TSStreamType.DTS_HD_AUDIO or TSStreamType.DTS_HD_MASTER_AUDIO or TSStreamType.DTS_HD_SECONDARY_AUDIO => "dts",
             TSStreamType.PRESENTATION_GRAPHICS => "pgssub",

@@ -1,0 +1,7 @@
+GET /Items/Filters2?parentId=<id1>&isAiring=false&isMovie=false -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}

@@ -1,0 +1,17 @@
+POST /System/Configuration -> 204 NoContent [-]
+(empty)
+shelf after the scan: Alpha (2001) (versions 1)
+shelfs after the scan: Beta (2002) (versions 1)
+quiet after the scan: Quiet (2005) (versions 1)
+POST /Library/VirtualFolders/Name?name=Parents%20Quiet&newName=Parents%20Still&refreshLibrary=false -> 204 NoContent [-]
+(empty)
+Gamma added to shelfs: seen without a scan
+Delta added to shelf: seen without a scan
+shelf after the new files: Alpha (2001) (versions 1), Delta (2004) (versions 1)
+shelfs after the new files: Beta (2002) (versions 1), Gamma (2003) (versions 1)
+POST /Videos/<id1>/Subtitles -> 204 NoContent [-]
+(empty)
+files next to Quiet: Quiet (2005).eng.srt, Quiet (2005).mkv
+POST /Library/Media/Updated -> 204 NoContent [-]
+(empty)
+quiet after the report: Quiet (2005) (versions 1)

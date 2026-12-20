@@ -39,27 +39,11 @@ public class SecurityRequirementsOperationFilter : IOperationFilter
         foreach (var authorizeAttribute in context.MethodInfo.GetCustomAttributes(_attributeType, true).Cast<AuthorizeAttribute>())
         {
             requiresAuth = true;
-            var policy = authorizeAttribute.Policy ?? DefaultAuthPolicy;
-            if (!requiredScopes.Contains(policy, StringComparer.Ordinal))
-            {
-                requiredScopes.Add(policy);
-            }
+            AddRequiredScope(requiredScopes, authorizeAttribute);
         }
 
         // Add controller scopes if any.
-        var controllerAttributes = context.MethodInfo.DeclaringType?.GetCustomAttributes(_attributeType, true).Cast<AuthorizeAttribute>();
-        if (controllerAttributes is not null)
-        {
-            foreach (var authorizeAttribute in controllerAttributes)
-            {
-                requiresAuth = true;
-                var policy = authorizeAttribute.Policy ?? DefaultAuthPolicy;
-                if (!requiredScopes.Contains(policy, StringComparer.Ordinal))
-                {
-                    requiredScopes.Add(policy);
-                }
-            }
-        }
+        requiresAuth = AddControllerScopes(context, requiredScopes, requiresAuth);
 
         if (!requiresAuth)
         {
@@ -87,5 +71,29 @@ public class SecurityRequirementsOperationFilter : IOperationFilter
         }
 
         operation.Security = [new OpenApiSecurityRequirement { [scheme] = requiredScopes }];
+    }
+
+    private bool AddControllerScopes(OperationFilterContext context, List<string> requiredScopes, bool requiresAuth)
+    {
+        var controllerAttributes = context.MethodInfo.DeclaringType?.GetCustomAttributes(_attributeType, true).Cast<AuthorizeAttribute>();
+        if (controllerAttributes is not null)
+        {
+            foreach (var authorizeAttribute in controllerAttributes)
+            {
+                requiresAuth = true;
+                AddRequiredScope(requiredScopes, authorizeAttribute);
+            }
+        }
+
+        return requiresAuth;
+    }
+
+    private static void AddRequiredScope(List<string> requiredScopes, AuthorizeAttribute authorizeAttribute)
+    {
+        var policy = authorizeAttribute.Policy ?? DefaultAuthPolicy;
+        if (!requiredScopes.Contains(policy, StringComparer.Ordinal))
+        {
+            requiredScopes.Add(policy);
+        }
     }
 }

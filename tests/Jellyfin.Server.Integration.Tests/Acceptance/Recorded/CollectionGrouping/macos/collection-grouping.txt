@@ -1,0 +1,22 @@
+POST /Collections?name=Pair&ids=<id1>,<id2> -> 200 OK [application/json]
+{
+  "Id": "<id3>"
+}
+-- movies grouped, shows not grouped: 204
+everything: [Basket, Cherry, Pair]
+favorite or liked: [Apple, Berry, Cherry]
+liked: [Apple, Berry, Cherry]
+resumable: [Apple, Berry, Cherry]
+genre Orchard by name: [Apple, Berry, Cherry]
+genre Orchard by id: [Apple, Berry, Cherry]
+with a poster: [Apple, Berry, Cherry]
+not HD: [Apple, Basket, Berry, Cherry]
+not 4K: [Apple, Basket, Berry, Cherry]
+the client asks not to group: [Apple, Basket, Berry, Cherry]
+the client asks to group: [Basket, Cherry, Pair]
+inside the collection: [Apple, Berry]
+-- movies grouped, shows grouped: 204
+everything: [Basket, Cherry, Pair]
+everything, in the server's order: [Pair, Basket, Cherry]
+-- movies not grouped, shows not grouped: 204
+everything: [Apple, Basket, Berry, Cherry]

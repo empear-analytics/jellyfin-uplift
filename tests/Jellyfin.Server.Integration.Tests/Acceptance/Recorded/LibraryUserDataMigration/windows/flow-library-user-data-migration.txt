@@ -1,0 +1,22 @@
+migration without an old library database: completed
+-- before the migration, with the placeholder item removed
+placeholder item: not stored
+no user data under the placeholder item
+migration: failed with InvalidOperationException
+-- after the migration
+placeholder item: PLACEHOLDER
+no user data under the placeholder item
+migration with the key stored twice removed from the old database: completed
+-- after that migration
+placeholder item: PLACEHOLDER
+removed-bare: user the administrator, rating none, played False, plays 0, favourite False, position 0, last played never, audio none, subtitles none, kept until set
+removed-film: user the administrator, rating 7.5, played True, plays 2, favourite True, position 600000000, last played 2022-05-06 21:30, audio 1, subtitles 3, kept until set
+removed-twice: user the administrator, rating none, played True, plays 5, favourite True, position 0, last played 2021-03-04 11:00, audio none, subtitles none, kept until set
+removed-unix-time: user the administrator, rating none, played True, plays 1, favourite False, position 0, last played 2020-09-13 12:26, audio none, subtitles none, kept until set
+migration run again: failed with DbUpdateException
+-- after the migration is run again
+placeholder item: PLACEHOLDER
+removed-bare: user the administrator, rating none, played False, plays 0, favourite False, position 0, last played never, audio none, subtitles none, kept until set
+removed-film: user the administrator, rating 7.5, played True, plays 2, favourite True, position 600000000, last played 2022-05-06 21:30, audio 1, subtitles 3, kept until set
+removed-twice: user the administrator, rating none, played True, plays 5, favourite True, position 0, last played 2021-03-04 11:00, audio none, subtitles none, kept until set
+removed-unix-time: user the administrator, rating none, played True, plays 1, favourite False, position 0, last played 2020-09-13 12:26, audio none, subtitles none, kept until set

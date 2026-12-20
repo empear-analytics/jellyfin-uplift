@@ -1,0 +1,47 @@
+dummy chapters every 30 s: 204
+-- Broken Disc (2006): run time -, year 2006, size -
+-- Empty Disc (2005): run time -, year 2005, size -
+-- Full Disc (2001): run time 72000000000, year 2001, size 1000
+   stream Index=0 Type=Video Codec=hevc Width=3840 Height=2160 BitRate=40000000 ColorSpace=bt2020nc ColorTransfer=smpte2084 ColorPrimaries=bt2020 BitDepth=10 PixelFormat=yuv420p10le IsExternal=false
+   stream Index=1 Type=Audio Codec=dts Language=eng IsExternal=false
+   stream Index=2 Type=Subtitle Codec=pgssub Language=swe IsExternal=false
+   chapter at 0: Chapter 1
+   chapter at 3005000000: Chapter 2
+   chapter at 9000000000: Chapter 3
+-- Nfo Dated: run time 1000000000, year 1990, size 4
+   stream Index=0 Type=Video Codec=hevc Width=1280 Height=720 BitRate=5000000 BitDepth=8 PixelFormat=yuv420p IsExternal=false
+   stream Index=1 Type=Audio Codec=ac3 BitRate=640000 IsExternal=false
+   chapter at 0: Chapter 1
+   chapter at 300000000: Chapter 2
+   chapter at 600000000: Chapter 3
+-- One Chapter (2008): run time 1000000000, year 2008, size 4
+   stream Index=0 Type=Video Codec=hevc Width=1280 Height=720 BitRate=5000000 BitDepth=8 PixelFormat=yuv420p IsExternal=false
+   stream Index=1 Type=Audio Codec=ac3 BitRate=640000 IsExternal=false
+   chapter at 0: Chapter 1
+   chapter at 300000000: Chapter 2
+   chapter at 600000000: Chapter 3
+-- Picture Missing Disc (2003): run time 36000000000, year 2003, size 1000
+   stream Index=0 Type=Audio Codec=dts Language=eng IsExternal=false
+-- Sized Disc (2002): run time 60000000000, year 2002, size 1000
+   stream Index=0 Type=Video Codec=hevc Width=1920 Height=1080 BitRate=25000000 BitDepth=8 PixelFormat=yuv420p IsExternal=false
+   stream Index=1 Type=Audio Codec=dts Language=eng IsExternal=false
+   chapter at 0: Chapter 1
+   chapter at 600000000: Opening
+   chapter at 1200000000: Chapter 3
+-- Soundtrack Disc (2004): run time 100000000, year 2004, size 1000
+   stream Index=0 Type=Video Codec=h264 Width=1280 Height=720 BitRate=0 IsExternal=false
+   stream Index=1 Type=Audio Codec=dts Language=eng IsExternal=false
+   chapter at 0: Chapter 1
+-- Two Vob Dvd (2007): run time 1000000000, year 2007, size 1000
+   stream Index=0 Type=Video Codec=mpeg2video Width=720 Height=576 IsExternal=false
+   stream Index=1 Type=Audio Codec=ac3 BitRate=640000 IsExternal=false
+   chapter at 0: Chapter 1
+   chapter at 300000000: Chapter 2
+   chapter at 600000000: Chapter 3
+-- Undated Film: run time 1000000000, year 1999, size 4
+   stream Index=0 Type=Video Codec=hevc Width=1280 Height=720 BitRate=5000000 BitDepth=8 PixelFormat=yuv420p IsExternal=false
+   stream Index=1 Type=Audio Codec=ac3 BitRate=640000 IsExternal=false
+   chapter at 0: Chapter 1
+   chapter at 300000000: Chapter 2
+   chapter at 600000000: Chapter 3
+  extra Making Of: year -

@@ -1,0 +1,25 @@
+Agreeing (2021): progress saved: 200
+Alone (2022): progress saved: 200
+Conflicting (2020): progress saved: 200
+-- as the user left them
+Agreeing (2021) rows: own key: position 1200000000, plays 1, played False, favourite False, last 2024-03-01
+Agreeing (2021) as served: position 1200000000, plays 1, played false, favourite false
+Alone (2022) rows: own key: position 1200000000, plays 1, played False, favourite False, last 2024-03-01
+Alone (2022) as served: position 1200000000, plays 1, played false, favourite false
+Conflicting (2020) rows: own key: position 1200000000, plays 1, played False, favourite False, last 2024-03-01
+Conflicting (2020) as served: position 1200000000, plays 1, played false, favourite false
+-- with the rows older servers left
+Agreeing (2021) rows: older-same: position 1200000000, plays 1, played False, favourite False, last 2024-03-01 | own key: position 1200000000, plays 1, played False, favourite False, last 2024-03-01
+Agreeing (2021) as served: position 1200000000, plays 1, played false, favourite false
+Alone (2022) rows: own key: position 1200000000, plays 1, played False, favourite False, last 2024-03-01
+Alone (2022) as served: position 1200000000, plays 1, played false, favourite false
+Conflicting (2020) rows: older-ancient: position 50000000, plays 0, played False, favourite False, last 2019-01-01 | older-recent: position 0, plays 3, played True, favourite True, last 2025-06-01 | own key: position 1200000000, plays 1, played False, favourite False, last 2024-03-01
+Conflicting (2020) as served: position 1200000000, plays 1, played false, favourite false
+-- after the migration
+Agreeing (2021) rows: older-same: position 1200000000, plays 1, played False, favourite False, last 2024-03-01 | own key: position 1200000000, plays 1, played False, favourite False, last 2024-03-01
+Alone (2022) rows: own key: position 1200000000, plays 1, played False, favourite False, last 2024-03-01
+Conflicting (2020) rows: older-ancient: position 0, plays 3, played True, favourite True, last 2025-06-01 | older-recent: position 0, plays 3, played True, favourite True, last 2025-06-01 | own key: position 0, plays 3, played True, favourite True, last 2025-06-01
+-- after the migration is run again
+Agreeing (2021) rows: older-same: position 1200000000, plays 1, played False, favourite False, last 2024-03-01 | own key: position 1200000000, plays 1, played False, favourite False, last 2024-03-01
+Alone (2022) rows: own key: position 1200000000, plays 1, played False, favourite False, last 2024-03-01
+Conflicting (2020) rows: older-ancient: position 0, plays 3, played True, favourite True, last 2025-06-01 | older-recent: position 0, plays 3, played True, favourite True, last 2025-06-01 | own key: position 0, plays 3, played True, favourite True, last 2025-06-01

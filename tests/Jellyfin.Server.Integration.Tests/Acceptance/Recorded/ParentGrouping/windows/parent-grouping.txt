@@ -1,0 +1,42 @@
+the first episode: Parent Show S01E01, season 1 episode 1
+the first song: 01 - First Song
+POST /Collections?name=Episode%20Set&ids=<id1> -> 200 OK [application/json]
+{
+  "Id": "<id2>"
+}
+POST /Collections?name=Song%20Set&ids=<id3> -> 200 OK [application/json]
+{
+  "Id": "<id4>"
+}
+the collections hold: Parent Show S01E01 (Episode) / 01 - First Song (Audio)
+key made: 200
+-- movies and shows not grouped: 204
+below the shows library, for the user: [Season 1 (Season), Season 2 (Season), Parent Show S01E01 (Episode), Parent Show S01E02 (Episode), Parent Show S02E01 (Episode), Parent Show (Series), shows (Folder)]
+below the shows library, for the key: [Season 1 (Season), Season 2 (Season), Parent Show S01E02 (Episode), Parent Show S02E01 (Episode), Episode Set (BoxSet), Parent Show (Series), shows (Folder)]
+below the show, for the user: [Season 1 (Season), Season 2 (Season), Parent Show S01E01 (Episode), Parent Show S01E02 (Episode), Parent Show S02E01 (Episode)]
+below the show, for the key: [Season 1 (Season), Season 2 (Season), Parent Show S01E01 (Episode), Parent Show S01E02 (Episode), Parent Show S02E01 (Episode)]
+below season 1, for the user: [Parent Show S01E01 (Episode), Parent Show S01E02 (Episode)]
+below season 1, for the key: [Parent Show S01E01 (Episode), Parent Show S01E02 (Episode)]
+below the music library, for the user: [01 - First Song (Audio), 02 - Second Song (Audio), music (Folder), Parent Album (MusicAlbum), Parent Singer (MusicArtist)]
+below the music library, for the key: [02 - Second Song (Audio), music (Folder), Parent Album (MusicAlbum), Parent Singer (MusicArtist), Song Set (BoxSet)]
+below the artist, for the user: [01 - First Song (Audio), 02 - Second Song (Audio), Parent Album (MusicAlbum)]
+below the artist, for the key: [01 - First Song (Audio), 02 - Second Song (Audio), Parent Album (MusicAlbum)]
+below the album, for the user: [01 - First Song (Audio), 02 - Second Song (Audio)]
+below the album, for the key: [01 - First Song (Audio), 02 - Second Song (Audio)]
+in season 1, for the user: [Parent Show S01E01 (Episode), Parent Show S01E02 (Episode)]
+in the album, for the user: [01 - First Song (Audio), 02 - Second Song (Audio)]
+-- movies and shows grouped: 204
+below the shows library, for the user: [Season 1 (Season), Season 2 (Season), Parent Show S01E02 (Episode), Parent Show S02E01 (Episode), Episode Set (BoxSet), Parent Show (Series), shows (Folder)]
+below the shows library, for the key: [Season 1 (Season), Season 2 (Season), Parent Show S01E02 (Episode), Parent Show S02E01 (Episode), Episode Set (BoxSet), Parent Show (Series), shows (Folder)]
+below the show, for the user: [Season 1 (Season), Season 2 (Season), Parent Show S01E01 (Episode), Parent Show S01E02 (Episode), Parent Show S02E01 (Episode)]
+below the show, for the key: [Season 1 (Season), Season 2 (Season), Parent Show S01E01 (Episode), Parent Show S01E02 (Episode), Parent Show S02E01 (Episode)]
+below season 1, for the user: [Parent Show S01E01 (Episode), Parent Show S01E02 (Episode)]
+below season 1, for the key: [Parent Show S01E01 (Episode), Parent Show S01E02 (Episode)]
+below the music library, for the user: [02 - Second Song (Audio), music (Folder), Parent Album (MusicAlbum), Parent Singer (MusicArtist), Song Set (BoxSet)]
+below the music library, for the key: [02 - Second Song (Audio), music (Folder), Parent Album (MusicAlbum), Parent Singer (MusicArtist), Song Set (BoxSet)]
+below the artist, for the user: [01 - First Song (Audio), 02 - Second Song (Audio), Parent Album (MusicAlbum)]
+below the artist, for the key: [01 - First Song (Audio), 02 - Second Song (Audio), Parent Album (MusicAlbum)]
+below the album, for the user: [01 - First Song (Audio), 02 - Second Song (Audio)]
+below the album, for the key: [01 - First Song (Audio), 02 - Second Song (Audio)]
+in season 1, for the user: [Parent Show S01E01 (Episode), Parent Show S01E02 (Episode)]
+in the album, for the user: [01 - First Song (Audio), 02 - Second Song (Audio)]

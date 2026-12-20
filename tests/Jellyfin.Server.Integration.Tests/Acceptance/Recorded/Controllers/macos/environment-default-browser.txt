@@ -1,0 +1,2 @@
+GET /Environment/DefaultDirectoryBrowser -> 200 OK [application/json]
+{}

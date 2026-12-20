@@ -1,0 +1,312 @@
+-- no item, no language or country
+POST /Items/RemoteSearch/Movie -> 200 OK [application/json]
+[
+  {
+    "Name": "First one",
+    "ProviderIds": {
+      "Tmdb": "1",
+      "Imdb": "tt0000001",
+      "Tvdb": "31"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/one.jpg",
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "First two",
+    "ProviderIds": {
+      "Tmdb": "2",
+      "Imdb": "tt0000002"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://first/two.jpg",
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "First bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "Second three",
+    "ProviderIds": {
+      "Tmdb": "3"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/three.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  },
+  {
+    "Name": "Second bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/bare.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  }
+]
+asked: First in sv/SE | Second in sv/SE | Failing in sv/SE
+-- no item, blank language and country, disabled providers too
+POST /Items/RemoteSearch/Movie -> 200 OK [application/json]
+[
+  {
+    "Name": "First one",
+    "ProviderIds": {
+      "Tmdb": "1",
+      "Imdb": "tt0000001",
+      "Tvdb": "31",
+      "TvMaze": "7"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/one.jpg",
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "First two",
+    "ProviderIds": {
+      "Tmdb": "2",
+      "Imdb": "tt0000002"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://first/two.jpg",
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "First bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "Second three",
+    "ProviderIds": {
+      "Tmdb": "3"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/three.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  },
+  {
+    "Name": "Second bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/bare.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  }
+]
+asked: First in sv/SE | Second in sv/SE | Disabled in sv/SE | Failing in sv/SE
+-- no item, German for Austria
+POST /Items/RemoteSearch/Movie -> 200 OK [application/json]
+[
+  {
+    "Name": "First one",
+    "ProviderIds": {
+      "Tmdb": "1",
+      "Imdb": "tt0000001",
+      "Tvdb": "31"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/one.jpg",
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "First two",
+    "ProviderIds": {
+      "Tmdb": "2",
+      "Imdb": "tt0000002"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://first/two.jpg",
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "First bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "Second three",
+    "ProviderIds": {
+      "Tmdb": "3"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/three.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  },
+  {
+    "Name": "Second bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/bare.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  }
+]
+asked: First in de/AT | Second in de/AT | Failing in de/AT
+-- the movie
+POST /Items/RemoteSearch/Movie -> 200 OK [application/json]
+[
+  {
+    "Name": "First one",
+    "ProviderIds": {
+      "Tmdb": "1",
+      "Imdb": "tt0000001",
+      "Tvdb": "31"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/one.jpg",
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "First two",
+    "ProviderIds": {
+      "Tmdb": "2",
+      "Imdb": "tt0000002"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://first/two.jpg",
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "First bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "Second three",
+    "ProviderIds": {
+      "Tmdb": "3"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/three.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  },
+  {
+    "Name": "Second bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/bare.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  }
+]
+asked: First in sv/SE | Second in sv/SE | Failing in sv/SE
+-- the movie, disabled providers too
+POST /Items/RemoteSearch/Movie -> 200 OK [application/json]
+[
+  {
+    "Name": "First one",
+    "ProviderIds": {
+      "Tmdb": "1",
+      "Imdb": "tt0000001",
+      "Tvdb": "31",
+      "TvMaze": "7"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/one.jpg",
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "First two",
+    "ProviderIds": {
+      "Tmdb": "2",
+      "Imdb": "tt0000002"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://first/two.jpg",
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "First bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "SearchProviderName": "Acceptance Search First",
+    "Artists": []
+  },
+  {
+    "Name": "Second three",
+    "ProviderIds": {
+      "Tmdb": "3"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/three.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  },
+  {
+    "Name": "Second bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/bare.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  }
+]
+asked: First in fr/SE | Second in fr/SE | Failing in fr/SE | Disabled in fr/SE
+-- the movie, second provider only
+POST /Items/RemoteSearch/Movie -> 200 OK [application/json]
+[
+  {
+    "Name": "Second one",
+    "ProviderIds": {
+      "Imdb": "TT0000001",
+      "Tvdb": "31"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/one.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  },
+  {
+    "Name": "Second two",
+    "ProviderIds": {
+      "Tmdb": "2",
+      "Imdb": "tt0000002"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/two.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  },
+  {
+    "Name": "Second three",
+    "ProviderIds": {
+      "Tmdb": "3"
+    },
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/three.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  },
+  {
+    "Name": "Second bare",
+    "ProviderIds": {},
+    "ProductionYear": 2020,
+    "ImageUrl": "http://second/bare.jpg",
+    "SearchProviderName": "Acceptance Search Second",
+    "Artists": []
+  }
+]
+asked: Second in sv/FR

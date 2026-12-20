@@ -1,0 +1,6 @@
+GET /Shows/<id1>/Episodes?userId=<id2>&season=1&startIndex=1&limit=1&fields=DateCreated -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 1
+}

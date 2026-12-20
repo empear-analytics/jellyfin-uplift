@@ -1,0 +1,28 @@
+GET /LiveTv/ListingProviders/Default -> 200 OK [application/json]
+{
+  "EnabledTuners": [],
+  "EnableAllTuners": true,
+  "NewsCategories": [
+    "news",
+    "journalism",
+    "documentary",
+    "current affairs"
+  ],
+  "SportsCategories": [
+    "sports",
+    "basketball",
+    "baseball",
+    "football"
+  ],
+  "KidsCategories": [
+    "kids",
+    "family",
+    "children",
+    "childrens",
+    "disney"
+  ],
+  "MovieCategories": [
+    "movie"
+  ],
+  "ChannelMappings": []
+}

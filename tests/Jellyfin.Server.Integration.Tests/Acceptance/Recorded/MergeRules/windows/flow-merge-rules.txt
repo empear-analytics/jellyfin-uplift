@@ -1,0 +1,275 @@
+-- an empty movie given everything (replace False, merge settings False)
+  name Source Name; original Source Original; home https://source.example/; language ja; sort Source Sort
+  ratings: community 7.5, critic 81, official PG, custom Source Custom
+  numbers: index 2, parent index 4, year 2021, run time -
+  dates: premiere 2021-02-03 04:05, end 2021-02-03 04:05, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline Source Tagline; overview Source Overview
+  lists: genres [Drama, Comedy], studios [studio one, Studio Two], tags [tag-b, Tag-A], locations [Japan, sweden]
+  trailers [https://trailers.example/1 (Source first), https://trailers.example/2 (Source second)]
+  ids [Imdb=tt0000001, Tmdb=34, Tvdb=5]
+  settings: locked False, locked fields [], country -, language -
+  3D FullSideBySide
+  people: 3
+    Álice Actor (Actor): role Hero, image https://people.example/alice.jpg, sort 1, ids [Imdb=nm0000001, Tmdb=100]
+    Bob Director (Director): role Ignored, image https://people.example/bob.jpg, sort 7, ids []
+    Carol New (Writer): role -, image -, sort -, ids []
+-- a full movie given other values (replace False, merge settings False)
+  name Target Name; original Target Original; home https://target.example/; language fr; sort Target Sort
+  ratings: community 6, critic 55, official R, custom Target Custom
+  numbers: index 1, parent index 3, year 2010, run time 100
+  dates: premiere 2010-01-01 00:00, end 2010-01-01 00:00, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline Target Tagline; overview Target Overview
+  lists: genres [Action], studios [Studio One, Studio Two], tags [tag-a, tag-b], locations [Sweden, Japan]
+  trailers [https://trailers.example/1 (Target first), https://trailers.example/2 (Source second)]
+  ids [Custom=kept, Imdb=tt0000001, Tmdb=12, Tvdb=5]
+  settings: locked False, locked fields [], country -, language -
+  3D HalfTopAndBottom
+  people: 4
+    alice actor (Actor): role Hero, image https://people.example/alice.jpg, sort 1, ids [Imdb=nm0000001, Tmdb=200]
+    Alice Actor (Actor): role Double, image https://people.example/double.jpg, sort 2, ids [Imdb=nm0000001, Tmdb=100]
+    Bob Director (Director): role Ignored, image https://people.example/bob.jpg, sort 7, ids []
+    Dave Alone (Producer): role -, image -, sort -, ids []
+-- a full movie replaced by a source with a blank name and no sort name or 3D format (replace True, merge settings False)
+  name Target Name; original Source Original; home https://source.example/; language ja; sort Target Sort
+  ratings: community 7.5, critic 81, official PG, custom Source Custom
+  numbers: index 2, parent index 4, year 2021, run time 100
+  dates: premiere 2021-02-03 04:05, end 2021-02-03 04:05, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline Source Tagline; overview Source Overview
+  lists: genres [Drama, Comedy], studios [studio one, Studio Two], tags [tag-b, Tag-A], locations [Japan, sweden]
+  trailers [https://trailers.example/1 (Source first), https://trailers.example/2 (Source second)]
+  ids [Custom=kept, Imdb=tt0000001, Tmdb=34, Tvdb=5]
+  settings: locked False, locked fields [], country -, language -
+  3D HalfTopAndBottom
+  people: 3
+    Álice Actor (Actor): role Hero, image https://people.example/alice.jpg, sort 1, ids [Imdb=nm0000001, Tmdb=100]
+    Bob Director (Director): role Ignored, image https://people.example/bob.jpg, sort 7, ids []
+    Carol New (Writer): role -, image -, sort -, ids []
+-- a full movie replaced by a full source (replace True, merge settings False)
+  name Source Name; original Source Original; home https://source.example/; language ja; sort Source Sort
+  ratings: community 7.5, critic 81, official PG, custom Source Custom
+  numbers: index 2, parent index 4, year 2021, run time 100
+  dates: premiere 2021-02-03 04:05, end 2021-02-03 04:05, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline Source Tagline; overview Source Overview
+  lists: genres [Drama, Comedy], studios [studio one, Studio Two], tags [tag-b, Tag-A], locations [Japan, sweden]
+  trailers [https://trailers.example/1 (Source first), https://trailers.example/2 (Source second)]
+  ids [Custom=kept, Imdb=tt0000001, Tmdb=34, Tvdb=5]
+  settings: locked False, locked fields [], country -, language -
+  3D FullSideBySide
+  people: 3
+    Álice Actor (Actor): role Hero, image https://people.example/alice.jpg, sort 1, ids [Imdb=nm0000001, Tmdb=100]
+    Bob Director (Director): role Ignored, image https://people.example/bob.jpg, sort 7, ids []
+    Carol New (Writer): role -, image -, sort -, ids []
+-- a full movie with no people given none (replace False, merge settings False)
+  name Target Name; original Target Original; home https://target.example/; language fr; sort Target Sort
+  ratings: community 6, critic 55, official R, custom Target Custom
+  numbers: index 1, parent index 3, year 2010, run time 100
+  dates: premiere 2010-01-01 00:00, end 2010-01-01 00:00, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline Target Tagline; overview Target Overview
+  lists: genres [Action], studios [Studio One, Studio Two], tags [tag-a, tag-b], locations [Sweden, Japan]
+  trailers [https://trailers.example/1 (Target first), https://trailers.example/2 (Source second)]
+  ids [Custom=kept, Imdb=tt0000001, Tmdb=12, Tvdb=5]
+  settings: locked False, locked fields [], country -, language -
+  3D HalfTopAndBottom
+  people: none
+-- a full movie with people given none (replace False, merge settings False)
+  name Target Name; original Target Original; home https://target.example/; language fr; sort Target Sort
+  ratings: community 6, critic 55, official R, custom Target Custom
+  numbers: index 1, parent index 3, year 2010, run time 100
+  dates: premiere 2010-01-01 00:00, end 2010-01-01 00:00, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline Target Tagline; overview Target Overview
+  lists: genres [Action], studios [Studio One, Studio Two], tags [tag-a, tag-b], locations [Sweden, Japan]
+  trailers [https://trailers.example/1 (Target first), https://trailers.example/2 (Source second)]
+  ids [Custom=kept, Imdb=tt0000001, Tmdb=12, Tvdb=5]
+  settings: locked False, locked fields [], country -, language -
+  3D HalfTopAndBottom
+  people: 4
+    alice actor (Actor): role -, image -, sort -, ids [Tmdb=200]
+    Alice Actor (Actor): role Double, image https://people.example/double.jpg, sort 2, ids []
+    Bob Director (Director): role  , image -, sort -, ids []
+    Dave Alone (Producer): role -, image -, sort -, ids []
+-- an empty movie with every lockable field locked (replace True, merge settings False, locked Name/Genres/OfficialRating/Overview/Cast/Runtime/Studios/Tags/ProductionLocations)
+  name -; original Source Original; home https://source.example/; language ja; sort Source Sort
+  ratings: community 7.5, critic 81, official -, custom Source Custom
+  numbers: index 2, parent index 4, year 2021, run time -
+  dates: premiere 2021-02-03 04:05, end 2021-02-03 04:05, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline Source Tagline; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers [https://trailers.example/1 (Source first), https://trailers.example/2 (Source second)]
+  ids [Imdb=tt0000001, Tmdb=34, Tvdb=5]
+  settings: locked False, locked fields [], country -, language -
+  3D FullSideBySide
+  people: none
+-- a full movie with every lockable field locked (replace True, merge settings False, locked Name/Genres/OfficialRating/Overview/Cast/Runtime/Studios/Tags/ProductionLocations)
+  name Target Name; original Source Original; home https://source.example/; language ja; sort Source Sort
+  ratings: community 7.5, critic 81, official R, custom Source Custom
+  numbers: index 2, parent index 4, year 2021, run time 100
+  dates: premiere 2021-02-03 04:05, end 2021-02-03 04:05, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline Source Tagline; overview Target Overview
+  lists: genres [Action], studios [Studio One], tags [tag-a], locations [Sweden]
+  trailers [https://trailers.example/1 (Source first), https://trailers.example/2 (Source second)]
+  ids [Custom=kept, Imdb=tt0000001, Tmdb=34, Tvdb=5]
+  settings: locked False, locked fields [], country -, language -
+  3D FullSideBySide
+  people: 4
+    alice actor (Actor): role -, image -, sort -, ids [Tmdb=200]
+    Alice Actor (Actor): role Double, image https://people.example/double.jpg, sort 2, ids [Imdb=bad]
+    Bob Director (Director): role  , image -, sort -, ids []
+    Dave Alone (Producer): role -, image -, sort -, ids []
+-- settings: an unlocked movie given a lock (replace False, merge settings True)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time -
+  dates: premiere -, end -, created 2021-02-03 04:05, modified 2021-02-03 04:05
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked True, locked fields [Genres], country SE, language sv
+  3D -
+  people: none
+-- settings: a locked movie given more locked fields and no dates (replace False, merge settings True)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time -
+  dates: premiere -, end -, created 2010-01-01 00:00, modified 2010-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked True, locked fields [Overview, Tags], country DE, language de
+  3D -
+  people: none
+-- settings: a locked movie replaced, given no dates (replace True, merge settings True)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time -
+  dates: premiere -, end -, created 2010-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked True, locked fields [Overview], country SE, language sv
+  3D -
+  people: none
+-- settings: not merged (replace True, merge settings False)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time -
+  dates: premiere -, end -, created 2010-01-01 00:00, modified 2010-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked False, locked fields [], country -, language -
+  3D -
+  people: none
+-- an empty series given a run time and display order (replace False, merge settings False)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time 600
+  dates: premiere -, end -, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked False, locked fields [], country -, language -
+  display order absolute
+  people: none
+-- a series with a run time and display order kept (replace False, merge settings False)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time 300
+  dates: premiere -, end -, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked False, locked fields [], country -, language -
+  display order aired
+  people: none
+-- a series replaced by a run time and a blank display order (replace True, merge settings False)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time 600
+  dates: premiere -, end -, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked False, locked fields [], country -, language -
+  display order aired
+  people: none
+-- a series replaced, with its run time locked (replace True, merge settings False, locked Runtime)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time 300
+  dates: premiere -, end -, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked False, locked fields [], country -, language -
+  display order absolute
+  people: none
+-- an empty box set given a display order (replace False, merge settings False)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time -
+  dates: premiere -, end -, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked False, locked fields [], country -, language -
+  display order PremiereDate
+  people: none
+-- an album with no artists given two (replace False, merge settings False)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time -
+  dates: premiere -, end -, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked False, locked fields [], country -, language -
+  album artists [Artist A, Artist B]
+  people: none
+-- an album with an artist given the same in other case and another (replace False, merge settings False)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time -
+  dates: premiere -, end -, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked False, locked fields [], country -, language -
+  album artists [Artist A, Artist C]
+  people: none
+-- an album with an artist given none (replace False, merge settings False)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time -
+  dates: premiere -, end -, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked False, locked fields [], country -, language -
+  album artists [Artist A]
+  people: none
+-- an album with an artist replaced (replace True, merge settings False)
+  name -; original -; home -; language -; sort -
+  ratings: community -, critic -, official -, custom -
+  numbers: index -, parent index -, year -, run time -
+  dates: premiere -, end -, created 0001-01-01 00:00, modified 0001-01-01 00:00
+  text: tagline -; overview -
+  lists: genres [], studios [], tags [], locations []
+  trailers []
+  ids []
+  settings: locked False, locked fields [], country -, language -
+  album artists [Artist C]
+  people: none
+-- a movie given a source that is not there (replace False, merge settings False)
+  threw NullReferenceException

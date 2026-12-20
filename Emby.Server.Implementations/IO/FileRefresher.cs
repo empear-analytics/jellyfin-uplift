@@ -181,6 +181,18 @@ namespace Emby.Server.Implementations.IO
         /// <returns>BaseItem.</returns>
         private BaseItem? GetAffectedBaseItem(string path)
         {
+            var item = FindItemByPathOrAncestor(path);
+
+            if (item is not null)
+            {
+                item = FindFirstExistingItem(item);
+            }
+
+            return item;
+        }
+
+        private BaseItem? FindItemByPathOrAncestor(string path)
+        {
             BaseItem? item = null;
 
             while (item is null && !string.IsNullOrEmpty(path))
@@ -190,17 +202,21 @@ namespace Emby.Server.Implementations.IO
                 path = System.IO.Path.GetDirectoryName(path) ?? string.Empty;
             }
 
-            if (item is not null)
-            {
-                // If the item has been deleted find the first valid parent that still exists
-                while (!Directory.Exists(item.Path) && !File.Exists(item.Path))
-                {
-                    item = item.GetOwner() ?? item.GetParent();
+            return item;
+        }
 
-                    if (item is null)
-                    {
-                        break;
-                    }
+        private static BaseItem? FindFirstExistingItem(BaseItem foundItem)
+        {
+            BaseItem? item = foundItem;
+
+            // If the item has been deleted find the first valid parent that still exists
+            while (!Directory.Exists(item.Path) && !File.Exists(item.Path))
+            {
+                item = item.GetOwner() ?? item.GetParent();
+
+                if (item is null)
+                {
+                    break;
                 }
             }
 

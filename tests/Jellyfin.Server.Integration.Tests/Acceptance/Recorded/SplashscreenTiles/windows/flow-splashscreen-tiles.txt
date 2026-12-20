@@ -1,0 +1,12 @@
+== red posters, blue backdrops
+built; file written: True
+poster red in the coloured pixels: between 55% and 65%, near three in five
+== a picture smaller than a tile (40x60) as every poster and backdrop
+built; file written: True
+wall pixel hash: 8ADC53436B67AAE7
+== a picture larger than a tile (400x600) as every poster and backdrop
+built; file written: True
+wall pixel hash: 521D3BBB11F9EC85
+== posters, and a backdrop that is not there
+threw ArgumentException: Not enough valid pictures provided to create a splashscreen!; file written: False
+  log Error: Detected intermediary error creating splashscreen image (ArgumentException)

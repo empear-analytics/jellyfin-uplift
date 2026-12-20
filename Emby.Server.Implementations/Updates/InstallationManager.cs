@@ -113,36 +113,7 @@ namespace Emby.Server.Implementations.Updates
                     return Array.Empty<PackageInfo>();
                 }
 
-                var minimumVersion = new Version(0, 0, 0, 1);
-                // Store the repository and repository url with each version, as they may be spread apart.
-                foreach (var entry in packages)
-                {
-                    for (int a = entry.Versions.Count - 1; a >= 0; a--)
-                    {
-                        var ver = entry.Versions[a];
-                        ver.RepositoryName = manifestName;
-                        ver.RepositoryUrl = manifest;
-
-                        if (!filterIncompatible)
-                        {
-                            continue;
-                        }
-
-                        if (!Version.TryParse(ver.TargetAbi, out var targetAbi))
-                        {
-                            targetAbi = minimumVersion;
-                        }
-
-                        // Only show plugins that are greater than or equal to targetAbi.
-                        if (_applicationHost.ApplicationVersion >= targetAbi)
-                        {
-                            continue;
-                        }
-
-                        // Not compatible with this version so remove it.
-                        entry.Versions.Remove(ver);
-                    }
-                }
+                AnnotatePackageVersions(packages, new ManifestSource(manifestName, manifest), filterIncompatible);
 
                 return packages;
             }
@@ -173,6 +144,40 @@ namespace Emby.Server.Implementations.Updates
             }
         }
 
+        private void AnnotatePackageVersions(PackageInfo[] packages, ManifestSource source, bool filterIncompatible)
+        {
+            var minimumVersion = new Version(0, 0, 0, 1);
+            // Store the repository and repository url with each version, as they may be spread apart.
+            foreach (var entry in packages)
+            {
+                for (int a = entry.Versions.Count - 1; a >= 0; a--)
+                {
+                    var ver = entry.Versions[a];
+                    ver.RepositoryName = source.ManifestName;
+                    ver.RepositoryUrl = source.Manifest;
+
+                    if (!filterIncompatible)
+                    {
+                        continue;
+                    }
+
+                    if (!Version.TryParse(ver.TargetAbi, out var targetAbi))
+                    {
+                        targetAbi = minimumVersion;
+                    }
+
+                    // Only show plugins that are greater than or equal to targetAbi.
+                    if (_applicationHost.ApplicationVersion >= targetAbi)
+                    {
+                        continue;
+                    }
+
+                    // Not compatible with this version so remove it.
+                    entry.Versions.Remove(ver);
+                }
+            }
+        }
+
         /// <inheritdoc />
         public async Task<IReadOnlyList<PackageInfo>> GetAvailablePackages(CancellationToken cancellationToken = default)
         {
@@ -182,48 +187,63 @@ namespace Emby.Server.Implementations.Updates
                 if (repository.Enabled && repository.Url is not null)
                 {
                     // Where repositories have the same content, the details from the first is taken.
-                    foreach (var package in await GetPackages(repository.Name ?? "Unnamed Repo", repository.Url, true, cancellationToken).ConfigureAwait(true))
-                    {
-                        var existing = FilterPackages(result, package.Name, package.Id).FirstOrDefault();
-
-                        // Remove invalid versions from the valid package.
-                        for (var i = package.Versions.Count - 1; i >= 0; i--)
-                        {
-                            var version = package.Versions[i];
-
-                            var plugin = _pluginManager.GetPlugin(package.Id, version.VersionNumber);
-                            if (plugin is not null)
-                            {
-                                await _pluginManager.PopulateManifest(package, version.VersionNumber, plugin.Path, plugin.Manifest.Status).ConfigureAwait(false);
-                            }
-
-                            // Remove versions with a target ABI greater than the current application version.
-                            if (Version.TryParse(version.TargetAbi, out var targetAbi) && _applicationHost.ApplicationVersion < targetAbi)
-                            {
-                                package.Versions.RemoveAt(i);
-                            }
-                        }
-
-                        // Don't add a package that doesn't have any compatible versions.
-                        if (package.Versions.Count == 0)
-                        {
-                            continue;
-                        }
-
-                        if (existing is not null)
-                        {
-                            // Assumption is both lists are ordered, so slot these into the correct place.
-                            MergeSortedList(existing.Versions, package.Versions);
-                        }
-                        else
-                        {
-                            result.Add(package);
-                        }
-                    }
+                    await MergeRepositoryPackagesAsync(result, await GetPackages(repository.Name ?? "Unnamed Repo", repository.Url, true, cancellationToken).ConfigureAwait(true)).ConfigureAwait(false);
                 }
             }
 
             return result;
+        }
+
+        private async Task MergeRepositoryPackagesAsync(List<PackageInfo> result, PackageInfo[] packages)
+        {
+            foreach (var package in packages)
+            {
+                var existing = FilterPackages(result, package.Name, package.Id).FirstOrDefault();
+
+                await RemoveInvalidVersionsAsync(package).ConfigureAwait(false);
+
+                // Don't add a package that doesn't have any compatible versions.
+                if (package.Versions.Count == 0)
+                {
+                    continue;
+                }
+
+                MergeOrAddPackage(result, package, existing);
+            }
+        }
+
+        private void MergeOrAddPackage(List<PackageInfo> result, PackageInfo package, PackageInfo? existing)
+        {
+            if (existing is not null)
+            {
+                // Assumption is both lists are ordered, so slot these into the correct place.
+                MergeSortedList(existing.Versions, package.Versions);
+            }
+            else
+            {
+                result.Add(package);
+            }
+        }
+
+        private async Task RemoveInvalidVersionsAsync(PackageInfo package)
+        {
+            // Remove invalid versions from the valid package.
+            for (var i = package.Versions.Count - 1; i >= 0; i--)
+            {
+                var version = package.Versions[i];
+
+                var plugin = _pluginManager.GetPlugin(package.Id, version.VersionNumber);
+                if (plugin is not null)
+                {
+                    await _pluginManager.PopulateManifest(package, version.VersionNumber, plugin.Path, plugin.Manifest.Status).ConfigureAwait(false);
+                }
+
+                // Remove versions with a target ABI greater than the current application version.
+                if (Version.TryParse(version.TargetAbi, out var targetAbi) && _applicationHost.ApplicationVersion < targetAbi)
+                {
+                    package.Versions.RemoveAt(i);
+                }
+            }
         }
 
         /// <inheritdoc />
@@ -476,10 +496,7 @@ namespace Emby.Server.Implementations.Updates
                     else
                     {
                         // Append all of destination to the end of source.
-                        while (d < dLength)
-                        {
-                            source.Add(dest[d++]);
-                        }
+                        AppendRemainingVersions(source, dest, d, dLength);
 
                         break;
                     }
@@ -495,6 +512,14 @@ namespace Emby.Server.Implementations.Updates
                     sLength++;
                     destVersion = dest[d].VersionNumber;
                 }
+            }
+        }
+
+        private static void AppendRemainingVersions(IList<VersionInfo> source, IList<VersionInfo> dest, int d, int dLength)
+        {
+            while (d < dLength)
+            {
+                source.Add(dest[d++]);
             }
         }
 
@@ -558,23 +583,7 @@ namespace Emby.Server.Implementations.Updates
             var buffer = new MemoryStream();
             await using (buffer.ConfigureAwait(false))
             {
-                try
-                {
-                    using var response = await _httpClientFactory.CreateClient(NamedClient.Default)
-                        .GetAsync(new Uri(package.SourceUrl), HttpCompletionOption.ResponseHeadersRead, downloadToken).ConfigureAwait(false);
-                    response.EnsureSuccessStatusCode();
-
-                    // The package is read twice, for the checksum and for the extraction, so it has
-                    // to be buffered: the response stream is not seekable.
-                    await response.Content.CopyToAsync(buffer, downloadToken).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
-                {
-                    // Either our budget above or the HttpClient timeout ran out.
-                    throw new TimeoutException(
-                        $"Downloading the package {package.Name} {package.Version} from {package.SourceUrl} timed out.",
-                        ex);
-                }
+                await DownloadPackageAsync(package, buffer, downloadToken, cancellationToken).ConfigureAwait(false);
 
                 buffer.Position = 0;
                 Stream stream = buffer;
@@ -597,19 +606,7 @@ namespace Emby.Server.Implementations.Updates
                 // Version folder as they cannot be overwritten in Windows.
                 targetDir += "_" + package.Version;
 
-                if (Directory.Exists(targetDir))
-                {
-                    try
-                    {
-                        Directory.Delete(targetDir, true);
-                    }
-#pragma warning disable CA1031 // Do not catch general exception types
-                    catch
-#pragma warning restore CA1031 // Do not catch general exception types
-                    {
-                        // Ignore any exceptions.
-                    }
-                }
+                DeleteExistingTargetDirectory(targetDir);
 
                 stream.Position = 0;
                 await ZipFile.ExtractToDirectoryAsync(stream, targetDir, true, cancellationToken).ConfigureAwait(false);
@@ -619,6 +616,44 @@ namespace Emby.Server.Implementations.Updates
             await _pluginManager.PopulateManifest(package.PackageInfo, package.Version, targetDir, status).ConfigureAwait(false);
 
             _pluginManager.ImportPluginFrom(targetDir);
+        }
+
+        private async Task DownloadPackageAsync(InstallationInfo package, MemoryStream buffer, CancellationToken downloadToken, CancellationToken cancellationToken)
+        {
+            try
+            {
+                using var response = await _httpClientFactory.CreateClient(NamedClient.Default)
+                    .GetAsync(new Uri(package.SourceUrl), HttpCompletionOption.ResponseHeadersRead, downloadToken).ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+
+                // The package is read twice, for the checksum and for the extraction, so it has
+                // to be buffered: the response stream is not seekable.
+                await response.Content.CopyToAsync(buffer, downloadToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Either our budget above or the HttpClient timeout ran out.
+                throw new TimeoutException(
+                    $"Downloading the package {package.Name} {package.Version} from {package.SourceUrl} timed out.",
+                    ex);
+            }
+        }
+
+        private static void DeleteExistingTargetDirectory(string targetDir)
+        {
+            if (Directory.Exists(targetDir))
+            {
+                try
+                {
+                    Directory.Delete(targetDir, true);
+                }
+#pragma warning disable CA1031 // Do not catch general exception types
+                catch
+#pragma warning restore CA1031 // Do not catch general exception types
+                {
+                    // Ignore any exceptions.
+                }
+            }
         }
 
         private static bool IsValidPackageDirectoryName(string? name)
@@ -651,5 +686,7 @@ namespace Emby.Server.Implementations.Updates
 
             return plugin is not null;
         }
+
+        private readonly record struct ManifestSource(string ManifestName, string Manifest);
     }
 }

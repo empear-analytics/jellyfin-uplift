@@ -1,0 +1,14 @@
+symbolic links made
+movies found: 6
+-- Broken Chain (2022): item at movies/Broken Chain (2022)/Broken Chain (2022).mkv, listed source size 0
+   playback source at movies/Broken Chain (2022)/Broken Chain (2022).mkv, size 0
+-- Chained (2021): item at movies/Chained (2021)/Chained (2021).mkv, listed source size 2000
+   playback source at movies/Chained (2021)/Chained (2021).mkv, size 2000
+-- Dangling (2024): item at movies/Dangling (2024)/Dangling (2024).mkv, listed source size 0
+   playback source at movies/Dangling (2024)/Dangling (2024).mkv, size 0
+-- Linked (2020): item at movies/Linked (2020)/Linked (2020).mkv, listed source size 1000
+   playback source at movies/Linked (2020)/Linked (2020).mkv, size 1000
+-- Loop (2023): item at movies/Loop (2023)/Loop (2023).mkv, listed source size <length of the link>
+   playback source at movies/Loop (2023)/Loop (2023).mkv, size <length of the link>
+-- Plain (2025): item at movies/Plain (2025)/Plain (2025).mkv, listed source size 3000
+   playback source at movies/Plain (2025)/Plain (2025).mkv, size 3000

@@ -1,0 +1,12 @@
+POST /Repositories -> 204 NoContent [-]
+(empty)
+GET /Packages: 200
+-- the manifests after the catalog was read
+Kept: name Kept Plugin (local), guid Kept, version 1.0.0.0, status Active, targetAbi 10.9.1.0, description The local description., category Local, changelog Local changelog., overview The local overview., owner local, timestamp year 2021 month 6, imagePath local.png, autoUpdate false, assemblies [Kept.dll]
+Filled: name Filled Plugin (repository), guid Filled, version 1.0.0.0, status Active, targetAbi 10.9.0.0, description The repository description., category Repository, changelog Repository changelog., overview The repository overview., owner repository, timestamp year 2020 month 1, imagePath , autoUpdate true, assemblies []
+Misfiled: name Misfiled Plugin, guid Misfiled, version 1.0.0.0, status Malfunctioned, targetAbi 10.9.0.0, description The Misfiled Plugin, from its manifest., category Acceptance, changelog First release., overview A plugin for the acceptance tests., owner acceptance, timestamp year 2021 month 1, imagePath , autoUpdate false, assemblies []
+Stale: name Stale Plugin, guid Stale, version 1.0.0.0, status Active, targetAbi 10.9.0.0, description The Stale Plugin, from its manifest., category Acceptance, changelog First release., overview A plugin for the acceptance tests., owner acceptance, timestamp year 2021 month 1, imagePath , autoUpdate false, assemblies []
+Null: name Null Plugin (repository), guid Null, version 1.0.0.0, status Malfunctioned, targetAbi 10.9.0.0, description The repository description., category Repository, changelog Repository changelog., overview The repository overview., owner repository, timestamp year 2020 month 1, imagePath , autoUpdate true, assemblies []
+Garbled: meta.json is not JSON: { not json
+Missing: name Missing Plugin (repository), guid Missing, version 1.0.0.0, status Active, targetAbi 10.9.0.0, description The repository description., category Repository, changelog Repository changelog., overview The repository overview., owner repository, timestamp year 2020 month 1, imagePath , autoUpdate true, assemblies []
+Paused: name Paused Plugin, guid Paused, version 1.0.0.0, status Disabled, targetAbi 10.9.0.0, description The Paused Plugin, from its manifest., category Acceptance, changelog First release., overview A plugin for the acceptance tests., owner acceptance, timestamp year 2021 month 1, imagePath , autoUpdate false, assemblies []

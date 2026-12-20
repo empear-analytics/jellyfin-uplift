@@ -1,0 +1,5 @@
+GET /Search/Hints?searchTerm=zzzzzz -> 200 OK [application/json]
+{
+  "SearchHints": [],
+  "TotalRecordCount": 0
+}

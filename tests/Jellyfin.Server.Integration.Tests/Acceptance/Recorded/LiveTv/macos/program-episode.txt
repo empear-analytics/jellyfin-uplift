@@ -1,0 +1,64 @@
+GET /LiveTv/Programs/<id1> -> 200 OK [application/json]
+{
+  "Name": "Acceptance Report",
+  "ServerId": "<id2>",
+  "Id": "<id1>",
+  "Etag": "<id3>",
+  "DateCreated": "<time>",
+  "CanDelete": false,
+  "CanDownload": false,
+  "SortName": "acceptance report",
+  "ExternalUrls": "<masked>",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": "<id4>",
+  "ChannelName": "Acceptance News",
+  "Overview": "The fifth report.",
+  "Taglines": [],
+  "Genres": [
+    "Series"
+  ],
+  "RunTimeTicks": 36000000000,
+  "PlayAccess": "Full",
+  "ChannelNumber": "1",
+  "IndexNumber": 5,
+  "ParentIndexNumber": 1,
+  "RemoteTrailers": [],
+  "ProviderIds": {
+    "ProgramEtag": "<masked>"
+  },
+  "ParentId": "<id4>",
+  "Type": "Program",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [
+    {
+      "Name": "Series",
+      "Id": "<id5>"
+    }
+  ],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "Program-Acceptance ReportEpisode Five",
+    "ItemId": "<id1>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id6>",
+  "Tags": [
+    "Series"
+  ],
+  "ImageTags": {},
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {},
+  "Chapters": [],
+  "MediaType": "Video",
+  "EndDate": "<time>",
+  "LockedFields": [],
+  "LockData": false,
+  "StartDate": "<time>",
+  "EpisodeTitle": "Episode Five",
+  "IsSeries": true
+}

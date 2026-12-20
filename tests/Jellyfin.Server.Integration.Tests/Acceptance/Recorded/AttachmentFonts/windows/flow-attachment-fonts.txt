@@ -1,0 +1,10 @@
+stand-in ffmpeg taken: True
+Failing Fonts (2020): attachments 3 ttf font-c.ttf
+Fonts (2020): attachments 3 ttf font-a.ttf, 4 otf font-b.otf, 5 mjpeg cover.jpg
+Odd Names (2020): attachments 3 ttf fonts/inner.ttf, 4 ttf plain.ttf
+Unlisted Fonts (2020): attachments 3 ttf font-d.ttf
+Fonts, burnt-in subtitles: 200, "transcoded Fonts (2020).mkv"; attachment folder: [font-a.ttf "attachment font-a.ttf", font-b.otf "attachment font-b.otf"]
+Fonts, again: 200, "transcoded Fonts (2020).mkv"; attachment folder: [font-a.ttf "attachment font-a.ttf", font-b.otf "attachment font-b.otf"]
+Odd Names, burnt-in subtitles: 200, "transcoded Odd Names (2020).mkv"; attachment folder: [inner.ttf "attachment 3", plain.ttf "attachment 4"]
+Failing Fonts, burnt-in subtitles: 500, 25 bytes; attachment folder: none
+Unlisted Fonts, burnt-in subtitles: 200, "transcoded Unlisted Fonts (2020).mkv"; attachment folder: []

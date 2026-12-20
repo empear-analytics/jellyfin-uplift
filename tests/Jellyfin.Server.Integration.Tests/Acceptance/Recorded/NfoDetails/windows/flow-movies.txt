@@ -1,0 +1,326 @@
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=Path&fields=Path,Overview,Genres,Tags,Studios,People,ProviderIds,SortName,OriginalTitle,Taglines,ProductionLocations,CustomRating,OfficialRating,LockedFields,RemoteTrailers,DateCreated,MediaStreams,Width,Height&enableImages=true -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Broken Title",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "DateCreated": "<time>",
+      "SortName": "broken title",
+      "ProductionLocations": [],
+      "Path": "<media>\\nfo-details-movies-acceptance-host\\Broken (2013)\\Broken (2013).mkv",
+      "ChannelId": null,
+      "Overview": "Before the break",
+      "Taglines": [],
+      "Genres": [],
+      "ProductionYear": 2013,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "Type": "Movie",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id4>",
+        "ItemId": "<id3>"
+      },
+      "Tags": [],
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Empty (2014)",
+      "ServerId": "<id2>",
+      "Id": "<id5>",
+      "DateCreated": "<time>",
+      "SortName": "empty (0000002014)",
+      "ProductionLocations": [],
+      "Path": "<media>\\nfo-details-movies-acceptance-host\\Empty (2014)\\Empty (2014).mkv",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "ProductionYear": 2014,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "Type": "Movie",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id6>",
+        "ItemId": "<id5>"
+      },
+      "Tags": [],
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Linked (2011)",
+      "ServerId": "<id2>",
+      "Id": "<id7>",
+      "DateCreated": "<time>",
+      "SortName": "linked (0000002011)",
+      "ProductionLocations": [],
+      "Path": "<media>\\nfo-details-movies-acceptance-host\\Linked (2011)\\Linked (2011).mkv",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "ProductionYear": 2011,
+      "RemoteTrailers": [],
+      "ProviderIds": {
+        "Imdb": "tt0000011",
+        "Tmdb": "1011"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "1011",
+        "ItemId": "<id7>"
+      },
+      "Tags": [],
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Rich",
+      "OriginalTitle": "Riche",
+      "ServerId": "<id2>",
+      "Id": "<id8>",
+      "DateCreated": "<time>",
+      "SortName": "rich",
+      "PremiereDate": "<time>",
+      "CriticRating": 77,
+      "ProductionLocations": [
+        "France"
+      ],
+      "Path": "<media>\\nfo-details-movies-acceptance-host\\Rich (2010)\\Rich (2010).mkv",
+      "OfficialRating": "Rated R",
+      "CustomRating": "Grown-ups",
+      "ChannelId": null,
+      "Overview": "A movie with a rich NFO.",
+      "Taglines": [
+        "Rich in detail"
+      ],
+      "Genres": [
+        "Drama",
+        "Thriller"
+      ],
+      "CommunityRating": 6.5,
+      "ProductionYear": 2010,
+      "RemoteTrailers": [
+        {
+          "Url": "https://www.youtube.com/watch?v=abc123"
+        },
+        {
+          "Url": "https://www.youtube.com/watch?v=def456"
+        }
+      ],
+      "ProviderIds": {
+        "Imdb": "tt0000010",
+        "Tmdb": "1010",
+        "custom-db": "c-10"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "People": [
+        {
+          "Name": "Ann Actor",
+          "Id": "<id9>",
+          "Role": "Lead",
+          "Type": "Actor",
+          "PrimaryImageTag": "<id10>",
+          "ImageBlurHashes": {
+            "Primary": [
+              "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+            ]
+          }
+        },
+        {
+          "Name": "Gus Guest",
+          "Id": "<id11>",
+          "Role": "Cameo",
+          "Type": "GuestStar",
+          "ImageBlurHashes": {
+            "Primary": []
+          }
+        },
+        {
+          "Name": "Dee Rector",
+          "Id": "<id12>",
+          "Role": "",
+          "Type": "Director",
+          "ImageBlurHashes": {
+            "Primary": []
+          }
+        },
+        {
+          "Name": "Credit Writer",
+          "Id": "<id13>",
+          "Role": "",
+          "Type": "Writer",
+          "ImageBlurHashes": {
+            "Primary": []
+          }
+        },
+        {
+          "Name": "Other Writer",
+          "Id": "<id14>",
+          "Role": "",
+          "Type": "Writer",
+          "ImageBlurHashes": {
+            "Primary": []
+          }
+        }
+      ],
+      "Studios": [
+        {
+          "Name": "Rich Studio",
+          "Id": "<id15>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Drama",
+          "Id": "<id16>"
+        },
+        {
+          "Name": "Thriller",
+          "Id": "<id17>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "1010",
+        "ItemId": "<id8>"
+      },
+      "Tags": [
+        "Noir",
+        "nfo-details"
+      ],
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {
+        "Logo": "<id18>"
+      },
+      "BackdropImageTags": [
+        "<id19>"
+      ],
+      "ImageBlurHashes": {
+        "Backdrop": [
+          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+        ],
+        "Logo": [
+          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+        ]
+      },
+      "LocationType": "FileSystem",
+      "MediaType": "Video",
+      "EndDate": "<time>"
+    },
+    {
+      "Name": "Trailing",
+      "ServerId": "<id2>",
+      "Id": "<id20>",
+      "DateCreated": "<time>",
+      "SortName": "trailing",
+      "ProductionLocations": [],
+      "Path": "<media>\\nfo-details-movies-acceptance-host\\Trailing (2012)\\Trailing (2012).mkv",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "ProductionYear": 2012,
+      "RemoteTrailers": [],
+      "ProviderIds": {
+        "Imdb": "tt0000012"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "tt0000012",
+        "ItemId": "<id20>"
+      },
+      "Tags": [],
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}
+GET /Items/<id3>/Images -> 200 OK [application/json]
+[]
+GET /Items/<id5>/Images -> 200 OK [application/json]
+[]
+GET /Items/<id7>/Images -> 200 OK [application/json]
+[]
+GET /Items/<id8>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Logo",
+    "ImageTag": "<id18>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id8>\\logo.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<id19>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id8>\\backdrop.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+GET /Items/<id20>/Images -> 200 OK [application/json]
+[]

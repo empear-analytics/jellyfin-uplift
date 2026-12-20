@@ -166,16 +166,7 @@ namespace MediaBrowser.Controller.Net
                             }
 
                             tuples = _activeConnections
-                                .Where(c =>
-                                {
-                                    if (c.Connection.State != WebSocketState.Open || c.CancellationTokenSource.IsCancellationRequested)
-                                    {
-                                        return false;
-                                    }
-
-                                    var state = c.State;
-                                    return force || (now - state.DateLastSendUtc).TotalMilliseconds >= state.IntervalMs;
-                                })
+                                .Where(c => IsConnectionDueForSend(c, force, now))
                                 .ToArray();
                         }
 
@@ -200,6 +191,17 @@ namespace MediaBrowser.Controller.Net
                     }
                 }
             }
+        }
+
+        private static bool IsConnectionDueForSend((IWebSocketConnection Connection, CancellationTokenSource CancellationTokenSource, TStateType State) c, bool force, DateTime now)
+        {
+            if (c.Connection.State != WebSocketState.Open || c.CancellationTokenSource.IsCancellationRequested)
+            {
+                return false;
+            }
+
+            var state = c.State;
+            return force || (now - state.DateLastSendUtc).TotalMilliseconds >= state.IntervalMs;
         }
 
         private async Task SendDataForConnectionAsync((IWebSocketConnection Connection, CancellationTokenSource CancellationTokenSource, TStateType State) tuple)

@@ -105,12 +105,63 @@ public class SimilarItemsManager : ISimilarItemsManager
         var requestedLimit = limit ?? 50;
         var itemKind = item.GetBaseItemKind();
 
+        EnsureProviderIdsField(dtoOptions);
+
+        var orderedProviders = GetOrderedProviders(itemType, libraryOptions);
+
+        var allResults = new List<(BaseItem Item, float Score)>();
+        var excludeIds = new HashSet<Guid> { item.Id };
+        var excludeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { item.GetPresentationUniqueKey() };
+        var searchContext = new SimilarSearchContext(item, itemType, itemKind, user, dtoOptions, requestedLimit, excludeArtistIds, excludeIds, excludeKeys, allResults, cancellationToken);
+        foreach (var (providerOrder, provider) in orderedProviders.Index())
+        {
+            if (IsSearchFinished(allResults, requestedLimit, cancellationToken))
+            {
+                break;
+            }
+
+            try
+            {
+                if (await AddProviderResultsAsync(provider, providerOrder, searchContext).ConfigureAwait(false))
+                {
+                    continue;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Similar items provider {ProviderName} failed for item {ItemId}", provider.Name, item.Id);
+            }
+        }
+
+        var ordered = allResults
+            .OrderByDescending(x => x.Score)
+            .Select(x => x.Item)
+            .Take(requestedLimit)
+            .ToList();
+
+        return await FilterByLibraryAccessAsync(ordered, user, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static bool IsSearchFinished(List<(BaseItem Item, float Score)> allResults, int requestedLimit, CancellationToken cancellationToken)
+    {
+        return allResults.Count >= requestedLimit || cancellationToken.IsCancellationRequested;
+    }
+
+    private static void EnsureProviderIdsField(DtoOptions dtoOptions)
+    {
         // Ensure ProviderIds is included in DtoOptions for matching remote provider responses
         if (!dtoOptions.Fields.Contains(ItemFields.ProviderIds))
         {
             dtoOptions.Fields = dtoOptions.Fields.Concat([ItemFields.ProviderIds]).ToArray();
         }
+    }
 
+    private List<ISimilarItemsProvider> GetOrderedProviders(Type itemType, LibraryOptions? libraryOptions)
+    {
         // Local providers are always enabled. Remote providers must be explicitly enabled.
         var localProviders = _similarItemsProviders
             .OfType<ILocalSimilarItemsProvider>()
@@ -131,124 +182,110 @@ public class SimilarItemsManager : ISimilarItemsManager
         var orderConfig = typeOptions?.SimilarItemProviderOrder is { Length: > 0 } order
             ? order
             : typeOptions?.SimilarItemProviders;
-        var orderedProviders = matchingProviders
+        return matchingProviders
             .OrderBy(p => GetConfiguredSimilarProviderOrder(orderConfig, p.Name))
             .ToList();
+    }
 
-        var allResults = new List<(BaseItem Item, float Score)>();
-        var excludeIds = new HashSet<Guid> { item.Id };
-        var excludeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { item.GetPresentationUniqueKey() };
-        foreach (var (providerOrder, provider) in orderedProviders.Index())
+    private async Task<bool> AddProviderResultsAsync(ISimilarItemsProvider provider, int providerOrder, SimilarSearchContext searchContext)
+    {
+        if (provider is ILocalSimilarItemsProvider localProvider)
         {
-            if (allResults.Count >= requestedLimit || cancellationToken.IsCancellationRequested)
+            await AddLocalProviderResultsAsync(localProvider, providerOrder, searchContext).ConfigureAwait(false);
+        }
+        else if (provider is IRemoteSimilarItemsProvider remoteProvider)
+        {
+            var cachePath = GetSimilarItemsCachePath(provider.Name, searchContext.ItemType.Name, searchContext.Item.Id);
+
+            var cachedReferences = await TryReadSimilarItemsCacheAsync(cachePath, searchContext.CancellationToken).ConfigureAwait(false);
+            if (cachedReferences is not null)
             {
-                break;
+                var resolvedItems = ResolveRemoteReferences(cachedReferences, providerOrder, searchContext.User, searchContext.DtoOptions, searchContext.ItemKind, searchContext.ExcludeIds, searchContext.ExcludeKeys);
+                searchContext.AllResults.AddRange(resolvedItems);
+                return true;
             }
 
-            try
+            var remoteCall = new RemoteProviderCall(provider, remoteProvider, providerOrder, cachePath);
+            await FetchRemoteProviderResultsAsync(remoteCall, searchContext).ConfigureAwait(false);
+        }
+
+        return false;
+    }
+
+    private async Task AddLocalProviderResultsAsync(ILocalSimilarItemsProvider localProvider, int providerOrder, SimilarSearchContext context)
+    {
+        var query = new SimilarItemsQuery
+        {
+            User = context.User,
+            Limit = context.RequestedLimit - context.AllResults.Count,
+            DtoOptions = context.DtoOptions,
+            ExcludeItemIds = [.. context.ExcludeIds],
+            ExcludeArtistIds = context.ExcludeArtistIds
+        };
+
+        var items = await localProvider.GetSimilarItemsAsync(context.Item, query, context.CancellationToken).ConfigureAwait(false);
+
+        foreach (var (position, resultItem) in items.Index())
+        {
+            var isNewId = context.ExcludeIds.Add(resultItem.Id);
+            var isNewKey = context.ExcludeKeys.Add(resultItem.GetPresentationUniqueKey());
+            if (isNewId && isNewKey)
             {
-                if (provider is ILocalSimilarItemsProvider localProvider)
+                var score = CalculateScore(null, providerOrder, position);
+                context.AllResults.Add((resultItem, score));
+            }
+        }
+    }
+
+    private async Task FetchRemoteProviderResultsAsync(RemoteProviderCall call, SimilarSearchContext context)
+    {
+        var query = new SimilarItemsQuery
+        {
+            User = context.User,
+            Limit = context.RequestedLimit - context.AllResults.Count,
+            DtoOptions = context.DtoOptions,
+            ExcludeItemIds = [.. context.ExcludeIds],
+            ExcludeArtistIds = context.ExcludeArtistIds
+        };
+
+        // Collect references in batches and resolve against local library.
+        // Stop fetching once we have enough resolved local items.
+        const int BatchSize = 20;
+        const int MaxRemoteReferenceFetchLimit = 500;
+        var remaining = context.RequestedLimit - context.AllResults.Count;
+        var collectedReferences = new List<SimilarItemReference>();
+        var pendingBatch = new List<SimilarItemReference>();
+
+        await foreach (var reference in call.RemoteProvider.GetSimilarItemsAsync(context.Item, query, context.CancellationToken).ConfigureAwait(false))
+        {
+            collectedReferences.Add(reference);
+            pendingBatch.Add(reference);
+
+            if (pendingBatch.Count >= BatchSize)
+            {
+                var resolvedItems = ResolveRemoteReferences(pendingBatch, call.ProviderOrder, context.User, context.DtoOptions, context.ItemKind, context.ExcludeIds, context.ExcludeKeys);
+                context.AllResults.AddRange(resolvedItems);
+                remaining -= resolvedItems.Count;
+                pendingBatch.Clear();
+
+                if (remaining <= 0 || collectedReferences.Count >= MaxRemoteReferenceFetchLimit)
                 {
-                    var query = new SimilarItemsQuery
-                    {
-                        User = user,
-                        Limit = requestedLimit - allResults.Count,
-                        DtoOptions = dtoOptions,
-                        ExcludeItemIds = [.. excludeIds],
-                        ExcludeArtistIds = excludeArtistIds
-                    };
-
-                    var items = await localProvider.GetSimilarItemsAsync(item, query, cancellationToken).ConfigureAwait(false);
-
-                    foreach (var (position, resultItem) in items.Index())
-                    {
-                        var isNewId = excludeIds.Add(resultItem.Id);
-                        var isNewKey = excludeKeys.Add(resultItem.GetPresentationUniqueKey());
-                        if (isNewId && isNewKey)
-                        {
-                            var score = CalculateScore(null, providerOrder, position);
-                            allResults.Add((resultItem, score));
-                        }
-                    }
+                    break;
                 }
-                else if (provider is IRemoteSimilarItemsProvider remoteProvider)
-                {
-                    var cachePath = GetSimilarItemsCachePath(provider.Name, itemType.Name, item.Id);
-
-                    var cachedReferences = await TryReadSimilarItemsCacheAsync(cachePath, cancellationToken).ConfigureAwait(false);
-                    if (cachedReferences is not null)
-                    {
-                        var resolvedItems = ResolveRemoteReferences(cachedReferences, providerOrder, user, dtoOptions, itemKind, excludeIds, excludeKeys);
-                        allResults.AddRange(resolvedItems);
-                        continue;
-                    }
-
-                    var query = new SimilarItemsQuery
-                    {
-                        User = user,
-                        Limit = requestedLimit - allResults.Count,
-                        DtoOptions = dtoOptions,
-                        ExcludeItemIds = [.. excludeIds],
-                        ExcludeArtistIds = excludeArtistIds
-                    };
-
-                    // Collect references in batches and resolve against local library.
-                    // Stop fetching once we have enough resolved local items.
-                    const int BatchSize = 20;
-                    const int MaxRemoteReferenceFetchLimit = 500;
-                    var remaining = requestedLimit - allResults.Count;
-                    var collectedReferences = new List<SimilarItemReference>();
-                    var pendingBatch = new List<SimilarItemReference>();
-
-                    await foreach (var reference in remoteProvider.GetSimilarItemsAsync(item, query, cancellationToken).ConfigureAwait(false))
-                    {
-                        collectedReferences.Add(reference);
-                        pendingBatch.Add(reference);
-
-                        if (pendingBatch.Count >= BatchSize)
-                        {
-                            var resolvedItems = ResolveRemoteReferences(pendingBatch, providerOrder, user, dtoOptions, itemKind, excludeIds, excludeKeys);
-                            allResults.AddRange(resolvedItems);
-                            remaining -= resolvedItems.Count;
-                            pendingBatch.Clear();
-
-                            if (remaining <= 0 || collectedReferences.Count >= MaxRemoteReferenceFetchLimit)
-                            {
-                                break;
-                            }
-                        }
-                    }
-
-                    // Resolve any remaining references in the last partial batch
-                    if (pendingBatch.Count > 0)
-                    {
-                        var resolvedItems = ResolveRemoteReferences(pendingBatch, providerOrder, user, dtoOptions, itemKind, excludeIds, excludeKeys);
-                        allResults.AddRange(resolvedItems);
-                    }
-
-                    if (collectedReferences.Count > 0 && provider.CacheDuration is not null)
-                    {
-                        await SaveSimilarItemsCacheAsync(cachePath, collectedReferences, provider.CacheDuration.Value, cancellationToken).ConfigureAwait(false);
-                    }
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Similar items provider {ProviderName} failed for item {ItemId}", provider.Name, item.Id);
             }
         }
 
-        var ordered = allResults
-            .OrderByDescending(x => x.Score)
-            .Select(x => x.Item)
-            .Take(requestedLimit)
-            .ToList();
+        // Resolve any remaining references in the last partial batch
+        if (pendingBatch.Count > 0)
+        {
+            var resolvedItems = ResolveRemoteReferences(pendingBatch, call.ProviderOrder, context.User, context.DtoOptions, context.ItemKind, context.ExcludeIds, context.ExcludeKeys);
+            context.AllResults.AddRange(resolvedItems);
+        }
 
-        return await FilterByLibraryAccessAsync(ordered, user, cancellationToken).ConfigureAwait(false);
+        if (collectedReferences.Count > 0 && call.Provider.CacheDuration is not null)
+        {
+            await SaveSimilarItemsCacheAsync(call.CachePath, collectedReferences, call.Provider.CacheDuration.Value, context.CancellationToken).ConfigureAwait(false);
+        }
     }
 
     private async Task<IReadOnlyList<BaseItem>> FilterByLibraryAccessAsync(
@@ -313,24 +350,9 @@ public class SimilarItemsManager : ISimilarItemsManager
     {
         ArgumentNullException.ThrowIfNull(dtoOptions);
 
-        var recentlyPlayedMovies = _libraryManager.GetItemList(new InternalItemsQuery(user)
-        {
-            IncludeItemTypes = [BaseItemKind.Movie],
-            OrderBy = [(ItemSortBy.DatePlayed, SortOrder.Descending), (ItemSortBy.Random, SortOrder.Descending)],
-            Limit = 7,
-            ParentId = parentId,
-            Recursive = true,
-            IsPlayed = true,
-            EnableGroupByMetadataKey = true,
-            DtoOptions = dtoOptions
-        });
+        var recentlyPlayedMovies = GetRecentlyPlayedMovies(user, parentId, dtoOptions);
 
-        var itemTypes = new List<BaseItemKind> { BaseItemKind.Movie };
-        if (_serverConfigurationManager.Configuration.EnableExternalContentInSuggestions)
-        {
-            itemTypes.Add(BaseItemKind.Trailer);
-            itemTypes.Add(BaseItemKind.LiveTvProgram);
-        }
+        var itemTypes = GetSuggestionItemTypes();
 
         var likedMovies = _libraryManager.GetItemList(new InternalItemsQuery(user)
         {
@@ -351,19 +373,10 @@ public class SimilarItemsManager : ISimilarItemsManager
         var recentActors = GetPeopleNames(mostRecentMovies, [PersonType.Actor, PersonType.GuestStar]);
 
         // Cap baseline items to categoryLimit - the round-robin can't use more categories than that.
-        var recentlyPlayedBaseline = recentlyPlayedMovies.Count > categoryLimit
-            ? recentlyPlayedMovies.Take(categoryLimit).ToList()
-            : recentlyPlayedMovies;
-        var likedBaseline = likedMovies.Count > categoryLimit
-            ? likedMovies.Take(categoryLimit).ToList()
-            : likedMovies;
+        var recentlyPlayedBaseline = CapToCategoryLimit(recentlyPlayedMovies, categoryLimit);
+        var likedBaseline = CapToCategoryLimit(likedMovies, categoryLimit);
 
-        var batchQuery = new SimilarItemsQuery
-        {
-            User = user,
-            Limit = itemLimit,
-            DtoOptions = dtoOptions
-        };
+        var batchQuery = CreateBatchQuery(user, itemLimit, dtoOptions);
 
         var similarToRecentlyPlayed = await GetSimilarItemsRecommendationsAsync(
             recentlyPlayedBaseline,
@@ -380,22 +393,7 @@ public class SimilarItemsManager : ISimilarItemsManager
         var hasDirectorFromRecentlyPlayed = GetPersonRecommendations(user, recentDirectors, itemLimit, dtoOptions, RecommendationType.HasDirectorFromRecentlyPlayed, itemTypes);
         var hasActorFromRecentlyPlayed = GetPersonRecommendations(user, recentActors, itemLimit, dtoOptions, RecommendationType.HasActorFromRecentlyPlayed, itemTypes);
 
-        // Use a single enumerator per list, listed twice so MoveNext advances it
-        // twice per round-robin pass (giving these categories double weight).
-        // IMPORTANT: Declare as IEnumerator<T> to box the List<T>.Enumerator struct once;
-        // using var would box separately per list insertion, creating independent copies.
-        IEnumerator<SimilarItemsRecommendation> similarToRecentlyPlayedEnum = similarToRecentlyPlayed.GetEnumerator();
-        IEnumerator<SimilarItemsRecommendation> similarToLikedEnum = similarToLiked.GetEnumerator();
-
-        var categoryTypes = new List<IEnumerator<SimilarItemsRecommendation>>
-        {
-            similarToRecentlyPlayedEnum,
-            similarToRecentlyPlayedEnum,
-            similarToLikedEnum,
-            similarToLikedEnum,
-            hasDirectorFromRecentlyPlayed.GetEnumerator(),
-            hasActorFromRecentlyPlayed.GetEnumerator()
-        };
+        var categoryTypes = BuildCategoryEnumerators(similarToRecentlyPlayed, similarToLiked, hasDirectorFromRecentlyPlayed, hasActorFromRecentlyPlayed);
 
         var categories = new List<SimilarItemsRecommendation>();
         while (categories.Count < categoryLimit)
@@ -403,15 +401,17 @@ public class SimilarItemsManager : ISimilarItemsManager
             var allEmpty = true;
             foreach (var category in categoryTypes)
             {
-                if (category.MoveNext())
+                if (!category.MoveNext())
                 {
-                    categories.Add(category.Current);
-                    allEmpty = false;
+                    continue;
+                }
 
-                    if (categories.Count >= categoryLimit)
-                    {
-                        break;
-                    }
+                categories.Add(category.Current);
+                allEmpty = false;
+
+                if (categories.Count >= categoryLimit)
+                {
+                    break;
                 }
             }
 
@@ -422,6 +422,70 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
 
         return [.. categories.OrderBy(i => i.RecommendationType)];
+    }
+
+    private List<BaseItemKind> GetSuggestionItemTypes()
+    {
+        var itemTypes = new List<BaseItemKind> { BaseItemKind.Movie };
+        if (_serverConfigurationManager.Configuration.EnableExternalContentInSuggestions)
+        {
+            itemTypes.Add(BaseItemKind.Trailer);
+            itemTypes.Add(BaseItemKind.LiveTvProgram);
+        }
+
+        return itemTypes;
+    }
+
+    private IReadOnlyList<BaseItem> GetRecentlyPlayedMovies(User? user, Guid parentId, DtoOptions dtoOptions)
+    {
+        return _libraryManager.GetItemList(new InternalItemsQuery(user)
+        {
+            IncludeItemTypes = [BaseItemKind.Movie],
+            OrderBy = [(ItemSortBy.DatePlayed, SortOrder.Descending), (ItemSortBy.Random, SortOrder.Descending)],
+            Limit = 7,
+            ParentId = parentId,
+            Recursive = true,
+            IsPlayed = true,
+            EnableGroupByMetadataKey = true,
+            DtoOptions = dtoOptions
+        });
+    }
+
+    private static IReadOnlyList<BaseItem> CapToCategoryLimit(IReadOnlyList<BaseItem> items, int categoryLimit)
+    {
+        return items.Count > categoryLimit
+            ? items.Take(categoryLimit).ToList()
+            : items;
+    }
+
+    private static SimilarItemsQuery CreateBatchQuery(User? user, int itemLimit, DtoOptions dtoOptions)
+    {
+        return new SimilarItemsQuery
+        {
+            User = user,
+            Limit = itemLimit,
+            DtoOptions = dtoOptions
+        };
+    }
+
+    private static List<IEnumerator<SimilarItemsRecommendation>> BuildCategoryEnumerators(IReadOnlyList<SimilarItemsRecommendation> similarToRecentlyPlayed, IReadOnlyList<SimilarItemsRecommendation> similarToLiked, IEnumerable<SimilarItemsRecommendation> hasDirectorFromRecentlyPlayed, IEnumerable<SimilarItemsRecommendation> hasActorFromRecentlyPlayed)
+    {
+        // Use a single enumerator per list, listed twice so MoveNext advances it
+        // twice per round-robin pass (giving these categories double weight).
+        // IMPORTANT: Declare as IEnumerator<T> to box the List<T>.Enumerator struct once;
+        // using var would box separately per list insertion, creating independent copies.
+        IEnumerator<SimilarItemsRecommendation> similarToRecentlyPlayedEnum = similarToRecentlyPlayed.GetEnumerator();
+        IEnumerator<SimilarItemsRecommendation> similarToLikedEnum = similarToLiked.GetEnumerator();
+
+        return new List<IEnumerator<SimilarItemsRecommendation>>
+        {
+            similarToRecentlyPlayedEnum,
+            similarToRecentlyPlayedEnum,
+            similarToLikedEnum,
+            similarToLikedEnum,
+            hasDirectorFromRecentlyPlayed.GetEnumerator(),
+            hasActorFromRecentlyPlayed.GetEnumerator()
+        };
     }
 
     private async Task<IReadOnlyList<SimilarItemsRecommendation>> GetSimilarItemsRecommendationsAsync(
@@ -450,6 +514,11 @@ public class SimilarItemsManager : ISimilarItemsManager
             ? null
             : [.. allowed.Select(item => item.Id)];
 
+        return BuildRecommendations(baselineItems, batchResults, allowedIds, recommendationType);
+    }
+
+    private static List<SimilarItemsRecommendation> BuildRecommendations(IReadOnlyList<BaseItem> baselineItems, Dictionary<Guid, IReadOnlyList<BaseItem>> batchResults, HashSet<Guid>? allowedIds, RecommendationType recommendationType)
+    {
         var recommendations = new List<SimilarItemsRecommendation>(baselineItems.Count);
         foreach (var baseline in baselineItems)
         {
@@ -458,13 +527,11 @@ public class SimilarItemsManager : ISimilarItemsManager
                 continue;
             }
 
-            if (allowedIds is not null)
+            var result = FilterToAllowedIds(allowedIds, new AllowedSimilarItems(similar, false));
+            similar = result.Similar;
+            if (result.Skipped)
             {
-                similar = similar.Where(item => allowedIds.Contains(item.Id)).ToList();
-                if (similar.Count == 0)
-                {
-                    continue;
-                }
+                continue;
             }
 
             recommendations.Add(new SimilarItemsRecommendation
@@ -477,6 +544,21 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
 
         return recommendations;
+    }
+
+    private static AllowedSimilarItems FilterToAllowedIds(HashSet<Guid>? allowedIds, AllowedSimilarItems current)
+    {
+        var similar = current.Similar;
+        if (allowedIds is not null)
+        {
+            similar = similar.Where(item => allowedIds.Contains(item.Id)).ToList();
+            if (similar.Count == 0)
+            {
+                return new AllowedSimilarItems(similar, true);
+            }
+        }
+
+        return new AllowedSimilarItems(similar, false);
     }
 
     private IEnumerable<SimilarItemsRecommendation> GetPersonRecommendations(
@@ -546,20 +628,7 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
 
         var resolvedByKey = new Dictionary<string, (BaseItem Item, float Score)>(StringComparer.OrdinalIgnoreCase);
-        var providerLookup = new Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)>(StringTupleComparer.Instance);
-
-        foreach (var (position, match) in references.Index())
-        {
-            var lookupKey = (match.ProviderName, match.ProviderId);
-            if (!providerLookup.TryGetValue(lookupKey, out var existing))
-            {
-                providerLookup[lookupKey] = (match.Score, position);
-            }
-            else if (match.Score > existing.Score || (match.Score == existing.Score && position < existing.Position))
-            {
-                providerLookup[lookupKey] = (match.Score, position);
-            }
-        }
+        var providerLookup = BuildProviderLookup(references);
 
         var allProviderIds = providerLookup
             .GroupBy(kvp => kvp.Key.ProviderName)
@@ -574,6 +643,7 @@ public class SimilarItemsManager : ISimilarItemsManager
 
         var items = _libraryManager.GetItemList(query);
 
+        var matchContext = new ProviderMatchContext(allProviderIds, providerLookup, resolvedByKey, providerOrder);
         foreach (var item in items)
         {
             if (excludeIds.Contains(item.Id))
@@ -587,19 +657,7 @@ public class SimilarItemsManager : ISimilarItemsManager
                 continue;
             }
 
-            foreach (var providerName in allProviderIds.Keys)
-            {
-                if (item.TryGetProviderId(providerName, out var itemProviderId) && providerLookup.TryGetValue((providerName, itemProviderId), out var matchInfo))
-                {
-                    var score = CalculateScore(matchInfo.Score, providerOrder, matchInfo.Position);
-                    if (!resolvedByKey.TryGetValue(presentationKey, out var existing) || existing.Score < score)
-                    {
-                        resolvedByKey[presentationKey] = (item, score);
-                    }
-
-                    break;
-                }
-            }
+            ResolveBestProviderMatch(item, presentationKey, matchContext);
         }
 
         foreach (var (key, entry) in resolvedByKey)
@@ -609,6 +667,48 @@ public class SimilarItemsManager : ISimilarItemsManager
         }
 
         return [.. resolvedByKey.Values];
+    }
+
+    private static void ResolveBestProviderMatch(BaseItem item, string presentationKey, ProviderMatchContext context)
+    {
+        foreach (var providerName in context.AllProviderIds.Keys)
+        {
+            if (item.TryGetProviderId(providerName, out var itemProviderId) && context.ProviderLookup.TryGetValue((providerName, itemProviderId), out var matchInfo))
+            {
+                var score = CalculateScore(matchInfo.Score, context.ProviderOrder, matchInfo.Position);
+                if (!context.ResolvedByKey.TryGetValue(presentationKey, out var existing) || existing.Score < score)
+                {
+                    context.ResolvedByKey[presentationKey] = (item, score);
+                }
+
+                break;
+            }
+        }
+    }
+
+    private static Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)> BuildProviderLookup(IReadOnlyList<SimilarItemReference> references)
+    {
+        var providerLookup = new Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)>(StringTupleComparer.Instance);
+
+        foreach (var (position, match) in references.Index())
+        {
+            var lookupKey = (match.ProviderName, match.ProviderId);
+            if (!providerLookup.TryGetValue(lookupKey, out var existing))
+            {
+                providerLookup[lookupKey] = (match.Score, position);
+            }
+            else if (IsBetterMatch(match, position, existing))
+            {
+                providerLookup[lookupKey] = (match.Score, position);
+            }
+        }
+
+        return providerLookup;
+    }
+
+    private static bool IsBetterMatch(SimilarItemReference match, int position, (float? Score, int Position) existing)
+    {
+        return match.Score > existing.Score || (match.Score == existing.Score && position < existing.Position);
     }
 
     private static float CalculateScore(float? matchScore, int providerOrder, int position)
@@ -725,6 +825,14 @@ public class SimilarItemsManager : ISimilarItemsManager
             }
         }
     }
+
+    private readonly record struct SimilarSearchContext(BaseItem Item, Type ItemType, BaseItemKind ItemKind, User? User, DtoOptions DtoOptions, int RequestedLimit, IReadOnlyList<Guid> ExcludeArtistIds, HashSet<Guid> ExcludeIds, HashSet<string> ExcludeKeys, List<(BaseItem Item, float Score)> AllResults, CancellationToken CancellationToken);
+
+    private readonly record struct RemoteProviderCall(ISimilarItemsProvider Provider, IRemoteSimilarItemsProvider RemoteProvider, int ProviderOrder, string CachePath);
+
+    private readonly record struct AllowedSimilarItems(IReadOnlyList<BaseItem> Similar, bool Skipped);
+
+    private readonly record struct ProviderMatchContext(Dictionary<string, string[]> AllProviderIds, Dictionary<(string ProviderName, string ProviderId), (float? Score, int Position)> ProviderLookup, Dictionary<string, (BaseItem Item, float Score)> ResolvedByKey, int ProviderOrder);
 
     private sealed class SimilarItemsCache
     {

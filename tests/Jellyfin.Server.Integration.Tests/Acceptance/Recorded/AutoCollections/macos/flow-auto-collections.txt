@@ -1,0 +1,23 @@
+-- after the first scan
+Bare Text Set: Bare, Bare Partner
+Deep Set: Deep, Deep Partner
+Existing Set: Joiner
+Saga: Collection Id, Saga One, Saga Three, Saga Two
+Versions Set: Versions, Versions Partner
+movies: Attribute Ids (1 sources), Bare (1 sources), Bare Partner (1 sources), Blank (1 sources), Blank Partner (1 sources), Both Imdb (1 sources), Collection Id (1 sources), Content Imdb (1 sources), Content Other (1 sources), Deep (1 sources), Deep Partner (1 sources), Joiner (1 sources), Lonely (1 sources), No Set (1 sources), Saga One (1 sources), Saga Three (1 sources), Saga Two (1 sources), Versions (2 sources), Versions Partner (1 sources)
+ids of Attribute Ids: Imdb=tt1503, Tmdb=1501, Tvdb=1502
+ids of Both Imdb: Imdb=tt1800018
+ids of Collection Id: TmdbCollection=9001
+ids of Content Imdb: Imdb=tt1600016
+-- after adding movies and scanning again
+Bare Text Set: Bare, Bare Partner
+Deep Set: Deep, Deep Partner
+Existing Set: Joiner
+Saga: Collection Id, Saga Four, Saga One, Saga Three, Saga Two
+Solo Set: Lonely, Lonely Too
+Versions Set: Versions, Versions Partner
+movies: Attribute Ids (1 sources), Bare (1 sources), Bare Partner (1 sources), Blank (1 sources), Blank Partner (1 sources), Both Imdb (1 sources), Collection Id (1 sources), Content Imdb (1 sources), Content Other (1 sources), Deep (1 sources), Deep Partner (1 sources), Joiner (1 sources), Lonely (1 sources), Lonely Too (1 sources), No Set (1 sources), Saga Four (1 sources), Saga One (1 sources), Saga Three (1 sources), Saga Two (1 sources), Versions (2 sources), Versions Partner (1 sources)
+ids of Attribute Ids: Imdb=tt1503, Tmdb=1501, Tvdb=1502
+ids of Both Imdb: Imdb=tt1800018
+ids of Collection Id: TmdbCollection=9001
+ids of Content Imdb: Imdb=tt1600016

@@ -1,0 +1,8 @@
+from the empty library: 200, id of 32 characters
+from the empty library and the movie: 200, id of 32 characters
+from the movie: 200, id of 32 characters
+the empty library added to With Film: 204
+With Film: last media added set before, unchanged after
+With Film: media type Video, open to everyone true, entries [Edge Film (2004)]
+From Empty: media type Audio, open to everyone true, entries []
+Empty Then Film: media type Video, open to everyone true, entries [Edge Film (2004)]

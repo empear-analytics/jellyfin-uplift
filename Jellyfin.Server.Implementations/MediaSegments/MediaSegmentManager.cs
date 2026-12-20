@@ -53,14 +53,7 @@ public class MediaSegmentManager : IMediaSegmentManager
     /// <inheritdoc/>
     public async Task RunSegmentPluginProviders(BaseItem baseItem, LibraryOptions libraryOptions, bool forceOverwrite, CancellationToken cancellationToken)
     {
-        var providers = _segmentProviders
-            .Where(e => !libraryOptions.DisabledMediaSegmentProviders.Contains(e.Name, StringComparer.OrdinalIgnoreCase))
-            .OrderBy(i =>
-                {
-                    var index = libraryOptions.MediaSegmentProviderOrder.IndexOf(i.Name);
-                    return index == -1 ? int.MaxValue : index;
-                })
-            .ToList();
+        var providers = GetEnabledProviders(libraryOptions);
 
         if (providers.Count == 0)
         {
@@ -89,15 +82,7 @@ public class MediaSegmentManager : IMediaSegmentManager
                     continue;
                 }
 
-                IQueryable<MediaSegment> existingSegments;
-                if (forceOverwrite)
-                {
-                    existingSegments = Array.Empty<MediaSegment>().AsQueryable();
-                }
-                else
-                {
-                    existingSegments = db.MediaSegments.Where(e => e.ItemId.Equals(baseItem.Id) && e.SegmentProviderId == GetProviderId(provider.Name));
-                }
+                var existingSegments = GetExistingSegments(db, baseItem, provider.Name, forceOverwrite);
 
                 var requestItem = new MediaSegmentGenerationRequest()
                 {
@@ -163,6 +148,33 @@ public class MediaSegmentManager : IMediaSegmentManager
                 }
             }
         }
+    }
+
+    private List<IMediaSegmentProvider> GetEnabledProviders(LibraryOptions libraryOptions)
+    {
+        return _segmentProviders
+            .Where(e => !libraryOptions.DisabledMediaSegmentProviders.Contains(e.Name, StringComparer.OrdinalIgnoreCase))
+            .OrderBy(i =>
+                {
+                    var index = libraryOptions.MediaSegmentProviderOrder.IndexOf(i.Name);
+                    return index == -1 ? int.MaxValue : index;
+                })
+            .ToList();
+    }
+
+    private IQueryable<MediaSegment> GetExistingSegments(JellyfinDbContext db, BaseItem baseItem, string providerName, bool forceOverwrite)
+    {
+        IQueryable<MediaSegment> existingSegments;
+        if (forceOverwrite)
+        {
+            existingSegments = Array.Empty<MediaSegment>().AsQueryable();
+        }
+        else
+        {
+            existingSegments = db.MediaSegments.Where(e => e.ItemId.Equals(baseItem.Id) && e.SegmentProviderId == GetProviderId(providerName));
+        }
+
+        return existingSegments;
     }
 
     /// <inheritdoc />

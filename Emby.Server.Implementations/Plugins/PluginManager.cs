@@ -105,64 +105,18 @@ namespace Emby.Server.Implementations.Plugins
         /// <returns>An IEnumerable{Assembly}.</returns>
         public IEnumerable<Assembly> LoadAssemblies()
         {
-            // Attempt to remove any deleted plugins and change any successors to be active.
-            for (int i = _plugins.Count - 1; i >= 0; i--)
-            {
-                var plugin = _plugins[i];
-                if (plugin.Manifest.Status == PluginStatus.Deleted && DeletePlugin(plugin))
-                {
-                    // See if there is another version, and if so make that active.
-                    ProcessAlternative(plugin);
-                }
-            }
+            RemoveDeletedPlugins();
 
             // Now load the assemblies..
             foreach (var plugin in _plugins)
             {
-                UpdatePluginSupersededStatus(plugin);
-
-                if (plugin.IsEnabledAndSupported == false)
-                {
-                    _logger.LogInformation("Skipping disabled plugin {Version} of {Name} ", plugin.Version, plugin.Name);
-                    continue;
-                }
-
-                var assemblyLoadContext = new PluginLoadContext(plugin.Path);
-                _assemblyLoadContexts.Add(assemblyLoadContext);
-
-                var assemblies = new List<Assembly>(plugin.DllFiles.Count);
-                var loadedAll = true;
-
-                foreach (var file in plugin.DllFiles)
-                {
-                    try
-                    {
-                        assemblies.Add(assemblyLoadContext.LoadFromAssemblyPath(file));
-                    }
-                    catch (FileLoadException ex)
-                    {
-                        _logger.LogError(ex, "Failed to load assembly {Path}. Disabling plugin", file);
-                        ChangePluginState(plugin, PluginStatus.Malfunctioned);
-                        loadedAll = false;
-                        break;
-                    }
-#pragma warning disable CA1031 // Do not catch general exception types
-                    catch (Exception ex)
-#pragma warning restore CA1031 // Do not catch general exception types
-                    {
-                        _logger.LogError(ex, "Failed to load assembly {Path}. Unknown exception was thrown. Disabling plugin", file);
-                        ChangePluginState(plugin, PluginStatus.Malfunctioned);
-                        loadedAll = false;
-                        break;
-                    }
-                }
-
-                if (!loadedAll)
+                var result = LoadPluginDllsOrSkip(plugin);
+                if (result.Skipped)
                 {
                     continue;
                 }
 
-                foreach (var assembly in assemblies)
+                foreach (var assembly in result.Assemblies)
                 {
                     try
                     {
@@ -438,6 +392,75 @@ namespace Emby.Server.Implementations.Plugins
             }
         }
 
+        private void RemoveDeletedPlugins()
+        {
+            // Attempt to remove any deleted plugins and change any successors to be active.
+            for (int i = _plugins.Count - 1; i >= 0; i--)
+            {
+                var plugin = _plugins[i];
+                if (plugin.Manifest.Status == PluginStatus.Deleted && DeletePlugin(plugin))
+                {
+                    // See if there is another version, and if so make that active.
+                    ProcessAlternative(plugin);
+                }
+            }
+        }
+
+        private PluginDlls LoadPluginDllsOrSkip(LocalPlugin plugin)
+        {
+            UpdatePluginSupersededStatus(plugin);
+
+            if (plugin.IsEnabledAndSupported == false)
+            {
+                _logger.LogInformation("Skipping disabled plugin {Version} of {Name} ", plugin.Version, plugin.Name);
+                return new PluginDlls(Array.Empty<Assembly>(), true);
+            }
+
+            var assemblyLoadContext = new PluginLoadContext(plugin.Path);
+            _assemblyLoadContexts.Add(assemblyLoadContext);
+
+            var assemblies = new List<Assembly>(plugin.DllFiles.Count);
+            var loadedAll = LoadPluginDlls(plugin, assemblyLoadContext, assemblies);
+
+            if (!loadedAll)
+            {
+                return new PluginDlls(assemblies, true);
+            }
+
+            return new PluginDlls(assemblies, false);
+        }
+
+        private bool LoadPluginDlls(LocalPlugin plugin, AssemblyLoadContext assemblyLoadContext, List<Assembly> assemblies)
+        {
+            var loadedAll = true;
+
+            foreach (var file in plugin.DllFiles)
+            {
+                try
+                {
+                    assemblies.Add(assemblyLoadContext.LoadFromAssemblyPath(file));
+                }
+                catch (FileLoadException ex)
+                {
+                    _logger.LogError(ex, "Failed to load assembly {Path}. Disabling plugin", file);
+                    ChangePluginState(plugin, PluginStatus.Malfunctioned);
+                    loadedAll = false;
+                    break;
+                }
+#pragma warning disable CA1031 // Do not catch general exception types
+                catch (Exception ex)
+#pragma warning restore CA1031 // Do not catch general exception types
+                {
+                    _logger.LogError(ex, "Failed to load assembly {Path}. Unknown exception was thrown. Disabling plugin", file);
+                    ChangePluginState(plugin, PluginStatus.Malfunctioned);
+                    loadedAll = false;
+                    break;
+                }
+            }
+
+            return loadedAll;
+        }
+
         private static bool ImageExists(string imagePath)
         {
             var image = new FileInfo(imagePath);
@@ -533,18 +556,7 @@ namespace Emby.Server.Implementations.Plugins
                     _logger.LogWarning("The version of the local manifest was {LocalVersion}, but {PackageVersion} was expected. The value will be replaced.", localManifest.Version, manifest.Version);
                 }
 
-                // Explicitly mapping properties instead of using reflection is preferred here.
-                manifest.Category = string.IsNullOrEmpty(localManifest.Category) ? manifest.Category : localManifest.Category;
-                manifest.AutoUpdate = localManifest.AutoUpdate; // Preserve whatever is local. Package info does not have this property.
-                manifest.Changelog = string.IsNullOrEmpty(localManifest.Changelog) ? manifest.Changelog : localManifest.Changelog;
-                manifest.Description = string.IsNullOrEmpty(localManifest.Description) ? manifest.Description : localManifest.Description;
-                manifest.Name = string.IsNullOrEmpty(localManifest.Name) ? manifest.Name : localManifest.Name;
-                manifest.Overview = string.IsNullOrEmpty(localManifest.Overview) ? manifest.Overview : localManifest.Overview;
-                manifest.Owner = string.IsNullOrEmpty(localManifest.Owner) ? manifest.Owner : localManifest.Owner;
-                manifest.TargetAbi = string.IsNullOrEmpty(localManifest.TargetAbi) ? manifest.TargetAbi : localManifest.TargetAbi;
-                manifest.Timestamp = localManifest.Timestamp.Equals(default) ? manifest.Timestamp : localManifest.Timestamp;
-                manifest.ImagePath = string.IsNullOrEmpty(localManifest.ImagePath) ? manifest.ImagePath : localManifest.ImagePath;
-                manifest.Assemblies = localManifest.Assemblies;
+                MergeLocalManifest(manifest, localManifest);
 
                 return true;
             }
@@ -553,6 +565,27 @@ namespace Emby.Server.Implementations.Plugins
                 _logger.LogWarning(e, "Unable to reconcile plugin manifest due to an error. {Path}", path);
                 return false;
             }
+        }
+
+        private static void MergeLocalManifest(PluginManifest manifest, PluginManifest localManifest)
+        {
+            // Explicitly mapping properties instead of using reflection is preferred here.
+            manifest.Category = string.IsNullOrEmpty(localManifest.Category) ? manifest.Category : localManifest.Category;
+            manifest.AutoUpdate = localManifest.AutoUpdate; // Preserve whatever is local. Package info does not have this property.
+            manifest.Changelog = string.IsNullOrEmpty(localManifest.Changelog) ? manifest.Changelog : localManifest.Changelog;
+            manifest.Description = string.IsNullOrEmpty(localManifest.Description) ? manifest.Description : localManifest.Description;
+            manifest.Name = string.IsNullOrEmpty(localManifest.Name) ? manifest.Name : localManifest.Name;
+            MergeLocalManifestDetails(manifest, localManifest);
+            manifest.Assemblies = localManifest.Assemblies;
+        }
+
+        private static void MergeLocalManifestDetails(PluginManifest manifest, PluginManifest localManifest)
+        {
+            manifest.Overview = string.IsNullOrEmpty(localManifest.Overview) ? manifest.Overview : localManifest.Overview;
+            manifest.Owner = string.IsNullOrEmpty(localManifest.Owner) ? manifest.Owner : localManifest.Owner;
+            manifest.TargetAbi = string.IsNullOrEmpty(localManifest.TargetAbi) ? manifest.TargetAbi : localManifest.TargetAbi;
+            manifest.Timestamp = localManifest.Timestamp.Equals(default) ? manifest.Timestamp : localManifest.Timestamp;
+            manifest.ImagePath = string.IsNullOrEmpty(localManifest.ImagePath) ? manifest.ImagePath : localManifest.ImagePath;
         }
 
         /// <summary>
@@ -605,52 +638,11 @@ namespace Emby.Server.Implementations.Plugins
                 var instance = (IPlugin)ActivatorUtilities.CreateInstance(_appHost.ServiceProvider!, type);
                 if (plugin is null)
                 {
-                    // Create a dummy record for the providers.
-                    // TODO: remove this code once all provided have been released as separate plugins.
-                    plugin = new LocalPlugin(
-                        instance.AssemblyFilePath,
-                        true,
-                        new PluginManifest
-                        {
-                            Id = instance.Id,
-                            Status = PluginStatus.Active,
-                            Name = instance.Name,
-                            Version = instance.Version.ToString(),
-                            ImageResourceName = (instance as IHasEmbeddedImage)?.ImageResourceName
-                        })
-                    {
-                        Instance = instance
-                    };
-
-                    _plugins.Add(plugin);
-
-                    plugin.Manifest.Status = PluginStatus.Active;
+                    plugin = CreateProviderPlugin(instance);
                 }
                 else
                 {
-                    plugin.Instance = instance;
-                    var manifest = plugin.Manifest;
-                    var pluginStr = instance.Version.ToString();
-                    bool changed = false;
-                    if (string.Equals(manifest.Version, pluginStr, StringComparison.Ordinal)
-                        || !manifest.Id.Equals(instance.Id))
-                    {
-                        // If a plugin without a manifest failed to load due to an external issue (eg config),
-                        // this updates the manifest to the actual plugin values.
-                        manifest.Version = pluginStr;
-                        manifest.Name = plugin.Instance.Name;
-                        manifest.Description = plugin.Instance.Description;
-                        manifest.Id = plugin.Instance.Id;
-                        changed = true;
-                    }
-
-                    changed = changed || manifest.Status != PluginStatus.Active;
-                    manifest.Status = PluginStatus.Active;
-
-                    if (changed)
-                    {
-                        SaveManifest(manifest, plugin.Path);
-                    }
+                    UpdatePluginFromInstance(plugin, instance);
                 }
 
                 _logger.LogInformation("Loaded plugin: {PluginName} {PluginVersion}", plugin.Name, plugin.Version);
@@ -662,18 +654,76 @@ namespace Emby.Server.Implementations.Plugins
 #pragma warning restore CA1031 // Do not catch general exception types
             {
                 _logger.LogError(ex, "Error creating {Type}", type.FullName);
-                if (plugin is not null)
-                {
-                    if (ChangePluginState(plugin, PluginStatus.Malfunctioned))
-                    {
-                        _logger.LogInformation("Plugin {Path} has been disabled.", plugin.Path);
-                        return null;
-                    }
-                }
-
-                _logger.LogDebug("Unable to auto-disable.");
+                DisableFailedPlugin(plugin);
                 return null;
             }
+        }
+
+        private LocalPlugin CreateProviderPlugin(IPlugin instance)
+        {
+            // Create a dummy record for the providers.
+            // TODO: remove this code once all provided have been released as separate plugins.
+            var plugin = new LocalPlugin(
+                instance.AssemblyFilePath,
+                true,
+                new PluginManifest
+                {
+                    Id = instance.Id,
+                    Status = PluginStatus.Active,
+                    Name = instance.Name,
+                    Version = instance.Version.ToString(),
+                    ImageResourceName = (instance as IHasEmbeddedImage)?.ImageResourceName
+                })
+            {
+                Instance = instance
+            };
+
+            _plugins.Add(plugin);
+
+            plugin.Manifest.Status = PluginStatus.Active;
+
+            return plugin;
+        }
+
+        private void UpdatePluginFromInstance(LocalPlugin plugin, IPlugin instance)
+        {
+            plugin.Instance = instance;
+            var manifest = plugin.Manifest;
+            var pluginStr = instance.Version.ToString();
+            bool changed = false;
+            if (string.Equals(manifest.Version, pluginStr, StringComparison.Ordinal)
+                || !manifest.Id.Equals(instance.Id))
+            {
+                // If a plugin without a manifest failed to load due to an external issue (eg config),
+                // this updates the manifest to the actual plugin values.
+                manifest.Version = pluginStr;
+                manifest.Name = plugin.Instance.Name;
+                manifest.Description = plugin.Instance.Description;
+                manifest.Id = plugin.Instance.Id;
+                changed = true;
+            }
+
+            changed = changed || manifest.Status != PluginStatus.Active;
+            manifest.Status = PluginStatus.Active;
+
+            if (changed)
+            {
+                SaveManifest(manifest, plugin.Path);
+            }
+        }
+
+        private void DisableFailedPlugin(LocalPlugin? plugin)
+        {
+            if (plugin is not null)
+            {
+                if (ChangePluginState(plugin, PluginStatus.Malfunctioned))
+                {
+                    _logger.LogInformation("Plugin {Path} has been disabled.", plugin.Path);
+                    return;
+                }
+            }
+
+            _logger.LogDebug("Unable to auto-disable.");
         }
 
         private void UpdatePluginSupersededStatus(LocalPlugin plugin)
@@ -724,21 +774,7 @@ namespace Emby.Server.Implementations.Plugins
             var metafile = Path.Combine(dir, MetafileName);
             if (File.Exists(metafile))
             {
-                // Only path where this stays null is when File.ReadAllBytes throws an IOException
-                byte[] data = null!;
-                try
-                {
-                    data = File.ReadAllBytes(metafile);
-                    manifest = JsonSerializer.Deserialize<PluginManifest>(data, _jsonOptions);
-                }
-                catch (IOException ex)
-                {
-                    _logger.LogError(ex, "Error reading file {Path}.", dir);
-                }
-                catch (JsonException ex)
-                {
-                    _logger.LogError(ex, "Error deserializing {Json}.", Encoding.UTF8.GetString(data));
-                }
+                manifest = ReadManifestFile(metafile, dir);
 
                 if (manifest is not null)
                 {
@@ -786,6 +822,28 @@ namespace Emby.Server.Implementations.Plugins
             return new LocalPlugin(dir, true, manifest);
         }
 
+        private PluginManifest? ReadManifestFile(string metafile, string dir)
+        {
+            PluginManifest? manifest = null;
+            // Only path where this stays null is when File.ReadAllBytes throws an IOException
+            byte[] data = null!;
+            try
+            {
+                data = File.ReadAllBytes(metafile);
+                manifest = JsonSerializer.Deserialize<PluginManifest>(data, _jsonOptions);
+            }
+            catch (IOException ex)
+            {
+                _logger.LogError(ex, "Error reading file {Path}.", dir);
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogError(ex, "Error deserializing {Json}.", Encoding.UTF8.GetString(data));
+            }
+
+            return manifest;
+        }
+
         /// <summary>
         /// Gets the list of local plugins.
         /// </summary>
@@ -815,23 +873,7 @@ namespace Emby.Server.Implementations.Plugins
                 var entry = versions[x];
                 if (!string.Equals(lastName, entry.Name, StringComparison.OrdinalIgnoreCase))
                 {
-                    lastName = string.Empty;
-
-                    if (!TryGetPluginDlls(entry, out var allowedDlls))
-                    {
-                        _logger.LogError("One or more assembly paths was invalid. Marking plugin {Plugin} as \"Malfunctioned\".", entry.Name);
-                        ChangePluginState(entry, PluginStatus.Malfunctioned);
-                        continue;
-                    }
-
-                    entry.DllFiles = allowedDlls;
-
-                    // Only clean up older versions when this version will actually be loaded.
-                    if (entry.IsEnabledAndSupported)
-                    {
-                        lastName = entry.Name;
-                    }
-
+                    lastName = RegisterLatestVersion(entry);
                     continue;
                 }
 
@@ -841,34 +883,67 @@ namespace Emby.Server.Implementations.Plugins
                     continue;
                 }
 
-                var cleaned = false;
-                var path = entry.Path;
-                // Attempt a cleanup of old folders.
-                try
-                {
-                    _logger.LogDebug("Deleting {Path}", path);
-                    Directory.Delete(path, true);
-                    cleaned = true;
-                }
-#pragma warning disable CA1031 // Do not catch general exception types
-                catch (Exception e)
-#pragma warning restore CA1031 // Do not catch general exception types
-                {
-                    _logger.LogWarning(e, "Unable to delete {Path}", path);
-                }
-
-                if (cleaned)
-                {
-                    versions.RemoveAt(x);
-                }
-                else
-                {
-                    ChangePluginState(entry, PluginStatus.Deleted);
-                }
+                RemoveOrMarkOldVersion(versions, x, entry);
             }
 
             // Only want plugin folders which have files.
             return versions.Where(p => p.DllFiles.Count != 0);
+        }
+
+        private string RegisterLatestVersion(LocalPlugin entry)
+        {
+            var lastName = string.Empty;
+
+            if (!TryGetPluginDlls(entry, out var allowedDlls))
+            {
+                _logger.LogError("One or more assembly paths was invalid. Marking plugin {Plugin} as \"Malfunctioned\".", entry.Name);
+                ChangePluginState(entry, PluginStatus.Malfunctioned);
+                return lastName;
+            }
+
+            entry.DllFiles = allowedDlls;
+
+            // Only clean up older versions when this version will actually be loaded.
+            if (entry.IsEnabledAndSupported)
+            {
+                lastName = entry.Name;
+            }
+
+            return lastName;
+        }
+
+        private void RemoveOrMarkOldVersion(List<LocalPlugin> versions, int x, LocalPlugin entry)
+        {
+            var cleaned = TryDeleteOldVersion(entry.Path);
+
+            if (cleaned)
+            {
+                versions.RemoveAt(x);
+            }
+            else
+            {
+                ChangePluginState(entry, PluginStatus.Deleted);
+            }
+        }
+
+        private bool TryDeleteOldVersion(string path)
+        {
+            var cleaned = false;
+            // Attempt a cleanup of old folders.
+            try
+            {
+                _logger.LogDebug("Deleting {Path}", path);
+                Directory.Delete(path, true);
+                cleaned = true;
+            }
+#pragma warning disable CA1031 // Do not catch general exception types
+            catch (Exception e)
+#pragma warning restore CA1031 // Do not catch general exception types
+            {
+                _logger.LogWarning(e, "Unable to delete {Path}", path);
+            }
+
+            return cleaned;
         }
 
         /// <summary>
@@ -965,5 +1040,7 @@ namespace Emby.Server.Implementations.Plugins
 
             plugin.RestartRequired = true;
         }
+
+        private readonly record struct PluginDlls(IReadOnlyList<Assembly> Assemblies, bool Skipped);
     }
 }

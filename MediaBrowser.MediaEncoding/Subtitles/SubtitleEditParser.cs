@@ -97,18 +97,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
                 {
                     var tempInstance = (SubtitleFormat)Activator.CreateInstance(type, true)!;
                     var extension = tempInstance.Extension.TrimStart('.');
-                    if (!string.IsNullOrEmpty(extension))
-                    {
-                        // Store only the type, we will instantiate from it later
-                        if (!subtitleFormatTypes.TryGetValue(extension, out var subtitleFormatTypesForExtension))
-                        {
-                            subtitleFormatTypes[extension] = [type];
-                        }
-                        else
-                        {
-                            subtitleFormatTypesForExtension.Add(type);
-                        }
-                    }
+                    AddSubtitleFormatType(subtitleFormatTypes, extension, type);
                 }
                 catch (Exception ex)
                 {
@@ -117,6 +106,22 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             }
 
             return subtitleFormatTypes;
+        }
+
+        private static void AddSubtitleFormatType(Dictionary<string, List<Type>> subtitleFormatTypes, string extension, Type type)
+        {
+            if (!string.IsNullOrEmpty(extension))
+            {
+                // Store only the type, we will instantiate from it later
+                if (!subtitleFormatTypes.TryGetValue(extension, out var subtitleFormatTypesForExtension))
+                {
+                    subtitleFormatTypes[extension] = [type];
+                }
+                else
+                {
+                    subtitleFormatTypesForExtension.Add(type);
+                }
+            }
         }
     }
 }

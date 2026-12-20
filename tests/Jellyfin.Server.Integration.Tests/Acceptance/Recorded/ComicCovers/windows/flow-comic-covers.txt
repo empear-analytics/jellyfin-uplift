@@ -1,0 +1,10 @@
+comics: 9
+Bmp Cover.cbz: 200 image/jpeg
+First Gif In Capitals.cbz: 200 image/gif
+First Webp.cbz: 200 image/png
+Gif Cover.cbz: 200 image/gif
+Jpeg Ending.cbz: 200 image/jpeg
+Jpg Ending.cbz: 200 image/jpeg
+Only Tiff.cbz: no cover
+Png Cover.cbz: 200 image/png
+Webp Cover.cbz: 200 image/png

@@ -1,0 +1,56 @@
+GET /Branding/Splashscreen -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Branding/Splashscreen -> 400 BadRequest [application/json]
+"Incorrect ContentType."
+POST /Branding/Splashscreen -> 204 NoContent [-]
+(empty)
+GET /Branding/Splashscreen -> 200 OK [image/png]
+(binary)
+GET /Branding/Splashscreen?format=Png&tag=t1 -> 200 OK [image/png]
+(binary)
+GET /Branding/Configuration -> 200 OK [application/json]
+{
+  "SplashscreenEnabled": false
+}
+GET /System/Configuration/branding -> 200 OK [application/json]
+{
+  "SplashscreenEnabled": false,
+  "SplashscreenLocation": "<root>\\data\\splashscreen-upload.png"
+}
+-- as nobody
+GET /Branding/Splashscreen -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+-- as administrator
+POST /System/Configuration/branding -> 204 NoContent [-]
+(empty)
+-- as nobody
+GET /Branding/Splashscreen -> 200 OK [image/png]
+(binary)
+DELETE /Branding/Splashscreen -> 401 Unauthorized [-]
+(empty)
+-- as administrator
+DELETE /Branding/Splashscreen -> 204 NoContent [-]
+(empty)
+DELETE /Branding/Splashscreen -> 204 NoContent [-]
+(empty)
+GET /Branding/Splashscreen -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /System/Configuration/branding -> 200 OK [application/json]
+{
+  "SplashscreenEnabled": true
+}

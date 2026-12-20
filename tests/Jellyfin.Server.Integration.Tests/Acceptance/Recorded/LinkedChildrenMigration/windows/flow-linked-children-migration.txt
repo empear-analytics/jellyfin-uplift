@@ -1,0 +1,110 @@
+-- the migration
+  Debug: Migrating LinkedAlternateVersion: Parent=Alpha, Child=Charlie
+  Debug: Migrating LinkedAlternateVersion: Parent=Alpha, Child=Echo
+  Debug: Migrating LocalAlternateVersion: Parent=Alpha, Child=Alpha 4K, Path=<media>/Alpha (2020)/Alpha (2020) - 4K.mkv
+  Debug: Removing item Beside: file <media>-beside/Beside (2020).mkv no longer exists.
+  Debug: Removing item Elsewhere: path <outside>/Elsewhere (2020).mkv is outside every library location.
+  Debug: Removing item Gone: file <media>/Gone (2020)/Gone (2020).mkv no longer exists.
+  Information: Checking 9 items for missing files.
+  Information: Cleaning up alternate version items with wrong type...
+  Information: Found 1 LinkedChildren with non-existent parent.
+  Information: Found 1 items from deleted libraries to remove.
+  Information: Found 1 orphaned LinkedChildren records to remove.
+  Information: Found 1 orphaned alternate version BaseItems to remove.
+  Information: Found 1 wrong-type alternate version items to remove.
+  Information: Found 18 potential items with LinkedChildren data to process.
+  Information: Found 3 stale items to remove, 1 of them because their path is outside every library location.
+  Information: Inserting 12 LinkedChildren records.
+  Information: LinkedChildren migration completed. Processed 17 items, dropped 3 unresolvable children.
+  Information: Removed 1 items from deleted libraries.
+  Information: Removed 1 orphaned alternate version BaseItems.
+  Information: Removed 1 wrong-type alternate version items. They will be recreated with the correct type on next library scan.
+  Information: Removed 3 stale items.
+  Information: Skipped 1 LinkedAlternateVersion records pointing at items owned by their parent.
+  Information: Starting cleanup of items from deleted libraries...
+  Information: Starting cleanup of items with missing files...
+  Information: Starting cleanup of orphaned LinkedChildren records...
+  Information: Starting cleanup of orphaned alternate version BaseItems...
+  Information: Successfully inserted 9 LinkedChildren records.
+  Information: Successfully removed 2 orphaned LinkedChildren records.
+  Warning: 1 library definition(s) known to the database are not in <views>.
+  Warning: Could not resolve LinkedAlternateVersion child ID for parent Alpha
+  Warning: Could not resolve LocalAlternateVersion path to ItemId: <media>/Alpha (2020)/Alpha (2020) - 8K.mkv for parent Alpha
+  Warning: Dropping unresolvable LinkedChild of Legacy Set: ItemId <id1>, path bad<nul>path.mkv
+  Warning: Dropping unresolvable LinkedChild of Legacy Set: ItemId none, path ../../../nowhere.mkv
+  Warning: Dropping unresolvable LinkedChild of Legacy Set: ItemId not an id, path not/there.mkv
+  Warning: Failed to parse JSON for item Delta (JsonReaderException)
+  Warning: Keeping 1 items whose library definition is missing from <views>. Restore the definition or recreate the library; the items are kept meanwhile.
+Legacy Set: #0 Delta (Shortcut), #1 Alpha (Manual), #2 Bravo (Manual), #3 Charlie (Shortcut)
+Legacy Mix: #0 Bravo (Manual), #1 Bravo (Manual), #2 Delta (Manual)
+Kept Mix: #0 Delta (Manual), #1 Bravo (Manual)
+Alpha: #1 Charlie (LinkedAlternateVersion)
+an item that no longer exists: no rows
+stored: Alpha, Bravo, Cached, Charlie, Delta, In the lost library, Kept Mix, Legacy Mix, Legacy Set, Lost Library, the library
+-- the migration run again
+  Debug: Migrating LinkedAlternateVersion: Parent=Alpha, Child=Charlie
+  Information: All LinkedChildren records already exist, nothing to insert.
+  Information: Checking 6 items for missing files.
+  Information: Cleaning up alternate version items with wrong type...
+  Information: Found 12 potential items with LinkedChildren data to process.
+  Information: Inserting 10 LinkedChildren records.
+  Information: LinkedChildren migration completed. Processed 11 items, dropped 3 unresolvable children.
+  Information: No items from deleted libraries found.
+  Information: No orphaned LinkedChildren found.
+  Information: No orphaned alternate version BaseItems found.
+  Information: No stale items found.
+  Information: No wrong-type alternate version items found.
+  Information: Starting cleanup of items from deleted libraries...
+  Information: Starting cleanup of items with missing files...
+  Information: Starting cleanup of orphaned LinkedChildren records...
+  Information: Starting cleanup of orphaned alternate version BaseItems...
+  Warning: 1 library definition(s) known to the database are not in <views>.
+  Warning: Could not resolve LinkedAlternateVersion child ID for parent Alpha
+  Warning: Could not resolve LinkedAlternateVersion child ID for parent Alpha
+  Warning: Could not resolve LocalAlternateVersion path to ItemId: <media>/Alpha (2020)/Alpha (2020) - 4K.mkv for parent Alpha
+  Warning: Could not resolve LocalAlternateVersion path to ItemId: <media>/Alpha (2020)/Alpha (2020) - 8K.mkv for parent Alpha
+  Warning: Dropping unresolvable LinkedChild of Legacy Set: ItemId <id1>, path bad<nul>path.mkv
+  Warning: Dropping unresolvable LinkedChild of Legacy Set: ItemId none, path ../../../nowhere.mkv
+  Warning: Dropping unresolvable LinkedChild of Legacy Set: ItemId not an id, path not/there.mkv
+  Warning: Failed to parse JSON for item Delta (JsonReaderException)
+  Warning: Keeping 1 items whose library definition is missing from <views>. Restore the definition or recreate the library; the items are kept meanwhile.
+Legacy Set: #0 Delta (Shortcut), #1 Alpha (Manual), #2 Bravo (Manual), #3 Charlie (Shortcut)
+Legacy Mix: #0 Bravo (Manual), #1 Bravo (Manual), #2 Delta (Manual)
+Kept Mix: #0 Delta (Manual), #1 Bravo (Manual)
+Alpha: #1 Charlie (LinkedAlternateVersion)
+an item that no longer exists: no rows
+stored: Alpha, Bravo, Cached, Charlie, Delta, In the lost library, Kept Mix, Legacy Mix, Legacy Set, Lost Library, the library
+-- a second library is added; stored: Alpha, Bravo, Cached, Charlie, Delta, Kept Mix, Legacy Mix, Legacy Set, the library
+-- the migration with a second library whose folder is empty
+  Debug: Migrating LinkedAlternateVersion: Parent=Alpha, Child=Charlie
+  Information: All LinkedChildren records already exist, nothing to insert.
+  Information: Checking 6 items for missing files.
+  Information: Cleaning up alternate version items with wrong type...
+  Information: Found 12 potential items with LinkedChildren data to process.
+  Information: Inserting 10 LinkedChildren records.
+  Information: LinkedChildren migration completed. Processed 11 items, dropped 3 unresolvable children.
+  Information: No items from deleted libraries found.
+  Information: No orphaned LinkedChildren found.
+  Information: No orphaned alternate version BaseItems found.
+  Information: No stale items found.
+  Information: No wrong-type alternate version items found.
+  Information: Starting cleanup of items from deleted libraries...
+  Information: Starting cleanup of items with missing files...
+  Information: Starting cleanup of orphaned LinkedChildren records...
+  Information: Starting cleanup of orphaned alternate version BaseItems...
+  Warning: Could not resolve LinkedAlternateVersion child ID for parent Alpha
+  Warning: Could not resolve LinkedAlternateVersion child ID for parent Alpha
+  Warning: Could not resolve LocalAlternateVersion path to ItemId: <media>/Alpha (2020)/Alpha (2020) - 4K.mkv for parent Alpha
+  Warning: Could not resolve LocalAlternateVersion path to ItemId: <media>/Alpha (2020)/Alpha (2020) - 8K.mkv for parent Alpha
+  Warning: Dropping unresolvable LinkedChild of Legacy Set: ItemId <id1>, path bad<nul>path.mkv
+  Warning: Dropping unresolvable LinkedChild of Legacy Set: ItemId none, path ../../../nowhere.mkv
+  Warning: Dropping unresolvable LinkedChild of Legacy Set: ItemId not an id, path not/there.mkv
+  Warning: Failed to parse JSON for item Delta (JsonReaderException)
+  Warning: Keeping 1 items that are outside every library location because 1 library location(s) are currently unavailable.
+  Warning: Library location <empty> is inaccessible or empty, skipping file existence checks for items under this path.
+Legacy Set: #0 Delta (Shortcut), #1 Alpha (Manual), #2 Bravo (Manual), #3 Charlie (Shortcut)
+Legacy Mix: #0 Bravo (Manual), #1 Bravo (Manual), #2 Delta (Manual)
+Kept Mix: #0 Delta (Manual), #1 Bravo (Manual)
+Alpha: #1 Charlie (LinkedAlternateVersion)
+an item that no longer exists: no rows
+stored: Alpha, Bravo, Cached, Charlie, Delta, Elsewhere too, Kept Mix, Legacy Mix, Legacy Set, the library

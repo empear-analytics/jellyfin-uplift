@@ -1,0 +1,20 @@
+versions of Multi Cut: 1080p (File), 720p (File), Remote (Http)
+-- the administrator
+Multi Cut: 1080p [Transcoding] transcodes to mp4 | 720p [Transcoding] transcodes to mp4 | Remote [Transcoding] transcodes to mp4
+Multi Cut, without a device profile: 1080p [DirectPlay+DirectStream+Transcoding] | 720p [DirectPlay+DirectStream+Transcoding] | Remote [DirectPlay+DirectStream+Transcoding]
+Multi Cut, 720p asked for: 720p [Transcoding] transcodes to mp4
+Multi Cut, the remote version asked for: Remote [Transcoding] transcodes to mp4
+Multi Cut, an unknown version asked for: error NoCompatibleStream; 
+Multi Cut, at most 1 Mbit/s: 1080p [Transcoding] transcodes to mp4 | 720p [Transcoding] transcodes to mp4 | Remote [Transcoding] transcodes to mp4
+Multi Cut, no direct play or stream: 1080p [Transcoding] transcodes to mp4 | 720p [Transcoding] transcodes to mp4 | Remote [Transcoding] transcodes to mp4
+Multi Cut, no transcoding, no copying: 1080p [Transcoding] transcodes to  allowVideoStreamCopy=false allowAudioStreamCopy=false | 720p [Transcoding] transcodes to  allowVideoStreamCopy=false allowAudioStreamCopy=false | Remote [Transcoding] transcodes to  allowVideoStreamCopy=false allowAudioStreamCopy=false
+Lone Cut, burning in subtitles: Lone Cut (2001) [Transcoding] transcodes to mp4 alwaysBurnInSubtitleWhenTranscoding=true
+Far Cut: Far Cut (2001) [Transcoding] transcodes to mp4
+Lone Cut, an unknown live stream: 500
+-- a user who may not transcode
+Multi Cut: 1080p [nothing] | 720p [nothing] | Remote [nothing]
+Lone Cut, no direct play: Lone Cut (2001) [nothing]
+-- a user whose remote sources are transcoded
+Multi Cut: 1080p [Transcoding] transcodes to mp4 | 720p [Transcoding] transcodes to mp4 | Remote [Transcoding] transcodes to mp4 allowVideoStreamCopy=false allowAudioStreamCopy=false
+Far Cut: Far Cut (2001) [Transcoding] transcodes to mp4 allowVideoStreamCopy=false allowAudioStreamCopy=false
+Far Cut, burning in subtitles: Far Cut (2001) [Transcoding] transcodes to mp4 allowVideoStreamCopy=false allowAudioStreamCopy=false alwaysBurnInSubtitleWhenTranscoding=true

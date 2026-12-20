@@ -103,19 +103,26 @@ namespace MediaBrowser.Controller.Entities.Movies
                 }
                 else
                 {
-                    // Try to get the year from the folder name
-                    if (!IsInMixedFolder)
-                    {
-                        info = LibraryManager.ParseName(System.IO.Path.GetFileName(ContainingFolderPath));
+                    hasChanges = ReadProductionYearFromFolderName(hasChanges);
+                }
+            }
 
-                        yearInName = info.Year;
+            return hasChanges;
+        }
 
-                        if (yearInName.HasValue)
-                        {
-                            ProductionYear = yearInName;
-                            hasChanges = true;
-                        }
-                    }
+        private bool ReadProductionYearFromFolderName(bool hasChanges)
+        {
+            // Try to get the year from the folder name
+            if (!IsInMixedFolder)
+            {
+                var info = LibraryManager.ParseName(System.IO.Path.GetFileName(ContainingFolderPath));
+
+                var yearInName = info.Year;
+
+                if (yearInName.HasValue)
+                {
+                    ProductionYear = yearInName;
+                    hasChanges = true;
                 }
             }
 

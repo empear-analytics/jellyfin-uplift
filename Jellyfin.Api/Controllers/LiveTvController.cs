@@ -14,6 +14,7 @@ using Jellyfin.Api.Helpers;
 using Jellyfin.Api.ModelBinders;
 using Jellyfin.Api.Models.LiveTvDtos;
 using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Extensions;
 using MediaBrowser.Common.Api;
@@ -630,7 +631,18 @@ public class LiveTvController : BaseJellyfinApiController
     {
         var user = body.UserId.IsNullOrEmpty() ? null : _userManager.GetUserById(body.UserId.Value);
 
-        var query = new InternalItemsQuery(user)
+        var query = CreateProgramsQuery(user, body);
+
+        ApplyLibrarySeries(query, body.LibrarySeriesId);
+
+        var dtoOptions = new DtoOptions { Fields = body.Fields ?? [] }
+            .AddAdditionalDtoOptions(body.EnableImages, body.EnableUserData, body.ImageTypeLimit, body.EnableImageTypes ?? []);
+        return await _liveTvManager.GetPrograms(query, dtoOptions, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private static InternalItemsQuery CreateProgramsQuery(User? user, GetProgramsDto body)
+    {
+        return new InternalItemsQuery(user)
         {
             ChannelIds = body.ChannelIds ?? [],
             HasAired = body.HasAired,
@@ -652,21 +664,20 @@ public class LiveTvController : BaseJellyfinApiController
             Genres = body.Genres ?? [],
             GenreIds = body.GenreIds ?? []
         };
+    }
 
-        if (!body.LibrarySeriesId.IsNullOrEmpty())
+    private void ApplyLibrarySeries(InternalItemsQuery query, Guid? librarySeriesId)
+    {
+        if (!librarySeriesId.IsNullOrEmpty())
         {
             query.IsSeries = true;
 
-            var series = _libraryManager.GetItemById<Series>(body.LibrarySeriesId.Value);
+            var series = _libraryManager.GetItemById<Series>(librarySeriesId.Value);
             if (series is not null)
             {
                 query.Name = series.Name;
             }
         }
-
-        var dtoOptions = new DtoOptions { Fields = body.Fields ?? [] }
-            .AddAdditionalDtoOptions(body.EnableImages, body.EnableUserData, body.ImageTypeLimit, body.EnableImageTypes ?? []);
-        return await _liveTvManager.GetPrograms(query, dtoOptions, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>

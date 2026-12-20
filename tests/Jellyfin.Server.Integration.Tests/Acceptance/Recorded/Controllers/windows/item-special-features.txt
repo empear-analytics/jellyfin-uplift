@@ -1,0 +1,2 @@
+GET /Items/<id1>/SpecialFeatures?userId=<id2> -> 200 OK [application/json]
+[]

@@ -1,0 +1,40 @@
+-- Movie: 9
+Kinds One (2010): Disc cdart.png, Logo clearlogo.png, Thumb thumb.png, Backdrop background.png, Backdrop background-1.png, Backdrop background-2.png, Backdrop art.png, Backdrop art-1.png, Backdrop backdrop.png, Backdrop backdrop1.png
+Kinds Two (2011): Disc discart.png, Backdrop Kinds Two (2011)-fanart.png, Backdrop Kinds Two (2011)-fanart.png, Backdrop fanart.png, Backdrop fanart-1.png, Backdrop fanart-3.png
+Movie cover (2003): Primary cover.png
+Movie default (2004): Primary default.png
+Movie folder (2002): Primary folder.png
+Movie movie (2005): Primary movie.png
+Movie poster (2001): Primary poster.png
+Mixed One: Primary Mixed One (2012)-cover.png, Art Mixed One (2012)-clearart.png, Banner Mixed One (2012)-banner.png, Disc Mixed One (2012)-disc.png, Logo Mixed One (2012)-logo.png, Thumb Mixed One (2012)-landscape.png, Backdrop Mixed One (2012)-fanart.png, Backdrop Mixed One (2012)-fanart-1.png
+Mixed Two: Primary Mixed Two (2013)-movie.png, Backdrop Mixed Two (2013)-backdrop.png, Backdrop Mixed Two (2013)-backdrop1.png
+-- BoxSet: 5
+Set cover: Primary cover.png
+Set default: Primary default.png
+Set disc: Disc cdart.png
+Set folder: Primary folder.png
+Set poster: Primary poster.png
+-- Series: 6
+Seasons: 
+Show cover: Primary cover.png
+Show default: Primary default.png
+Show folder: Primary folder.png
+Show poster: Primary poster.png
+Show show: Primary show.png
+-- Season: 8
+Seasons / Season 1: Primary season1-poster.png, Thumb season01-landscape.png, Backdrop season01-fanart.png
+Seasons / Season 2: Banner season02-banner.png
+Seasons / Specials: Primary specials-poster.png, Banner season-specials-banner.png
+Show cover / Season 1: 
+Show default / Season 1: 
+Show folder / Season 1: 
+Show poster / Season 1: 
+Show show / Season 1: 
+-- MusicAlbum: 7
+Album albumart: Primary albumart.png
+Album cdart: Disc cdart.png
+Album cover: Primary cover.png
+Album default: Primary default.png
+Album folder: Primary folder.png
+Album jacket: Primary jacket.png
+Album poster: Primary poster.png

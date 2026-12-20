@@ -1,0 +1,128 @@
+GET /LiveTv/Programs?userId=<id1>&fields=Overview,Genres,People,ChannelInfo&enableImages=false&sortBy=SortName,StartDate&startIndex=2&limit=3 -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Acceptance Report",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "ChannelId": "<id4>",
+      "ChannelName": "Acceptance News",
+      "Genres": [
+        "Series"
+      ],
+      "RunTimeTicks": 36000000000,
+      "ChannelNumber": "1",
+      "IndexNumber": 6,
+      "ParentIndexNumber": 1,
+      "Type": "Program",
+      "People": [],
+      "GenreItems": [
+        {
+          "Name": "Series",
+          "Id": "<id5>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Acceptance ReportEpisode Six",
+        "ItemId": "<id3>"
+      },
+      "ImageBlurHashes": {},
+      "MediaType": "Video",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "Episode Six",
+      "IsSeries": true,
+      "IsPremiere": true
+    },
+    {
+      "Name": "Cartoon Time",
+      "ServerId": "<id2>",
+      "Id": "<id6>",
+      "ChannelId": "<id7>",
+      "ChannelName": "Acceptance Kids",
+      "Genres": [
+        "Kids",
+        "Series"
+      ],
+      "RunTimeTicks": 18000000000,
+      "ChannelNumber": "3",
+      "IndexNumber": 2,
+      "ParentIndexNumber": 2,
+      "Type": "Program",
+      "People": [],
+      "GenreItems": [
+        {
+          "Name": "Kids",
+          "Id": "<id8>"
+        },
+        {
+          "Name": "Series",
+          "Id": "<id5>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Cartoon TimeThe Start",
+        "ItemId": "<id6>"
+      },
+      "ImageBlurHashes": {},
+      "MediaType": "Video",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "The Start",
+      "IsSeries": true,
+      "IsKids": true
+    },
+    {
+      "Name": "Cartoon Time",
+      "ServerId": "<id2>",
+      "Id": "<id9>",
+      "ChannelId": "<id7>",
+      "ChannelName": "Acceptance Kids",
+      "Genres": [
+        "Kids",
+        "Series"
+      ],
+      "RunTimeTicks": 18000000000,
+      "ChannelNumber": "3",
+      "IndexNumber": 3,
+      "ParentIndexNumber": 2,
+      "Type": "Program",
+      "People": [],
+      "GenreItems": [
+        {
+          "Name": "Kids",
+          "Id": "<id8>"
+        },
+        {
+          "Name": "Series",
+          "Id": "<id5>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Cartoon TimeThe Middle",
+        "ItemId": "<id9>"
+      },
+      "ImageBlurHashes": {},
+      "MediaType": "Video",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "The Middle",
+      "IsSeries": true,
+      "IsKids": true
+    }
+  ],
+  "TotalRecordCount": 10,
+  "StartIndex": 2
+}

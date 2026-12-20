@@ -1,0 +1,23 @@
+compatible naming: 204
+season of the show without season folders: Season 2, path none, location Virtual
+movie in its own folder: Backdrop 204, Backdrop 204, Primary 204
+movie sharing a folder: Backdrop 204, Backdrop 204, Primary 204
+season 3: Backdrop 204, Backdrop 204, Primary 204
+specials: Backdrop 204, Backdrop 204, Primary 204
+season without a folder: Backdrop 204, Backdrop 400, Primary 204
+movie in its own folder, a thumb of an unknown type: Thumb 400
+-- files next to the media
+movies/Alone (2004)/extrafanart/fanart1.png
+movies/Alone (2004)/fanart.png
+movies/Alone (2004)/poster.png
+movies/Pair/Left (2005)-fanart.png
+movies/Pair/Left (2005)-fanart1.png
+movies/Pair/Left (2005)-poster.png
+shows/Flat Show/season02-fanart.png
+shows/Flat Show/season02-poster.png
+shows/Show P/Season 03/extrafanart/fanart1.png
+shows/Show P/Specials/extrafanart/fanart1.png
+shows/Show P/season-specials-fanart.png
+shows/Show P/season-specials-poster.png
+shows/Show P/season03-fanart.png
+shows/Show P/season03-poster.png

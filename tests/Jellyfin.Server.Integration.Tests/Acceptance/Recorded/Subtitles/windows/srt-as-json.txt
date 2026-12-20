@@ -1,0 +1,23 @@
+GET /Videos/<id1>/<id2>/Subtitles/3/Stream.json -> 200 OK [application/json]
+{
+  "TrackEvents": [
+    {
+      "Id": "1",
+      "Text": "Hello, <i>world</i>.",
+      "StartPositionTicks": 10000000,
+      "EndPositionTicks": 35000000
+    },
+    {
+      "Id": "2",
+      "Text": "Two lines,\r\none cue.",
+      "StartPositionTicks": 50000000,
+      "EndPositionTicks": 80000000
+    },
+    {
+      "Id": "3",
+      "Text": "A cue after a minute & more.",
+      "StartPositionTicks": 702500000,
+      "EndPositionTicks": 720000000
+    }
+  ]
+}

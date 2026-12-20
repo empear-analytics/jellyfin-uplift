@@ -1,0 +1,1937 @@
+-- as administrator
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Guest",
+  "ServerId": "<id1>",
+  "Id": "<id2>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+-- as admin
+GET /SyncPlay/List -> 200 OK [application/json]
+[]
+POST /SyncPlay/New -> 200 OK [application/json]
+{
+  "GroupId": "<id3>",
+  "GroupName": "Movie night",
+  "State": "Idle",
+  "Participants": [
+    "<admin>"
+  ],
+  "LastUpdatedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "GroupJoined",
+  "GroupId": "<id3>",
+  "Data": {
+    "GroupId": "<id3>",
+    "GroupName": "Movie night",
+    "State": "Idle",
+    "Participants": [
+      "<admin>"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+}
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id4>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+GET /SyncPlay/List -> 200 OK [application/json]
+[
+  {
+    "GroupId": "<id3>",
+    "GroupName": "Movie night",
+    "State": "Idle",
+    "Participants": [
+      "<admin>"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+]
+GET /SyncPlay/<id3> -> 200 OK [application/json]
+{
+  "GroupId": "<id3>",
+  "GroupName": "Movie night",
+  "State": "Idle",
+  "Participants": [
+    "<admin>"
+  ],
+  "LastUpdatedAt": "<time>"
+}
+-- as Guest
+GET /SyncPlay/List -> 200 OK [application/json]
+[
+  {
+    "GroupId": "<id3>",
+    "GroupName": "Movie night",
+    "State": "Idle",
+    "Participants": [
+      "<admin>"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+]
+-- as Guest
+POST /SyncPlay/Join -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "UserJoined",
+  "GroupId": "<id3>",
+  "Data": "Guest"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "GroupJoined",
+  "GroupId": "<id3>",
+  "Data": {
+    "GroupId": "<id3>",
+    "GroupName": "Movie night",
+    "State": "Idle",
+    "Participants": [
+      "<admin>",
+      "Guest"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id4>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+GET /SyncPlay/<id3> -> 200 OK [application/json]
+{
+  "GroupId": "<id3>",
+  "GroupName": "Movie night",
+  "State": "Idle",
+  "Participants": [
+    "<admin>",
+    "Guest"
+  ],
+  "LastUpdatedAt": "<time>"
+}
+-- a queue of three movies, starting at the second, 30 s in; both get ready and play
+-- as admin
+POST /SyncPlay/SetNewQueue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      },
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 300000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      },
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 300000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 300000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Guest
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 300000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 300000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/Unpause -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 300000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+-- as admin
+POST /SyncPlay/Ping -> 204 NoContent [-]
+(empty)
+-- the guest buffers and recovers
+-- as Guest
+POST /SyncPlay/Buffering -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 300000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+-- as Guest
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 300000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 300000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- a seek while playing, then both ready again
+-- as Guest
+POST /SyncPlay/Seek -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Seek",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Seek"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Seek",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Seek"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Guest
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- pause, and a ready for an item that is not playing
+-- as admin
+POST /SyncPlay/Pause -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Paused",
+    "Reason": "Pause"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Paused",
+    "Reason": "Pause"
+  }
+}
+-- as Guest
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+-- as Guest
+POST /SyncPlay/Buffering -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+-- as Guest
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Paused",
+    "Reason": "Ready"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 600000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Paused",
+    "Reason": "Ready"
+  }
+}
+-- as admin
+POST /SyncPlay/Seek -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 900000000,
+  "Command": "Seek",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Seek"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 900000000,
+  "Command": "Seek",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Seek"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+-- as Guest
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 900000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Paused",
+    "Reason": "Ready"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 900000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Paused",
+    "Reason": "Ready"
+  }
+}
+-- the guest stops waiting for others; the queue changes
+-- as Guest
+POST /SyncPlay/SetIgnoreWait -> 204 NoContent [-]
+(empty)
+-- as Guest
+POST /SyncPlay/Buffering -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id8>",
+  "When": "<time>",
+  "PositionTicks": 900000000,
+  "Command": "Pause",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Waiting",
+    "Reason": "Buffer"
+  }
+}
+-- as Guest
+POST /SyncPlay/Queue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "Queue",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      },
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "Queue",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      },
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Queue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "QueueNext",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      },
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "QueueNext",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      },
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/MovePlaylistItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "MoveItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "MoveItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/SetRepeatMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatAll"
+  }
+}
+-- as admin
+POST /SyncPlay/SetRepeatMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatOne"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatOne"
+  }
+}
+-- as admin
+POST /SyncPlay/SetRepeatMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RepeatMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/SetShuffleMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Shuffle",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/SetShuffleMode -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "ShuffleMode",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 900000000,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- next, previous and a chosen item
+-- as admin
+POST /SyncPlay/NextItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NextItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NextItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/NextItem -> 204 NoContent [-]
+(empty)
+-- as admin
+POST /SyncPlay/PreviousItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "PreviousItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "PreviousItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as Guest
+POST /SyncPlay/SetPlaylistItem -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "SetCurrentItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 3,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "SetCurrentItem",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id7>",
+        "PlaylistItemId": "<id8>"
+      },
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 3,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id12>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id12>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Ready"
+  }
+}
+-- as Guest
+POST /SyncPlay/SetIgnoreWait -> 204 NoContent [-]
+(empty)
+-- as Guest
+POST /SyncPlay/Ready -> 204 NoContent [-]
+(empty)
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id12>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+-- as admin
+POST /SyncPlay/Unpause -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id12>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+-- items leave the queue, playback stops, the queue empties
+-- as admin
+POST /SyncPlay/RemoveFromPlaylist -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 2,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 2,
+    "StartPositionTicks": 0,
+    "IsPlaying": true,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/Stop -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id12>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id12>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+-- as admin
+POST /SyncPlay/Unpause -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 2,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id13>",
+        "PlaylistItemId": "<id14>"
+      },
+      {
+        "ItemId": "<id9>",
+        "PlaylistItemId": "<id10>"
+      },
+      {
+        "ItemId": "<id11>",
+        "PlaylistItemId": "<id12>"
+      },
+      {
+        "ItemId": "<id5>",
+        "PlaylistItemId": "<id6>"
+      }
+    ],
+    "PlayingItemIndex": 2,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- as admin
+POST /SyncPlay/RemoveFromPlaylist -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id4>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "RemoveItems",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id4>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+-- as admin
+POST /SyncPlay/Unpause -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id3>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [],
+    "PlayingItemIndex": -1,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+-- the guest leaves; the admin opens a second group, which leaves the first
+-- as Guest
+POST /SyncPlay/Leave -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "UserLeft",
+  "GroupId": "<id3>",
+  "Data": "Guest"
+}
+  => Guest: SyncPlayGroupUpdate
+{
+  "Type": "GroupLeft",
+  "GroupId": "<id3>",
+  "Data": "<id15>"
+}
+-- as admin
+POST /SyncPlay/New -> 200 OK [application/json]
+{
+  "GroupId": "<id16>",
+  "GroupName": "Second",
+  "State": "Idle",
+  "Participants": [
+    "<admin>"
+  ],
+  "LastUpdatedAt": "<time>"
+}
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id3>",
+  "PlaylistItemId": "<id4>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id3>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Unpause"
+  }
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "GroupLeft",
+  "GroupId": "<id3>",
+  "Data": "<id15>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "GroupJoined",
+  "GroupId": "<id16>",
+  "Data": {
+    "GroupId": "<id16>",
+    "GroupName": "Second",
+    "State": "Idle",
+    "Participants": [
+      "<admin>"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+}
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id16>",
+  "PlaylistItemId": "<id4>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+-- as Guest
+GET /SyncPlay/List -> 200 OK [application/json]
+[
+  {
+    "GroupId": "<id16>",
+    "GroupName": "Second",
+    "State": "Idle",
+    "Participants": [
+      "<admin>"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+]
+-- as admin
+POST /SyncPlay/Leave -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "GroupLeft",
+  "GroupId": "<id16>",
+  "Data": "<id17>"
+}
+-- as admin
+GET /SyncPlay/List -> 200 OK [application/json]
+[]

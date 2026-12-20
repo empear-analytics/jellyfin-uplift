@@ -81,44 +81,15 @@ public static class ServiceCollectionExtensions
         var efCoreConfiguration = configurationManager.GetConfiguration<DatabaseConfigurationOptions>("database");
         JellyfinDbProviderFactory? providerFactory = null;
 
-        if (efCoreConfiguration?.DatabaseType is null)
-        {
-            var cmdMigrationArgument = configuration.GetValue<string>("migration-provider");
-            if (!string.IsNullOrWhiteSpace(cmdMigrationArgument))
-            {
-                efCoreConfiguration = new DatabaseConfigurationOptions()
-                {
-                    DatabaseType = cmdMigrationArgument,
-                };
-            }
-            else
-            {
-                // when nothing is setup via new Database configuration, fallback to SQLite with default settings.
-                efCoreConfiguration = new DatabaseConfigurationOptions()
-                {
-                    DatabaseType = "Jellyfin-SQLite",
-                    LockingBehavior = DatabaseLockingBehaviorTypes.NoLock
-                };
-                configurationManager.SaveConfiguration("database", efCoreConfiguration);
-            }
-        }
+        efCoreConfiguration = ResolveDatabaseOptions(efCoreConfiguration, configurationManager, configuration);
 
         if (efCoreConfiguration.DatabaseType.Equals("PLUGIN_PROVIDER", StringComparison.OrdinalIgnoreCase))
         {
-            if (efCoreConfiguration.CustomProviderOptions is null)
-            {
-                throw new InvalidOperationException("The custom database provider must declare the custom provider options to work");
-            }
-
-            providerFactory = LoadDatabasePlugin(efCoreConfiguration.CustomProviderOptions, configurationManager.ApplicationPaths);
+            providerFactory = LoadConfiguredDatabasePlugin(efCoreConfiguration, configurationManager);
         }
         else
         {
-            var providers = GetSupportedDbProviders();
-            if (!providers.TryGetValue(efCoreConfiguration.DatabaseType.ToUpperInvariant(), out providerFactory!))
-            {
-                throw new InvalidOperationException($"Jellyfin cannot find the database provider of type '{efCoreConfiguration.DatabaseType}'. Supported types are {string.Join(", ", providers.Keys)}");
-            }
+            providerFactory = FindSupportedDbProvider(providerFactory, efCoreConfiguration);
         }
 
         serviceCollection.AddSingleton<IJellyfinDatabaseProvider>(providerFactory!);
@@ -145,5 +116,53 @@ public static class ServiceCollectionExtensions
         });
 
         return serviceCollection;
+    }
+
+    private static DatabaseConfigurationOptions ResolveDatabaseOptions(DatabaseConfigurationOptions? efCoreConfiguration, IServerConfigurationManager configurationManager, IConfiguration configuration)
+    {
+        if (efCoreConfiguration?.DatabaseType is null)
+        {
+            var cmdMigrationArgument = configuration.GetValue<string>("migration-provider");
+            if (!string.IsNullOrWhiteSpace(cmdMigrationArgument))
+            {
+                efCoreConfiguration = new DatabaseConfigurationOptions()
+                {
+                    DatabaseType = cmdMigrationArgument,
+                };
+            }
+            else
+            {
+                // when nothing is setup via new Database configuration, fallback to SQLite with default settings.
+                efCoreConfiguration = new DatabaseConfigurationOptions()
+                {
+                    DatabaseType = "Jellyfin-SQLite",
+                    LockingBehavior = DatabaseLockingBehaviorTypes.NoLock
+                };
+                configurationManager.SaveConfiguration("database", efCoreConfiguration);
+            }
+        }
+
+        return efCoreConfiguration;
+    }
+
+    private static JellyfinDbProviderFactory? LoadConfiguredDatabasePlugin(DatabaseConfigurationOptions efCoreConfiguration, IServerConfigurationManager configurationManager)
+    {
+        if (efCoreConfiguration.CustomProviderOptions is null)
+        {
+            throw new InvalidOperationException("The custom database provider must declare the custom provider options to work");
+        }
+
+        return LoadDatabasePlugin(efCoreConfiguration.CustomProviderOptions, configurationManager.ApplicationPaths);
+    }
+
+    private static JellyfinDbProviderFactory? FindSupportedDbProvider(JellyfinDbProviderFactory? providerFactory, DatabaseConfigurationOptions efCoreConfiguration)
+    {
+        var providers = GetSupportedDbProviders();
+        if (!providers.TryGetValue(efCoreConfiguration.DatabaseType.ToUpperInvariant(), out providerFactory!))
+        {
+            throw new InvalidOperationException($"Jellyfin cannot find the database provider of type '{efCoreConfiguration.DatabaseType}'. Supported types are {string.Join(", ", providers.Keys)}");
+        }
+
+        return providerFactory;
     }
 }

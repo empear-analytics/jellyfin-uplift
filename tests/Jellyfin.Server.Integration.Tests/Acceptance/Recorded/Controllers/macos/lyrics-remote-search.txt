@@ -1,0 +1,2 @@
+GET /Audio/<id1>/RemoteSearch/Lyrics -> 200 OK [application/json]
+[]

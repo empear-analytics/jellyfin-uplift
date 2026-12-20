@@ -1,0 +1,41 @@
+stand-in ffmpeg taken: True
+chapter image extraction on, not during the scan: 204
+== after the scan, which extracts no chapter images
+Failing (2021): First; Second; Third
+Stubborn (2022): First; Second; Third
+Working (2020): First; Second; Third
+extra Making Of: First; Second; Third
+failure list: none
+== after the first run of the task
+Failing (2021): First; Second; Third
+Stubborn (2022): First; Second; Third
+Working (2020): First (image); Second (image); Third (image)
+extra Making Of: First (image); Second (image); Third (image)
+failure list: Failing (2021).mkv with its current modified time, Stubborn (2022).mkv with its current modified time
+== after a run with every grab working again
+Failing (2021): First; Second; Third
+Stubborn (2022): First; Second; Third
+Working (2020): First (image); Second (image); Third (image)
+extra Making Of: First (image); Second (image); Third (image)
+failure list: Failing (2021).mkv with its current modified time, Stubborn (2022).mkv with its current modified time
+== after the failing movie's file changed, a scan, and a run
+Failing (2021): First (image); Second (image); Third (image)
+Stubborn (2022): First; Second; Third
+Working (2020): First (image); Second (image); Third (image)
+extra Making Of: First (image); Second (image); Third (image)
+failure list: Failing (2021).mkv with an older modified time, Stubborn (2022).mkv with its current modified time
+second chapter image of the working movie removed from disk: True
+== after a run with that image gone
+Failing (2021): First (image); Second (image); Third (image)
+Stubborn (2022): First; Second; Third
+Working (2020): First (image); Second (image); Third (image)
+extra Making Of: First (image); Second (image); Third (image)
+failure list: Failing (2021).mkv with an older modified time, Stubborn (2022).mkv with its current modified time
+chapter image extraction off, not during the scan: 204
+== after a run with extraction turned off
+Failing (2021): First; Second; Third
+Stubborn (2022): First; Second; Third
+Working (2020): First; Second; Third
+extra Making Of: First; Second; Third
+failure list: Failing (2021).mkv with an older modified time, Stubborn (2022).mkv with its current modified time
+that image is on disk: False

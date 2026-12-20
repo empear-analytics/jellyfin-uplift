@@ -1,0 +1,55 @@
+GET /LiveTv/Channels?userId=<id1>&sortBy=SortName&sortOrder=Descending&startIndex=1&limit=2 -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Acceptance Kids",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "ChannelId": null,
+      "Number": "3",
+      "ChannelNumber": "3",
+      "IsFolder": false,
+      "Type": "TvChannel",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id4>",
+        "ItemId": "<id3>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Remote",
+      "MediaType": "Video",
+      "ChannelType": "TV"
+    },
+    {
+      "Name": "Acceptance Movies",
+      "ServerId": "<id2>",
+      "Id": "<id5>",
+      "ChannelId": null,
+      "Number": "2",
+      "ChannelNumber": "2",
+      "IsFolder": false,
+      "Type": "TvChannel",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id6>",
+        "ItemId": "<id5>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Remote",
+      "MediaType": "Video",
+      "ChannelType": "TV"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 1
+}

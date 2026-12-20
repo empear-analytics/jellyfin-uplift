@@ -81,6 +81,23 @@ namespace Jellyfin.LiveTv
                 dto.ProgramId = GetInternalProgramId(info.ProgramId).ToString("N", CultureInfo.InvariantCulture);
             }
 
+            FillTimerProgramInfo(dto, info, program);
+
+            if (channel is not null)
+            {
+                dto.ChannelName = channel.Name;
+
+                if (channel.HasImage(ImageType.Primary))
+                {
+                    dto.ChannelPrimaryImageTag = GetImageTag(channel);
+                }
+            }
+
+            return dto;
+        }
+
+        private void FillTimerProgramInfo(TimerInfoDto dto, TimerInfo info, LiveTvProgram program)
+        {
             if (program is not null)
             {
                 dto.ProgramInfo = _dtoService.GetBaseItemDto(program, new DtoOptions());
@@ -98,18 +115,6 @@ namespace Jellyfin.LiveTv
                     FillImages(dto.ProgramInfo, info.Name, info.SeriesId);
                 }
             }
-
-            if (channel is not null)
-            {
-                dto.ChannelName = channel.Name;
-
-                if (channel.HasImage(ImageType.Primary))
-                {
-                    dto.ChannelPrimaryImageTag = GetImageTag(channel);
-                }
-            }
-
-            return dto;
         }
 
         public SeriesTimerInfoDto GetSeriesTimerInfoDto(SeriesTimerInfo info, ILiveTvService service, string channelName)
@@ -169,39 +174,7 @@ namespace Jellyfin.LiveTv
                 DtoOptions = new DtoOptions(false)
             }).FirstOrDefault();
 
-            if (librarySeries is not null)
-            {
-                var image = librarySeries.GetImageInfo(ImageType.Thumb, 0);
-                if (image is not null)
-                {
-                    try
-                    {
-                        dto.ParentThumbImageTag = _imageProcessor.GetImageCacheTag(librarySeries, image);
-                        dto.ParentThumbItemId = librarySeries.Id;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error");
-                    }
-                }
-
-                image = librarySeries.GetImageInfo(ImageType.Backdrop, 0);
-                if (image is not null)
-                {
-                    try
-                    {
-                        dto.ParentBackdropImageTags = new string[]
-                            {
-                                _imageProcessor.GetImageCacheTag(librarySeries, image)
-                            };
-                        dto.ParentBackdropItemId = librarySeries.Id;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error");
-                    }
-                }
-            }
+            FillSeriesImages(dto, librarySeries);
 
             var program = _libraryManager.GetItemList(new InternalItemsQuery
             {
@@ -247,6 +220,43 @@ namespace Jellyfin.LiveTv
                         {
                             _logger.LogError(ex, "Error");
                         }
+                    }
+                }
+            }
+        }
+
+        private void FillSeriesImages(BaseItemDto dto, BaseItem librarySeries)
+        {
+            if (librarySeries is not null)
+            {
+                var image = librarySeries.GetImageInfo(ImageType.Thumb, 0);
+                if (image is not null)
+                {
+                    try
+                    {
+                        dto.ParentThumbImageTag = _imageProcessor.GetImageCacheTag(librarySeries, image);
+                        dto.ParentThumbItemId = librarySeries.Id;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error");
+                    }
+                }
+
+                image = librarySeries.GetImageInfo(ImageType.Backdrop, 0);
+                if (image is not null)
+                {
+                    try
+                    {
+                        dto.ParentBackdropImageTags = new string[]
+                            {
+                                _imageProcessor.GetImageCacheTag(librarySeries, image)
+                            };
+                        dto.ParentBackdropItemId = librarySeries.Id;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error");
                     }
                 }
             }
@@ -319,6 +329,11 @@ namespace Jellyfin.LiveTv
                 }).FirstOrDefault();
             }
 
+            FillTimerProgramImages(dto, program);
+        }
+
+        private void FillTimerProgramImages(SeriesTimerInfoDto dto, BaseItem program)
+        {
             if (program is not null)
             {
                 var image = program.GetImageInfo(ImageType.Primary, 0);
@@ -369,14 +384,14 @@ namespace Jellyfin.LiveTv
                 }
                 else if (days.Length == 2)
                 {
-                    if (days.Contains(DayOfWeek.Saturday) && days.Contains(DayOfWeek.Sunday))
+                    if (ContainsBothWeekendDays(days))
                     {
                         pattern = DayPattern.Weekends;
                     }
                 }
                 else if (days.Length == 5)
                 {
-                    if (days.Contains(DayOfWeek.Monday) && days.Contains(DayOfWeek.Tuesday) && days.Contains(DayOfWeek.Wednesday) && days.Contains(DayOfWeek.Thursday) && days.Contains(DayOfWeek.Friday))
+                    if (ContainsAllWeekdays(days))
                     {
                         pattern = DayPattern.Weekdays;
                     }
@@ -384,6 +399,16 @@ namespace Jellyfin.LiveTv
             }
 
             return pattern;
+        }
+
+        private static bool ContainsAllWeekdays(DayOfWeek[] days)
+        {
+            return days.Contains(DayOfWeek.Monday) && days.Contains(DayOfWeek.Tuesday) && days.Contains(DayOfWeek.Wednesday) && days.Contains(DayOfWeek.Thursday) && days.Contains(DayOfWeek.Friday);
+        }
+
+        private static bool ContainsBothWeekendDays(DayOfWeek[] days)
+        {
+            return days.Contains(DayOfWeek.Saturday) && days.Contains(DayOfWeek.Sunday);
         }
 
         internal string GetImageTag(BaseItem info)
@@ -450,34 +475,18 @@ namespace Jellyfin.LiveTv
             };
 
             // Convert internal server id's to external tv provider id's
-            if (!isNew && !string.IsNullOrEmpty(dto.Id) && string.IsNullOrEmpty(info.Id))
+            if (IsExternalTimerIdMissing(isNew, dto, info))
             {
                 var timer = await liveTv.GetSeriesTimer(dto.Id, cancellationToken).ConfigureAwait(false);
 
                 info.Id = timer.ExternalId;
             }
 
-            if (!dto.ChannelId.IsEmpty() && string.IsNullOrEmpty(info.ChannelId))
-            {
-                var channel = _libraryManager.GetItemById(dto.ChannelId);
+            FillExternalChannelId(dto, info);
 
-                if (channel is not null)
-                {
-                    info.ChannelId = channel.ExternalId;
-                }
-            }
+            FillExternalProgramId(dto, info);
 
-            if (!string.IsNullOrEmpty(dto.ProgramId) && string.IsNullOrEmpty(info.ProgramId))
-            {
-                var program = _libraryManager.GetItemById(dto.ProgramId);
-
-                if (program is not null)
-                {
-                    info.ProgramId = program.ExternalId;
-                }
-            }
-
-            if (!string.IsNullOrEmpty(dto.SeriesTimerId) && string.IsNullOrEmpty(info.SeriesTimerId))
+            if (IsExternalSeriesTimerIdMissing(dto, info))
             {
                 var timer = await liveTv.GetSeriesTimer(dto.SeriesTimerId, cancellationToken).ConfigureAwait(false);
 
@@ -516,14 +525,14 @@ namespace Jellyfin.LiveTv
             };
 
             // Convert internal server id's to external tv provider id's
-            if (!isNew && !string.IsNullOrEmpty(dto.Id) && string.IsNullOrEmpty(info.Id))
+            if (IsExternalSeriesIdMissing(isNew, dto, info))
             {
                 var timer = await liveTv.GetSeriesTimer(dto.Id, cancellationToken).ConfigureAwait(false);
 
                 info.Id = timer.ExternalId;
             }
 
-            if (!dto.ChannelId.IsEmpty() && string.IsNullOrEmpty(info.ChannelId))
+            if (IsExternalSeriesChannelIdMissing(dto, info))
             {
                 var channel = _libraryManager.GetItemById(dto.ChannelId);
 
@@ -533,7 +542,7 @@ namespace Jellyfin.LiveTv
                 }
             }
 
-            if (!string.IsNullOrEmpty(dto.ProgramId) && string.IsNullOrEmpty(info.ProgramId))
+            if (IsExternalSeriesProgramIdMissing(dto, info))
             {
                 var program = _libraryManager.GetItemById(dto.ProgramId);
 
@@ -544,6 +553,67 @@ namespace Jellyfin.LiveTv
             }
 
             return info;
+        }
+
+        private static bool IsExternalTimerIdMissing(bool isNew, TimerInfoDto dto, TimerInfo info)
+        {
+            return !isNew && !string.IsNullOrEmpty(dto.Id) && string.IsNullOrEmpty(info.Id);
+        }
+
+        private static bool IsExternalChannelIdMissing(TimerInfoDto dto, TimerInfo info)
+        {
+            return !dto.ChannelId.IsEmpty() && string.IsNullOrEmpty(info.ChannelId);
+        }
+
+        private static bool IsExternalProgramIdMissing(TimerInfoDto dto, TimerInfo info)
+        {
+            return !string.IsNullOrEmpty(dto.ProgramId) && string.IsNullOrEmpty(info.ProgramId);
+        }
+
+        private static bool IsExternalSeriesTimerIdMissing(TimerInfoDto dto, TimerInfo info)
+        {
+            return !string.IsNullOrEmpty(dto.SeriesTimerId) && string.IsNullOrEmpty(info.SeriesTimerId);
+        }
+
+        private static bool IsExternalSeriesIdMissing(bool isNew, SeriesTimerInfoDto dto, SeriesTimerInfo info)
+        {
+            return !isNew && !string.IsNullOrEmpty(dto.Id) && string.IsNullOrEmpty(info.Id);
+        }
+
+        private static bool IsExternalSeriesChannelIdMissing(SeriesTimerInfoDto dto, SeriesTimerInfo info)
+        {
+            return !dto.ChannelId.IsEmpty() && string.IsNullOrEmpty(info.ChannelId);
+        }
+
+        private static bool IsExternalSeriesProgramIdMissing(SeriesTimerInfoDto dto, SeriesTimerInfo info)
+        {
+            return !string.IsNullOrEmpty(dto.ProgramId) && string.IsNullOrEmpty(info.ProgramId);
+        }
+
+        private void FillExternalChannelId(TimerInfoDto dto, TimerInfo info)
+        {
+            if (IsExternalChannelIdMissing(dto, info))
+            {
+                var channel = _libraryManager.GetItemById(dto.ChannelId);
+
+                if (channel is not null)
+                {
+                    info.ChannelId = channel.ExternalId;
+                }
+            }
+        }
+
+        private void FillExternalProgramId(TimerInfoDto dto, TimerInfo info)
+        {
+            if (IsExternalProgramIdMissing(dto, info))
+            {
+                var program = _libraryManager.GetItemById(dto.ProgramId);
+
+                if (program is not null)
+                {
+                    info.ProgramId = program.ExternalId;
+                }
+            }
         }
     }
 }

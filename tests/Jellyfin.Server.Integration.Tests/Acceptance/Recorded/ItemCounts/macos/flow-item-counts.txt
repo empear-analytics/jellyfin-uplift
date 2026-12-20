@@ -1,0 +1,27 @@
+shows library in two folders, grouping series: 204
+-- people
+Ann Count: movies -, series -, episodes -
+Bob Count: movies -, series -, episodes -
+-- genres
+Comedy: movies 1, series 0, episodes 0
+Drama: movies 2, series 2, episodes 4
+-- years
+2001: movies -, series -, episodes -
+2002: movies -, series -, episodes -
+2010: movies -, series -, episodes -
+-- people by id
+Ann Count: movies 2, series 2, episodes 0
+Bob Count: movies 1, series 0, episodes 0
+-- years by id
+2010: movies 0, series 2, episodes 0
+-- genres by id
+Comedy: movies 1, series 0, episodes 0
+Drama: movies 2, series 2, episodes 4
+-- shows
+Twin Show: children 1, items 4, unplayed 4, played false
+  Season 1: children 4, unplayed 4
+  episodes: Twin Show S01E01, Twin Show S01E02, Twin Show S01E02, Twin Show S01E03
+-- shows after Twin Show S01E01 is played
+Twin Show: children 1, items 4, unplayed 3, played false
+  Season 1: children 4, unplayed 3
+  episodes: Twin Show S01E01, Twin Show S01E02, Twin Show S01E02, Twin Show S01E03

@@ -1,0 +1,15 @@
+-- as older servers left them
+attachments: <prefix>/<existing movie>, <prefix>/<removed item>, <prefix>/not-an-item-id, long-prefix/<removed item>
+library: <prefix>/<existing movie>/chapters, <prefix>/<removed item with other data>/chapters, <prefix>/<removed item with other data>/other, <prefix>/<removed item without chapters>/no-chapters-here, <prefix>/<removed item>/chapters
+subtitles: <prefix>/<existing movie>, <prefix>/<removed item>, <prefix>/not-an-item-id, long-prefix/<removed item>
+trickplay: <prefix>/<existing movie>, <prefix>/<removed item>, <prefix>/not-an-item-id, long-prefix/<removed item>
+-- after the migration
+attachments: <prefix>/<existing movie>, <prefix>/not-an-item-id, long-prefix/<removed item>
+library: <prefix>/<existing movie>/chapters, <prefix>/<removed item with other data>/other, <prefix>/<removed item without chapters>/no-chapters-here
+subtitles: <prefix>/<existing movie>, <prefix>/not-an-item-id, long-prefix/<removed item>
+trickplay: <prefix>/<existing movie>, <prefix>/not-an-item-id, long-prefix/<removed item>
+-- after the migration is run again
+attachments: <prefix>/<existing movie>, <prefix>/not-an-item-id, long-prefix/<removed item>
+library: <prefix>/<existing movie>/chapters, <prefix>/<removed item with other data>/other, <prefix>/<removed item without chapters>/no-chapters-here
+subtitles: <prefix>/<existing movie>, <prefix>/not-an-item-id, long-prefix/<removed item>
+trickplay: <prefix>/<existing movie>, <prefix>/not-an-item-id, long-prefix/<removed item>

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -81,7 +82,7 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
             var coverPath = Path.Combine("Images", content);
             var coverFileManifest = _document.SelectSingleNode($"//opf:item[@href='{coverPath}']", _namespaceManager);
             var mediaType = coverFileManifest?.Attributes?["media-type"]?.Value;
-            if (coverFileManifest?.Attributes is not null && !string.IsNullOrEmpty(mediaType) && IsValidImage(mediaType))
+            if (IsImageManifestItem(coverFileManifest, mediaType))
             {
                 return (mediaType, Path.Combine(opfRootDirectory, coverPath));
             }
@@ -266,8 +267,16 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
                 case "aqt":
                 case "aft":
                 case "aui":
-                default:
                     return PersonKind.Author;
+                default:
+                    return GetEditorialRole(role);
+            }
+        }
+
+        private static PersonKind GetEditorialRole(string? role)
+        {
+            switch (role)
+            {
                 case "edt":
                     return PersonKind.Editor;
                 case "ill":
@@ -282,6 +291,8 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
                     return PersonKind.Unknown;
                 case "trl":
                     return PersonKind.Translator;
+                default:
+                    return PersonKind.Author;
             }
         }
 
@@ -322,6 +333,11 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
             }
 
             return null;
+        }
+
+        private static bool IsImageManifestItem(XmlNode? coverFileManifest, [NotNullWhen(true)] string? mediaType)
+        {
+            return coverFileManifest?.Attributes is not null && !string.IsNullOrEmpty(mediaType) && IsValidImage(mediaType);
         }
 
         private (string MimeType, string Path)? ReadManifestItem(XmlNode manifestNode, string opfRootDirectory)

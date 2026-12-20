@@ -77,32 +77,37 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 .ThenBy(i => SortNameOrName(i))
                 .ThenBy(i => i.Name?.Trim()))
             {
-                writer.WriteStartElement("track");
-
-                if (track.ParentIndexNumber.HasValue && track.ParentIndexNumber.Value != 0)
-                {
-                    writer.WriteElementString("disc", track.ParentIndexNumber.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (track.IndexNumber.HasValue && track.IndexNumber.Value != 0)
-                {
-                    writer.WriteElementString("position", track.IndexNumber.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (!string.IsNullOrEmpty(track.Name))
-                {
-                    writer.WriteElementString("title", track.Name);
-                }
-
-                if (track.RunTimeTicks.HasValue)
-                {
-                    var time = TimeSpan.FromTicks(track.RunTimeTicks.Value).ToString(@"mm\:ss", CultureInfo.InvariantCulture);
-
-                    writer.WriteElementString("duration", time);
-                }
-
-                writer.WriteEndElement();
+                WriteTrack(track, writer);
             }
+        }
+
+        private static void WriteTrack(BaseItem track, XmlWriter writer)
+        {
+            writer.WriteStartElement("track");
+
+            if (track.ParentIndexNumber.HasValue && track.ParentIndexNumber.Value != 0)
+            {
+                writer.WriteElementString("disc", track.ParentIndexNumber.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (track.IndexNumber.HasValue && track.IndexNumber.Value != 0)
+            {
+                writer.WriteElementString("position", track.IndexNumber.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (!string.IsNullOrEmpty(track.Name))
+            {
+                writer.WriteElementString("title", track.Name);
+            }
+
+            if (track.RunTimeTicks.HasValue)
+            {
+                var time = TimeSpan.FromTicks(track.RunTimeTicks.Value).ToString(@"mm\:ss", CultureInfo.InvariantCulture);
+
+                writer.WriteElementString("duration", time);
+            }
+
+            writer.WriteEndElement();
         }
 
         /// <inheritdoc />

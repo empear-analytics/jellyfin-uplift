@@ -1,0 +1,13 @@
+GET /Items/Filters2 -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [
+    "tag1",
+    "tag2",
+    "tag3",
+    "tag4",
+    "tag5"
+  ],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}

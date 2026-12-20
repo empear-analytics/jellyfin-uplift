@@ -1,0 +1,2 @@
+GET /Shows/<id1>/Seasons?userId=<id2> -> 400 BadRequest [text/plain]
+Error processing request.

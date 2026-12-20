@@ -1,0 +1,34 @@
+POST /System/Configuration -> 204 NoContent [-]
+(empty)
+-- after the scan:
+First (2001) | First (2001)/First (2001).mkv | versions: 1
+Second (2002) | Second (2002)/Second (2002).mkv | versions: 1
+-- a folder added (and one in an ignored folder):
+First (2001) | First (2001)/First (2001).mkv | versions: 1
+Second (2002) | Second (2002)/Second (2002).mkv | versions: 1
+Third (2003) | Third (2003)/Third (2003).mkv | versions: 1
+-- a file deleted:
+First (2001) | First (2001)/First (2001).mkv | versions: 1
+Third (2003) | Third (2003)/Third (2003).mkv | versions: 1
+-- a folder renamed:
+Renamed (2011) | Renamed (2011)/First (2001).mkv | versions: 1
+Third (2003) | Third (2003)/Third (2003).mkv | versions: 1
+-- a second version added:
+Renamed (2011) | Renamed (2011)/First (2001).mkv | versions: 1
+Third (2003) | Third (2003)/Third (2003).mkv | versions: 2
+POST /Library/VirtualFolders/LibraryOptions -> 204 NoContent [-]
+(empty)
+POST /Library/Media/Updated -> 204 NoContent [-]
+(empty)
+-- a file reported as created:
+Renamed (2011) | Renamed (2011)/First (2001).mkv | versions: 1
+Reported (2004) | Reported (2004)/Reported (2004).mkv | versions: 1
+Third (2003) | Third (2003)/Third (2003).mkv | versions: 2
+POST /Library/Movies/Updated?imdbId=tt9999999 -> 204 NoContent [-]
+(empty)
+POST /Library/Movies/Updated -> 204 NoContent [-]
+(empty)
+POST /Library/Series/Updated?tvdbId=999999 -> 204 NoContent [-]
+(empty)
+POST /Library/Media/Updated -> 204 NoContent [-]
+(empty)

@@ -1,0 +1,64 @@
+stand-in ffmpeg taken: True
+-- Empty (2022)
+stream 2: Embedded SubRip - English, codec subrip, external false, text true, external stream true
+  as srt: 404, 25 bytes
+  as vtt: 404, 25 bytes
+  as ass: 404, 25 bytes
+stream 3: Embedded ASS - Japanese, codec ass, external false, text true, external stream true
+  as srt: 404, 25 bytes
+  as vtt: 404, 25 bytes
+  as ass: 404, 25 bytes
+stream 4: Embedded mov_text - Spanish, codec mov_text, external false, text true, external stream true
+  as srt: 404, 25 bytes
+  as vtt: 404, 25 bytes
+  as ass: 404, 25 bytes
+stream 5: Embedded PGS - German - PGSSUB, codec PGSSUB, external false, text false, external stream true
+  as srt: 404, 25 bytes
+  as vtt: 404, 25 bytes
+  as ass: 404, 25 bytes
+-- Extracted (2020)
+stream 0: German - ASS - External, codec ass, external true, text true, external stream true
+  as srt: 200, 1 | 00:00:09,000 --> 00:00:10,000 | Eine externe Zeile
+  as vtt: 200, WEBVTT | 00:00:09.000 --> 00:00:10.000 | Eine externe Zeile
+  as ass: 200, [Script Info] | ScriptType: v4.00+ | [Events] | Dialogue: 0,0:00:09.00,0:00:10.00,Default,,0,0,0,,Eine externe Zeile
+stream 1: English - SUBRIP - External, codec subrip, external true, text true, external stream true
+  as srt: 200, 1 | 00:00:03,000 --> 00:00:04,000 | An external line, cafĂ©
+  as vtt: 200, WEBVTT | 00:00:03.000 --> 00:00:04.000 | An external line, cafĂ©
+  as ass: 200, [Script Info] | Title: untitled | ScriptType: v4.00+ | PlayDepth: 0 | ScaledBorderAndShadow: Yes | [V4+ Styles] | [Events] | Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,An external line, cafĂ©
+stream 2: French - SUBRIP - External, codec subrip, external true, text true, external stream true
+  as srt: 200, 1 | 00:00:05,000 --> 00:00:06,000 | Une ligne extérieure, très française, déjà là, à côté | 2 | 00:00:07,000 --> 00:00:08,000 | Écoutez, élève, où êtes-vous?
+  as vtt: 200, WEBVTT | 00:00:05.000 --> 00:00:06.000 | Une ligne extérieure, très française, déjà là, à côté | 00:00:07.000 --> 00:00:08.000 | Écoutez, élève, où êtes-vous?
+  as ass: 200, [Script Info] | Title: untitled | ScriptType: v4.00+ | PlayDepth: 0 | ScaledBorderAndShadow: Yes | [V4+ Styles] | [Events] | Dialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,Une ligne extérieure, très française, déjà là, à côté | Dialogue: 0,0:00:07.00,0:00:08.00,Default,,0,0,0,,Écoutez, élève, où êtes-vous?
+stream 5: Embedded SubRip - English, codec subrip, external false, text true, external stream true
+  as srt: 200, 1 | 00:00:01,000 --> 00:00:02,500 | Line from stream 2
+  as vtt: 200, WEBVTT | 00:00:01.000 --> 00:00:02.500 | Line from stream 2
+  as ass: 200, [Script Info] | Title: untitled | ScriptType: v4.00+ | PlayDepth: 0 | ScaledBorderAndShadow: Yes | [V4+ Styles] | [Events] | Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Line from stream 2
+stream 6: Embedded ASS - Japanese, codec ass, external false, text true, external stream true
+  as srt: 200, 1 | 00:00:01,000 --> 00:00:02,500 | Line from stream 3
+  as vtt: 200, WEBVTT | 00:00:01.000 --> 00:00:02.500 | Line from stream 3
+  as ass: 200, [Script Info] | ScriptType: v4.00+ | [Events] | Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Line from stream 3
+stream 7: Embedded mov_text - Spanish, codec mov_text, external false, text true, external stream true
+  as srt: 200, 1 | 00:00:01,000 --> 00:00:02,500 | Line from stream 4
+  as vtt: 200, WEBVTT | 00:00:01.000 --> 00:00:02.500 | Line from stream 4
+  as ass: 200, [Script Info] | Title: untitled | ScriptType: v4.00+ | PlayDepth: 0 | ScaledBorderAndShadow: Yes | [V4+ Styles] | [Events] | Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Line from stream 4
+stream 8: Embedded PGS - German - PGSSUB, codec PGSSUB, external false, text false, external stream true
+  as srt: 404, 25 bytes
+  as vtt: 404, 25 bytes
+  as ass: 404, 25 bytes
+-- Failing (2021)
+stream 2: Embedded SubRip - English, codec subrip, external false, text true, external stream true
+  as srt: 404, 25 bytes
+  as vtt: 404, 25 bytes
+  as ass: 404, 25 bytes
+stream 3: Embedded ASS - Japanese, codec ass, external false, text true, external stream true
+  as srt: 404, 25 bytes
+  as vtt: 404, 25 bytes
+  as ass: 404, 25 bytes
+stream 4: Embedded mov_text - Spanish, codec mov_text, external false, text true, external stream true
+  as srt: 404, 25 bytes
+  as vtt: 404, 25 bytes
+  as ass: 404, 25 bytes
+stream 5: Embedded PGS - German - PGSSUB, codec PGSSUB, external false, text false, external stream true
+  as srt: 404, 25 bytes
+  as vtt: 404, 25 bytes
+  as ass: 404, 25 bytes

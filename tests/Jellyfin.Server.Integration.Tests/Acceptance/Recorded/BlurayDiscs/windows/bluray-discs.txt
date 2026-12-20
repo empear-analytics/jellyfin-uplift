@@ -1,0 +1,23 @@
+-- Feature Disc (2010): video type BluRay, run time 6000000000
+   stream Index=0 Type=Video Codec=AVC Width=0 Height=1080 BitRate=0 IsInterlaced=false AverageFrameRate=23.976025 RealFrameRate=23.976025
+   stream Index=1 Type=Audio Codec=eac3 Language=eng IsInterlaced=false ChannelLayout=0.0 Channels=0 SampleRate=48000
+   stream Index=2 Type=Audio Codec=dts Language=deu IsInterlaced=false ChannelLayout=0.0 Channels=0 SampleRate=96000
+   stream Index=3 Type=Audio Codec=eac3 Language=fra IsInterlaced=false ChannelLayout=0.0 Channels=0 SampleRate=48000
+   stream Index=4 Type=Subtitle Codec=pgssub Language=swe IsInterlaced=false
+   stream Index=5 Type=Subtitle Codec=SUB Language=fin IsInterlaced=false
+   chapter at 0
+   chapter at 3000000000
+-- Old Disc (2012): video type BluRay, run time 1200000000
+   stream Index=0 Type=Video Codec=mpeg1video Width=0 Height=576 BitRate=0 IsInterlaced=true AverageFrameRate=25 RealFrameRate=25
+   stream Index=1 Type=Video Codec=mpeg2video Width=0 Height=480 BitRate=0 IsInterlaced=false AverageFrameRate=59.94006 RealFrameRate=59.94006
+   stream Index=2 Type=Audio Codec=TrueHD Language=spa IsInterlaced=false ChannelLayout=0.0 Channels=0 SampleRate=48000
+   chapter at 0
+   chapter at 1000000000
+-- Unplayable Disc (2013): video type BluRay, run time -
+-- Vc1 Disc (2011): video type BluRay, run time 1200000000
+   stream Index=0 Type=Video Codec=vc1 Width=0 Height=1080 BitRate=0 IsInterlaced=true AverageFrameRate=29.97003 RealFrameRate=29.97003
+   stream Index=1 Type=Audio Codec=dts Language=jpn IsInterlaced=false ChannelLayout=0.0 Channels=0 SampleRate=48000
+   stream Index=2 Type=Audio Codec=dts Language=kor IsInterlaced=false ChannelLayout=0.0 Channels=0 SampleRate=192000
+   stream Index=3 Type=Audio Codec=dts Language=ita IsInterlaced=false ChannelLayout=0.0 Channels=0 SampleRate=48000
+   chapter at 450000000
+   chapter at 1050000000

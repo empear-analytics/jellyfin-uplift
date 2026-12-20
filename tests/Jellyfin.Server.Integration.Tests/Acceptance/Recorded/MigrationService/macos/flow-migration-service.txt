@@ -1,0 +1,105 @@
+the server has been set up: True
+history rows: 49 of code migrations, 57 of database migrations
+the first code migration that an old migrations.xml can name: CreateNetworkConfiguration
+-- the first-run check as a media server
+finishes
+  group: Migration Startup
+    Information: Initialise Migration service.
+-- the first-run check when seeding
+finishes
+  group: Migration Startup
+    Information: Initialise Migration service.
+    Information: System initialization detected. Seed data. Startup mode is: SeedSystem
+    Information: Migration system initialisation completed.
+history rows afterwards: the same
+-- the first-run check with an empty history, as a media server
+throws InvalidOperationException: This server has been set up before (IsStartupWizardCompleted is true in <config>/system.xml), but the migration history of the database is empty. Jellyfin will not start an existing server with an empty database. To continue, either restore the previous database; or start over and keep this server's settings by setting IsStartupWizardCompleted to false in <config>/system.xml (users, watch history and everything else stored in the database will not come back); or set up a new server with empty configuration and data directories.
+  group: Migration Startup
+    Information: Initialise Migration service.
+    Critical: This server has been set up before (IsStartupWizardCompleted is true in <config>/system.xml), but the migration history of the database is empty. Jellyfin will not start an existing server with an empty database. To continue, either restore the previous database; or start over and keep this server's settings by setting IsStartupWizardCompleted to false in <config>/system.xml (users, watch history and everything else stored in the database will not come back); or set up a new server with empty configuration and data directories.
+-- the same when restoring an archive
+finishes
+  group: Migration Startup
+    Information: Initialise Migration service.
+-- the same when only migrating
+finishes
+  group: Migration Startup
+    Information: Initialise Migration service.
+-- the first-run check with no history table
+throws InvalidOperationException: This server has been set up before (IsStartupWizardCompleted is true in <config>/system.xml), but the database has no migration history. Jellyfin will not start an existing server with an empty database. To continue, either restore the previous database; or start over and keep this server's settings by setting IsStartupWizardCompleted to false in <config>/system.xml (users, watch history and everything else stored in the database will not come back); or set up a new server with empty configuration and data directories.
+  group: Migration Startup
+    Information: Initialise Migration service.
+    Critical: This server has been set up before (IsStartupWizardCompleted is true in <config>/system.xml), but the database has no migration history. Jellyfin will not start an existing server with an empty database. To continue, either restore the previous database; or start over and keep this server's settings by setting IsStartupWizardCompleted to false in <config>/system.xml (users, watch history and everything else stored in the database will not come back); or set up a new server with empty configuration and data directories.
+-- the first-run check with an old migrations.xml that lists nothing
+finishes
+  group: Migration Startup
+    Information: Initialise Migration service.
+files: migrations.xml
+-- the first-run check with an old migrations.xml naming CreateNetworkConfiguration, which is recorded
+throws InvalidOperationException: Sequence contains no elements
+  group: Migration Startup
+    Information: Initialise Migration service.
+    Information: Old migration style migration.xml detected. Migrate now.
+    Critical: Failed to apply migrations
+files: migrations.xml
+history rows removed: CreateNetworkConfiguration
+-- the first-run check with an old migrations.xml naming CreateNetworkConfiguration, which is not recorded
+finishes
+  group: Migration Startup
+    Information: Initialise Migration service.
+    Information: Old migration style migration.xml detected. Migrate now.
+    Information: Migrate migration <id1>-CreateNetworkConfiguration.
+    Information: Rename old migration.xml to migration.xml.backup
+history rows put back: CreateNetworkConfiguration; missing: none
+files: migrations.xml.backup
+the database provider has the server's database factory: False
+-- backups before the old library migration, with no library.db
+finishes
+  Information: Prepare system for possible migrations
+  Information: A migration will attempt to modify the library.db, will attempt to backup the file now.
+  Error: Cannot make a backup of library.db at path <data>/library.db because file could not be found at <data>
+  Information: A migration will attempt to modify the jellyfin.db, will attempt to backup the file now.
+  Information: Jellyfin database has been backed up as <key>
+files: SQLiteBackups/<key>_jellyfin.db
+-- the migrations of the last stage
+returns True
+  group: Migrate stage AppInitialisation.
+    Information: There are 1 migrations for stage AppInitialisation.
+    group: <key>_MigrateLibraryDb
+      Information: Perform migration <key>_MigrateLibraryDb
+      Information: Migration <key>_MigrateLibraryDb was successfully applied
+-- the clean-up afterwards
+finishes
+  Information: Attempt to cleanup JellyfinDb backup.
+files: none
+history rows afterwards: the same number
+-- backups before the old library migration, with a library.db and an older backup
+finishes
+  Information: Prepare system for possible migrations
+  Information: A migration will attempt to modify the library.db, will attempt to backup the file now.
+  Information: Backing up library.db to <data>/library.db.bak2
+  Information: library.db backed up to <data>/library.db.bak2
+  Information: library.db has been backed up as <data>/library.db.bak2
+  Information: A migration will attempt to modify the jellyfin.db, will attempt to backup the file now.
+  Information: Jellyfin database has been backed up as <key>
+files: SQLiteBackups/<key>_jellyfin.db, library.db, library.db.bak1, library.db.bak2
+-- the migrations of the last stage, whose compatibility check fails
+throws InvalidOperationException: Your database does not meet the required standard. Only upgrades from server version 10.9.11 or above are supported. Please upgrade first to server version 10.10.7 before attempting to upgrade afterwards to 10.11
+  group: Migrate stage AppInitialisation.
+    Information: There are 2 migrations for stage AppInitialisation.
+    group: <key>_MigrateLibraryDbCompatibilityCheck
+      Information: Perform migration <key>_MigrateLibraryDbCompatibilityCheck
+      Critical: Error: Your database does not meet the required standard. Only upgrades from server version 10.9.11 or above are supported. Please upgrade first to server version 10.10.7 before attempting to upgrade afterwards to 10.11
+      Error: Migration <key>_MigrateLibraryDbCompatibilityCheck failed
+      Information: Attempt to rollback librarydb.
+      Information: Attempt to rollback JellyfinDb.
+files: SQLiteBackups/<key>_jellyfin.db, library.db, library.db.bak1
+library.db is the one from before: True
+-- the clean-up afterwards
+finishes
+  Information: Attempt to cleanup librarydb backup.
+  Information: Attempt to cleanup JellyfinDb backup.
+files: library.db, library.db.bak1
+-- the clean-up by a service that made no backups
+finishes
+the server answers afterwards: True

@@ -49,29 +49,9 @@ internal static class ItemCountBuilder
             {
                 result.MusicVideoCount += count;
             }
-            else if (string.Equals(type, lookup[BaseItemKind.LiveTvProgram], StringComparison.Ordinal))
+            else
             {
-                result.ProgramCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.Series], StringComparison.Ordinal))
-            {
-                result.SeriesCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.Audio], StringComparison.Ordinal))
-            {
-                result.SongCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.Trailer], StringComparison.Ordinal))
-            {
-                result.TrailerCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.BoxSet], StringComparison.Ordinal))
-            {
-                result.BoxSetCount += count;
-            }
-            else if (string.Equals(type, lookup[BaseItemKind.Book], StringComparison.Ordinal))
-            {
-                result.BookCount += count;
+                AddRemainingCount(result, lookup, type, count);
             }
         }
 
@@ -92,5 +72,33 @@ internal static class ItemCountBuilder
 
         counts.EpisodeCount = episodeCount;
         counts.ItemCount = counts.TotalItemCount();
+    }
+
+    private static void AddRemainingCount(ItemCounts result, IReadOnlyDictionary<BaseItemKind, string> lookup, string type, int count)
+    {
+        if (string.Equals(type, lookup[BaseItemKind.LiveTvProgram], StringComparison.Ordinal))
+        {
+            result.ProgramCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.Series], StringComparison.Ordinal))
+        {
+            result.SeriesCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.Audio], StringComparison.Ordinal))
+        {
+            result.SongCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.Trailer], StringComparison.Ordinal))
+        {
+            result.TrailerCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.BoxSet], StringComparison.Ordinal))
+        {
+            result.BoxSetCount += count;
+        }
+        else if (string.Equals(type, lookup[BaseItemKind.Book], StringComparison.Ordinal))
+        {
+            result.BookCount += count;
+        }
     }
 }

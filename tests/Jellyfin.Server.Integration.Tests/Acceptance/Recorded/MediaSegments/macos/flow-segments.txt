@@ -1,0 +1,134 @@
+names: Changing (2020), Empty (2020), Failing (2020), Steady (2020), Unsupported (2020), Vanishing (2020)
+-- before extraction
+Steady: 
+Changing: 
+Vanishing: 
+Empty: 
+Failing: 
+Unsupported: 
+segment extraction task: Completed
+-- after the first extraction
+Steady: Intro 0-30s, Recap 30-45s, Outro 3000-3060s
+Changing: Intro 10-30s
+Vanishing: Preview 100-110s
+Empty: 
+Failing: 
+Unsupported: 
+segment extraction task: Completed
+-- after the second extraction
+Steady: Intro 0-30s, Recap 30-45s, Outro 3000-3060s
+Changing: Intro 20-40s
+Vanishing: 
+Empty: 
+Failing: 
+Unsupported: 
+provider calls: Changing 2, Empty 2, Failing 2, Steady 2, Vanishing 2
+GET /MediaSegments/<id1> -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Id": "<id2>",
+      "ItemId": "<id1>",
+      "Type": "Intro",
+      "StartTicks": 0,
+      "EndTicks": 300000000
+    },
+    {
+      "Id": "<id3>",
+      "ItemId": "<id1>",
+      "Type": "Recap",
+      "StartTicks": 300000000,
+      "EndTicks": 450000000
+    },
+    {
+      "Id": "<id4>",
+      "ItemId": "<id1>",
+      "Type": "Outro",
+      "StartTicks": 30000000000,
+      "EndTicks": 30600000000
+    }
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+}
+GET /MediaSegments/<id1>?includeSegmentTypes=Intro -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Id": "<id2>",
+      "ItemId": "<id1>",
+      "Type": "Intro",
+      "StartTicks": 0,
+      "EndTicks": 300000000
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}
+GET /MediaSegments/<id1>?includeSegmentTypes=Outro&includeSegmentTypes=Recap -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Id": "<id3>",
+      "ItemId": "<id1>",
+      "Type": "Recap",
+      "StartTicks": 300000000,
+      "EndTicks": 450000000
+    },
+    {
+      "Id": "<id4>",
+      "ItemId": "<id1>",
+      "Type": "Outro",
+      "StartTicks": 30000000000,
+      "EndTicks": 30600000000
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+GET /MediaSegments/<id1>?includeSegmentTypes=NoSuchType -> 400 BadRequest [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "includeSegmentTypes": [
+      "The value 'NoSuchType' is not valid."
+    ]
+  },
+  "traceId": "<trace>"
+}
+GET /MediaSegments/<id5> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+disabled segment providers [Acceptance Segments]: 204
+GET /MediaSegments/<id1> -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+segment extraction task: Completed
+disabled segment providers []: 204
+-- provider enabled again
+Steady: Intro 0-30s, Recap 30-45s, Outro 3000-3060s
+Changing: Intro 20-40s
+Vanishing: 
+Empty: 
+Failing: 
+Unsupported: 
+Steady has segments before delete: True
+DELETE /Items/<id1> -> 204 NoContent [-]
+(empty)
+Steady has segments after delete: False
+GET /MediaSegments/<id1> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}

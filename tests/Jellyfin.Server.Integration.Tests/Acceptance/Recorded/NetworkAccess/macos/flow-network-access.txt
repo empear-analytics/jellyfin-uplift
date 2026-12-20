@@ -1,0 +1,77 @@
+-- the mocked interfaces (saved 204)
+loopback: public info 200 at http://10.20.30.40:8096; endpoint 200 local true in network true
+first LAN: public info 200 at http://10.20.30.40:8096; endpoint 200 local false in network true
+second LAN: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network true
+public: public info 200 at http://203.0.113.10:8096; endpoint 200 local false in network false
+other public: public info 200 at http://203.0.113.10:8096; endpoint 200 local false in network false
+public IPv6: public info 200 at http://203.0.113.10:8096; endpoint 200 local false in network false
+-- published server URLs (saved 204)
+loopback: public info 200 at http://10.20.30.40:8096; endpoint 200 local true in network true
+first LAN: public info 200 at https://lan.example.org/jf; endpoint 200 local false in network true
+second LAN: public info 200 at http://second.example.org:8080; endpoint 200 local false in network true
+public: public info 200 at https://public.example.org/media; endpoint 200 local false in network false
+other public: public info 200 at https://public.example.org/media; endpoint 200 local false in network false
+public IPv6: public info 200 at https://public.example.org/media; endpoint 200 local false in network false
+-- one published URL for all (saved 204)
+loopback: public info 200 at https://everyone.example.org; endpoint 200 local true in network true
+first LAN: public info 200 at https://everyone.example.org; endpoint 200 local false in network true
+second LAN: public info 200 at https://everyone.example.org; endpoint 200 local false in network true
+public: public info 200 at https://everyone.example.org; endpoint 200 local false in network false
+other public: public info 200 at https://everyone.example.org; endpoint 200 local false in network false
+public IPv6: public info 200 at https://everyone.example.org; endpoint 200 local false in network false
+-- bound to the second LAN address (saved 204)
+loopback: public info 200 at http://172.16.5.1:8096; endpoint 200 local true in network true
+first LAN: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network true
+second LAN: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network true
+public: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network false
+other public: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network false
+public IPv6: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network false
+-- only the first LAN is local (saved 204)
+loopback: public info 200 at http://10.20.30.40:8096; endpoint 200 local true in network true
+first LAN: public info 200 at http://10.20.30.40:8096; endpoint 200 local false in network true
+second LAN: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network false
+public: public info 200 at http://203.0.113.10:8096; endpoint 200 local false in network false
+other public: public info 200 at http://203.0.113.10:8096; endpoint 200 local false in network false
+public IPv6: public info 200 at http://203.0.113.10:8096; endpoint 200 local false in network false
+-- IPv6 on (saved 204)
+loopback: public info 200 at http://10.20.30.40:8096; endpoint 200 local true in network true
+first LAN: public info 200 at http://10.20.30.40:8096; endpoint 200 local false in network true
+second LAN: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network true
+public: public info 200 at http://[2001:db8:1::10]:8096; endpoint 200 local false in network false
+other public: public info 200 at http://[2001:db8:1::10]:8096; endpoint 200 local false in network false
+public IPv6: public info 200 at http://[2001:db8:1::10]:8096; endpoint 200 local false in network false
+-- IPv6 only (saved 204)
+loopback: public info 200 at http://[2001:db8:1::10]:8096; endpoint 200 local true in network true
+first LAN: public info 200 at http://[2001:db8:1::10]:8096; endpoint 200 local false in network false
+second LAN: public info 200 at http://[2001:db8:1::10]:8096; endpoint 200 local false in network false
+public: public info 200 at http://[2001:db8:1::10]:8096; endpoint 200 local false in network false
+other public: public info 200 at http://[2001:db8:1::10]:8096; endpoint 200 local false in network false
+public IPv6: public info 200 at http://[2001:db8:1::10]:8096; endpoint 200 local false in network false
+-- remote access off (saved 204)
+loopback: public info 200 at http://10.20.30.40:8096; endpoint 200 local true in network true
+first LAN: public info 200 at http://10.20.30.40:8096; endpoint 200 local false in network true
+second LAN: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network true
+public: public info 503 at -; endpoint 503
+other public: public info 503 at -; endpoint 503
+public IPv6: public info 503 at -; endpoint 503
+-- an allowlist of one public network (saved 204)
+loopback: public info 200 at http://10.20.30.40:8096; endpoint 200 local true in network true
+first LAN: public info 200 at http://10.20.30.40:8096; endpoint 200 local false in network true
+second LAN: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network true
+public: public info 200 at http://203.0.113.10:8096; endpoint 200 local false in network false
+other public: public info 503 at -; endpoint 503
+public IPv6: public info 503 at -; endpoint 503
+-- a blocklist of one public address (saved 204)
+loopback: public info 200 at http://10.20.30.40:8096; endpoint 200 local true in network true
+first LAN: public info 200 at http://10.20.30.40:8096; endpoint 200 local false in network true
+second LAN: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network true
+public: public info 503 at -; endpoint 503
+other public: public info 200 at http://203.0.113.10:8096; endpoint 200 local false in network false
+public IPv6: public info 200 at http://203.0.113.10:8096; endpoint 200 local false in network false
+-- the filter emptied again (saved 204)
+loopback: public info 200 at http://10.20.30.40:8096; endpoint 200 local true in network true
+first LAN: public info 200 at http://10.20.30.40:8096; endpoint 200 local false in network true
+second LAN: public info 200 at http://172.16.5.1:8096; endpoint 200 local false in network true
+public: public info 200 at http://203.0.113.10:8096; endpoint 200 local false in network false
+other public: public info 503 at -; endpoint 503
+public IPv6: public info 503 at -; endpoint 503

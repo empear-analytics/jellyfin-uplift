@@ -1,0 +1,137 @@
+task	file	smelly_lines	smelly_reached	n	suites	mutate
+R7-001	Emby.Server.Implementations/Dto/DtoService.cs	1333	954	28	ControllerRead Nfo ItemQuery NfoDetails ProbedMedia UserView Image ProbedVideoTags ActiveRecording Channel LiveTvConfiguration LibraryScan ProbedVideoOptions TaggedAudio LocalImage LocalMetadata AudioNormalization EpubCovers ControllerFlow FolderViewFilters AlternateVersions DiscFormat PlaylistFile InternalImages MusicVideo Subtitle Trickplay TrickplayEdges	**/DtoService.cs{4785..5857}{5964..12764}{13508..18126}{18128..19521}{19916..20062}{23631..27398}{28021..29204}{29206..31185}{34494..38795}{42704..64378}{64380..65343}{65853..70614}
+R7-002	MediaBrowser.Providers/Manager/MetadataService.cs	1025	749	17	RemoteMetadata NfoDetails LocalMetadata LibraryScan ProbedVideoOptions NfoRatingsArtwork ItemAccess AutoCollection ImageDownload ImageStubs BookNames NfoImport EncodedRecording UserView LibraryCover ItemEditing NfoStreamDetails	**/MetadataService.cs{930..1756}{3037..11598}{15048..17158}{17160..18144}{18408..19898}{20673..21941}{21943..23157}{25628..28717}{30407..38621}{38623..39483}{39590..42676}{46806..47168}{47170..56613}{57385..59136}{60777..60886}
+R7-003	MediaBrowser.Controller/Entities/Folder.cs	1006	646	18	BoxSetGrouping Versions AutoCollection ControllerRead LibraryStructure ItemCounts Channel ExternalLists LibraryMonitor EmbeddedEpisodeInfo ItemFilter PlaylistFile RemoteSimilar Session PeopleQuery CollectionXmlEdges Naming Collection	**/Folder.cs{7466..8395}{10544..11008}{12530..13655}{13794..13946}{14433..34047}{34720..35234}{35740..36949}{41394..42444}{48882..50668}{50670..52327}{53174..57024}{58248..59498}{59500..60951}{62345..63380}{64943..66892}{67994..70020}
+R7-006	MediaBrowser.XbmcMetadata/Parsers/BaseNfoParser.cs	887	611	7	NfoDetails Nfo NfoStreamDetails NfoImport NfoRatingsArtwork LibraryEndpoints SeriesNfo	**/BaseNfoParser.cs{1992..2599}{5054..8491}{8685..9663}{9909..26711}{26713..29246}{29248..30219}{30221..31310}{31312..34057}{34059..35181}{35183..36662}{36664..38572}{39135..39661}
+R7-007	MediaBrowser.Controller/Entities/BaseItem.cs	738	471	24	ItemAccess LibraryScan ControllerFlow LibraryCover TimerDetails VersionExtras ExternalLists NfoDetails PlaybackSources ItemFilter Channel SchedulesDirect PlaylistFile ExternalFile NfoLayout LibraryMonitor SyncPlay RecordingKeepUpTo ActiveRecording RemoteSimilar LocalMetadata StreamDelivery ProbedVideoTags LibraryEndpoints	**/BaseItem.cs{35186..36664}{36872..40636}{40638..44186}{46607..48581}{48695..48782}{51152..53250}{54214..54432}{54825..58669}{63341..64915}{65877..67662}{69825..69953}{71391..72889}{83776..84723}{85762..87842}{95007..97679}{99761..100908}
+R7-008	MediaBrowser.MediaEncoding/Encoder/MediaEncoder.cs	791	424	9	Trickplay TrickplayEdges VideoImages ChapterImages ProbedVideoTags EmbeddedImageStreams EncoderVersions HdHomerunStream HdHomerunLegacy	**/MediaEncoder.cs{4141..5477}{6833..12486}{17318..18712}{19750..23535}{23993..24384}{24413..24806}{24808..26142}{26144..27016}{27018..35156}{35185..42925}{42927..50353}
+R7-010	MediaBrowser.Providers/MediaInfo/AudioFileProber.cs	423	317	3	TaggedAudio AudioNormalization ProbedMedia	**/AudioFileProber.cs{2466..3434}{7627..28167}
+R7-012	Emby.Server.Implementations/Session/SessionManager.cs	814	556	9	Session SessionRules ControllerFlow Account TrackSelection QuickConnectFlow AccountRule SyncPlayQueue IdleSessions	**/SessionManager.cs{4367..5727}{9785..11573}{14836..17626}{19099..20574}{20576..22108}{27800..28043}{32208..33307}{33599..35928}{35930..37676}{37678..38961}{39374..43488}{51126..54260}{59803..59950}{65692..68556}{68558..69770}{78708..82252}
+R7-014	MediaBrowser.LocalMetadata/Parsers/BaseItemXmlParser.cs	733	465	6	LocalMetadata CollectionXmlEdges PlaylistSharing UserView ExternalLists PlaylistFile	**/BaseItemXmlParser.cs{3561..4504}{4717..19013}{19015..20642}{20831..21830}{22017..23018}{23020..24131}{24328..25382}{25384..26404}{26592..27599}{27969..29419}{29588..30921}
+R7-015	MediaBrowser.Controller/Entities/UserViewBuilder.cs	598	363	7	UserView ItemFilter FolderViewFilters LibraryServices Session SavedListFiles Collection	**/UserViewBuilder.cs{1437..4858}{4947..6050}{8281..8814}{8816..9386}{9547..10568}{11004..12359}{12361..12934}{13490..14059}{14408..15424}{16697..18572}{19913..29481}
+R7-016	Emby.Server.Implementations/Library/SimilarItems/SimilarItemsManager.cs	472	334	3	Recommendation RemoteSimilar PeopleQuery	**/SimilarItemsManager.cs{2237..2870}{3472..10875}{12752..17720}{17722..19804}{19806..21261}{21631..24439}
+R7-019	MediaBrowser.MediaEncoding/Subtitles/SubtitleEncoder.cs	479	294	5	MksSubtitles SubtitleExtraction StandInFfmpeg Subtitle AttachmentFonts	**/SubtitleEncoder.cs{1887..2683}{2685..3375}{4406..6279}{7560..7915}{11625..13261}{18751..18970}{19813..20107}{21722..23965}{23967..27266}{27268..30057}{30059..33087}{33640..34841}{34843..35868}{41417..43005}
+R7-021	MediaBrowser.Providers/Manager/ItemImageProvider.cs	489	305	9	ImageDownload ImageStubs VideoImages NumberedImages RemoteMetadata EmbeddedImageStreams NfoRatingsArtwork EpubCovers Comic	**/ItemImageProvider.cs{2619..3900}{5650..7660}{7754..11025}{11668..14609}{15406..15507}{15803..17239}{18662..21876}{22766..25641}{26949..30699}
+R7-022	MediaBrowser.XbmcMetadata/Savers/BaseNfoSaver.cs	618	419	4	NfoSaver Nfo NfoUserData MusicVideo	**/BaseNfoSaver.cs{2735..3308}{9813..15434}{15516..28836}{31004..33459}{33461..35291}
+R7-023	MediaBrowser.Providers/Manager/ImageSaver.cs	421	263	5	ImageSaving LocalImage ImageSavePaths M3uSource VideoImages	**/ImageSaver.cs{2882..3145}{3147..8605}{12856..13314}{15110..21844}{23005..27094}
+R7-024	MediaBrowser.LocalMetadata/Images/LocalImageProvider.cs	291	219	7	LocalImage LibraryScan ImageEdgeNames UserLibraryRoute InternalImages ItemAccess Channel	**/LocalImageProvider.cs{2077..2797}{5667..8726}{8728..10522}{10524..12060}{12484..13891}{15477..15949}{15951..16435}{16437..17304}
+R7-026	MediaBrowser.Providers/MediaInfo/FFProbeVideoInfo.cs	383	221	10	ProbedVideoOptions EmbeddedEpisodeInfo NfoLayout LibraryScan ProbedMedia ProbedVideoTags ExternalFile PlaybackSources DvdTitles ChapterImages	**/FFProbeVideoInfo.cs{1807..3088}{3090..6240}{7273..12186}{12934..15662}{16257..20377}{20499..20640}
+R7-029	src/Jellyfin.Drawing.Skia/SkiaEncoder.cs	471	236	9	Photo ImageDelivery TrickplayEdges Trickplay Image SvgImage LibraryScan ImageSaving ItemAccess	**/SkiaEncoder.cs{6368..10646}{13293..15541}{17214..19378}{22219..24192}{24216..28905}{30257..32734}
+R7-030	Emby.Server.Implementations/Localization/LocalizationManager.cs	354	223	6	RatingScore ItemEditing NfoDetails ItemFilter Channel ItemAccess	**/LocalizationManager.cs{5576..7176}{7405..10003}{10575..10996}{12158..14584}{15439..17637}{18156..21361}{21363..23813}
+R7-034	MediaBrowser.Controller/SyncPlay/GroupStates/WaitingGroupState.cs	545	308	4	SyncPlayRecovery SyncPlay SyncPlayWaiting SyncPlayQueue	**/WaitingGroupState.cs{5339..7108}{7137..8733}{8762..11058}{11087..11717}{11746..12355}{12384..13721}{13750..17246}{17275..26549}{26578..28561}{28590..30589}{30618..31801}
+R7-036	Emby.Server.Implementations/Playlists/PlaylistManager.cs	326	247	6	PlaylistFile PlaylistSharing QueryWildcards PlaylistOwnerMigration SavedListFiles ControllerFlow	**/PlaylistManager.cs{1462..2091}{2740..6454}{7833..10193}{13792..20189}
+R7-043	Emby.Server.Implementations/Library/Resolvers/Movies/MovieResolver.cs	349	227	15	LibraryScan AlternateVersions DiscFormat MusicVideo ProbedVideoOptions RecordingKeepUpTo RecordingArtwork RecordingPath LiveTvBrowsing FixOwnerIds NfoLayout EncodedRecording LibraryEndpoints ImageSaveFallbacks NfoStreamDetails	**/MovieResolver.cs{3181..6336}{6338..7977}{7979..11231}{11233..12189}{14858..18522}
+R7-045	MediaBrowser.Providers/MediaInfo/MediaInfoResolver.cs	196	126	8	ProbedVideoTags SubtitleExtraction TaggedAudio VideoImages MksSubtitles SubtitleSkips ExternalFile DvdTitles	**/MediaInfoResolver.cs{2210..2780}{3444..6398}{8466..11688}{12176..14103}
+R7-047	MediaBrowser.Providers/Manager/ProviderManager.cs	599	335	15	ImageStubs NfoRatingsArtwork QueryWildcards RemoteMetadata LocalMetadata Admin ImageDownload RecordingArtwork LibraryScan Channel Recording ItemEditing PlaylistSharing NfoUserData NfoSaver	**/ProviderManager.cs{5135..6547}{6911..7772}{8530..11844}{11872..12206}{12234..13272}{15175..17014}{18114..18740}{18742..20199}{22183..22882}{22884..24916}{25640..27365}{34310..36467}{36596..38843}{39478..43273}{46391..46567}{48086..50512}
+R7-048	MediaBrowser.LocalMetadata/Savers/BaseXmlSaver.cs	314	221	3	LocalMetadata QueryWildcards SavedListFiles	**/BaseXmlSaver.cs{6489..16972}{18465..19545}{19965..22225}
+R7-049	MediaBrowser.Providers/TV/SeriesMetadataService.cs	266	173	5	ImageSavePaths ImageEdgeNames NfoDetails Nfo Channel	**/SeriesMetadataService.cs{1871..2466}{5050..6692}{6717..7505}{7507..9165}{9167..9935}{10400..12367}{14355..17920}
+R7-050	MediaBrowser.MediaEncoding/Attachments/AttachmentExtractor.cs	336	183	3	AttachmentFonts VideoAttachments MksSubtitles	**/AttachmentExtractor.cs{5064..10472}{10474..15528}{17424..20950}
+R7-051	Emby.Server.Implementations/TV/TVSeriesManager.cs	206	142	3	NextUp LibraryScan ControllerRead	**/TVSeriesManager.cs{1264..2674}{3766..6873}{6875..9286}{11538..12973}
+R7-054	MediaBrowser.MediaEncoding/Transcoding/TranscodeManager.cs	282	193	4	TranscodeJobs MksSubtitles HlsJobs AttachmentFonts	**/TranscodeManager.cs{2922..4036}{11410..13198}{13223..20677}{20767..20935}{22350..23437}
+R7-057	MediaBrowser.Providers/MediaInfo/ProbeProvider.cs	174	111	8	RecordingArtwork ExternalFile Comic BookNames RecordingKeepUpTo BookMetadata PlaybackSources SubtitleSkips	**/ProbeProvider.cs{3540..5614}{5780..8439}{8441..8980}{10737..12661}{14739..15184}
+R7-058	Emby.Server.Implementations/Chapters/ChapterManager.cs	140	105	3	ChapterImages Chapter ProbedMedia	**/ChapterManager.cs{1894..2369}{3775..9137}
+R7-059	Emby.Server.Implementations/Updates/InstallationManager.cs	325	205	2	PackageCatalog Package	**/InstallationManager.cs{3345..4135}{4296..7377}{7406..9942}{10813..12424}{18238..19516}{20512..25692}
+R7-062	Emby.Server.Implementations/IO/ManagedFileSystem.cs	167	95	9	SymlinkedMedia PlaylistFile SavedListFiles LibraryStructure HlsSeek HlsJobs ExternalLists ProbedVideoTags Lyric	**/ManagedFileSystem.cs{3409..4713}{7036..7864}{9630..11927}{21940..23581}{25400..25533}
+R7-066	Emby.Server.Implementations/Plugins/PluginManager.cs	368	167	3	Plugin PackageCatalog Package	**/PluginManager.cs{3889..7774}{19808..22974}{24391..28074}{29431..32215}{32366..35338}
+R7-067	src/Jellyfin.Drawing.Skia/SvgSecurityValidator.cs	210	137	1	SvgImage	**/SvgSecurityValidator.cs{2723..5225}{5697..8413}{9431..11480}
+R7-074	Emby.Server.Implementations/Library/SimilarItems/MovieSimilarItemsProvider.cs	240	177	3	Recommendation RemoteSimilar PeopleQuery	**/MovieSimilarItemsProvider.cs{4768..10118}{10120..13819}{13821..14758}
+R7-076	Emby.Server.Implementations/Library/Resolvers/BaseVideoResolver.cs	155	118	4	DiscFormat LibraryScan NfoStreamDetails Versions	**/BaseVideoResolver.cs{1767..4590}{5638..7096}{7098..8847}
+R7-078	MediaBrowser.Providers/Music/AlbumMetadataService.cs	126	90	4	VideoImages TranscodeJobs PlaylistSharing GenreSlug	**/AlbumMetadataService.cs{1591..2082}{4147..4880}{4882..5480}{6310..6482}{6896..7052}{7136..8140}{8165..9543}
+R7-082	Emby.Server.Implementations/ScheduledTasks/Tasks/AudioNormalizationTask.cs	220	136	2	AudioNormalization XmlTvSource	**/AudioNormalizationTask.cs{2047..2610}{3150..9152}{9426..11559}
+R7-083	Emby.Server.Implementations/ApplicationHost.cs	174	107	2	OpenApi WebSocket	**/ApplicationHost.cs{18584..26576}{31574..32703}{38307..38589}
+R7-087	Emby.Server.Implementations/EntryPoints/LibraryChangedNotifier.cs	138	92	2	RecordingEditedProgram RecordingPath	**/LibraryChangedNotifier.cs{2807..3359}{3384..3888}{3913..4416}{4789..4904}{9898..10096}{10306..11753}{11755..13791}
+R7-090	Emby.Server.Implementations/Library/Resolvers/Audio/AudioResolver.cs	129	82	3	Naming TaggedAudio LibraryScan	**/AudioResolver.cs{2246..4420}{4671..4770}{5055..7536}
+R7-096	MediaBrowser.Controller/Entities/Video.cs	243	138	7	VersionExtras LibraryScan Versions AlternateVersions LibraryDbMigration RemoteSimilar Channel	**/Video.cs{8760..9999}{11741..13209}{17344..19496}{19498..22300}{22621..25243}
+R7-098	MediaBrowser.Providers/Books/OpenPackagingFormat/OpfReader.cs	74	42	2	EpubCovers BookMetadata	**/OpfReader.cs{2096..3940}{10643..11635}{13320..13426}
+R7-099	src/Jellyfin.Drawing.Skia/StripCollageBuilder.cs	93	58	2	LibraryCover VideoImages	**/StripCollageBuilder.cs{3280..3732}{8416..8744}{9463..13236}
+R7-101	Emby.Server.Implementations/Collections/CollectionManager.cs	132	90	3	AutoCollection UserView Collection	**/CollectionManager.cs{2121..2940}{8893..11116}{12873..14788}
+R7-103	MediaBrowser.Controller/SyncPlay/GroupStates/PlayingGroupState.cs	94	61	3	SyncPlay SyncPlayWaiting SyncPlayQueue	**/PlayingGroupState.cs{1889..2323}{2352..3867}{3896..4327}{4356..4778}{4807..5241}{5270..5792}{5821..6592}{6621..7059}{7088..7530}
+R7-107	MediaBrowser.MediaEncoding/Encoder/EncoderValidator.cs	188	87	2	EncoderVersions VideoImages	**/EncoderValidator.cs{7269..7952}{7954..9899}{10645..11332}{11924..13567}{17333..18204}{18206..19116}
+R7-110	Emby.Server.Implementations/Library/Validators/CollectionPostScanTask.cs	106	78	2	AutoCollection XmlTvSource	**/CollectionPostScanTask.cs{1602..5241}
+R7-116	MediaBrowser.Controller/Entities/TV/Series.cs	103	78	2	LibraryScan SubtitleSkips	**/Series.cs{11353..13752}{15570..16310}{16672..17988}
+R7-118	Emby.Server.Implementations/Library/Search/SqlSearchProvider.cs	123	82	2	GenreSlug ControllerRead	**/SqlSearchProvider.cs{2158..2714}{3144..7114}{7116..7904}
+R7-120	MediaBrowser.Providers/MediaInfo/SubtitleDownloader.cs	178	102	2	SubtitleSkips RemoteSubtitle	**/SubtitleDownloader.cs{875..2130}{2132..3677}{3679..7184}
+R7-126	Emby.Server.Implementations/Images/BaseDynamicImageProvider.cs	97	60	3	Collage ImageStubs TimerDetails	**/BaseDynamicImageProvider.cs{4833..6099}{6525..6762}{6764..7588}{7590..8798}
+R7-130	Emby.Server.Implementations/Library/Resolvers/TV/SeriesResolver.cs	107	62	5	Naming LiveTvBrowsing RecordingArtwork RecordingKeepUpTo DiscFormat	**/SeriesResolver.cs{1556..4052}{4054..5592}
+R7-131	MediaBrowser.Providers/Subtitles/SubtitleManager.cs	208	135	3	RemoteSubtitle SubtitleSkips Subtitle	**/SubtitleManager.cs{1385..2413}{2564..5195}{9042..12076}{12105..13755}
+R7-133	Emby.Photos/PhotoProvider.cs	116	60	3	Photo InternalImages LibraryScan	**/PhotoProvider.cs{1764..6619}
+R7-135	MediaBrowser.Controller/Entities/TV/Episode.cs	58	42	3	EmbeddedEpisodeInfo RecordingArtwork Recording	**/Episode.cs{4633..4722}{9536..12011}
+R7-138	Emby.Server.Implementations/Library/Search/SearchManager.cs	145	76	3	ControllerRead GenreSlug SearchProvider	**/SearchManager.cs{4256..4352}{7266..10902}{12047..13117}{16065..17137}
+R7-139	MediaBrowser.Controller/Extensions/XmlReaderExtensions.cs	96	62	2	NfoDetails LocalMetadata	**/XmlReaderExtensions.cs{1632..2005}{2388..2875}{3129..5235}
+R7-141	Emby.Server.Implementations/IO/LibraryMonitor.cs	64	46	3	MonitorIgnores LibraryMonitor LibraryEndpoints	**/LibraryMonitor.cs{2613..3402}{8214..8432}{13984..15321}
+R7-142	Emby.Server.Implementations/Data/SqliteExtensions.cs	67	40	2	LibraryDbMigration ActivityLogMigration	**/SqliteExtensions.cs{4558..4883}{4885..5208}{5210..5528}{5530..5849}{5851..6172}{6174..6497}
+R7-143	MediaBrowser.Controller/Providers/DirectoryService.cs	30	26	2	ImageEdgeNames LocalImage	**/DirectoryService.cs{2206..2652}{2654..3095}
+R7-145	MediaBrowser.Providers/TV/EpisodeMetadataService.cs	114	63	4	NextUp Naming Channel RecordingKeepUpTo	**/EpisodeMetadataService.cs{1422..1917}{1942..4530}{4555..6150}
+R7-146	Emby.Server.Implementations/Library/Resolvers/PhotoResolver.cs	36	23	2	Photo InternalImages	**/PhotoResolver.cs{1833..3253}
+R7-148	MediaBrowser.XbmcMetadata/Parsers/EpisodeNfoParser.cs	159	89	3	Nfo NfoDetails Naming	**/EpisodeNfoParser.cs{1333..1733}{1762..5837}{5866..7933}
+R7-149	MediaBrowser.XbmcMetadata/Parsers/MovieNfoParser.cs	123	72	3	AutoCollection Nfo MusicVideo	**/MovieNfoParser.cs{1311..1709}{1837..4659}{4661..6362}
+R7-153	Emby.Server.Implementations/Data/CleanDatabaseScheduledTask.cs	78	25	2	XmlTvSource WebSocket	**/CleanDatabaseScheduledTask.cs{1640..4730}
+R7-154	MediaBrowser.XbmcMetadata/Savers/MovieNfoSaver.cs	42	28	2	NfoLayout Nfo	**/MovieNfoSaver.cs{1172..1597}{2403..2514}{3227..3315}{3465..4515}
+R7-156	Emby.Server.Implementations/Library/Resolvers/TV/EpisodeResolver.cs	55	30	4	RecordingKeepUpTo RecordingArtwork LibraryScan LibraryEndpoints	**/EpisodeResolver.cs{1265..3256}
+R7-162	MediaBrowser.Providers/Lyric/LyricScheduledTask.cs	89	72	1	RemoteSubtitle	**/LyricScheduledTask.cs{2621..6418}
+R7-163	MediaBrowser.Providers/Lyric/LrcLyricParser.cs	79	57	2	Lyric TaggedAudio	**/LrcLyricParser.cs{1084..4301}
+R7-171	MediaBrowser.Controller/MediaEncoding/EncodingHelper.ScaleFilters.cs	246	92	2	StandInFfmpeg HlsPlaylist	**/EncodingHelper.ScaleFilters.cs{953..1947}{3178..4269}{4271..4678}{5027..6574}{7475..9096}{9575..10778}{10780..13420}
+R7-172	MediaBrowser.Controller/MediaEncoding/EncodingJobInfo.cs	4	0	0		**/EncodingJobInfo.cs{20114..20350}
+R7-173	Emby.Server.Implementations/Library/LibraryManager.Views.cs	102	62	2	UserView Collage	**/LibraryManager.Views.cs{4197..5689}{7710..9677}
+R7-176	Emby.Server.Implementations/HttpServer/WebSocketConnection.cs	79	39	1	WebSocket	**/WebSocketConnection.cs{3767..7088}
+R7-177	MediaBrowser.Providers/Books/ComicInfo/ComicInfoReader.cs	51	32	1	Comic	**/ComicInfoReader.cs{5420..5793}{6483..6842}{6844..7641}
+R7-182	MediaBrowser.LocalMetadata/Parsers/PlaylistXmlParser.cs	48	32	2	ExternalLists PlaylistFile	**/PlaylistXmlParser.cs{2107..3687}
+R7-183	MediaBrowser.Providers/Playlists/PlaylistMetadataService.cs	52	25	2	SavedListFiles PlaylistFileXml	**/PlaylistMetadataService.cs{1527..2024}{2493..4396}
+R7-184	MediaBrowser.Providers/Music/AudioMetadataService.cs	39	3	2	XmlTvSource WebSocket	**/AudioMetadataService.cs{1430..1921}{2226..2394}{2523..3609}
+R7-185	Emby.Server.Implementations/Library/Resolvers/PhotoAlbumResolver.cs	31	20	3	Photo LibraryScan DiscFormat	**/PhotoAlbumResolver.cs{1678..1843}{2160..3068}
+R7-187	MediaBrowser.Providers/MediaInfo/SubtitleScheduledTask.cs	115	77	2	SubtitleSkips RemoteSubtitle	**/SubtitleScheduledTask.cs{1028..1734}{2238..6001}
+R7-191	Emby.Server.Implementations/Images/DynamicImageProvider.cs	79	54	3	UserView Session Collage	**/DynamicImageProvider.cs{1090..3445}{4069..4542}
+R7-192	Emby.Server.Implementations/ScheduledTasks/ScheduledTaskWorker.cs	114	69	4	StandInFfmpeg AccountRule TaskFiles Admin	**/ScheduledTaskWorker.cs{16588..18586}{18874..20508}
+R7-193	MediaBrowser.Controller/IO/FileData.cs	79	43	2	VideoImages VideoAttachments	**/FileData.cs{1205..4151}
+R7-194	MediaBrowser.XbmcMetadata/Savers/EpisodeNfoSaver.cs	67	48	2	NfoLayout Nfo	**/EpisodeNfoSaver.cs{1084..1513}{2030..4740}
+R7-195	MediaBrowser.Controller/Entities/CollectionFolder.cs	34	16	2	SyncPlayWaiting SyncPlayRecovery	**/CollectionFolder.cs{6789..7636}{11664..11984}
+R7-196	Emby.Server.Implementations/ScheduledTasks/TaskManager.cs	52	35	2	XmlTvSource TimerDetails	**/TaskManager.cs{2258..2727}{3966..4430}{6889..7608}
+R7-197	MediaBrowser.Controller/Entities/Movies/Movie.cs	35	22	4	NfoRatingsArtwork LiveTvBrowsing DvdTitles AlternateVersions	**/Movie.cs{2604..3716}
+R7-198	MediaBrowser.XbmcMetadata/Parsers/SeriesNfoParser.cs	70	39	3	SeriesNfo Nfo NfoDetails	**/SeriesNfoParser.cs{1285..1684}{1812..4312}
+R7-199	MediaBrowser.Controller/Entities/Trailer.cs	35	18	2	Channel LibraryScan	**/Trailer.cs{1161..2273}
+R7-201	MediaBrowser.Controller/Entities/MusicVideo.cs	35	26	3	MusicVideo NfoLayout ProbedVideoOptions	**/MusicVideo.cs{909..2021}
+R7-202	MediaBrowser.XbmcMetadata/Parsers/SeriesNfoSeasonParser.cs	11	4	2	SeriesNfo NfoDetails	**/SeriesNfoSeasonParser.cs{1205..1610}{2168..2302}
+R7-206	Emby.Server.Implementations/ScheduledTasks/Tasks/ChapterImagesTask.cs	101	54	2	ChapterImages Chapter	**/ChapterImagesTask.cs{1760..2247}{3027..5849}
+R7-208	Emby.Server.Implementations/SyncPlay/Group.cs	20	18	2	SyncPlayRecovery SyncPlayWaiting	**/Group.cs{7476..8401}{21287..21393}
+R7-209	Emby.Server.Implementations/Library/LibraryManager.cs	74	63	2	OpenApi WebSocket	**/LibraryManager.cs{6404..9229}{12087..12794}
+R7-210	Emby.Server.Implementations/Library/MediaSourceManager.cs	156	68	5	Channel ExternalFile RecordingKeepUpTo SessionRules UserView	**/MediaSourceManager.cs{2678..3926}{4069..6049}{12157..12801}{32067..35077}
+R7-213	MediaBrowser.Controller/SyncPlay/Queue/PlayQueueManager.cs	82	49	3	SyncPlayQueue SyncPlay SyncPlayRecovery	**/PlayQueueManager.cs{14373..14654}{14767..15036}{16301..17110}{17318..18110}
+R7-219	Emby.Server.Implementations/IO/FileRefresher.cs	27	17	1	LibraryMonitor	**/FileRefresher.cs{5066..5891}
+R7-221	MediaBrowser.Controller/Library/ItemResolveArgs.cs	28	17	2	RecordingKeepUpTo RecordingArtwork	**/ItemResolveArgs.cs{4463..5270}
+R7-223	Emby.Server.Implementations/Sorting/AiredEpisodeOrderComparer.cs	44	21	2	Naming NextUp	**/AiredEpisodeOrderComparer.cs{1928..3128}{4457..4549}
+R7-225	MediaBrowser.Controller/Streaming/StreamState.cs	7	6	2	MksSubtitles DvdTitles	**/StreamState.cs{4307..4631}{5004..5187}
+R7-226	MediaBrowser.Providers/TV/SeasonMetadataService.cs	12	4	2	TimerDetails SubtitleSkips	**/SeasonMetadataService.cs{1510..2003}{2336..2439}
+R7-227	MediaBrowser.XbmcMetadata/Savers/AlbumNfoSaver.cs	45	27	2	NfoLayout NfoSaver	**/AlbumNfoSaver.cs{1094..1519}{2583..3976}
+R7-229	Emby.Server.Implementations/Library/Resolvers/ExtraResolver.cs	38	27	2	ProbedVideoOptions TrickplayEdges	**/ExtraResolver.cs{2246..4457}
+R7-230	MediaBrowser.LocalMetadata/Parsers/BoxSetXmlParser.cs	51	35	2	ExternalLists CollectionXmlEdges	**/BoxSetXmlParser.cs{1712..3472}
+R7-236	MediaBrowser.Providers/MediaInfo/EmbeddedImageProvider.cs	87	59	3	EmbeddedImageStreams VideoImages Subtitle	**/EmbeddedImageProvider.cs{3535..7051}
+R7-238	Emby.Server.Implementations/Library/Validators/ArtistsValidator.cs	96	52	2	UserView QueryWildcards	**/ArtistsValidator.cs{1568..4982}
+R7-240	MediaBrowser.Controller/Entities/PeopleHelper.cs	60	28	2	RemoteMetadata PeopleQuery	**/PeopleHelper.cs{250..2625}
+R7-241	MediaBrowser.MediaEncoding/BdInfo/BdInfoExaminer.cs	72	3	2	NfoLayout LibraryScan	**/BdInfoExaminer.cs{856..2841}{5475..6079}
+R7-246	MediaBrowser.Controller/Entities/InternalItemsQuery.cs	69	30	3	ItemQuery ItemFilter UserView	**/InternalItemsQuery.cs{17761..20259}
+R7-248	Emby.Server.Implementations/QuickConnect/QuickConnectManager.cs	32	11	2	QuickConnectFlow Account	**/QuickConnectManager.cs{7251..8506}
+R7-251	Emby.Server.Implementations/Library/Resolvers/PlaylistResolver.cs	76	52	5	PlaylistFile SavedListFiles QueryWildcards ExternalLists Versions	**/PlaylistResolver.cs{786..3901}
+R7-255	MediaBrowser.XbmcMetadata/Providers/SeriesNfoSeasonProvider.cs	43	27	4	TimerDetails SubtitleSkips SeriesNfo RecordingKeepUpTo	**/SeriesNfoSeasonProvider.cs{1929..2664}{3025..3837}
+R7-258	Emby.Server.Implementations/Images/PlaylistImageProvider.cs	39	30	2	PlaylistSharing Collage	**/PlaylistImageProvider.cs{843..2118}
+R7-261	MediaBrowser.Controller/Drawing/ImageProcessingOptions.cs	41	23	3	ImageDelivery Photo Image	**/ImageProcessingOptions.cs{1584..2668}
+R7-264	src/Jellyfin.Drawing.Skia/SplashscreenBuilder.cs	78	46	2	TimerDetails RecordingArtwork	**/SplashscreenBuilder.cs{2057..5114}
+R7-265	Emby.Server.Implementations/Library/Resolvers/TV/SeasonResolver.cs	66	39	2	Naming TimerDetails	**/SeasonResolver.cs{1542..4193}
+R7-267	Emby.Server.Implementations/Library/Resolvers/Audio/MusicArtistResolver.cs	67	41	4	VideoImages TranscodeJobs PlaylistSharing Nfo	**/MusicArtistResolver.cs{1911..4259}
+R7-269	MediaBrowser.Controller/Entities/MediaSourceWidthComparator.cs	42	7	2	Versions PlaybackSources	**/MediaSourceWidthComparator.cs{369..1220}
+R7-270	Emby.Server.Implementations/Library/UserDataManager.cs	60	46	2	TrackSelection Session	**/UserDataManager.cs{1938..4646}
+R7-271	Emby.Server.Implementations/Library/LibraryManager.Resolution.cs	108	61	2	SubtitleSkips SeriesNfo	**/LibraryManager.Resolution.cs{9075..10618}{13123..13467}{13469..14833}{14835..15874}
+R7-272	MediaBrowser.Controller/LibraryTaskScheduler/LimitedConcurrencyLibraryScheduler.cs	74	34	2	RecordingPath VideoImages	**/LimitedConcurrencyLibraryScheduler.cs{10414..13071}
+R7-274	MediaBrowser.Controller/Session/SessionInfo.cs	45	0	0		**/SessionInfo.cs{13035..14283}
+R7-276	MediaBrowser.MediaEncoding/Probing/ProbeResultNormalizer.cs	63	42	3	ProbedMedia TaggedAudio VideoAttachments	**/ProbeResultNormalizer.cs{3639..5939}
+R7-278	MediaBrowser.Controller/Entities/Movies/BoxSet.cs	49	23	6	UserView QueryWildcards ExternalLists ImageNames SavedListFiles CollectionXmlEdges	**/BoxSet.cs{4723..6270}
+R7-279	MediaBrowser.Controller/Net/BasePeriodicWebSocketListener.cs	54	34	2	WebSocket XmlTvSource	**/BasePeriodicWebSocketListener.cs{5166..7315}
+R7-291	MediaBrowser.Providers/MediaInfo/AudioImageProvider.cs	3	3	1	VideoImages	**/AudioImageProvider.cs{4522..4704}
+R7-296	MediaBrowser.Providers/Books/ComicImageProvider.cs	11	5	1	Comic	**/ComicImageProvider.cs{5347..5791}
+R7-301	MediaBrowser.Controller/IO/FileSystemHelper.cs	51	27	3	SymlinkedMedia Playback StreamDelivery	**/FileSystemHelper.cs{3394..4812}
+R7-310	MediaBrowser.MediaEncoding/Subtitles/SubtitleFormatExtensions.cs	15	0	0		**/SubtitleFormatExtensions.cs{471..1031}
+R7-311	MediaBrowser.Controller/Library/VersionResumeData.cs	1	1	2	VersionExtras Versions	**/VersionResumeData.cs{1755..1859}
+R7-312	src/Jellyfin.Drawing.Skia/SkiaExtensions.cs	15	12	4	TimerDetails Photo Image ImageDelivery	**/SkiaExtensions.cs{613..869}{1468..1729}{2481..2760}
+R7-314	MediaBrowser.MediaEncoding/Subtitles/SubtitleEditParser.cs	37	25	2	XmlTvSource WebSocket	**/SubtitleEditParser.cs{3260..4790}
+R7-317	MediaBrowser.Controller/Channels/Channel.cs	21	9	1	Channel	**/Channel.cs{635..1414}
+R7-318	MediaBrowser.LocalMetadata/Images/EpisodeLocalImageProvider.cs	29	21	2	LocalImage RecordingArtwork	**/EpisodeLocalImageProvider.cs{1819..3093}
+R7-322	MediaBrowser.Providers/Movies/ImdbExternalUrlProvider.cs	27	15	2	RemoteMetadata Nfo	**/ImdbExternalUrlProvider.cs{434..1248}

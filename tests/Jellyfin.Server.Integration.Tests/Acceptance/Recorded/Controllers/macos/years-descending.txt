@@ -1,0 +1,47 @@
+GET /Years?sortOrder=Descending&startIndex=1&limit=2 -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "2024",
+      "ServerId": "<id1>",
+      "Id": "<id2>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2024",
+        "ItemId": "<id2>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2023",
+      "ServerId": "<id1>",
+      "Id": "<id3>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2023",
+        "ItemId": "<id3>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 25,
+  "StartIndex": 1
+}

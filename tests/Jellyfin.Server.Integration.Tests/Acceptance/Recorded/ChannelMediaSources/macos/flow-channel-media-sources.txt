@@ -1,0 +1,16 @@
+channels: 61 Empty TV (TvChannel, TV), 62 Empty Radio (TvChannel, Radio), 63 Zeros (TvChannel, TV), 64 Unindexed (TvChannel, TV), 65 Pathless HTTP (TvChannel, TV), 66 No Sources (TvChannel, TV), 67 Two Sources (TvChannel, TV)
+Empty TV: 200, error -
+  source empty: protocol File, path empty.ts, infinite true, requires opening false, open token none, buffer 1500, bitrate -, transcoding true, streams {Type=Video Index=-1 IsInterlaced=true} {Type=Audio Index=-1 IsInterlaced=false}
+Empty Radio: 200, error -
+  source radio: protocol File, path radio.ts, infinite true, requires opening false, open token none, buffer 1500, bitrate -, transcoding true, streams {Type=Audio Index=-1 IsInterlaced=false}
+Zeros: 200, error -
+  source zeros: protocol File, path zeros.ts, infinite true, requires opening false, open token none, buffer 1500, bitrate -, transcoding true, streams {Type=Video Index=0 Codec=h264 IsInterlaced=false} {Type=Audio Index=1 Codec=ac3 IsInterlaced=false}
+Unindexed: 200, error -
+  source unindexed: protocol File, path unindexed.ts, infinite true, requires opening false, open token none, buffer 1500, bitrate 8384000, transcoding true, streams {Type=Video Index=-1 Codec=mpeg2video BitRate=8000000 Width=1920 Height=1080 IsInterlaced=false} {Type=Audio Index=-1 Codec=ac3 BitRate=384000 Channels=6 IsInterlaced=false}
+Pathless HTTP: 200, error -
+  source http: protocol Http, path <host-address>:8096, infinite true, requires opening false, open token none, buffer 1500, bitrate -, transcoding true, streams {Type=Video Index=-1 IsInterlaced=true} {Type=Audio Index=-1 IsInterlaced=false}
+No Sources: 200, error -
+  source <id1>: protocol File, path -, infinite true, requires opening true, open token set, buffer 1500, bitrate -, transcoding true, streams 
+Two Sources: 200, error -
+  source two-hd: protocol File, path two-hd.ts, infinite true, requires opening false, open token none, buffer 1500, bitrate 6192000, transcoding true, streams {Type=Video Index=0 Codec=h264 BitRate=6000000 IsInterlaced=false} {Type=Audio Index=1 Codec=aac BitRate=192000 IsInterlaced=false}
+  source two-sd: protocol File, path two-sd.ts, infinite true, requires opening false, open token none, buffer 1500, bitrate 3000000, transcoding true, streams {Type=Video Index=0 Codec=mpeg2video BitRate=3000000 IsInterlaced=false}

@@ -1,0 +1,253 @@
+stand-in ffmpeg taken: True
+== scale-1080p fixed 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-1080p max-both 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-1080p width 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-1080p height 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-1080p max-width 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=960:h=540:format=yuv420p"
+== scale-1080p max-height 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=852:h=480:format=yuv420p"
+== scale-1080p far-smaller 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=96:h=54:format=yuv420p"
+== scale-1080p far-larger 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p"
+== scale-1080p burn-in 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -filter_complex "[0:2]scale,scale=1280:720:fast_bilinear,format=yuva420p,hwupload=derive_device=cuda[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p[main];[main][sub]overlay_cuda=eof_action=pass:repeatlast=0"
+== scale-3d-sbs fixed 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-3d-sbs max-both 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-3d-sbs width 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-3d-sbs height 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-3d-sbs max-width 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=960:h=540:format=yuv420p"
+== scale-3d-sbs max-height 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=852:h=480:format=yuv420p"
+== scale-3d-sbs far-smaller 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=96:h=54:format=yuv420p"
+== scale-3d-sbs far-larger 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p"
+== scale-3d-sbs burn-in 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -filter_complex "[0:2]scale,scale=1280:720:fast_bilinear,format=yuva420p,hwupload=derive_device=cuda[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p[main];[main][sub]overlay_cuda=eof_action=pass:repeatlast=0"
+== scale-3d-tab fixed 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-3d-tab max-both 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-3d-tab width 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-3d-tab height 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p"
+== scale-3d-tab max-width 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=960:h=540:format=yuv420p"
+== scale-3d-tab max-height 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=852:h=480:format=yuv420p"
+== scale-3d-tab far-smaller 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=96:h=54:format=yuv420p"
+== scale-3d-tab far-larger 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p"
+== scale-3d-tab burn-in 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -filter_complex "[0:2]scale,scale=1280:720:fast_bilinear,format=yuva420p,hwupload=derive_device=cuda[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=1280:h=720:format=yuv420p[main];[main][sub]overlay_cuda=eof_action=pass:repeatlast=0"
+== scale-small fixed 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p"
+== scale-small max-both 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p"
+== scale-small width 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p"
+== scale-small height 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p"
+== scale-small max-width 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p"
+== scale-small max-height 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p"
+== scale-small far-smaller 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=w=96:h=54:format=yuv420p"
+== scale-small far-larger 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -vf "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p"
+== scale-small burn-in 500
+  -init_hw_device cuda=cu:0
+  -filter_hw_device cu
+  -hwaccel cuda
+  -hwaccel_output_format cuda
+  -codec:v:0 h264_nvenc
+  -filter_complex "[0:2]scale,scale=320:180:fast_bilinear,format=yuva420p,hwupload=derive_device=cuda[sub];[0:0]setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale_cuda=format=yuv420p[main];[main][sub]overlay_cuda=eof_action=pass:repeatlast=0"

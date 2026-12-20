@@ -53,13 +53,7 @@ namespace Emby.Naming.TV
             }
 
             SeriesPathParserResult result = SeriesPathParser.Parse(options, path);
-            if (result.Success)
-            {
-                if (!string.IsNullOrEmpty(result.SeriesName))
-                {
-                    seriesName = result.SeriesName;
-                }
-            }
+            seriesName = ApplyParsedSeriesName(result, seriesName);
 
             if (!string.IsNullOrEmpty(seriesName))
             {
@@ -70,6 +64,19 @@ namespace Emby.Naming.TV
             {
                 Name = seriesName
             };
+        }
+
+        private static string ApplyParsedSeriesName(SeriesPathParserResult result, string seriesName)
+        {
+            if (result.Success)
+            {
+                if (!string.IsNullOrEmpty(result.SeriesName))
+                {
+                    seriesName = result.SeriesName;
+                }
+            }
+
+            return seriesName;
         }
     }
 }

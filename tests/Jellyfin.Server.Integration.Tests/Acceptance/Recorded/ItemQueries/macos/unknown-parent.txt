@@ -1,0 +1,2 @@
+GET /Items?userId=<id1>&parentId=<id2> -> 400 BadRequest [text/plain]
+Error processing request.

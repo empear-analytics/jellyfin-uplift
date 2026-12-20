@@ -1,0 +1,15 @@
+add the provider: 200; requests POST token, GET lineups
+refresh, the image limit reported inside a successful answer: Completed; requests GET lineups/USA-ERR-X, POST schedules, POST programs, POST metadata/programs/; programmes Error Drama
+refresh while the image limit holds: Completed; requests GET lineups/USA-ERR-X, POST schedules, POST programs; programmes Error Drama
+refresh, the schedules answering an expired token once: Completed; requests GET lineups/USA-ERR-X, POST schedules, POST token, POST schedules, POST programs; programmes Error Drama
+refresh, the schedules refused once without an error code: Completed; requests GET lineups/USA-ERR-X, POST schedules, POST token, POST schedules, POST programs; programmes Error Drama
+refresh, the lineup answering a server error: Completed; requests GET lineups/USA-ERR-X, POST schedules, POST programs; programmes Error Drama
+save the provider, the service offline: 500; requests POST token
+refresh after the service was offline: Completed; requests none; programmes none
+save the provider, the account expired: 500; requests POST token
+refresh after the account error: Completed; requests none; programmes none
+save the provider again: 200; requests POST token, GET lineups
+refresh after saving it: Completed; requests GET lineups/USA-ERR-X, POST schedules, POST programs; programmes Error Drama
+refresh, the schedules answering the daily schedule limit: Completed; requests GET lineups/USA-ERR-X, POST schedules; programmes Error Drama
+refresh while the schedule limit holds: Completed; requests GET lineups/USA-ERR-X; programmes none
+limit files: sd-image-limit.txt, sd-metadata-limit.txt

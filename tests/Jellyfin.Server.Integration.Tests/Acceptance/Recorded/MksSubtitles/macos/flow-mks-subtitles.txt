@@ -1,0 +1,13 @@
+stand-in ffmpeg taken: True
+Broken Matroska Subs (2020): subtitles 0 ass eng external true Broken Matroska Subs (2020).mks, 1 subrip fra external true Broken Matroska Subs (2020).mks
+Matroska Subs (2020): subtitles 0 ass eng external true Matroska Subs (2020).mks, 1 subrip fra external true Matroska Subs (2020).mks
+Broken Matroska Subs (2020), subtitle 0 as srt: 404, text/plain, 25 bytes
+Broken Matroska Subs (2020), subtitle 0 as ass: 404, text/plain, 25 bytes
+Broken Matroska Subs (2020), subtitle 1 as srt: 404, text/plain, 25 bytes
+Broken Matroska Subs (2020), subtitle 1 as ass: 404, text/plain, 25 bytes
+Broken Matroska Subs (2020), burnt in: 500, text/plain, 25 bytes
+Matroska Subs (2020), subtitle 0 as srt: 200, application/x-subrip, "Line from stream 0"
+Matroska Subs (2020), subtitle 0 as ass: 200, text/x-ssa, "Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Line from stream 0"
+Matroska Subs (2020), subtitle 1 as srt: 200, application/x-subrip, "Line from stream 1"
+Matroska Subs (2020), subtitle 1 as ass: 200, text/x-ssa, "Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,Line from stream 1"
+Matroska Subs (2020), burnt in: 200, video/x-matroska, "transcoded Matroska Subs (2020).mkv"

@@ -1,0 +1,21 @@
+Broken (2005): rating -, images [Primary], backdrops 1
+Four (2004): rating -, images [Primary], backdrops 1
+One (2001): rating -, images [Primary], backdrops 1
+Rated: rating R, images [Primary], backdrops 1
+Three (2003): rating -, images [Primary], backdrops 1
+Two (2002): rating -, images [Primary], backdrops 1
+-- posters and backdrops of one shape
+splash screen: 1920x1080, shows [red, green]
+lit pixels: 1812932
+  row 200: 15 lit runs, from 0 to 1919
+  row 540: 16 lit runs, from 0 to 1919
+  row 880: 15 lit runs, from 0 to 1919
+  column 480: 9 lit runs, from 0 to 1079
+  column 960: 9 lit runs, from 0 to 1079
+  column 1440: 6 lit runs, from 0 to 1061
+served: 200 image/png, 1920x1080 Png
+-- with thumbs
+splash screen: 1920x1080, shows [red, blue]
+drawn again: yes
+-- with posters that do not decode
+drawn again: no

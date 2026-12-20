@@ -1,0 +1,12 @@
+stand-in ffmpeg taken: True
+movies: Info First (2020), No SeekHead (2020), No Video (2020), Tracks First (2020)
+-- before the keyframe extraction task
+Info First (2020): 200, segments 7.000000 2.500000 5.500000 5.000000
+No SeekHead (2020): 200, segments 3.000000 3.000000 3.000000 3.000000 3.000000 3.000000 2.000000
+No Video (2020): 200, segments 3.000000 3.000000 3.000000 3.000000 3.000000 3.000000 2.000000
+Tracks First (2020): 200, segments 6.000000 6.000000
+-- after it
+Info First (2020): 200, segments 7.000000 2.500000 5.500000 5.000000
+No SeekHead (2020): 200, segments 3.000000 3.000000 3.000000 3.000000 3.000000 3.000000 2.000000
+No Video (2020): 200, segments 3.000000 3.000000 3.000000 3.000000 3.000000 3.000000 2.000000
+Tracks First (2020): 200, segments 6.000000 6.000000

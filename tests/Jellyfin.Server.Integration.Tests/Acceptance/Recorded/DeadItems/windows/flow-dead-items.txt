@@ -1,0 +1,16 @@
+== before the scan
+Alive: there
+Orphan: there, parent gone
+Orphan Folder: there, parent gone
+Orphan Child: there
+orphan's extracted folders: attachments there, subtitles there, trickplay there, trickplay beside the media there, chapter images there; its file: there
+Alive's extracted folders: attachments there, subtitles there, trickplay there, trickplay beside the media there, chapter images there
+genres in the database: Kept Genre (used), Unused Genre (unused)
+== after the scan
+Alive: there
+Orphan: gone
+Orphan Folder: gone
+Orphan Child: gone
+orphan's extracted folders: attachments gone, subtitles gone, trickplay gone, trickplay beside the media gone, chapter images gone; its file: there
+Alive's extracted folders: attachments there, subtitles there, trickplay there, trickplay beside the media there, chapter images there
+genres in the database: Kept Genre (used)

@@ -46,22 +46,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
 
             var xmlFile = File.ReadAllText(metadataFile);
 
-            // Split the nfo into its episodedetails blocks.
-            // This is needed because XBMC metadata uses multiple episodedetails blocks instead of an episodenumberend tag.
-            const string Srch = "</episodedetails>";
-            var blocks = new List<string>();
-            int index;
-            while ((index = xmlFile.IndexOf(Srch, StringComparison.OrdinalIgnoreCase)) != -1)
-            {
-                blocks.Add(xmlFile.Substring(0, index + Srch.Length));
-                xmlFile = xmlFile.Substring(index + Srch.Length);
-            }
-
-            if (blocks.Count == 0)
-            {
-                // No closing tag, let the xml reader deal with whatever is in the file
-                blocks.Add(xmlFile);
-            }
+            var blocks = SplitEpisodeBlocks(xmlFile);
 
             // These are not going to be valid xml so no sense in causing the provider to fail and spamming the log with exceptions
             try
@@ -92,43 +77,70 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 // Extract the details of the lowest numbered episode into the item that is returned to the caller
                 ReadEpisodeDetailsFromXml(item, episodes[0].Xml, settings, cancellationToken);
 
-                // Concatenate the name, originalTitle and overview tags of the remaining episodes with the first one
-                // and take the highest episode number as the last episode of the file
-                var name = new StringBuilder(item.Item.Name);
-                var originalTitle = new StringBuilder(item.Item.OriginalTitle);
-                var overview = new StringBuilder(item.Item.Overview);
-                for (var i = 1; i < episodes.Count; i++)
-                {
-                    var additionalEpisode = episodes[i].Result;
-
-                    if (!string.IsNullOrEmpty(additionalEpisode.Item.Name))
-                    {
-                        name.Append(" / ").Append(additionalEpisode.Item.Name);
-                    }
-
-                    if (!string.IsNullOrEmpty(additionalEpisode.Item.Overview))
-                    {
-                        overview.Append(" / ").Append(additionalEpisode.Item.Overview);
-                    }
-
-                    if (!string.IsNullOrEmpty(additionalEpisode.Item.OriginalTitle))
-                    {
-                        originalTitle.Append(" / ").Append(additionalEpisode.Item.OriginalTitle);
-                    }
-
-                    if (additionalEpisode.Item.IndexNumber is not null)
-                    {
-                        item.Item.IndexNumberEnd = Math.Max((int)additionalEpisode.Item.IndexNumber, item.Item.IndexNumberEnd ?? (int)additionalEpisode.Item.IndexNumber);
-                    }
-                }
-
-                item.Item.Name = name.ToString();
-                item.Item.OriginalTitle = originalTitle.ToString();
-                item.Item.Overview = overview.ToString();
+                MergeAdditionalEpisodes(item, episodes);
             }
             catch (XmlException)
             {
             }
+        }
+
+        private static List<string> SplitEpisodeBlocks(string xmlFile)
+        {
+            // Split the nfo into its episodedetails blocks.
+            // This is needed because XBMC metadata uses multiple episodedetails blocks instead of an episodenumberend tag.
+            const string Srch = "</episodedetails>";
+            var blocks = new List<string>();
+            int index;
+            while ((index = xmlFile.IndexOf(Srch, StringComparison.OrdinalIgnoreCase)) != -1)
+            {
+                blocks.Add(xmlFile.Substring(0, index + Srch.Length));
+                xmlFile = xmlFile.Substring(index + Srch.Length);
+            }
+
+            if (blocks.Count == 0)
+            {
+                // No closing tag, let the xml reader deal with whatever is in the file
+                blocks.Add(xmlFile);
+            }
+
+            return blocks;
+        }
+
+        private static void MergeAdditionalEpisodes(MetadataResult<Episode> item, List<(string Xml, MetadataResult<Episode> Result)> episodes)
+        {
+            // Concatenate the name, originalTitle and overview tags of the remaining episodes with the first one
+            // and take the highest episode number as the last episode of the file
+            var name = new StringBuilder(item.Item.Name);
+            var originalTitle = new StringBuilder(item.Item.OriginalTitle);
+            var overview = new StringBuilder(item.Item.Overview);
+            for (var i = 1; i < episodes.Count; i++)
+            {
+                var additionalEpisode = episodes[i].Result;
+
+                if (!string.IsNullOrEmpty(additionalEpisode.Item.Name))
+                {
+                    name.Append(" / ").Append(additionalEpisode.Item.Name);
+                }
+
+                if (!string.IsNullOrEmpty(additionalEpisode.Item.Overview))
+                {
+                    overview.Append(" / ").Append(additionalEpisode.Item.Overview);
+                }
+
+                if (!string.IsNullOrEmpty(additionalEpisode.Item.OriginalTitle))
+                {
+                    originalTitle.Append(" / ").Append(additionalEpisode.Item.OriginalTitle);
+                }
+
+                if (additionalEpisode.Item.IndexNumber is not null)
+                {
+                    item.Item.IndexNumberEnd = Math.Max((int)additionalEpisode.Item.IndexNumber, item.Item.IndexNumberEnd ?? (int)additionalEpisode.Item.IndexNumber);
+                }
+            }
+
+            item.Item.Name = name.ToString();
+            item.Item.OriginalTitle = originalTitle.ToString();
+            item.Item.Overview = overview.ToString();
         }
 
         /// <inheritdoc />
@@ -159,32 +171,41 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                     break;
-                case "airsbefore_episode":
-                case "displayepisode":
+                case "showtitle":
+                    item.SeriesName = reader.ReadNormalizedString();
+                    break;
+                default:
+                    FetchAirsDataFromXmlNode(reader, itemResult);
+                    break;
+            }
+        }
+
+        private void FetchAirsDataFromXmlNode(XmlReader reader, MetadataResult<Episode> itemResult)
+        {
+            var item = itemResult.Item;
+
+            switch (reader.Name)
+            {
+                case "airsbefore_episode" or "displayepisode":
                     if (reader.TryReadInt(out var airsBeforeEpisode))
                     {
                         item.AirsBeforeEpisodeNumber = airsBeforeEpisode;
                     }
 
                     break;
-                case "airsafter_season":
-                case "displayafterseason":
+                case "airsafter_season" or "displayafterseason":
                     if (reader.TryReadInt(out var airsAfterSeason))
                     {
                         item.AirsAfterSeasonNumber = airsAfterSeason;
                     }
 
                     break;
-                case "airsbefore_season":
-                case "displayseason":
+                case "airsbefore_season" or "displayseason":
                     if (reader.TryReadInt(out var airsBeforeSeason))
                     {
                         item.AirsBeforeSeasonNumber = airsBeforeSeason;
                     }
 
-                    break;
-                case "showtitle":
-                    item.SeriesName = reader.ReadNormalizedString();
                     break;
                 default:
                     base.FetchDataFromXmlNode(reader, itemResult);

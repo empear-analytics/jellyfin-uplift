@@ -50,10 +50,7 @@ namespace Emby.Naming.ExternalFiles
             // subtitle uploads/saves.
             var isVobSubIndex = _type == DlnaProfileType.Subtitle && extension.Equals(".idx", StringComparison.OrdinalIgnoreCase);
 
-            if (!isVobSubIndex
-                && !(_type == DlnaProfileType.Subtitle && _namingOptions.SubtitleFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase))
-                && !(_type == DlnaProfileType.Audio && _namingOptions.AudioFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase))
-                && !(_type == DlnaProfileType.Lyric && _namingOptions.LyricFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase)))
+            if (IsUnsupportedExtension(isVobSubIndex, extension))
             {
                 return null;
             }
@@ -65,6 +62,11 @@ namespace Emby.Naming.ExternalFiles
                 return pathInfo;
             }
 
+            return ApplyFlagDelimiters(pathInfo, extraString);
+        }
+
+        private ExternalPathParserResult ApplyFlagDelimiters(ExternalPathParserResult pathInfo, string extraString)
+        {
             foreach (var separator in _namingOptions.MediaFlagDelimiters)
             {
                 var languageString = extraString;
@@ -99,42 +101,69 @@ namespace Emby.Naming.ExternalFiles
                         continue;
                     }
 
-                    // Try to translate to three character code
-                    var culture = _localizationManager.FindLanguageInfo(currentSliceWithoutSeparator);
-
-                    if (culture is not null && pathInfo.Language is null)
-                    {
-                        pathInfo.Language = culture.Name.Contains('-', StringComparison.OrdinalIgnoreCase)
-                                          ? culture.Name
-                                          : culture.ThreeLetterISOLanguageName;
-                        extraString = extraString.Replace(currentSlice, string.Empty, StringComparison.OrdinalIgnoreCase);
-                    }
-                    else if (culture is not null && pathInfo.Language == "hin")
-                    {
-                        // Hindi language code "hi" collides with a hearing impaired flag - use as Hindi only if no other language is set
-                        pathInfo.IsHearingImpaired = true;
-                        pathInfo.Language = culture.Name.Contains('-', StringComparison.OrdinalIgnoreCase)
-                                          ? culture.Name
-                                          : culture.ThreeLetterISOLanguageName;
-                        extraString = extraString.Replace(currentSlice, string.Empty, StringComparison.OrdinalIgnoreCase);
-                    }
-                    else if (_namingOptions.MediaHearingImpairedFlags.Any(s => currentSliceWithoutSeparator.Equals(s, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        pathInfo.IsHearingImpaired = true;
-                        extraString = extraString.Replace(currentSlice, string.Empty, StringComparison.OrdinalIgnoreCase);
-                    }
-                    else
-                    {
-                        titleString = currentSlice + titleString;
-                    }
+                    var sliceResult = ApplyCultureSlice(currentSlice, currentSliceWithoutSeparator, pathInfo, new SliceResult(extraString, titleString));
+                    extraString = sliceResult.ExtraString;
+                    titleString = sliceResult.TitleString;
 
                     languageString = languageString[..lastSeparator];
                 }
 
-                pathInfo.Title = titleString.Length >= SeparatorLength ? titleString[SeparatorLength..] : null;
+                pathInfo.Title = GetTitleWithoutSeparator(titleString, SeparatorLength);
             }
 
             return pathInfo;
         }
+
+        private static string? GetTitleWithoutSeparator(string titleString, int separatorLength)
+        {
+            return titleString.Length >= separatorLength ? titleString[separatorLength..] : null;
+        }
+
+        private bool IsUnsupportedExtension(bool isVobSubIndex, ReadOnlySpan<char> extension)
+        {
+            return !isVobSubIndex
+                && !(_type == DlnaProfileType.Subtitle && _namingOptions.SubtitleFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase))
+                && !(_type == DlnaProfileType.Audio && _namingOptions.AudioFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase))
+                && !(_type == DlnaProfileType.Lyric && _namingOptions.LyricFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private SliceResult ApplyCultureSlice(string currentSlice, string currentSliceWithoutSeparator, ExternalPathParserResult pathInfo, SliceResult current)
+        {
+            var extraString = current.ExtraString;
+            var titleString = current.TitleString;
+
+            // Try to translate to three character code
+            var culture = _localizationManager.FindLanguageInfo(currentSliceWithoutSeparator);
+
+            if (culture is not null && pathInfo.Language is null)
+            {
+                pathInfo.Language = culture.Name.Contains('-', StringComparison.OrdinalIgnoreCase)
+                                  ? culture.Name
+                                  : culture.ThreeLetterISOLanguageName;
+                extraString = extraString.Replace(currentSlice, string.Empty, StringComparison.OrdinalIgnoreCase);
+            }
+            else if (culture is not null && pathInfo.Language == "hin")
+            {
+                // Hindi language code "hi" collides with a hearing impaired flag - use as Hindi only if no other language is set
+                pathInfo.IsHearingImpaired = true;
+                pathInfo.Language = culture.Name.Contains('-', StringComparison.OrdinalIgnoreCase)
+                                  ? culture.Name
+                                  : culture.ThreeLetterISOLanguageName;
+                extraString = extraString.Replace(currentSlice, string.Empty, StringComparison.OrdinalIgnoreCase);
+            }
+            else if (_namingOptions.MediaHearingImpairedFlags.Any(s => currentSliceWithoutSeparator.Equals(s, StringComparison.OrdinalIgnoreCase)))
+            {
+                pathInfo.IsHearingImpaired = true;
+                extraString = extraString.Replace(currentSlice, string.Empty, StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                titleString = currentSlice + titleString;
+            }
+
+            return new SliceResult(extraString, titleString);
+        }
+
+        private readonly record struct SliceResult(string ExtraString, string TitleString);
     }
 }

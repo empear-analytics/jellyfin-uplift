@@ -1,0 +1,44 @@
+-- after the scan
+movie Spoken: name Spoken (de); year 2019; overview A film.; taglines In English.; genres Drama (de); ids Tmdb=101; people 
+  asked: de metadata for Spoken (2020) (2020) in en, ids - | en metadata for Spoken (2020) (2020) in en, ids Tmdb=101
+movie Quiet: name Quiet (de); year 2019; overview Ein Film.; taglines Auf Deutsch.; genres Drama (de); ids Tmdb=101; people 
+  asked: de metadata for Quiet (2020) (2020) in en, ids - | en metadata for Quiet (2020) (2020) in en, ids Tmdb=101
+movie Failing: name Failing (de); year 2019; overview Ein Film.; taglines Auf Deutsch.; genres Drama (de); ids Tmdb=101; people 
+  asked: de metadata for Failing (2020) (2020) in en, ids - | en metadata for Failing (2020) (2020) in en, ids Tmdb=101
+movie Silent: name Silent (2020); year 2020; overview ; taglines ; genres ; ids ; people 
+  asked: de metadata for Silent (2020) (2020) in en, ids - | en metadata for Silent (2020) (2020) in en, ids -
+movie Crowd: name Crowd (de); year 2019; overview A film.; taglines In English.; genres Drama (de); ids Tmdb=101; people Ann Actor (Actor, Heldin), Dee Double (Actor, Twin), Bob Bit (Actor, )
+  asked: de metadata for Crowd (2020) (2020) in en, ids - | en metadata for Crowd (2020) (2020) in en, ids Tmdb=101
+episode Pilot: name Pilot (remote); year ; overview The first one.; taglines ; genres ; ids ; people 
+  asked: episode metadata for Show S - S01E01 - Pilot S1E1, ids -, series ids -
+season Season 1: name Season One (remote); year ; overview Where it starts.; taglines ; genres ; ids ; people 
+  asked: season metadata for Season 1 1, ids -, series ids -
+-- a remote search, through the English provider first
+POST /Items/RemoteSearch/Movie -> 200 OK [application/json]
+[
+  {
+    "Name": "Spoken en",
+    "ProviderIds": {
+      "Tmdb": "102"
+    },
+    "ProductionYear": 2020,
+    "SearchProviderName": "Acceptance English",
+    "Artists": []
+  }
+]
+  asked: en search for Spoken (2020)
+-- search results applied
+POST /Items/RemoteSearch/Apply/<id1>?replaceAllImages=false -> 204 NoContent [-]
+(empty)
+POST /Items/RemoteSearch/Apply/<id2> -> 204 NoContent [-]
+(empty)
+POST /Items/RemoteSearch/Apply/<id3> -> 204 NoContent [-]
+(empty)
+POST /Items/RemoteSearch/Apply/<id4> -> 400 BadRequest [text/plain]
+Error processing request.
+movie Spoken: name Spoken Again (chosen); year 2020; overview A film.; taglines In English.; genres Drama; ids Imdb=tt0000777, Tmdb=102; people 
+  asked: en metadata for Spoken Again (1999) in en, ids Imdb=tt0000777,Tmdb=777 | de metadata for Spoken Again (1999) in en, ids Imdb=tt0000777,Tmdb=777
+episode Pilot: name Pilot (remote); year ; overview The first one.; taglines ; genres ; ids ; people 
+  asked: episode metadata for Pilot (remote) S1E1, ids -, series ids Tmdb=55,Tvdb=4242 | episode metadata for Pilot (remote) S1E1, ids -, series ids Tvdb=4243
+season Season 1: name Season One (remote); year ; overview Where it starts.; taglines ; genres ; ids ; people 
+  asked: season metadata for Season One (remote) 1, ids -, series ids Tvdb=4243

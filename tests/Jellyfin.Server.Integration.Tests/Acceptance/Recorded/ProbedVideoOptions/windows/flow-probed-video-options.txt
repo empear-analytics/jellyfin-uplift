@@ -1,0 +1,33 @@
+Options Music Videos: options set: 204
+Options Movies Only: options set: 204
+Options Extras Too: options set: 204
+Options Text Only: options set: 204
+Options Pictures Only: options set: 204
+Options No Subtitles: options set: 204
+-- extras-too/Titled Movie (2018)/Titled Movie (2018).mkv
+Movie "The Embedded Movie Title", sort "embedded movie title", album -, artists [], year 2018, numbers -/-
+streams: 0 Video h264; 1 Audio aac
+--   trailer First Trailer.mkv
+Trailer "The Embedded Trailer Title", sort "embedded trailer title", album -, artists [], year 2018, numbers -/-
+streams: 0 Video h264
+-- movies-only/Titled Movie (2018)/Titled Movie (2018).mkv
+Movie "The Embedded Movie Title", sort "embedded movie title", album -, artists [], year 2018, numbers -/-
+streams: 0 Video h264; 1 Audio aac
+--   trailer First Trailer.mkv
+Trailer "First", sort "first", album -, artists [], year 2018, numbers -/-
+streams: 0 Video h264
+-- musicvideos/Some Artist - Some Song.mkv
+MusicVideo "Embedded Song", sort "song embedded", album Embedded Album, artists [First Artist, Second Artist], year 2019, numbers 2/-
+streams: 0 Video h264; 1 Audio aac
+-- musicvideos/Untagged Artist - Untagged Song.mkv
+MusicVideo "Untagged Artist - Untagged Song", sort "untagged artist  untagged song", album -, artists [], year -, numbers -/-
+streams: 0 Video h264; 1 Audio aac
+-- no-subtitles/Subtitled Movie (2017)/Subtitled Movie (2017).mkv
+Movie "Subtitled Movie (2017)", sort "subtitled movie (0000002017)", album -, artists [], year 2017, numbers -/-
+streams: 0 Video h264; 1 Audio aac
+-- pictures-only/Subtitled Movie (2017)/Subtitled Movie (2017).mkv
+Movie "Subtitled Movie (2017)", sort "subtitled movie (0000002017)", album -, artists [], year 2017, numbers -/-
+streams: 0 Video h264; 1 Audio aac; 3 Subtitle PGSSUB swe
+-- text-only/Subtitled Movie (2017)/Subtitled Movie (2017).mkv
+Movie "Subtitled Movie (2017)", sort "subtitled movie (0000002017)", album -, artists [], year 2017, numbers -/-
+streams: 0 Video h264; 1 Audio aac; 2 Subtitle subrip eng

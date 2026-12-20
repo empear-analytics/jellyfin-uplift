@@ -30,27 +30,32 @@ public class MediaSourceWidthComparator : IComparer<MediaSourceInfo>
 
         if (string.Equals(x.Path, y.Path, StringComparison.OrdinalIgnoreCase))
         {
-            if (x.VideoStream is null && y.VideoStream is null)
-            {
-                return 0;
-            }
-
-            if (x.VideoStream is null)
-            {
-                return -1;
-            }
-
-            if (y.VideoStream is null)
-            {
-                return 1;
-            }
-
-            var xWidth = x.VideoStream.Width ?? 0;
-            var yWidth = y.VideoStream.Width ?? 0;
-
-            return xWidth - yWidth;
+            return CompareVideoWidths(x, y);
         }
 
         return 0;
+    }
+
+    private static int CompareVideoWidths(MediaSourceInfo x, MediaSourceInfo y)
+    {
+        if (x.VideoStream is null && y.VideoStream is null)
+        {
+            return 0;
+        }
+
+        if (x.VideoStream is null)
+        {
+            return -1;
+        }
+
+        if (y.VideoStream is null)
+        {
+            return 1;
+        }
+
+        var xWidth = x.VideoStream.Width ?? 0;
+        var yWidth = y.VideoStream.Width ?? 0;
+
+        return xWidth - yWidth;
     }
 }

@@ -107,10 +107,7 @@ namespace MediaBrowser.Providers.MediaInfo
             return DownloadSubtitles(
                 video,
                 mediaStreams,
-                skipIfEmbeddedSubtitlesPresent,
-                skipIfAudioTrackMatches,
-                requirePerfectMatch,
-                lang,
+                new SubtitleSearchOptions(skipIfEmbeddedSubtitlesPresent, skipIfAudioTrackMatches, requirePerfectMatch, lang),
                 disabledSubtitleFetchers,
                 subtitleFetcherOrder,
                 mediaType,
@@ -121,10 +118,7 @@ namespace MediaBrowser.Providers.MediaInfo
         private async Task<bool> DownloadSubtitles(
             Video video,
             IReadOnlyList<MediaStream> mediaStreams,
-            bool skipIfEmbeddedSubtitlesPresent,
-            bool skipIfAudioTrackMatches,
-            bool requirePerfectMatch,
-            string language,
+            SubtitleSearchOptions options,
             string[] disabledSubtitleFetchers,
             string[] subtitleFetcherOrder,
             VideoContentType mediaType,
@@ -132,7 +126,7 @@ namespace MediaBrowser.Providers.MediaInfo
             CancellationToken cancellationToken)
         {
             // There's already subtitles for this language
-            if (mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle && i.IsTextSubtitleStream && string.Equals(i.Language, language, StringComparison.OrdinalIgnoreCase)))
+            if (HasTextSubtitleStreamForLanguage(mediaStreams, options.Language))
             {
                 return false;
             }
@@ -147,15 +141,14 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             // There's already a default audio stream for this language
-            if (skipIfAudioTrackMatches &&
-                defaultAudioStreams.Any(i => string.Equals(i.Language, language, StringComparison.OrdinalIgnoreCase)))
+            if (options.SkipIfAudioTrackMatches &&
+                defaultAudioStreams.Any(i => string.Equals(i.Language, options.Language, StringComparison.OrdinalIgnoreCase)))
             {
                 return false;
             }
 
             // There's an internal subtitle stream for this language
-            if (skipIfEmbeddedSubtitlesPresent &&
-                mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && string.Equals(i.Language, language, StringComparison.OrdinalIgnoreCase)))
+            if (options.SkipIfEmbeddedSubtitlesPresent && HasEmbeddedSubtitleStreamForLanguage(mediaStreams, options.Language))
             {
                 return false;
             }
@@ -164,7 +157,7 @@ namespace MediaBrowser.Providers.MediaInfo
             {
                 ContentType = mediaType,
                 IndexNumber = video.IndexNumber,
-                Language = language,
+                Language = options.Language,
                 MediaPath = video.Path,
                 Name = video.Name,
                 ParentIndexNumber = video.ParentIndexNumber,
@@ -174,7 +167,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 // Stop as soon as we find something
                 SearchAllProviders = false,
 
-                IsPerfectMatch = requirePerfectMatch,
+                IsPerfectMatch = options.RequirePerfectMatch,
                 DisabledSubtitleFetchers = disabledSubtitleFetchers,
                 SubtitleFetcherOrder = subtitleFetcherOrder,
                 IsAutomated = isAutomated
@@ -209,5 +202,17 @@ namespace MediaBrowser.Providers.MediaInfo
 
             return false;
         }
+
+        private static bool HasTextSubtitleStreamForLanguage(IReadOnlyList<MediaStream> mediaStreams, string language)
+        {
+            return mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle && i.IsTextSubtitleStream && string.Equals(i.Language, language, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static bool HasEmbeddedSubtitleStreamForLanguage(IReadOnlyList<MediaStream> mediaStreams, string language)
+        {
+            return mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && string.Equals(i.Language, language, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private readonly record struct SubtitleSearchOptions(bool SkipIfEmbeddedSubtitlesPresent, bool SkipIfAudioTrackMatches, bool RequirePerfectMatch, string Language);
     }
 }

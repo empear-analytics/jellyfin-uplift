@@ -1,0 +1,19 @@
+Skips Audio: options set: 204
+Skips Embedded: options set: 204
+Skips Disabled: options set: 204
+-- after the scan
+audio/English Audio (2020)/English Audio (2020).mkv: no subtitle files
+audio/Swedish Audio (2020)/Swedish Audio (2020).mkv: Swedish Audio (2020).eng.srt
+audio/Text Subtitle (2020)/Text Subtitle (2020).mkv: no subtitle files
+disabled/Disabled Fetcher (2020)/Disabled Fetcher (2020).mkv: no subtitle files
+shows/Skipping Show/Season 1/Skipping Show S01E01.mkv: no subtitle files
+shows/Skipping Show/Season 1/Skipping Show S01E02.mkv: Skipping Show S01E02.eng.srt
+DownloadSubtitles: Completed
+-- after the downloaded files are deleted, the library scanned and the task run
+audio/English Audio (2020)/English Audio (2020).mkv: no subtitle files
+audio/Swedish Audio (2020)/Swedish Audio (2020).mkv: Swedish Audio (2020).eng.0.srt, Swedish Audio (2020).eng.srt
+audio/Text Subtitle (2020)/Text Subtitle (2020).mkv: no subtitle files
+disabled/Disabled Fetcher (2020)/Disabled Fetcher (2020).mkv: no subtitle files
+shows/Skipping Show/Season 1/Skipping Show S01E01.mkv: no subtitle files
+shows/Skipping Show/Season 1/Skipping Show S01E02.mkv: Skipping Show S01E02.eng.0.srt, Skipping Show S01E02.eng.srt
+searches: Skipping Show S01E02/eng x3, Swedish Audio (2020)/eng x3

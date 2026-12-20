@@ -1,0 +1,8 @@
+views: Folders (UserView, folders), Movies (UserView, movies), Playlists (UserView, playlists), Source Music (CollectionFolder, music), TV Shows (UserView, tvshows)
+the playlist of episodes whose series has a poster: 200 image/png, 600x600
+the playlist of episodes whose series has none: 404 NotFound
+the playlist of songs whose album has a cover: 200 image/png, 600x600
+the grouped movie view: 200 image/png, 960x540
+the grouped TV view: 200 image/png, 960x540
+the folder view: 404 NotFound
+the playlists view: 200 image/png, 960x540

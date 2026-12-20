@@ -1,0 +1,33 @@
+== after the scan
+Cut-trailer.mkv: type Trailer, name "Cut", year 2001
+Plain.mkv: type Trailer, name "Plain", year 2001
+Renamed (2003).mkv: type Trailer, name "Renamed", year 2001
+Teaser (2004).mkv: type Trailer, name "Teaser", year 2001
+clear the year of Cut-trailer.mkv: 204
+clear the year of Plain.mkv: 204
+clear the year of Renamed (2003).mkv: 204
+clear the year of Teaser (2004).mkv: 204
+== after clearing the years (Default)
+Cut-trailer.mkv: type Trailer, name "Cut", year -
+Plain.mkv: type Trailer, name "Plain", year -
+Renamed (2003).mkv: type Trailer, name "Other Title (1987)", year -
+Teaser (2004).mkv: type Trailer, name "Teaser", year -
+== after a Default refresh
+Cut-trailer.mkv: type Trailer, name "Cut", year 2001
+Plain.mkv: type Trailer, name "Plain", year -
+Renamed (2003).mkv: type Trailer, name "Other Title (1987)", year 1987
+Teaser (2004).mkv: type Trailer, name "Teaser", year -
+clear the year of Cut-trailer.mkv: 204
+clear the year of Plain.mkv: 204
+clear the year of Renamed (2003).mkv: 204
+clear the year of Teaser (2004).mkv: 204
+== after clearing the years (FullRefresh)
+Cut-trailer.mkv: type Trailer, name "Cut", year -
+Plain.mkv: type Trailer, name "Plain", year -
+Renamed (2003).mkv: type Trailer, name "Other Title (1987)", year -
+Teaser (2004).mkv: type Trailer, name "Teaser", year -
+== after a FullRefresh refresh
+Cut-trailer.mkv: type Trailer, name "Cut", year 2001
+Plain.mkv: type Trailer, name "Plain", year -
+Renamed (2003).mkv: type Trailer, name "Other Title (1987)", year 1987
+Teaser (2004).mkv: type Trailer, name "Teaser", year -

@@ -1,0 +1,112 @@
+GET /Items/<id1>/RemoteImages/Providers -> 200 OK [application/json]
+[
+  {
+    "Name": "TheMovieDb",
+    "SupportedImages": [
+      "Primary",
+      "Backdrop",
+      "Logo",
+      "Thumb"
+    ]
+  },
+  {
+    "Name": "The Open Movie Database",
+    "SupportedImages": [
+      "Primary"
+    ]
+  }
+]
+GET /Items/<id2>/RemoteImages/Providers -> 200 OK [application/json]
+[]
+GET /Items/<id3>/RemoteImages/Providers -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Items/<id1>/RemoteImages -> 200 OK [application/json]
+{
+  "Images": [],
+  "TotalRecordCount": 0,
+  "Providers": [
+    "TheMovieDb",
+    "The Open Movie Database"
+  ]
+}
+GET /Items/<id1>/RemoteImages?type=Backdrop&startIndex=0&limit=5&includeAllLanguages=true -> 200 OK [application/json]
+{
+  "Images": [],
+  "TotalRecordCount": 0,
+  "Providers": [
+    "TheMovieDb"
+  ]
+}
+GET /Items/<id1>/RemoteImages?providerName=No%20Such%20Provider -> 200 OK [application/json]
+{
+  "Images": [],
+  "TotalRecordCount": 0,
+  "Providers": [
+    "TheMovieDb",
+    "The Open Movie Database"
+  ]
+}
+GET /Items/<id4>/RemoteImages -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Items/<id1>/RemoteImages/Download?type=Primary&imageUrl=http%3A%2F%2Fupstream.acceptance.test%2Ffiles%2Fadmin-acceptance-host-poster.png -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/RemoteImages/Download?type=Backdrop&imageUrl=http%3A%2F%2Fupstream.acceptance.test%2Ffiles%2Fadmin-acceptance-host-backdrop.jpg -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/RemoteImages/Download?type=Backdrop&imageUrl=http%3A%2F%2Fupstream.acceptance.test%2Ffiles%2Fadmin-acceptance-host-backdrop.jpg -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/RemoteImages/Download?type=Logo&imageUrl=http%3A%2F%2Fupstream.acceptance.test%2Ffiles%2Fadmin-acceptance-host-page.html -> 500 InternalServerError [text/plain]
+Error processing request.
+POST /Items/<id1>/RemoteImages/Download?type=Thumb&imageUrl=http%3A%2F%2Fupstream.acceptance.test%2Ffiles%2Fadmin-acceptance-host-missing.png -> 500 InternalServerError [text/plain]
+Error processing request.
+POST /Items/<id1>/RemoteImages/Download?type=Thumb -> 400 BadRequest [text/plain]
+Error processing request.
+POST /Items/<id5>/RemoteImages/Download?type=Primary&imageUrl=http%3A%2F%2Fupstream.acceptance.test%2Ffiles%2Fadmin-acceptance-host-poster.png -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Items/<id1>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id6>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 0,
+    "ImageTag": "<id7>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\backdrop.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  },
+  {
+    "ImageType": "Backdrop",
+    "ImageIndex": 1,
+    "ImageTag": "<id8>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id1>\\backdrop1.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+upstream: GET files/poster.png, GET files/backdrop.jpg, GET files/page.html, GET files/missing.png

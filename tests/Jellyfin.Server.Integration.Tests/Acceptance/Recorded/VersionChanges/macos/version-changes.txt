@@ -1,0 +1,71 @@
+== after the scan
+Film (2000)/Film (2000) - 1080p.mkv: Movie "Film (2000)", owner -, primary -, versions [Film (2000)/Film (2000) - 720p.mkv, Film (2000)/Film (2000) - 480p.mkv], parts []
+Film (2000)/Film (2000) - 720p.mkv: Movie "Film", owner Film (2000)/Film (2000) - 1080p.mkv, primary Film (2000)/Film (2000) - 1080p.mkv, versions [], parts []
+Film (2000)/Film (2000) - 480p.mkv: Movie "Film", owner Film (2000)/Film (2000) - 1080p.mkv, primary Film (2000)/Film (2000) - 1080p.mkv, versions [], parts []
+Film (2000)/Film (2000) - 4K.mkv: no item
+Stacked (2001)/Stacked (2001) - part1.mkv: Movie "Stacked (2001)", owner -, primary -, versions [], parts [Stacked (2001)/Stacked (2001) - part2.mkv, Stacked (2001)/Stacked (2001) - part3.mkv]
+Stacked (2001)/Stacked (2001) - part2.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, versions [], parts []
+Stacked (2001)/Stacked (2001) - part3.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, versions [], parts []
+Single (2002)/Single (2002).mkv: Movie "Single (2002)", owner -, primary -, versions [], parts []
+== after files changed and a second scan
+Film (2000)/Film (2000) - 1080p.mkv: Movie "Film (2000)", owner -, primary -, versions [Film (2000)/Film (2000) - 480p.mkv, Film (2000)/Film (2000) - 4K.mkv], parts []
+Film (2000)/Film (2000) - 720p.mkv: no item
+Film (2000)/Film (2000) - 480p.mkv: Movie "Film", owner Film (2000)/Film (2000) - 1080p.mkv, primary Film (2000)/Film (2000) - 1080p.mkv, versions [], parts []
+Film (2000)/Film (2000) - 4K.mkv: Movie "Film", owner Film (2000)/Film (2000) - 1080p.mkv, primary Film (2000)/Film (2000) - 1080p.mkv, versions [], parts []
+Stacked (2001)/Stacked (2001) - part1.mkv: Movie "Stacked (2001)", owner -, primary -, versions [], parts [Stacked (2001)/Stacked (2001) - part2.mkv]
+Stacked (2001)/Stacked (2001) - part2.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, versions [], parts []
+Stacked (2001)/Stacked (2001) - part3.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, versions [], parts []
+Single (2002)/Single (2002).mkv: Movie "Single (2002)", owner -, primary -, versions [], parts []
+== resume points set
+Film (2000)/Film (2000) - 1080p.mkv: played false, position 0, play count 0
+Film (2000)/Film (2000) - 480p.mkv: played false, position 300000000, play count 0
+Film (2000)/Film (2000) - 4K.mkv: played false, position 300000000, play count 0
+Stacked (2001)/Stacked (2001) - part1.mkv: played false, position 0, play count 0
+Stacked (2001)/Stacked (2001) - part2.mkv: played false, position 0, play count 0
+Stacked (2001)/Stacked (2001) - part3.mkv: played false, position 0, play count 0
+Single (2002)/Single (2002).mkv: played false, position 300000000, play count 0
+POST /UserPlayedItems/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 1,
+  "IsFavorite": false,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id3>",
+  "ItemId": "<id1>"
+}
+POST /UserPlayedItems/<id4>?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 1,
+  "IsFavorite": false,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id5>",
+  "ItemId": "<id4>"
+}
+== the film and the single movie marked played
+Film (2000)/Film (2000) - 1080p.mkv: played true, position 0, play count 1
+Film (2000)/Film (2000) - 480p.mkv: played true, position 0, play count 0
+Film (2000)/Film (2000) - 4K.mkv: played true, position 0, play count 0
+Stacked (2001)/Stacked (2001) - part1.mkv: played false, position 0, play count 0
+Stacked (2001)/Stacked (2001) - part2.mkv: played false, position 0, play count 0
+Stacked (2001)/Stacked (2001) - part3.mkv: played false, position 0, play count 0
+Single (2002)/Single (2002).mkv: played true, position 0, play count 1
+DELETE /UserPlayedItems/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": false,
+  "Played": false,
+  "Key": "<id3>",
+  "ItemId": "<id1>"
+}
+== the film marked unplayed
+Film (2000)/Film (2000) - 1080p.mkv: played false, position 0, play count 0
+Film (2000)/Film (2000) - 480p.mkv: played false, position 0, play count 0
+Film (2000)/Film (2000) - 4K.mkv: played false, position 0, play count 0
+Stacked (2001)/Stacked (2001) - part1.mkv: played false, position 0, play count 0
+Stacked (2001)/Stacked (2001) - part2.mkv: played false, position 0, play count 0
+Stacked (2001)/Stacked (2001) - part3.mkv: played false, position 0, play count 0
+Single (2002)/Single (2002).mkv: played true, position 0, play count 1

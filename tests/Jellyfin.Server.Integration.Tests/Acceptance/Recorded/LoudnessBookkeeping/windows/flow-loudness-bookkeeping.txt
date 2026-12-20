@@ -1,0 +1,64 @@
+stand-in ffmpeg taken: True
+Gain A: loudness scan on: 204
+Gain B: loudness scan on: 204
+Gain C: loudness scan on: 204
+Gain Off: loudness scan off: 204
+Preset Album given a gain of -3 before the task
+libraries that scan loudness, in the task's order: a, b, c
+-- first run
+progress reported: 5.56 11.11 16.67 19.05 21.43 23.81 26.19 28.57 30.95 33.33 33.33 50 58.33 66.67 66.67 83.33 100 100 100
+concat lists left behind: 0
+file list given to ffmpeg for It's Loud, named its id + .concat:
+  file 'a\Gain Artist\It'\''s Loud\01 - one.flac'
+  file 'a\Gain Artist\It'\''s Loud\02 - two.flac'
+file list given to ffmpeg for Tagged Pair, named its id + .concat:
+  file 'b\Gain Artist\Tagged Pair\01 - one.flac'
+  file 'b\Gain Artist\Tagged Pair\02 - two.flac'
+file list given to ffmpeg for Three Album, named its id + .concat:
+  file 'a\Gain Artist\Three Album\01 - one.flac'
+  file 'a\Gain Artist\Three Album\02 - two.flac'
+  file 'a\Gain Artist\Three Album\03 - three.flac'
+loudness in the database:
+  MusicAlbum a\Gain Artist\It's Loud: LUFS -9.5, gain -
+  Audio a\Gain Artist\It's Loud\01 - one.flac: LUFS -11, gain -
+  Audio a\Gain Artist\It's Loud\02 - two.flac: LUFS -13, gain -
+  MusicAlbum a\Gain Artist\Preset Album: LUFS -, gain -3
+  Audio a\Gain Artist\Preset Album\01 - one.flac: LUFS -14, gain -
+  Audio a\Gain Artist\Preset Album\02 - two.flac: LUFS -15, gain -
+  MusicAlbum a\Gain Artist\Three Album: LUFS -9.5, gain -
+  Audio a\Gain Artist\Three Album\01 - one.flac: LUFS -9, gain -
+  Audio a\Gain Artist\Three Album\02 - two.flac: LUFS -10, gain -
+  Audio a\Gain Artist\Three Album\03 - three.flac: LUFS -12, gain -
+  MusicAlbum b\Gain Artist\Tagged Pair: LUFS -, gain -
+  Audio b\Gain Artist\Tagged Pair\01 - one.flac: LUFS -, gain -4.5
+  Audio b\Gain Artist\Tagged Pair\02 - two.flac: LUFS -, gain -5.5
+  MusicAlbum c\Gain Artist\Lone Album: LUFS -, gain -
+  Audio c\Gain Artist\Lone Album\01 - one.flac: LUFS -, gain -
+  MusicAlbum off\Gain Artist\Off Album: LUFS -, gain -
+  Audio off\Gain Artist\Off Album\01 - one.flac: LUFS -, gain -
+  Audio off\Gain Artist\Off Album\02 - two.flac: LUFS -, gain -
+-- second run
+progress reported: 5.56 11.11 16.67 19.05 21.43 23.81 26.19 28.57 30.95 33.33 33.33 50 58.33 66.67 66.67 83.33 100 100 100
+concat lists left behind: 0
+file list given to ffmpeg for Tagged Pair, named its id + .concat:
+  file 'b\Gain Artist\Tagged Pair\01 - one.flac'
+  file 'b\Gain Artist\Tagged Pair\02 - two.flac'
+loudness in the database:
+  MusicAlbum a\Gain Artist\It's Loud: LUFS -9.5, gain -
+  Audio a\Gain Artist\It's Loud\01 - one.flac: LUFS -11, gain -
+  Audio a\Gain Artist\It's Loud\02 - two.flac: LUFS -13, gain -
+  MusicAlbum a\Gain Artist\Preset Album: LUFS -, gain -3
+  Audio a\Gain Artist\Preset Album\01 - one.flac: LUFS -14, gain -
+  Audio a\Gain Artist\Preset Album\02 - two.flac: LUFS -15, gain -
+  MusicAlbum a\Gain Artist\Three Album: LUFS -9.5, gain -
+  Audio a\Gain Artist\Three Album\01 - one.flac: LUFS -9, gain -
+  Audio a\Gain Artist\Three Album\02 - two.flac: LUFS -10, gain -
+  Audio a\Gain Artist\Three Album\03 - three.flac: LUFS -12, gain -
+  MusicAlbum b\Gain Artist\Tagged Pair: LUFS -, gain -
+  Audio b\Gain Artist\Tagged Pair\01 - one.flac: LUFS -, gain -4.5
+  Audio b\Gain Artist\Tagged Pair\02 - two.flac: LUFS -, gain -5.5
+  MusicAlbum c\Gain Artist\Lone Album: LUFS -, gain -
+  Audio c\Gain Artist\Lone Album\01 - one.flac: LUFS -, gain -
+  MusicAlbum off\Gain Artist\Off Album: LUFS -, gain -
+  Audio off\Gain Artist\Off Album\01 - one.flac: LUFS -, gain -
+  Audio off\Gain Artist\Off Album\02 - two.flac: LUFS -, gain -

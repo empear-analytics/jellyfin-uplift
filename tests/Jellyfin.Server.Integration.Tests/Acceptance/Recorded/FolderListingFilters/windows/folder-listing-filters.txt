@@ -1,0 +1,41 @@
+edit Alpha: 204
+edit Beta: 204
+edit Gamma: 204
+UserItems: 200
+UserItems: 200
+UserFavoriteItems: 200
+UserItems: 200
+UserPlayedItems: 200
+UserItems: 200
+everything: 200 [Alpha (2001), Beta (2002), Box, Delta (2004), Film (2000), Gamma (2003), Shelf]
+liked: 200 [Alpha (2001)]
+disliked: 200 [Delta (2004)]
+favorite or liked: 200 [Alpha (2001), Beta (2002)]
+favorite: 200 [Beta (2002)]
+not favorite: 200 [Alpha (2001), Box, Delta (2004), Film (2000), Gamma (2003), Shelf]
+resumable: 200 [Gamma (2003)]
+played: 200 [Box, Film (2000)]
+unplayed: 200 [Alpha (2001), Beta (2002), Delta (2004), Gamma (2003), Shelf]
+with an overview: 200 [Alpha (2001)]
+without an overview: 200 [Beta (2002), Box, Delta (2004), Film (2000), Gamma (2003), Shelf]
+with an IMDb id: 200 [Alpha (2001)]
+without an IMDb id: 200 [Beta (2002), Box, Delta (2004), Film (2000), Gamma (2003), Shelf]
+with a TMDb id: 200 [Beta (2002)]
+without a TMDb id: 200 [Alpha (2001), Box, Delta (2004), Film (2000), Gamma (2003), Shelf]
+with a TVDB id: 200 [Gamma (2003)]
+without a TVDB id: 200 [Alpha (2001), Beta (2002), Box, Delta (2004), Film (2000), Shelf]
+with a parental rating: 200 [Alpha (2001), Beta (2002)]
+without a parental rating: 200 [Box, Delta (2004), Film (2000), Gamma (2003), Shelf]
+from either studio: 200 [Alpha (2001), Beta (2002)]
+from studio one: 200 [Alpha (2001)]
+in either genre: 200 [Alpha (2001), Beta (2002)]
+in drama or an unknown genre: 200 [Alpha (2001)]
+rated PG-13: 200 [Alpha (2001)]
+critic rating 70 or more: 200 [Alpha (2001), Beta (2002)]
+premiered 2001-01-01 or later: 200 [Alpha (2001), Beta (2002)]
+premiered 2001-01-01 or earlier: 200 [Alpha (2001), Gamma (2003)]
+season 1: 200 [Alpha (2001), Box, Delta (2004), Film (2000), Gamma (2003), Shelf]
+folders: 200 [Box, Shelf]
+not folders: 200 [Alpha (2001), Beta (2002), Delta (2004), Film (2000), Gamma (2003)]
+virtual: 200 []
+not virtual: 200 [Alpha (2001), Beta (2002), Box, Delta (2004), Film (2000), Gamma (2003), Shelf]

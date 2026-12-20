@@ -20,10 +20,7 @@ public static class ImageFormatExtensions
             ImageFormat.Bmp => MediaTypeNames.Image.Bmp,
             ImageFormat.Gif => MediaTypeNames.Image.Gif,
             ImageFormat.Jpg => MediaTypeNames.Image.Jpeg,
-            ImageFormat.Png => MediaTypeNames.Image.Png,
-            ImageFormat.Webp => MediaTypeNames.Image.Webp,
-            ImageFormat.Svg => MediaTypeNames.Image.Svg,
-            _ => throw new InvalidEnumArgumentException(nameof(format), (int)format, typeof(ImageFormat))
+            _ => GetPngWebpSvgMimeType(format)
         };
 
     /// <summary>
@@ -38,6 +35,21 @@ public static class ImageFormatExtensions
             ImageFormat.Bmp => ".bmp",
             ImageFormat.Gif => ".gif",
             ImageFormat.Jpg => ".jpg",
+            _ => GetPngWebpSvgExtension(format)
+        };
+
+    private static string GetPngWebpSvgMimeType(ImageFormat format)
+        => format switch
+        {
+            ImageFormat.Png => MediaTypeNames.Image.Png,
+            ImageFormat.Webp => MediaTypeNames.Image.Webp,
+            ImageFormat.Svg => MediaTypeNames.Image.Svg,
+            _ => throw new InvalidEnumArgumentException(nameof(format), (int)format, typeof(ImageFormat))
+        };
+
+    private static string GetPngWebpSvgExtension(ImageFormat format)
+        => format switch
+        {
             ImageFormat.Png => ".png",
             ImageFormat.Webp => ".webp",
             ImageFormat.Svg => ".svg",

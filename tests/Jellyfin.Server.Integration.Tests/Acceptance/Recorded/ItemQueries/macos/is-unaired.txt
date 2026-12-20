@@ -1,0 +1,37 @@
+GET /Items?userId=<id1>&recursive=true&isUnaired=true&includeItemTypes=Episode -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Episode 3",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2012,
+      "IndexNumber": 3,
+      "ParentIndexNumber": 1,
+      "IsFolder": false,
+      "Type": "Episode",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id4>001003",
+        "ItemId": "<id3>"
+      },
+      "SeriesName": "Show S",
+      "SeriesId": "<id5>",
+      "SeasonId": "<id6>",
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

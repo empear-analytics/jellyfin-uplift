@@ -1,0 +1,25 @@
+stand-in ffmpeg taken: True
+items: Failing (2022), Held (2021), Segmented (2020), Song
+Segmented, main playlist: 200, application/vnd.apple.mpegurl, #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-VERSION:3 | #EXT-X-TARGETDURATION:3 | #EXT-X-MEDIA-SEQUENCE:0 | #EXT-X-ENDLIST | 20 segments, first hls1/main/0.ts?..., last hls1/main/19.ts?...
+Segmented, segment 0: 200, video/mp2t, segment 0 of Segmented (2020).mkv
+Segmented, segment 1: 200, video/mp2t, segment 1 of Segmented (2020).mkv
+Segmented, segment 3: 200, video/mp2t, segment 3 of Segmented (2020).mkv
+Segmented, segment 4: 200, video/mp2t, segment 4 of Segmented (2020).mkv
+Segmented, segment 9: 200, video/mp2t, segment 9 of Segmented (2020).mkv
+Segmented, segment 12: 200, video/mp2t, segment 12 of Segmented (2020).mkv
+Segmented, segment 2: 200, video/mp2t, segment 2 of Segmented (2020).mkv
+Segmented, fMP4 segment -1: 200, video/mp4, init of Segmented (2020).mkv
+Segmented, fMP4 segment 0: 200, video/mp4, segment 0 of Segmented (2020).mkv
+Segmented, fMP4 segment 1: 200, video/mp4, segment 1 of Segmented (2020).mkv
+Segmented, a segment with a start time: 400, text/plain, 25 bytes
+Held, segment 0: 200, video/mp2t, segment 0 of Held (2021).mkv
+Held, segment 1: 200, video/mp2t, segment 1 of Held (2021).mkv
+Held, ping: 204
+Held, stop the encoding: 204
+Held, segment 2 after the stop: 200, video/mp2t, segment 2 of Held (2021).mkv
+Held, stop the encoding again: 204
+Failing, segment 0: 500, text/plain, 25 bytes
+Song, main playlist: 200, application/vnd.apple.mpegurl, #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-VERSION:3 | #EXT-X-TARGETDURATION:3 | #EXT-X-MEDIA-SEQUENCE:0 | #EXT-X-ENDLIST | 20 segments, first hls1/main/0.ts?..., last hls1/main/19.ts?...
+Song, segment 0: 200, video/mp2t, segment 0 of 01 - Song.flac
+Song, segment 3: 200, video/mp2t, segment 3 of 01 - Song.flac
+Segmented, live playlist: 200, application/vnd.apple.mpegurl, #EXT-X-VERSION:7 | #EXT-X-TARGETDURATION:6 | #EXT-X-MEDIA-SEQUENCE:0 | 4 segments, first <hash>0.ts, last <hash>3.ts

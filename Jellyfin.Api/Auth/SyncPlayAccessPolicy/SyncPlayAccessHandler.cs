@@ -1,6 +1,8 @@
+using System;
 using System.Threading.Tasks;
 using Jellyfin.Api.Extensions;
 using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Extensions;
 using MediaBrowser.Common.Extensions;
@@ -50,13 +52,22 @@ namespace Jellyfin.Api.Auth.SyncPlayAccessPolicy
 
             if (requirement.RequiredAccess == SyncPlayAccessRequirementType.HasAccess)
             {
-                if (user.SyncPlayAccess is SyncPlayUserAccessType.CreateAndJoinGroups or SyncPlayUserAccessType.JoinGroups
-                    || _syncPlayManager.IsUserActive(userId))
+                if (HasSyncPlayAccess(user, userId))
                 {
                     context.Succeed(requirement);
                 }
             }
-            else if (requirement.RequiredAccess == SyncPlayAccessRequirementType.CreateGroup)
+            else
+            {
+                HandleGroupRequirement(context, requirement, user, userId);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private void HandleGroupRequirement(AuthorizationHandlerContext context, SyncPlayAccessRequirement requirement, User user, Guid userId)
+        {
+            if (requirement.RequiredAccess == SyncPlayAccessRequirementType.CreateGroup)
             {
                 if (user.SyncPlayAccess == SyncPlayUserAccessType.CreateAndJoinGroups)
                 {
@@ -65,8 +76,7 @@ namespace Jellyfin.Api.Auth.SyncPlayAccessPolicy
             }
             else if (requirement.RequiredAccess == SyncPlayAccessRequirementType.JoinGroup)
             {
-                if (user.SyncPlayAccess == SyncPlayUserAccessType.CreateAndJoinGroups
-                    || user.SyncPlayAccess == SyncPlayUserAccessType.JoinGroups)
+                if (CanJoinGroups(user))
                 {
                     context.Succeed(requirement);
                 }
@@ -78,8 +88,18 @@ namespace Jellyfin.Api.Auth.SyncPlayAccessPolicy
                     context.Succeed(requirement);
                 }
             }
+        }
 
-            return Task.CompletedTask;
+        private static bool CanJoinGroups(User user)
+        {
+            return user.SyncPlayAccess == SyncPlayUserAccessType.CreateAndJoinGroups
+                || user.SyncPlayAccess == SyncPlayUserAccessType.JoinGroups;
+        }
+
+        private bool HasSyncPlayAccess(User user, Guid userId)
+        {
+            return user.SyncPlayAccess is SyncPlayUserAccessType.CreateAndJoinGroups or SyncPlayUserAccessType.JoinGroups
+                || _syncPlayManager.IsUserActive(userId);
         }
     }
 }

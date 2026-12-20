@@ -1,0 +1,88 @@
+POST /UserPlayedItems/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 1,
+  "IsFavorite": false,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id3>",
+  "ItemId": "<id1>"
+}
+POST /Users/<id2>/Items/<id1>/UserData -> 200 OK [application/json]
+{
+  "Rating": 10,
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 1,
+  "IsFavorite": true,
+  "Likes": true,
+  "LastPlayedDate": "<time>",
+  "Played": true,
+  "Key": "<id3>",
+  "ItemId": "<id1>"
+}
+-- items
+IsFolder,IsNotFolder: 400
+IsNotFolder,IsFolder: 400
+IsPlayed,IsUnplayed: 400
+IsUnplayed,IsPlayed: 400
+Likes,Dislikes: 400
+Dislikes,Likes: 400
+IsPlayed,IsFavorite,Likes: 200, 1 items
+IsPlayed,IsPlayed: 200, 1 items
+IsFavoriteOrLikes,IsResumable: 200, 0 items
+NoSuchFilter: 200, 5 items
+-- artists
+IsFolder,IsNotFolder: 400
+IsNotFolder,IsFolder: 400
+IsPlayed,IsUnplayed: 400
+IsUnplayed,IsPlayed: 400
+Likes,Dislikes: 400
+Dislikes,Likes: 400
+IsPlayed,IsFavorite,Likes: 200, 0 items
+IsPlayed,IsPlayed: 200, 1 items
+IsFavoriteOrLikes,IsResumable: 200, 0 items
+NoSuchFilter: 200, 1 items
+-- album artists
+IsFolder,IsNotFolder: 400
+IsNotFolder,IsFolder: 400
+IsPlayed,IsUnplayed: 400
+IsUnplayed,IsPlayed: 400
+Likes,Dislikes: 400
+Dislikes,Likes: 400
+IsPlayed,IsFavorite,Likes: 200, 0 items
+IsPlayed,IsPlayed: 200, 1 items
+IsFavoriteOrLikes,IsResumable: 200, 0 items
+NoSuchFilter: 200, 1 items
+-- channels
+IsFolder,IsNotFolder: 400
+IsNotFolder,IsFolder: 400
+IsPlayed,IsUnplayed: 400
+IsUnplayed,IsPlayed: 400
+Likes,Dislikes: 400
+Dislikes,Likes: 400
+IsPlayed,IsFavorite,Likes: 200, 0 items
+IsPlayed,IsPlayed: 200, 0 items
+IsFavoriteOrLikes,IsResumable: 200, 0 items
+NoSuchFilter: 200, 0 items
+DELETE /UserPlayedItems/<id1>?userId=<id2> -> 200 OK [application/json]
+{
+  "Rating": 10,
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": true,
+  "Likes": true,
+  "Played": false,
+  "Key": "<id3>",
+  "ItemId": "<id1>"
+}
+POST /Users/<id2>/Items/<id1>/UserData -> 200 OK [application/json]
+{
+  "Rating": 10,
+  "PlaybackPositionTicks": 0,
+  "PlayCount": 0,
+  "IsFavorite": false,
+  "Likes": true,
+  "Played": false,
+  "Key": "<id3>",
+  "ItemId": "<id1>"
+}

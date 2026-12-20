@@ -1,0 +1,13 @@
+Jo created: 200
+names-phone signs in as "Phone A": ["Phone A" custom false, user Jo, picture no]
+names-phone signs in as "Phone B": ["Phone B" custom false, user Jo, picture no]
+the administrator names names-phone "Kitchen" (204): ["Kitchen" custom true, user Jo, picture no]
+names-phone signs in as "Phone C": ["Kitchen" custom true, user Jo, picture no]
+the administrator names names-phone "" (204): ["Kitchen" custom false, user Jo, picture no]
+names-phone signs in as "Phone D": ["Phone D" custom false, user Jo, picture no]
+the administrator names names-tablet "Den" (204): []
+names-tablet signs in as "Tablet": ["Den" custom true, user Jo, picture no]
+names-tablet signs in as "Tablet Two": ["Den" custom true, user Jo, picture no]
+names-blank signs in as "": 400
+-- Jo's picture uploaded: 204
+names-phone signs in as "Phone E": ["Phone E" custom false, user Jo, picture yes]

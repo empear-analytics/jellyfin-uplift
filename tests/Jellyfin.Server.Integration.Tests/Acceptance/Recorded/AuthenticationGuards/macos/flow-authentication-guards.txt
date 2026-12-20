@@ -1,0 +1,21 @@
+-- requests that leave something out
+no app: ArgumentException, parameter request.App
+no device id: ArgumentException, parameter request.DeviceId
+no device name: ArgumentException, parameter request.DeviceName
+no app version: ArgumentException, parameter request.AppVersion
+-- who signs in
+an unknown user: AuthenticationException, Invalid username or password entered.
+Gale, wrong password: AuthenticationException, Invalid username or password entered.
+Gale, wrong password, not enforced: token issued for Gale
+Gale by id, under another name, not enforced: token issued for Gale
+Hana from her own device: token issued for Hana
+Hana from another device: SecurityException, User is not allowed access from this device.
+-- Ivo may have one session
+Ivo on his phone: token issued for Ivo
+Ivo on his tablet: SecurityException, User is at their maximum number of sessions.
+the phone's token: works
+Ivo on his phone again: SecurityException, User is at their maximum number of sessions.
+-- Gale signs in twice on one device
+Gale on her laptop: token issued for Gale
+Gale on her laptop again: token issued for Gale
+the first token: 401; the second: works

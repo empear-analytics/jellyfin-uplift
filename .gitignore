@@ -178,6 +178,8 @@ Generated_Code/
 # Visual Studio version. Backup files are not needed, because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+# ...but not the acceptance tests' recordings of the Backups suite
+!tests/Jellyfin.Server.Integration.Tests/Acceptance/Recorded/Backups/
 UpgradeLog*.XML
 UpgradeLog*.htm
 

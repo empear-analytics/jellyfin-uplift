@@ -1,0 +1,149 @@
+Bare Clip (2013) | year 2013 | artists  | album - | genres  | studios 0 | people  | ids 
+clip | year 2014 | artists  | album - | genres  | studios 0 | people  | ids 
+Duet Song | year 2011 | artists Singer One+Singer Two | album Duets | genres Pop | studios 1 | people Video Maker/Director | ids 
+Live Song | year - | artists Band | album Live Album | genres  | studios 0 | people  | ids 
+Solo Song | year 2012 | artists Singer One | album - | genres  | studios 0 | people  | ids 
+GET /Items/<id1>?userId=<id2>&fields=ArtistItems,AlbumArtists -> 200 OK [application/json]
+{
+  "Name": "Duet Song",
+  "ServerId": "<id3>",
+  "Id": "<id1>",
+  "Etag": "<id4>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "duet song",
+  "ExternalUrls": "<masked>",
+  "MediaSources": [
+    {
+      "Protocol": "File",
+      "Id": "<id1>",
+      "Path": "<media>/musicvideos-acceptance-host/Mixed/Duet Song.mkv",
+      "Type": "Default",
+      "Container": "mkv",
+      "Size": 14,
+      "Name": "Duet Song",
+      "IsRemote": false,
+      "ETag": "<id5>",
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "VideoType": "VideoFile",
+      "MediaStreams": [],
+      "MediaAttachments": [],
+      "Formats": [],
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "HasSegments": false
+    }
+  ],
+  "Path": "<media>/musicvideos-acceptance-host/Mixed/Duet Song.mkv",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Taglines": [],
+  "Genres": [
+    "Pop"
+  ],
+  "PlayAccess": "Full",
+  "ProductionYear": 2011,
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "IsFolder": false,
+  "ParentId": "<id6>",
+  "Type": "MusicVideo",
+  "People": [
+    {
+      "Name": "Video Maker",
+      "Id": "<id7>",
+      "Role": "",
+      "Type": "Director"
+    }
+  ],
+  "Studios": [
+    {
+      "Name": "Label",
+      "Id": "<id8>"
+    }
+  ],
+  "GenreItems": [
+    {
+      "Name": "Pop",
+      "Id": "<id9>"
+    }
+  ],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id10>",
+    "ItemId": "<id1>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id11>",
+  "Tags": [],
+  "Artists": [
+    "Singer One",
+    "Singer Two"
+  ],
+  "ArtistItems": [
+    {
+      "Name": "Singer One",
+      "Id": "<id12>"
+    },
+    {
+      "Name": "Singer Two",
+      "Id": "<id13>"
+    }
+  ],
+  "Album": "Duets",
+  "MediaStreams": [],
+  "VideoType": "VideoFile",
+  "ImageTags": {},
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {},
+  "Chapters": [],
+  "Trickplay": {},
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "LockedFields": [],
+  "LockData": false
+}
+GET /Items/<id1>/Similar?userId=<id2> -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items/<id1>/ExternalIdInfos -> 200 OK [application/json]
+[
+  {
+    "Name": "IMDb",
+    "Key": "Imdb"
+  },
+  {
+    "Name": "IMVDb",
+    "Key": "IMVDb"
+  },
+  {
+    "Name": "TheMovieDb",
+    "Key": "TmdbCollection",
+    "Type": "BoxSet"
+  }
+]
+&includeItemTypes=MusicVideo&artists=Singer%20One -> MusicVideo:Duet Song, MusicVideo:Solo Song
+&includeItemTypes=MusicVideo&years=2012 -> MusicVideo:Solo Song
+&includeItemTypes=MusicVideo&genres=Pop -> MusicVideo:Duet Song
+&includeItemTypes=MusicArtist,MusicAlbum,Person -> MusicArtist:Band, MusicArtist:Singer One, MusicArtist:Singer Two, Person:Video Maker
+artists: Band, Singer One, Singer Two

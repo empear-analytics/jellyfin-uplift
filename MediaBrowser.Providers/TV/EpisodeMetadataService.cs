@@ -44,30 +44,7 @@ public class EpisodeMetadataService : MetadataService<Episode, EpisodeInfo>
     {
         var updatedType = base.BeforeSaveInternal(item, isFullRefresh, updateType);
 
-        // An episode cannot end before it starts.
-        if (item.IndexNumberEnd < item.IndexNumber)
-        {
-            Logger.LogWarning(
-                "Discarding episode range end {IndexNumberEnd} preceding episode number {IndexNumber} for {Path}",
-                item.IndexNumberEnd,
-                item.IndexNumber,
-                item.Path);
-
-            item.IndexNumberEnd = null;
-            updatedType |= ItemUpdateType.MetadataImport;
-        }
-        else if (item.IndexNumberEnd.HasValue && !item.IndexNumber.HasValue)
-        {
-            // Without a first episode the end does not describe a range. Promoting it to the episode number
-            // would invent an identity the metadata never supplied, so drop the orphaned value instead.
-            Logger.LogWarning(
-                "Discarding episode range end {IndexNumberEnd} without an episode number for {Path}",
-                item.IndexNumberEnd,
-                item.Path);
-
-            item.IndexNumberEnd = null;
-            updatedType |= ItemUpdateType.MetadataImport;
-        }
+        updatedType = DiscardInvalidRangeEnd(item, updatedType);
 
         var seriesName = item.FindSeriesName();
         if (!string.Equals(item.SeriesName, seriesName, StringComparison.Ordinal))
@@ -107,6 +84,36 @@ public class EpisodeMetadataService : MetadataService<Episode, EpisodeInfo>
         return updatedType;
     }
 
+    private ItemUpdateType DiscardInvalidRangeEnd(Episode item, ItemUpdateType updatedType)
+    {
+        // An episode cannot end before it starts.
+        if (item.IndexNumberEnd < item.IndexNumber)
+        {
+            Logger.LogWarning(
+                "Discarding episode range end {IndexNumberEnd} preceding episode number {IndexNumber} for {Path}",
+                item.IndexNumberEnd,
+                item.IndexNumber,
+                item.Path);
+
+            item.IndexNumberEnd = null;
+            updatedType |= ItemUpdateType.MetadataImport;
+        }
+        else if (item.IndexNumberEnd.HasValue && !item.IndexNumber.HasValue)
+        {
+            // Without a first episode the end does not describe a range. Promoting it to the episode number
+            // would invent an identity the metadata never supplied, so drop the orphaned value instead.
+            Logger.LogWarning(
+                "Discarding episode range end {IndexNumberEnd} without an episode number for {Path}",
+                item.IndexNumberEnd,
+                item.Path);
+
+            item.IndexNumberEnd = null;
+            updatedType |= ItemUpdateType.MetadataImport;
+        }
+
+        return updatedType;
+    }
+
     /// <inheritdoc />
     protected override void MergeData(MetadataResult<Episode> source, MetadataResult<Episode> target, MetadataField[] lockedFields, bool replaceData, bool mergeMetadataSettings)
     {
@@ -115,22 +122,22 @@ public class EpisodeMetadataService : MetadataService<Episode, EpisodeInfo>
         var sourceItem = source.Item;
         var targetItem = target.Item;
 
-        if (replaceData || !targetItem.AirsBeforeSeasonNumber.HasValue)
+        if (IsReplaceableOrMissing(replaceData, targetItem.AirsBeforeSeasonNumber))
         {
             targetItem.AirsBeforeSeasonNumber = sourceItem.AirsBeforeSeasonNumber;
         }
 
-        if (replaceData || !targetItem.AirsAfterSeasonNumber.HasValue)
+        if (IsReplaceableOrMissing(replaceData, targetItem.AirsAfterSeasonNumber))
         {
             targetItem.AirsAfterSeasonNumber = sourceItem.AirsAfterSeasonNumber;
         }
 
-        if (replaceData || !targetItem.AirsBeforeEpisodeNumber.HasValue)
+        if (IsReplaceableOrMissing(replaceData, targetItem.AirsBeforeEpisodeNumber))
         {
             targetItem.AirsBeforeEpisodeNumber = sourceItem.AirsBeforeEpisodeNumber;
         }
 
-        if (replaceData || !targetItem.IndexNumberEnd.HasValue)
+        if (IsReplaceableOrMissing(replaceData, targetItem.IndexNumberEnd))
         {
             targetItem.IndexNumberEnd = sourceItem.IndexNumberEnd;
         }
@@ -138,11 +145,21 @@ public class EpisodeMetadataService : MetadataService<Episode, EpisodeInfo>
         // Episode season numbers can be set from path parsing before local metadata is merged.
         // When a provider supplies an explicit season, prefer it during provider->temp and temp->item merges,
         // but avoid clobbering provider data when existing metadata is backfilled into temp.
-        if (mergeMetadataSettings
-            && sourceItem.ParentIndexNumber.HasValue
-            && targetItem.ParentIndexNumber != sourceItem.ParentIndexNumber)
+        if (IsExplicitSeasonOverride(mergeMetadataSettings, sourceItem, targetItem))
         {
             targetItem.ParentIndexNumber = sourceItem.ParentIndexNumber;
         }
+    }
+
+    private static bool IsReplaceableOrMissing(bool replaceData, int? targetValue)
+    {
+        return replaceData || !targetValue.HasValue;
+    }
+
+    private static bool IsExplicitSeasonOverride(bool mergeMetadataSettings, Episode sourceItem, Episode targetItem)
+    {
+        return mergeMetadataSettings
+            && sourceItem.ParentIndexNumber.HasValue
+            && targetItem.ParentIndexNumber != sourceItem.ParentIndexNumber;
     }
 }

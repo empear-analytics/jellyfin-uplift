@@ -1,0 +1,30 @@
+Robin created: 200
+the administrator saves Beta {"IsFavorite":true,"PlaybackPositionTicks":100000000}: 200
+Robin saves Beta {"Played":true}: 200
+the administrator saves Alpha {"PlaybackPositionTicks":200000000}: 200
+before any id:
+  the administrator, Alpha: played false, favorite false, likes -, rating -, position 200000000; listed played false, favorite false, likes -, rating -, position 200000000
+  the administrator, Beta: played false, favorite true, likes -, rating -, position 100000000; listed played false, favorite true, likes -, rating -, position 100000000
+  Robin, Alpha: played false, favorite false, likes -, rating -, position 0; listed played false, favorite false, likes -, rating -, position 0
+  Robin, Beta: played true, favorite false, likes -, rating -, position 0; listed played true, favorite false, likes -, rating -, position 0
+-- Alpha's IMDb id set to tt0000001: 204
+the administrator saves Alpha {"Likes":true}: 200
+Robin saves Alpha {"IsFavorite":true}: 200
+with the IMDb id, after both users saved:
+  the administrator, Alpha: played false, favorite false, likes true, rating 10, position 200000000; listed played false, favorite false, likes true, rating 10, position 200000000
+  the administrator, Beta: played false, favorite true, likes -, rating -, position 100000000; listed played false, favorite true, likes -, rating -, position 100000000
+  Robin, Alpha: played false, favorite true, likes -, rating -, position 0; listed played false, favorite true, likes -, rating -, position 0
+  Robin, Beta: played true, favorite false, likes -, rating -, position 0; listed played true, favorite false, likes -, rating -, position 0
+-- Alpha's IMDb id set to nothing: 204
+the administrator saves Alpha {"Rating":7,"Played":true}: 200
+without the id, after the administrator saved:
+  the administrator, Alpha: played true, favorite false, likes true, rating 7, position 200000000; listed played true, favorite false, likes true, rating 7, position 200000000
+  the administrator, Beta: played false, favorite true, likes -, rating -, position 100000000; listed played false, favorite true, likes -, rating -, position 100000000
+  Robin, Alpha: played false, favorite true, likes -, rating -, position 0; listed played false, favorite true, likes -, rating -, position 0
+  Robin, Beta: played true, favorite false, likes -, rating -, position 0; listed played true, favorite false, likes -, rating -, position 0
+-- Alpha's IMDb id set to tt0000001: 204
+with the id back:
+  the administrator, Alpha: played true, favorite false, likes true, rating 7, position 200000000; listed played true, favorite false, likes true, rating 7, position 200000000
+  the administrator, Beta: played false, favorite true, likes -, rating -, position 100000000; listed played false, favorite true, likes -, rating -, position 100000000
+  Robin, Alpha: played false, favorite true, likes -, rating -, position 0; listed played false, favorite true, likes -, rating -, position 0
+  Robin, Beta: played true, favorite false, likes -, rating -, position 0; listed played true, favorite false, likes -, rating -, position 0

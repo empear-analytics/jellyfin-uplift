@@ -110,26 +110,17 @@ public static class XmlReaderExtensions
 
             switch (subtree.Name)
             {
-                case "name":
-                case "Name":
+                case "name" or "Name":
                     name = subtree.ReadNormalizedString();
                     break;
-                case "role":
-                case "Role":
+                case "role" or "Role":
                     role = subtree.ReadNormalizedString();
                     break;
-                case "type":
-                case "Type":
+                case "type" or "Type":
                     Enum.TryParse(subtree.ReadElementContentAsString(), true, out type);
                     break;
-                case "order":
-                case "sortorder":
-                case "SortOrder":
-                    if (subtree.TryReadInt(out var sortOrderVal))
-                    {
-                        sortOrder = sortOrderVal;
-                    }
-
+                case "order" or "sortorder" or "SortOrder":
+                    sortOrder = ReadSortOrder(subtree, sortOrder);
                     break;
                 case "thumb":
                     imageUrl = subtree.ReadNormalizedString();
@@ -190,4 +181,14 @@ public static class XmlReaderExtensions
     public static IEnumerable<PersonInfo> GetPersonArray(this XmlReader reader, PersonKind personKind)
         => reader.GetStringArray()
             .Select(part => new PersonInfo { Name = part, Type = personKind });
+
+    private static int? ReadSortOrder(XmlReader subtree, int? sortOrder)
+    {
+        if (subtree.TryReadInt(out var sortOrderVal))
+        {
+            sortOrder = sortOrderVal;
+        }
+
+        return sortOrder;
+    }
 }

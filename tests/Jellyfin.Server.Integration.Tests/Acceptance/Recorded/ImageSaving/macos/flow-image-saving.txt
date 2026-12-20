@@ -1,0 +1,240 @@
+-- uploads with the legacy naming
+folder movie: Primary 204, Backdrop 204, Backdrop 204, BoxRear 204, Thumb 204
+mixed movie: Primary 204, Backdrop 204, Backdrop 204, BoxRear 204, Thumb 204
+series: Primary 204, Backdrop 204, Backdrop 204, BoxRear 204, Thumb 204
+season 1: Primary 204, Backdrop 204, Backdrop 204, BoxRear 204, Thumb 204
+specials: Primary 204, Backdrop 204, Backdrop 204, BoxRear 204, Thumb 204
+episode: Primary 204, Backdrop 204, Backdrop 204, BoxRear 204, Thumb 204
+album: Primary 204, Backdrop 204, Backdrop 204, BoxRear 204, Thumb 204
+artist: Primary 204, Backdrop 204, Backdrop 204, BoxRear 204, Thumb 204
+-- files after the legacy uploads
+movies/Folder Movie (2001)/back.png
+movies/Folder Movie (2001)/backdrop.png
+movies/Folder Movie (2001)/backdrop1.png
+movies/Folder Movie (2001)/folder.png
+movies/Folder Movie (2001)/landscape.png
+movies/Mixed/One (2002)-back.png
+movies/Mixed/One (2002)-backdrop.png
+movies/Mixed/One (2002)-backdrop1.png
+movies/Mixed/One (2002)-landscape.png
+movies/Mixed/One (2002)-poster.png
+music/Band B/Record R/back.png
+music/Band B/Record R/backdrop.png
+music/Band B/Record R/backdrop1.png
+music/Band B/Record R/folder.png
+music/Band B/Record R/landscape.png
+music/Band B/back.png
+music/Band B/backdrop.png
+music/Band B/backdrop1.png
+music/Band B/folder.png
+music/Band B/landscape.png
+shows/Show T/Season 01/Show T - S01E01 - Pilot-thumb.png
+shows/Show T/Season 01/back.png
+shows/Show T/Season 01/backdrop1.png
+shows/Show T/Specials/back.png
+shows/Show T/Specials/backdrop1.png
+shows/Show T/back.png
+shows/Show T/backdrop.png
+shows/Show T/backdrop1.png
+shows/Show T/folder.png
+shows/Show T/landscape.png
+shows/Show T/season-specials-fanart.png
+shows/Show T/season-specials-landscape.png
+shows/Show T/season-specials-poster.png
+shows/Show T/season01-fanart.png
+shows/Show T/season01-landscape.png
+shows/Show T/season01-poster.png
+convention saved: 204
+extra thumbs saved: 204
+-- uploads with the compatible naming
+folder movie: Primary 204, Backdrop 204, Backdrop 204, Thumb 204, Banner 204, Logo 204, Art 204, Disc 204
+mixed movie: Primary 204, Backdrop 204, Backdrop 204, Thumb 204, Banner 204, Logo 204, Art 204, Disc 204
+series: Primary 204, Backdrop 204, Backdrop 204, Thumb 204, Banner 204, Logo 204, Art 204, Disc 204
+season 1: Primary 204, Backdrop 204, Backdrop 204, Thumb 204, Banner 204, Logo 204, Art 204, Disc 204
+specials: Primary 204, Backdrop 204, Backdrop 204, Thumb 204, Banner 204, Logo 204, Art 204, Disc 204
+episode: Primary 204, Backdrop 204, Backdrop 204, Thumb 204, Banner 204, Logo 204, Art 204, Disc 204
+album: Primary 204, Backdrop 204, Backdrop 204, Thumb 204, Banner 204, Logo 204, Art 204, Disc 204
+artist: Primary 204, Backdrop 204, Backdrop 204, Thumb 204, Banner 204, Logo 204, Art 204, Disc 204
+-- files after the compatible uploads
+movies/Folder Movie (2001)/back.png
+movies/Folder Movie (2001)/backdrop.png
+movies/Folder Movie (2001)/backdrop1.png
+movies/Folder Movie (2001)/banner.png
+movies/Folder Movie (2001)/clearart.png
+movies/Folder Movie (2001)/disc.png
+movies/Folder Movie (2001)/extrafanart/fanart1.png
+movies/Folder Movie (2001)/extrafanart/fanart2.png
+movies/Folder Movie (2001)/extrathumbs/thumb2.png
+movies/Folder Movie (2001)/extrathumbs/thumb3.png
+movies/Folder Movie (2001)/landscape.png
+movies/Folder Movie (2001)/logo.png
+movies/Folder Movie (2001)/poster.png
+movies/Mixed/One (2002)-back.png
+movies/Mixed/One (2002)-backdrop.png
+movies/Mixed/One (2002)-backdrop1.png
+movies/Mixed/One (2002)-banner.png
+movies/Mixed/One (2002)-clearart.png
+movies/Mixed/One (2002)-disc.png
+movies/Mixed/One (2002)-fanart2.png
+movies/Mixed/One (2002)-fanart3.png
+movies/Mixed/One (2002)-landscape.png
+movies/Mixed/One (2002)-logo.png
+movies/Mixed/One (2002)-poster.png
+music/Band B/Record R/back.png
+music/Band B/Record R/backdrop.png
+music/Band B/Record R/backdrop1.png
+music/Band B/Record R/banner.png
+music/Band B/Record R/cdart.png
+music/Band B/Record R/clearart.png
+music/Band B/Record R/extrafanart/fanart1.png
+music/Band B/Record R/extrafanart/fanart2.png
+music/Band B/Record R/extrathumbs/thumb2.png
+music/Band B/Record R/extrathumbs/thumb3.png
+music/Band B/Record R/folder.png
+music/Band B/Record R/landscape.png
+music/Band B/Record R/logo.png
+music/Band B/back.png
+music/Band B/backdrop.png
+music/Band B/backdrop1.png
+music/Band B/banner.png
+music/Band B/clearart.png
+music/Band B/disc.png
+music/Band B/extrafanart/fanart1.png
+music/Band B/extrafanart/fanart2.png
+music/Band B/extrathumbs/thumb2.png
+music/Band B/extrathumbs/thumb3.png
+music/Band B/folder.png
+music/Band B/landscape.png
+music/Band B/logo.png
+shows/Show T/Season 01/Show T - S01E01 - Pilot-thumb.png
+shows/Show T/Season 01/back.png
+shows/Show T/Season 01/backdrop1.png
+shows/Show T/Season 01/clearart.png
+shows/Show T/Season 01/disc.png
+shows/Show T/Season 01/extrafanart/fanart1.png
+shows/Show T/Season 01/extrafanart/fanart2.png
+shows/Show T/Season 01/extrathumbs/thumb2.png
+shows/Show T/Season 01/extrathumbs/thumb3.png
+shows/Show T/Specials/back.png
+shows/Show T/Specials/backdrop1.png
+shows/Show T/Specials/clearart.png
+shows/Show T/Specials/disc.png
+shows/Show T/Specials/extrafanart/fanart1.png
+shows/Show T/Specials/extrafanart/fanart2.png
+shows/Show T/Specials/extrathumbs/thumb2.png
+shows/Show T/Specials/extrathumbs/thumb3.png
+shows/Show T/back.png
+shows/Show T/backdrop.png
+shows/Show T/backdrop1.png
+shows/Show T/banner.png
+shows/Show T/clearart.png
+shows/Show T/disc.png
+shows/Show T/extrafanart/fanart1.png
+shows/Show T/extrafanart/fanart2.png
+shows/Show T/extrathumbs/thumb2.png
+shows/Show T/extrathumbs/thumb3.png
+shows/Show T/landscape.png
+shows/Show T/logo.png
+shows/Show T/poster.png
+shows/Show T/season-specials-banner.png
+shows/Show T/season-specials-fanart.png
+shows/Show T/season-specials-landscape.png
+shows/Show T/season-specials-logo.png
+shows/Show T/season-specials-poster.png
+shows/Show T/season01-banner.png
+shows/Show T/season01-fanart.png
+shows/Show T/season01-landscape.png
+shows/Show T/season01-logo.png
+shows/Show T/season01-poster.png
+-- deletions
+folder movie: Primary 204
+mixed movie: Primary 204
+series: Primary 204
+season 1: Primary 204
+specials: Primary 204
+episode: Primary 204
+album: Primary 204
+artist: Primary 204
+folder movie: Backdrop 3 204
+folder movie: Backdrop 2 204
+folder movie: Backdrop 1 204
+folder movie: Backdrop 0 204
+mixed movie: Backdrop 3 204
+mixed movie: Backdrop 2 204
+mixed movie: Backdrop 1 204
+mixed movie: Backdrop 0 204
+-- files after the deletions
+movies/Folder Movie (2001)/back.png
+movies/Folder Movie (2001)/banner.png
+movies/Folder Movie (2001)/clearart.png
+movies/Folder Movie (2001)/disc.png
+movies/Folder Movie (2001)/extrathumbs/thumb2.png
+movies/Folder Movie (2001)/extrathumbs/thumb3.png
+movies/Folder Movie (2001)/landscape.png
+movies/Folder Movie (2001)/logo.png
+movies/Mixed/One (2002)-back.png
+movies/Mixed/One (2002)-banner.png
+movies/Mixed/One (2002)-clearart.png
+movies/Mixed/One (2002)-disc.png
+movies/Mixed/One (2002)-landscape.png
+movies/Mixed/One (2002)-logo.png
+music/Band B/Record R/back.png
+music/Band B/Record R/backdrop.png
+music/Band B/Record R/backdrop1.png
+music/Band B/Record R/banner.png
+music/Band B/Record R/cdart.png
+music/Band B/Record R/clearart.png
+music/Band B/Record R/extrafanart/fanart1.png
+music/Band B/Record R/extrafanart/fanart2.png
+music/Band B/Record R/extrathumbs/thumb2.png
+music/Band B/Record R/extrathumbs/thumb3.png
+music/Band B/Record R/landscape.png
+music/Band B/Record R/logo.png
+music/Band B/back.png
+music/Band B/backdrop.png
+music/Band B/backdrop1.png
+music/Band B/banner.png
+music/Band B/clearart.png
+music/Band B/disc.png
+music/Band B/extrafanart/fanart1.png
+music/Band B/extrafanart/fanart2.png
+music/Band B/extrathumbs/thumb2.png
+music/Band B/extrathumbs/thumb3.png
+music/Band B/landscape.png
+music/Band B/logo.png
+shows/Show T/Season 01/back.png
+shows/Show T/Season 01/backdrop1.png
+shows/Show T/Season 01/clearart.png
+shows/Show T/Season 01/disc.png
+shows/Show T/Season 01/extrafanart/fanart1.png
+shows/Show T/Season 01/extrafanart/fanart2.png
+shows/Show T/Season 01/extrathumbs/thumb2.png
+shows/Show T/Season 01/extrathumbs/thumb3.png
+shows/Show T/Specials/back.png
+shows/Show T/Specials/backdrop1.png
+shows/Show T/Specials/clearart.png
+shows/Show T/Specials/disc.png
+shows/Show T/Specials/extrafanart/fanart1.png
+shows/Show T/Specials/extrafanart/fanart2.png
+shows/Show T/Specials/extrathumbs/thumb2.png
+shows/Show T/Specials/extrathumbs/thumb3.png
+shows/Show T/back.png
+shows/Show T/backdrop.png
+shows/Show T/backdrop1.png
+shows/Show T/banner.png
+shows/Show T/clearart.png
+shows/Show T/disc.png
+shows/Show T/extrafanart/fanart1.png
+shows/Show T/extrafanart/fanart2.png
+shows/Show T/extrathumbs/thumb2.png
+shows/Show T/extrathumbs/thumb3.png
+shows/Show T/landscape.png
+shows/Show T/logo.png
+shows/Show T/season-specials-banner.png
+shows/Show T/season-specials-fanart.png
+shows/Show T/season-specials-landscape.png
+shows/Show T/season-specials-logo.png
+shows/Show T/season01-banner.png
+shows/Show T/season01-fanart.png
+shows/Show T/season01-landscape.png
+shows/Show T/season01-logo.png

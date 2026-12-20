@@ -1,0 +1,12 @@
+-- after the migration with no old activity log
+no entries from the old activity log
+old files: none
+-- after the migration with an old activity log without an activity table
+no entries from the old activity log
+old files: activitylog.db
+-- after the migration with an old activity log
+Signed in: type LegacySession, user the administrator, severity Information, overview Signed in from the living room, short overview Living room, item none, created 2020-01-02
+Library scanned: type LegacyTask, user no user, severity Warning, overview none, short overview none, item abc123, created 2020-01-03
+Strange level: type LegacyTask, user no user, severity Trace, overview none, short overview none, item none, created 2020-01-04
+Unknown old user: type LegacySession, user no user, severity Error, overview none, short overview none, item none, created 2020-01-05
+old files: activitylog.db.old

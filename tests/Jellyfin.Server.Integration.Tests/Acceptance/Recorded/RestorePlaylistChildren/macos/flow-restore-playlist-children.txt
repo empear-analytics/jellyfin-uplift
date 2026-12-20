@@ -1,0 +1,34 @@
+Lost All: made with [Charlie, Alpha, Delta]: 200
+Lost Some: made with [Alpha, Bravo, Charlie]: 200
+Kept All: made with [Delta, Bravo]: 200
+Lost All, Names A Missing File: made with [Bravo, Alpha]: 200
+Lost All, Unreadable File: made with [Alpha]: 200
+Lost All, File Lists None: made with [Charlie]: 200
+-- as made
+Lost All: [Charlie (Manual, 0), Alpha (Manual, 1), Delta (Manual, 2)]
+Lost Some: [Alpha (Manual, 0), Bravo (Manual, 1), Charlie (Manual, 2)]
+Kept All: [Delta (Manual, 0), Bravo (Manual, 1)]
+Lost All, Names A Missing File: [Bravo (Manual, 0), Alpha (Manual, 1)]
+Lost All, Unreadable File: [Alpha (Manual, 0)]
+Lost All, File Lists None: [Charlie (Manual, 0)]
+-- as an older server left them
+Lost All: []
+Lost Some: [Alpha (Manual, 0), Charlie (Manual, 2)]
+Kept All: [Delta (Manual, 0), Bravo (Manual, 1)]
+Lost All, Names A Missing File: []
+Lost All, Unreadable File: []
+Lost All, File Lists None: []
+-- after the migration
+Lost All: [Charlie (Manual, 0), Alpha (Manual, 1), Delta (Manual, 2)]
+Lost Some: [Alpha (Manual, 0), Charlie (Manual, 2)]
+Kept All: [Delta (Manual, 0), Bravo (Manual, 1)]
+Lost All, Names A Missing File: [Bravo (Manual, 0), Alpha (Manual, 1)]
+Lost All, Unreadable File: []
+Lost All, File Lists None: []
+-- after the migration is run again
+Lost All: [Charlie (Manual, 0), Alpha (Manual, 1), Delta (Manual, 2)]
+Lost Some: [Alpha (Manual, 0), Charlie (Manual, 2)]
+Kept All: [Delta (Manual, 0), Bravo (Manual, 1)]
+Lost All, Names A Missing File: [Bravo (Manual, 0), Alpha (Manual, 1)]
+Lost All, Unreadable File: []
+Lost All, File Lists None: []

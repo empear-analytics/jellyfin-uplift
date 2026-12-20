@@ -1,0 +1,23 @@
+second folder added: 204
+grouping turned off: 204
+shows: 4
+-- series-grouped/Custom Show: Custom Show, year -, children 1 / 1, recursive 1, aspect -, ids [Custom=custom-show-key]
+   seasons: Season 1 (series-grouped/Custom Show/Season 1)
+   children: Season Season 1
+   episodes: series-grouped/Custom Show/Season 1/Custom Show S01E01.mkv
+   extras: 
+-- series-grouped/Twin Show: Twin Show, year -, children 2 / 2, recursive 3, aspect -, ids []
+   seasons: Season 1 (series-grouped/Twin Show/Season 1), Season 2 (series-grouped/Twin Show/Season 2)
+   children: Season Season 1, Season Season 2
+   episodes: series-grouped/Twin Show/Season 1/Twin Show S01E01.mkv, series-grouped/Twin Show/Season 1/Twin Show S01E02.mkv, series-grouped/Twin Show/Season 2/Twin Show S02E01.mkv
+   extras: Behind The Twins (Unknown)
+-- series-mixed/Old Show (1987): Old Show (1987), year -, children 1 / 1, recursive 1, aspect -, ids []
+   seasons: Season 1 (series-mixed/Old Show (1987)/Season 1)
+   children: Season Season 1
+   episodes: series-mixed/Old Show (1987)/Season 1/Old Show S01E01.mkv
+   extras: 
+-- series-ungrouped/Lone Show: Lone Show, year -, children 1 / 1, recursive 2, aspect -, ids []
+   seasons: Season 1 (series-ungrouped/Lone Show/Season 1)
+   children: Season Season 1
+   episodes: series-ungrouped/Lone Show/Season 1/Lone Show S01E01.mkv, series-ungrouped/Lone Show/Season 1/Lone Show S01E02.mkv
+   extras: Behind The Lone (Unknown)

@@ -84,7 +84,7 @@ namespace MediaBrowser.LocalMetadata.Images
             if (item.SupportsLocalMetadata)
             {
                 // Episode has its own provider
-                if (item is Episode || (item is Audio && item is not AudioBook) || item is Photo)
+                if (IsItemWithOwnImageProvider(item))
                 {
                     return false;
                 }
@@ -92,6 +92,11 @@ namespace MediaBrowser.LocalMetadata.Images
                 return true;
             }
 
+            return SupportsVirtualSeason(item);
+        }
+
+        private static bool SupportsVirtualSeason(BaseItem item)
+        {
             if (item.LocationType == LocationType.Virtual)
             {
                 var season = item as Season;
@@ -103,6 +108,11 @@ namespace MediaBrowser.LocalMetadata.Images
             }
 
             return false;
+        }
+
+        private static bool IsItemWithOwnImageProvider(BaseItem item)
+        {
+            return item is Episode || (item is Audio && item is not AudioBook) || item is Photo;
         }
 
         private static IEnumerable<FileSystemMetadata> GetFiles(BaseItem item, bool includeDirectories, IDirectoryService directoryService)
@@ -134,7 +144,7 @@ namespace MediaBrowser.LocalMetadata.Images
 
             var list = new List<LocalImageInfo>();
 
-            PopulateImages(item, list, files, true, directoryService);
+            PopulateImages(item, list, files, new SeriesFolderLookup(true, directoryService));
 
             return list;
         }
@@ -167,99 +177,179 @@ namespace MediaBrowser.LocalMetadata.Images
 
             var list = new List<LocalImageInfo>();
 
-            PopulateImages(item, list, files.ToList(), false, directoryService);
+            PopulateImages(item, list, files.ToList(), new SeriesFolderLookup(false, directoryService));
 
             return list;
         }
 
-        private void PopulateImages(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, bool supportParentSeriesFiles, IDirectoryService directoryService)
+        private void PopulateImages(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, SeriesFolderLookup seriesLookup)
         {
-            if (supportParentSeriesFiles)
-            {
-                if (item is Season season)
-                {
-                    PopulateSeasonImagesFromSeriesFolder(season, images, directoryService);
-                }
-            }
+            PopulateSeasonImagesIfSupported(item, images, seriesLookup);
 
             var imagePrefix = item.FileNameWithoutExtension + "-";
             var isInMixedFolder = item.IsInMixedFolder;
 
-            PopulatePrimaryImages(item, images, files, imagePrefix, isInMixedFolder);
+            PopulatePrimaryImages(item, new ImageFolderContext(images, files, imagePrefix, isInMixedFolder));
 
-            var added = false;
             var isEpisode = item is Episode;
             var isSong = item.GetType() == typeof(Audio);
             var isPerson = item is Person;
 
+            var imageContext = new ImageFolderContext(images, files, imagePrefix, isInMixedFolder);
+
             // Logo
-            if (!isEpisode && !isSong && !isPerson)
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
-                added = AddImage(files, images, "logo", imagePrefix, isInMixedFolder, ImageType.Logo);
-                if (!added)
-                {
-                    AddImage(files, images, "clearlogo", imagePrefix, isInMixedFolder, ImageType.Logo);
-                }
+                AddFirstOfTwoImages(imageContext, "logo", "clearlogo", ImageType.Logo);
             }
 
             // Art
-            if (!isEpisode && !isSong && !isPerson)
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
-                AddImage(files, images, "clearart", imagePrefix, isInMixedFolder, ImageType.Art);
+                AddImage(new NamedImageFolder(files, images, "clearart", imagePrefix, isInMixedFolder), ImageType.Art);
             }
 
-            // For music albums, prefer cdart before disc
-            if (item is MusicAlbum)
-            {
-                added = AddImage(files, images, "cdart", imagePrefix, isInMixedFolder, ImageType.Disc);
-
-                if (!added)
-                {
-                    AddImage(files, images, "disc", imagePrefix, isInMixedFolder, ImageType.Disc);
-                }
-            }
-            else if (item is Video || item is BoxSet)
-            {
-                added = AddImage(files, images, "disc", imagePrefix, isInMixedFolder, ImageType.Disc);
-
-                if (!added)
-                {
-                    added = AddImage(files, images, "cdart", imagePrefix, isInMixedFolder, ImageType.Disc);
-                }
-
-                if (!added)
-                {
-                    AddImage(files, images, "discart", imagePrefix, isInMixedFolder, ImageType.Disc);
-                }
-            }
+            AddDiscImages(item, imageContext);
 
             // Banner
-            if (!isEpisode && !isSong && !isPerson)
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
-                AddImage(files, images, "banner", imagePrefix, isInMixedFolder, ImageType.Banner);
+                AddImage(new NamedImageFolder(files, images, "banner", imagePrefix, isInMixedFolder), ImageType.Banner);
             }
 
-            // Thumb
-            if (!isEpisode && !isSong && !isPerson)
-            {
-                added = AddImage(files, images, "landscape", imagePrefix, isInMixedFolder, ImageType.Thumb);
-                if (!added)
-                {
-                    AddImage(files, images, "thumb", imagePrefix, isInMixedFolder, ImageType.Thumb);
-                }
-            }
+            AddThumbImages(imageContext, isEpisode, isSong, isPerson);
 
-            if (!isEpisode && !isSong && !isPerson)
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
             {
-                PopulateBackdrops(item, images, files, imagePrefix, isInMixedFolder);
+                PopulateBackdrops(item, imageContext);
             }
         }
 
-        private void PopulatePrimaryImages(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, string imagePrefix, bool isInMixedFolder)
+        private void PopulateSeasonImagesIfSupported(BaseItem item, List<LocalImageInfo> images, SeriesFolderLookup seriesLookup)
+        {
+            if (seriesLookup.SupportParentSeriesFiles)
+            {
+                if (item is Season season)
+                {
+                    PopulateSeasonImagesFromSeriesFolder(season, images, seriesLookup.DirectoryService);
+                }
+            }
+        }
+
+        private static bool IsStandaloneArtworkItem(bool isEpisode, bool isSong, bool isPerson)
+        {
+            return !isEpisode && !isSong && !isPerson;
+        }
+
+        private void AddThumbImages(ImageFolderContext context, bool isEpisode, bool isSong, bool isPerson)
+        {
+            // Thumb
+            if (IsStandaloneArtworkItem(isEpisode, isSong, isPerson))
+            {
+                AddFirstOfTwoImages(context, "landscape", "thumb", ImageType.Thumb);
+            }
+        }
+
+        private void AddFirstOfTwoImages(ImageFolderContext context, string firstName, string secondName, ImageType type)
+        {
+            var added = AddImage(new NamedImageFolder(context.Files, context.Images, firstName, context.ImagePrefix, context.IsInMixedFolder), type);
+            if (!added)
+            {
+                AddImage(new NamedImageFolder(context.Files, context.Images, secondName, context.ImagePrefix, context.IsInMixedFolder), type);
+            }
+        }
+
+        private void AddDiscImages(BaseItem item, ImageFolderContext context)
+        {
+            // For music albums, prefer cdart before disc
+            if (item is MusicAlbum)
+            {
+                AddFirstOfTwoImages(context, "cdart", "disc", ImageType.Disc);
+            }
+            else
+            {
+                AddVideoDiscImages(item, context);
+            }
+        }
+
+        private void AddVideoDiscImages(BaseItem item, ImageFolderContext context)
+        {
+            bool added;
+
+            if (item is Video || item is BoxSet)
+            {
+                added = AddImage(new NamedImageFolder(context.Files, context.Images, "disc", context.ImagePrefix, context.IsInMixedFolder), ImageType.Disc);
+
+                if (!added)
+                {
+                    added = AddImage(new NamedImageFolder(context.Files, context.Images, "cdart", context.ImagePrefix, context.IsInMixedFolder), ImageType.Disc);
+                }
+
+                if (!added)
+                {
+                    AddImage(new NamedImageFolder(context.Files, context.Images, "discart", context.ImagePrefix, context.IsInMixedFolder), ImageType.Disc);
+                }
+            }
+        }
+
+        private void PopulatePrimaryImages(BaseItem item, ImageFolderContext context)
+        {
+            var imageFileNames = GetPrimaryImageFileNames(item);
+
+            if (AddFileNamePrimaryImage(item, context.Files, context.Images))
+            {
+                return;
+            }
+
+            if (AddPrefixedPrimaryImage(imageFileNames, context.Files, context.Images, context.ImagePrefix))
+            {
+                return;
+            }
+
+            if (!context.IsInMixedFolder)
+            {
+                foreach (var name in imageFileNames)
+                {
+                    if (AddImage(new ImageLookup(context.Files, context.Images, name, ImageType.Primary)))
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+
+        private static bool AddFileNamePrimaryImage(BaseItem item, List<FileSystemMetadata> files, List<LocalImageInfo> images)
+        {
+            var fileNameWithoutExtension = item.FileNameWithoutExtension;
+            if (!string.IsNullOrEmpty(fileNameWithoutExtension))
+            {
+                if (AddImage(new ImageLookup(files, images, fileNameWithoutExtension, ImageType.Primary)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool AddPrefixedPrimaryImage(string[] imageFileNames, List<FileSystemMetadata> files, List<LocalImageInfo> images, string imagePrefix)
+        {
+            foreach (var name in imageFileNames)
+            {
+                if (AddImage(new ImageLookup(files, images, name, ImageType.Primary), imagePrefix))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string[] GetPrimaryImageFileNames(BaseItem item)
         {
             string[] imageFileNames;
 
-            if (item is MusicAlbum || item is MusicArtist || item is PhotoAlbum)
+            if (IsMusicOrPhotoAlbumItem(item))
             {
                 // these prefer folder
                 imageFileNames = _musicImageFileNames;
@@ -273,7 +363,7 @@ namespace MediaBrowser.LocalMetadata.Images
             {
                 imageFileNames = _seriesImageFileNames;
             }
-            else if (item is Video && item is not Episode)
+            else if (IsNonEpisodeVideo(item))
             {
                 imageFileNames = _videoImageFileNames;
             }
@@ -282,36 +372,20 @@ namespace MediaBrowser.LocalMetadata.Images
                 imageFileNames = _commonImageFileNames;
             }
 
-            var fileNameWithoutExtension = item.FileNameWithoutExtension;
-            if (!string.IsNullOrEmpty(fileNameWithoutExtension))
-            {
-                if (AddImage(files, images, fileNameWithoutExtension, ImageType.Primary))
-                {
-                    return;
-                }
-            }
-
-            foreach (var name in imageFileNames)
-            {
-                if (AddImage(files, images, name, ImageType.Primary, imagePrefix))
-                {
-                    return;
-                }
-            }
-
-            if (!isInMixedFolder)
-            {
-                foreach (var name in imageFileNames)
-                {
-                    if (AddImage(files, images, name, ImageType.Primary))
-                    {
-                        return;
-                    }
-                }
-            }
+            return imageFileNames;
         }
 
-        private void PopulateBackdrops(BaseItem item, List<LocalImageInfo> images, List<FileSystemMetadata> files, string imagePrefix, bool isInMixedFolder)
+        private static bool IsMusicOrPhotoAlbumItem(BaseItem item)
+        {
+            return item is MusicAlbum || item is MusicArtist || item is PhotoAlbum;
+        }
+
+        private static bool IsNonEpisodeVideo(BaseItem item)
+        {
+            return item is Video && item is not Episode;
+        }
+
+        private void PopulateBackdrops(BaseItem item, ImageFolderContext context)
         {
             if (!string.IsNullOrEmpty(item.Path))
             {
@@ -319,29 +393,29 @@ namespace MediaBrowser.LocalMetadata.Images
 
                 if (!string.IsNullOrEmpty(name))
                 {
-                    AddImage(files, images, name + "-fanart", ImageType.Backdrop, imagePrefix);
+                    AddImage(new ImageLookup(context.Files, context.Images, name + "-fanart", ImageType.Backdrop), context.ImagePrefix);
 
                     // Support without the prefix if it's in its own folder
-                    if (!isInMixedFolder)
+                    if (!context.IsInMixedFolder)
                     {
-                        AddImage(files, images, name + "-fanart", ImageType.Backdrop);
+                        AddImage(new ImageLookup(context.Files, context.Images, name + "-fanart", ImageType.Backdrop));
                     }
                 }
             }
 
-            PopulateBackdrops(images, files, imagePrefix, "fanart", "fanart-", isInMixedFolder, ImageType.Backdrop);
-            PopulateBackdrops(images, files, imagePrefix, "background", "background-", isInMixedFolder, ImageType.Backdrop);
-            PopulateBackdrops(images, files, imagePrefix, "art", "art-", isInMixedFolder, ImageType.Backdrop);
+            PopulateBackdrops(new BackdropSearch(context.Images, context.Files, context.ImagePrefix, "fanart", "fanart-", context.IsInMixedFolder, ImageType.Backdrop));
+            PopulateBackdrops(new BackdropSearch(context.Images, context.Files, context.ImagePrefix, "background", "background-", context.IsInMixedFolder, ImageType.Backdrop));
+            PopulateBackdrops(new BackdropSearch(context.Images, context.Files, context.ImagePrefix, "art", "art-", context.IsInMixedFolder, ImageType.Backdrop));
 
-            var extraFanartFolder = files
+            var extraFanartFolder = context.Files
                 .FirstOrDefault(i => string.Equals(i.Name, "extrafanart", StringComparison.OrdinalIgnoreCase));
 
             if (extraFanartFolder is not null)
             {
-                PopulateBackdropsFromExtraFanart(extraFanartFolder.FullName, images);
+                PopulateBackdropsFromExtraFanart(extraFanartFolder.FullName, context.Images);
             }
 
-            PopulateBackdrops(images, files, imagePrefix, "backdrop", "backdrop", isInMixedFolder, ImageType.Backdrop);
+            PopulateBackdrops(new BackdropSearch(context.Images, context.Files, context.ImagePrefix, "backdrop", "backdrop", context.IsInMixedFolder, ImageType.Backdrop));
         }
 
         private void PopulateBackdropsFromExtraFanart(string path, List<LocalImageInfo> images)
@@ -355,15 +429,15 @@ namespace MediaBrowser.LocalMetadata.Images
             }));
         }
 
-        private void PopulateBackdrops(List<LocalImageInfo> images, List<FileSystemMetadata> files, string imagePrefix, string firstFileName, string subsequentFileNamePrefix, bool isInMixedFolder, ImageType type)
+        private void PopulateBackdrops(BackdropSearch search)
         {
-            AddImage(files, images, imagePrefix + firstFileName, type);
+            AddImage(new ImageLookup(search.Files, search.Images, search.ImagePrefix + search.FirstFileName, search.Type));
 
             var unfound = 0;
             for (var i = 1; i <= 20; i++)
             {
                 // Screenshot Image
-                var found = AddImage(files, images, imagePrefix + subsequentFileNamePrefix + i, type);
+                var found = AddImage(new ImageLookup(search.Files, search.Images, search.ImagePrefix + search.SubsequentFileNamePrefix + i, search.Type));
 
                 if (!found)
                 {
@@ -376,25 +450,32 @@ namespace MediaBrowser.LocalMetadata.Images
                 }
             }
 
+            AddUnprefixedBackdrops(search);
+        }
+
+        private void AddUnprefixedBackdrops(BackdropSearch search)
+        {
             // Support without the prefix
-            if (!isInMixedFolder)
+            if (search.IsInMixedFolder)
             {
-                AddImage(files, images, firstFileName, type);
+                return;
+            }
 
-                unfound = 0;
-                for (var i = 1; i <= 20; i++)
+            AddImage(new ImageLookup(search.Files, search.Images, search.FirstFileName, search.Type));
+
+            var unfound = 0;
+            for (var i = 1; i <= 20; i++)
+            {
+                // Screenshot Image
+                var found = AddImage(new ImageLookup(search.Files, search.Images, search.SubsequentFileNamePrefix + i, search.Type));
+
+                if (!found)
                 {
-                    // Screenshot Image
-                    var found = AddImage(files, images, subsequentFileNamePrefix + i, type);
+                    unfound++;
 
-                    if (!found)
+                    if (unfound >= 3)
                     {
-                        unfound++;
-
-                        if (unfound >= 3)
-                        {
-                            break;
-                        }
+                        break;
                     }
                 }
             }
@@ -429,20 +510,20 @@ namespace MediaBrowser.LocalMetadata.Images
 
             foreach (var filename in filenamePrefixes)
             {
-                AddImage(seriesFiles, images, filename + "-poster", ImageType.Primary);
-                AddImage(seriesFiles, images, filename + "-fanart", ImageType.Backdrop);
-                AddImage(seriesFiles, images, filename + "-banner", ImageType.Banner);
-                AddImage(seriesFiles, images, filename + "-landscape", ImageType.Thumb);
+                AddImage(new ImageLookup(seriesFiles, images, filename + "-poster", ImageType.Primary));
+                AddImage(new ImageLookup(seriesFiles, images, filename + "-fanart", ImageType.Backdrop));
+                AddImage(new ImageLookup(seriesFiles, images, filename + "-banner", ImageType.Banner));
+                AddImage(new ImageLookup(seriesFiles, images, filename + "-landscape", ImageType.Thumb));
             }
         }
 
-        private bool AddImage(List<FileSystemMetadata> files, List<LocalImageInfo> images, string name, string imagePrefix, bool isInMixedFolder, ImageType type)
+        private bool AddImage(NamedImageFolder folder, ImageType type)
         {
-            var added = AddImage(files, images, name, type, imagePrefix);
+            var added = AddImage(new ImageLookup(folder.Files, folder.Images, folder.Name, type), folder.ImagePrefix);
 
-            if (!isInMixedFolder)
+            if (!folder.IsInMixedFolder)
             {
-                if (AddImage(files, images, name, type))
+                if (AddImage(new ImageLookup(folder.Files, folder.Images, folder.Name, type)))
                 {
                     added = true;
                 }
@@ -451,19 +532,19 @@ namespace MediaBrowser.LocalMetadata.Images
             return added;
         }
 
-        private static bool AddImage(IReadOnlyList<FileSystemMetadata> files, List<LocalImageInfo> images, string name, ImageType type, string? prefix = null)
+        private static bool AddImage(ImageLookup lookup, string? prefix = null)
         {
-            var image = GetImage(files, name, prefix);
+            var image = GetImage(lookup.Files, lookup.Name, prefix);
 
             if (image is null)
             {
                 return false;
             }
 
-            images.Add(new LocalImageInfo
+            lookup.Images.Add(new LocalImageInfo
             {
                 FileInfo = image,
-                Type = type
+                Type = lookup.Type
             });
 
             return true;
@@ -475,15 +556,13 @@ namespace MediaBrowser.LocalMetadata.Images
             for (var i = 0; i < files.Count; i++)
             {
                 var file = files[i];
-                if (file.IsDirectory || file.Length <= 0)
+                if (IsDirectoryOrEmptyFile(file))
                 {
                     continue;
                 }
 
                 var fileName = Path.GetFileNameWithoutExtension(file.FullName.AsSpan());
-                if (fileName.Length == fileNameLength
-                    && fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                    && fileName.EndsWith(name, StringComparison.OrdinalIgnoreCase))
+                if (IsMatchingImageFileName(fileName, fileNameLength, prefix, name))
                 {
                     return file;
                 }
@@ -491,5 +570,27 @@ namespace MediaBrowser.LocalMetadata.Images
 
             return null;
         }
+
+        private static bool IsDirectoryOrEmptyFile(FileSystemMetadata file)
+        {
+            return file.IsDirectory || file.Length <= 0;
+        }
+
+        private static bool IsMatchingImageFileName(ReadOnlySpan<char> fileName, int fileNameLength, string? prefix, string name)
+        {
+            return fileName.Length == fileNameLength
+                && fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                && fileName.EndsWith(name, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private readonly record struct ImageFolderContext(List<LocalImageInfo> Images, List<FileSystemMetadata> Files, string ImagePrefix, bool IsInMixedFolder);
+
+        private readonly record struct SeriesFolderLookup(bool SupportParentSeriesFiles, IDirectoryService DirectoryService);
+
+        private readonly record struct NamedImageFolder(List<FileSystemMetadata> Files, List<LocalImageInfo> Images, string Name, string ImagePrefix, bool IsInMixedFolder);
+
+        private readonly record struct ImageLookup(IReadOnlyList<FileSystemMetadata> Files, List<LocalImageInfo> Images, string Name, ImageType Type);
+
+        private readonly record struct BackdropSearch(List<LocalImageInfo> Images, List<FileSystemMetadata> Files, string ImagePrefix, string FirstFileName, string SubsequentFileNamePrefix, bool IsInMixedFolder, ImageType Type);
     }
 }

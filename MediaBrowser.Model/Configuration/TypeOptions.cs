@@ -331,7 +331,27 @@ namespace MediaBrowser.Model.Configuration
 
         public ImageOption GetImageOptions(ImageType type)
         {
-            foreach (var i in ImageOptions)
+            var found = FindImageOption(ImageOptions, type);
+            if (found is not null)
+            {
+                return found;
+            }
+
+            if (DefaultImageOptions.TryGetValue(Type, out ImageOption[] options))
+            {
+                found = FindImageOption(options, type);
+                if (found is not null)
+                {
+                    return found;
+                }
+            }
+
+            return DefaultInstance;
+        }
+
+        private static ImageOption FindImageOption(ImageOption[] options, ImageType type)
+        {
+            foreach (var i in options)
             {
                 if (i.Type == type)
                 {
@@ -339,18 +359,7 @@ namespace MediaBrowser.Model.Configuration
                 }
             }
 
-            if (DefaultImageOptions.TryGetValue(Type, out ImageOption[] options))
-            {
-                foreach (var i in options)
-                {
-                    if (i.Type == type)
-                    {
-                        return i;
-                    }
-                }
-            }
-
-            return DefaultInstance;
+            return null;
         }
 
         public int GetLimit(ImageType type)

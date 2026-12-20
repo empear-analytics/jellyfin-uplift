@@ -1,0 +1,15 @@
+GET /Items/Counts?userId=<id1> -> 200 OK [application/json]
+{
+  "MovieCount": 5,
+  "SeriesCount": 1,
+  "EpisodeCount": 3,
+  "ArtistCount": 1,
+  "ProgramCount": 0,
+  "TrailerCount": 0,
+  "SongCount": 4,
+  "AlbumCount": 1,
+  "MusicVideoCount": 0,
+  "BoxSetCount": 0,
+  "BookCount": 0,
+  "ItemCount": 19
+}

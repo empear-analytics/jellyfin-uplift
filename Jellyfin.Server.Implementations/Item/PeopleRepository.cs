@@ -67,15 +67,7 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             count = distinctNameCount ?? dbQuery.Count();
         }
 
-        if (filter.StartIndex.HasValue && filter.StartIndex > 0)
-        {
-            dbQuery = dbQuery.Skip(filter.StartIndex.Value);
-        }
-
-        if (filter.Limit > 0)
-        {
-            dbQuery = dbQuery.Take(filter.Limit);
-        }
+        dbQuery = ApplyPaging(dbQuery, filter);
 
         return new QueryResult<PersonInfo>
         {
@@ -95,6 +87,13 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             .Distinct()
             .OrderBy(e => e);
 
+        dbQuery = ApplyPaging(dbQuery, filter);
+
+        return dbQuery.ToArray();
+    }
+
+    private static IQueryable<T> ApplyPaging<T>(IQueryable<T> dbQuery, InternalPeopleQuery filter)
+    {
         if (filter.StartIndex.HasValue && filter.StartIndex > 0)
         {
             dbQuery = dbQuery.Skip(filter.StartIndex.Value);
@@ -105,7 +104,7 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             dbQuery = dbQuery.Take(filter.Limit);
         }
 
-        return dbQuery.ToArray();
+        return dbQuery;
     }
 
     /// <inheritdoc />
@@ -137,23 +136,7 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
 
         // Most library scans refresh unchanged local metadata. Avoid opening a write
         // transaction when the item's people mappings, order and roles are unchanged.
-        var incomingCredits = distinctCredits
-            .Select((credit, index) => new
-            {
-                Key = (credit.LoweredName, credit.PersonType, credit.LoweredRole),
-                Role = credit.Person.Role,
-                ListOrder = index,
-                SortOrder = credit.Person.SortOrder
-            })
-            .ToDictionary(e => e.Key);
-        var mappingsAreUnchanged = existingMaps.Count == incomingCredits.Count
-            && existingMaps.All(map =>
-                incomingCredits.TryGetValue(
-                    (map.People.Name.ToLowerInvariant(), map.People.PersonType ?? string.Empty, map.Role?.ToLowerInvariant() ?? string.Empty),
-                    out var incoming)
-                && map.ListOrder == incoming.ListOrder
-                && map.SortOrder == incoming.SortOrder
-                && string.Equals(map.Role ?? string.Empty, incoming.Role, StringComparison.OrdinalIgnoreCase));
+        var mappingsAreUnchanged = AreMappingsUnchanged(existingMaps, distinctCredits);
 
         if (mappingsAreUnchanged)
         {
@@ -171,17 +154,7 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
         // Query each person type separately so SQLite can use IX_Peoples_NameLower.
         // Combining the two fields into `lower(Name) || '-' || PersonType` forces a full
         // scan of Peoples for every media item, which is prohibitive during a large import.
-        var existingPersons = new List<People>();
-        foreach (var personTypeGroup in distinctPersons.GroupBy(e => e.PersonType, StringComparer.Ordinal))
-        {
-            var names = personTypeGroup
-                .Select(e => e.LoweredName)
-                .ToArray();
-
-            existingPersons.AddRange(context.Peoples
-                .Where(e => e.PersonType == personTypeGroup.Key && names.Contains(e.Name.ToLower()))
-                .ToArray());
-        }
+        var existingPersons = LoadExistingPersons(context, distinctPersons);
 
         var existingPersonKeys = existingPersons.Select(e => (e.Name.ToLowerInvariant(), e.PersonType ?? string.Empty)).ToHashSet();
 
@@ -194,18 +167,88 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
 
         // The Peoples table can hold case-only duplicates, so keep the first match per key just as
         // the previous First() lookup did.
+        var personsEntities = IndexPersonEntities(toAdd, existingPersons);
+        var existingMapsByCredit = IndexExistingMaps(existingMaps);
+
+        ApplyCredits(context, itemId, distinctCredits, personsEntities, existingMapsByCredit, existingMaps);
+
+        var droppedCredits = existingMaps.Select(e => e.PeopleId).Distinct().ToArray();
+        context.PeopleBaseItemMap.RemoveRange(existingMaps);
+
+        context.SaveChanges();
+
+        // Nothing else ever deletes a credit row, so one left without a single mapping outlives the
+        // credit it stood for: it keeps a person of that name off the dead-person sweep, which only
+        // sees items no credit names, and keeps the name in every by-name list. That is how a credit
+        // a provider dropped, or one a broken provider result invented, becomes impossible to clean up.
+        DeleteCreditsWithoutMapping(context, droppedCredits);
+
+        context.SaveChanges();
+        transaction.Commit();
+    }
+
+    private static bool AreMappingsUnchanged(List<PeopleBaseItemMap> existingMaps, (PersonInfo Person, string LoweredName, string PersonType, string LoweredRole)[] distinctCredits)
+    {
+        var incomingCredits = distinctCredits
+            .Select((credit, index) => new
+            {
+                Key = (credit.LoweredName, credit.PersonType, credit.LoweredRole),
+                Role = credit.Person.Role,
+                ListOrder = index,
+                SortOrder = credit.Person.SortOrder
+            })
+            .ToDictionary(e => e.Key);
+        return existingMaps.Count == incomingCredits.Count
+            && existingMaps.All(map =>
+                incomingCredits.TryGetValue(
+                    (map.People.Name.ToLowerInvariant(), map.People.PersonType ?? string.Empty, map.Role?.ToLowerInvariant() ?? string.Empty),
+                    out var incoming)
+                && map.ListOrder == incoming.ListOrder
+                && map.SortOrder == incoming.SortOrder
+                && string.Equals(map.Role ?? string.Empty, incoming.Role, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static List<People> LoadExistingPersons(JellyfinDbContext context, (PersonInfo Person, string LoweredName, string PersonType, string LoweredRole)[] distinctPersons)
+    {
+        var existingPersons = new List<People>();
+        foreach (var personTypeGroup in distinctPersons.GroupBy(e => e.PersonType, StringComparer.Ordinal))
+        {
+            var names = personTypeGroup
+                .Select(e => e.LoweredName)
+                .ToArray();
+
+            existingPersons.AddRange(context.Peoples
+                .Where(e => e.PersonType == personTypeGroup.Key && names.Contains(e.Name.ToLower()))
+                .ToArray());
+        }
+
+        return existingPersons;
+    }
+
+    private static Dictionary<(string LoweredName, string PersonType), People> IndexPersonEntities(People[] toAdd, List<People> existingPersons)
+    {
         var personsEntities = new Dictionary<(string LoweredName, string PersonType), People>();
         foreach (var entity in toAdd.Concat(existingPersons))
         {
             personsEntities.TryAdd((entity.Name.ToLowerInvariant(), entity.PersonType ?? string.Empty), entity);
         }
 
+        return personsEntities;
+    }
+
+    private static Dictionary<(string LoweredName, string PersonType, string LoweredRole), PeopleBaseItemMap> IndexExistingMaps(List<PeopleBaseItemMap> existingMaps)
+    {
         var existingMapsByCredit = new Dictionary<(string LoweredName, string PersonType, string LoweredRole), PeopleBaseItemMap>();
         foreach (var map in existingMaps)
         {
             existingMapsByCredit.TryAdd((map.People.Name.ToLowerInvariant(), map.People.PersonType ?? string.Empty, map.Role?.ToLowerInvariant() ?? string.Empty), map);
         }
 
+        return existingMapsByCredit;
+    }
+
+    private static void ApplyCredits(JellyfinDbContext context, Guid itemId, (PersonInfo Person, string LoweredName, string PersonType, string LoweredRole)[] distinctCredits, Dictionary<(string LoweredName, string PersonType), People> personsEntities, Dictionary<(string LoweredName, string PersonType, string LoweredRole), PeopleBaseItemMap> existingMapsByCredit, List<PeopleBaseItemMap> existingMaps)
+    {
         var listOrder = 0;
 
         foreach (var credit in distinctCredits)
@@ -235,20 +278,6 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
 
             listOrder++;
         }
-
-        var droppedCredits = existingMaps.Select(e => e.PeopleId).Distinct().ToArray();
-        context.PeopleBaseItemMap.RemoveRange(existingMaps);
-
-        context.SaveChanges();
-
-        // Nothing else ever deletes a credit row, so one left without a single mapping outlives the
-        // credit it stood for: it keeps a person of that name off the dead-person sweep, which only
-        // sees items no credit names, and keeps the name in every by-name list. That is how a credit
-        // a provider dropped, or one a broken provider result invented, becomes impossible to clean up.
-        DeleteCreditsWithoutMapping(context, droppedCredits);
-
-        context.SaveChanges();
-        transaction.Commit();
     }
 
     /// <inheritdoc/>
@@ -399,6 +428,17 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
 
     private IQueryable<People> TranslateQuery(IQueryable<People> query, JellyfinDbContext context, InternalPeopleQuery filter)
     {
+        query = ApplyUserFilters(query, context, filter);
+        query = ApplyItemFilters(query, context, filter);
+        query = ApplyPersonTypeFilters(query, filter);
+        query = ApplyMaxListOrderFilter(query, filter);
+        query = ApplyNameFilters(query, filter);
+
+        return query;
+    }
+
+    private IQueryable<People> ApplyFavoriteFilter(IQueryable<People> query, JellyfinDbContext context, InternalPeopleQuery filter)
+    {
         if (filter.User is not null && filter.IsFavorite.HasValue)
         {
             var personType = itemTypeLookup.BaseItemKindNames[BaseItemKind.Person];
@@ -415,6 +455,13 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             query = query.Where(e => favoriteNames.Contains(e.Name));
         }
 
+        return query;
+    }
+
+    private IQueryable<People> ApplyUserFilters(IQueryable<People> query, JellyfinDbContext context, InternalPeopleQuery filter)
+    {
+        query = ApplyFavoriteFilter(query, context, filter);
+
         if (filter.AccessFilter is not null)
         {
             // Keep only people credited on at least one item the user can see.
@@ -430,6 +477,11 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             query = query.Where(e => context.BaseItems.Any(b => b.Type == personType && b.Name == e.Name));
         }
 
+        return query;
+    }
+
+    private IQueryable<People> ApplyItemFilters(IQueryable<People> query, JellyfinDbContext context, InternalPeopleQuery filter)
+    {
         if (!filter.ItemId.IsEmpty())
         {
             var itemId = filter.ItemId;
@@ -453,6 +505,11 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
                 .Contains(e.Id));
         }
 
+        return query;
+    }
+
+    private IQueryable<People> ApplyPersonTypeFilters(IQueryable<People> query, InternalPeopleQuery filter)
+    {
         var queryPersonTypes = filter.PersonTypes.Where(IsValidPersonType).ToList();
         if (queryPersonTypes.Count > 0)
         {
@@ -466,11 +523,21 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             query = query.Where(e => !queryExcludePersonTypes.Contains(e.PersonType));
         }
 
+        return query;
+    }
+
+    private static IQueryable<People> ApplyMaxListOrderFilter(IQueryable<People> query, InternalPeopleQuery filter)
+    {
         if (filter.MaxListOrder.HasValue && !filter.ItemId.IsEmpty())
         {
             query = query.Where(e => e.BaseItems!.Any(w => w.ItemId == filter.ItemId && w.ListOrder <= filter.MaxListOrder.Value));
         }
 
+        return query;
+    }
+
+    private static IQueryable<People> ApplyNameFilters(IQueryable<People> query, InternalPeopleQuery filter)
+    {
         if (!string.IsNullOrWhiteSpace(filter.NameContains))
         {
             var nameContainsUpper = filter.NameContains.ToUpper();

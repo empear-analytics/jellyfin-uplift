@@ -41,6 +41,7 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// libraries are created in a temp folder, so their ids depend on the machine: outputs record
 /// names, not ids, and mask folders. Set JELLYFIN_ACCEPTANCE_RECORD=1 to (re)record.
 /// </remarks>
+[TestCaseOrderer(typeof(OrdinalTestCaseOrderer))]
 public sealed class LibraryServicesAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {
     private const string UserDataUser = "acceptance-user-data";
@@ -319,7 +320,7 @@ public sealed class LibraryServicesAcceptanceTests : IClassFixture<AcceptanceApp
             await manager.AddVirtualFolder(type.ToString(), type, new LibraryOptions { PathInfos = [new MediaPathInfo(folder)] }, false);
         }
 
-        await manager.ValidateMediaLibrary(new Progress<double>(), CancellationToken.None);
+        await _factory.ScanLibraryAsync();
         var folders = manager.GetUserRootFolder().Children.OfType<CollectionFolder>()
             .Where(f => f.CollectionType is not null)
             .OrderBy(f => f.Name, StringComparer.Ordinal)

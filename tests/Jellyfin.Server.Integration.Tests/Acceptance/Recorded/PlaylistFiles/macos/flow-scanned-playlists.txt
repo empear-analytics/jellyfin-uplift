@@ -1,0 +1,885 @@
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=Playlist&sortBy=SortName&fields=Path,ChildCount,MediaType&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Extended",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "Path": "<media>/playlists-acceptance-host/Extended.m3u",
+      "ChannelId": null,
+      "RunTimeTicks": 0,
+      "IsFolder": true,
+      "Type": "Playlist",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id4>",
+        "ItemId": "<id3>"
+      },
+      "ChildCount": 5,
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Folder List",
+      "ServerId": "<id2>",
+      "Id": "<id5>",
+      "Path": "<media>/playlists-acceptance-host/Folder List [playlist]",
+      "ChannelId": null,
+      "RunTimeTicks": 0,
+      "IsFolder": true,
+      "Type": "Playlist",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id6>",
+        "ItemId": "<id5>"
+      },
+      "ChildCount": 0,
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Shout",
+      "ServerId": "<id2>",
+      "Id": "<id7>",
+      "Path": "<media>/playlists-acceptance-host/Shout.pls",
+      "ChannelId": null,
+      "RunTimeTicks": 0,
+      "IsFolder": true,
+      "Type": "Playlist",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "ChildCount": 4,
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Unicode",
+      "ServerId": "<id2>",
+      "Id": "<id9>",
+      "Path": "<media>/playlists-acceptance-host/Unicode.m3u8",
+      "ChannelId": null,
+      "RunTimeTicks": 0,
+      "IsFolder": true,
+      "Type": "Playlist",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "ChildCount": 4,
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Windows",
+      "ServerId": "<id2>",
+      "Id": "<id11>",
+      "Path": "<media>/playlists-acceptance-host/Windows.wpl",
+      "ChannelId": null,
+      "RunTimeTicks": 0,
+      "IsFolder": true,
+      "Type": "Playlist",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id12>",
+        "ItemId": "<id11>"
+      },
+      "ChildCount": 4,
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Xml List",
+      "ServerId": "<id2>",
+      "Id": "<id13>",
+      "Path": "<media>/playlists-acceptance-host/Xml List",
+      "ChannelId": null,
+      "RunTimeTicks": 0,
+      "IsFolder": true,
+      "Type": "Playlist",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id14>",
+        "ItemId": "<id13>"
+      },
+      "ChildCount": 2,
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Zune",
+      "ServerId": "<id2>",
+      "Id": "<id15>",
+      "Path": "<media>/playlists-acceptance-host/Zune.zpl",
+      "ChannelId": null,
+      "RunTimeTicks": 0,
+      "IsFolder": true,
+      "Type": "Playlist",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id16>",
+        "ItemId": "<id15>"
+      },
+      "ChildCount": 4,
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 7,
+  "StartIndex": 0
+}
+-- Extended
+GET /Playlists/<id3>/Items?userId=<id1>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "PlaylistItemId": "<id19>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id19>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "PlaylistItemId": "<id19>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id19>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}
+GET /Playlists/<id3> -> 200 OK [application/json]
+{
+  "OpenAccess": true,
+  "Shares": [],
+  "ItemIds": [
+    "<id17>",
+    "<id19>",
+    "<id19>",
+    "<id17>",
+    "<id17>"
+  ]
+}
+-- Folder List
+GET /Playlists/<id5>/Items?userId=<id1>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Playlists/<id5> -> 200 OK [application/json]
+{
+  "OpenAccess": true,
+  "Shares": [],
+  "ItemIds": []
+}
+-- Shout
+GET /Playlists/<id7>/Items?userId=<id1>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "PlaylistItemId": "<id19>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id19>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "PlaylistItemId": "<id19>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id19>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Playlists/<id7> -> 200 OK [application/json]
+{
+  "OpenAccess": true,
+  "Shares": [],
+  "ItemIds": [
+    "<id17>",
+    "<id19>",
+    "<id19>",
+    "<id17>"
+  ]
+}
+-- Unicode
+GET /Playlists/<id9>/Items?userId=<id1>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "PlaylistItemId": "<id19>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id19>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Playlists/<id9> -> 200 OK [application/json]
+{
+  "OpenAccess": true,
+  "Shares": [],
+  "ItemIds": [
+    "<id17>",
+    "<id19>",
+    "<id17>",
+    "<id17>"
+  ]
+}
+-- Windows
+GET /Playlists/<id11>/Items?userId=<id1>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "PlaylistItemId": "<id19>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id19>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "PlaylistItemId": "<id19>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id19>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Playlists/<id11> -> 200 OK [application/json]
+{
+  "OpenAccess": true,
+  "Shares": [],
+  "ItemIds": [
+    "<id17>",
+    "<id19>",
+    "<id19>",
+    "<id17>"
+  ]
+}
+-- Xml List
+GET /Playlists/<id13>/Items?userId=<id1>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - Third",
+      "ServerId": "<id2>",
+      "Id": "<id20>",
+      "PlaylistItemId": "<id20>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist B/Album Two/01 - Third.flac",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - Third",
+        "ItemId": "<id20>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id21>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+GET /Playlists/<id13> -> 200 OK [application/json]
+{
+  "OpenAccess": true,
+  "Shares": [],
+  "ItemIds": [
+    "<id20>",
+    "<id17>"
+  ]
+}
+-- Zune
+GET /Playlists/<id15>/Items?userId=<id1>&fields=Path&enableImages=false -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Second",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "PlaylistItemId": "<id19>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/02 - Second.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Second",
+        "ItemId": "<id19>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "01 - First",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "PlaylistItemId": "<id17>",
+      "HasLyrics": false,
+      "Path": "<media>/playlists-acceptance-host/Artist A/Album One/01 - First.mp3",
+      "ChannelId": null,
+      "IsFolder": false,
+      "Type": "Audio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - First",
+        "ItemId": "<id17>"
+      },
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id18>",
+      "AlbumArtists": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Playlists/<id15> -> 200 OK [application/json]
+{
+  "OpenAccess": true,
+  "Shares": [],
+  "ItemIds": [
+    "<id17>",
+    "<id19>",
+    "<id17>",
+    "<id17>"
+  ]
+}

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -7,13 +8,20 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Emby.Server.Implementations.ScheduledTasks.Tasks;
+using Jellyfin.Data;
+using Jellyfin.Data.Enums;
+using Jellyfin.Data.Events;
+using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Common.Net;
+using MediaBrowser.Controller.Collections;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Persistence;
+using MediaBrowser.Controller.Providers;
 using MediaBrowser.MediaEncoding.Transcoding;
+using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -29,10 +37,11 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// The in-memory test server for the acceptance tests: ffmpeg launches are replaced by a
 /// <see cref="RecordingTranscodeManager"/>, and library items are created directly.
 /// </summary>
-public sealed class AcceptanceApplicationFactory : JellyfinApplicationFactory
+public class AcceptanceApplicationFactory : JellyfinApplicationFactory
 {
     private readonly SemaphoreSlim _setupLock = new(1, 1);
     private string? _accessToken;
+    private string? _adminName;
 
     public AcceptanceApplicationFactory()
         : this(Path.Combine(Path.GetTempPath(), "jellyfin-test-data", "acceptance-host-" + Path.GetFileNameWithoutExtension(Path.GetRandomFileName())))
@@ -166,11 +175,202 @@ public sealed class AcceptanceApplicationFactory : JellyfinApplicationFactory
     /// <returns>The administrator's access token.</returns>
     private async Task<string> CompleteStartupAsync(HttpClient client)
     {
+        var accessToken = string.Empty;
+        await WaitForLibraryScanAsync(async () => accessToken = await AuthHelper.CompleteStartupAsync(client));
+        return accessToken;
+    }
+
+    /// <summary>
+    /// Scans the library and waits for the scan to finish.
+    /// </summary>
+    /// <remarks>
+    /// ILibraryManager.ValidateMediaLibrary only queues the scan task and returns at once, so
+    /// awaiting it waits for nothing; see <see cref="CompleteStartupAsync"/> for why a scan
+    /// running in the background breaks the tests.
+    /// </remarks>
+    /// <returns>A task that completes when the scan has finished.</returns>
+    public async Task ScanLibraryAsync()
+    {
+        await WaitForLibraryScanAsync(() => Services.GetRequiredService<ILibraryManager>()
+            .ValidateMediaLibrary(new Progress<double>(), CancellationToken.None));
+        await FixMisnamedShowsAsync();
+    }
+
+    /// <summary>
+    /// Queues a scheduled task, cancelling a run of it in progress, and waits for the queued run
+    /// to finish.
+    /// </summary>
+    /// <remarks>
+    /// Saving a tuner host or a listings provider queues the guide refresh in the background, and
+    /// each save cancels the run the previous one started. Waiting for a run that started after
+    /// this call makes sure the last configuration change is in the guide.
+    /// </remarks>
+    /// <typeparam name="T">The task.</typeparam>
+    /// <returns>A task that completes when the run has finished.</returns>
+    public async Task RunTaskAsync<T>()
+        where T : IScheduledTask
+    {
+        var taskManager = Services.GetRequiredService<ITaskManager>();
+        var worker = taskManager.ScheduledTasks.First(t => t.ScheduledTask is T);
+        var queued = DateTime.UtcNow;
+        taskManager.CancelIfRunningAndQueue<T>();
+        var deadline = DateTime.UtcNow.AddMinutes(5);
+        while (worker.State != TaskState.Idle || worker.LastExecutionResult is null || worker.LastExecutionResult.StartTimeUtc < queued)
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                var last = worker.LastExecutionResult;
+                var lastRun = last is null ? "none" : $"{last.Status}, started {(last.StartTimeUtc < queued ? "before" : "after")} it was queued, {last.ErrorMessage ?? "no error"}";
+                throw new TimeoutException($"{typeof(T).Name} did not finish within five minutes: state {worker.State}, progress {worker.CurrentProgress?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"}, last run {lastRun}.");
+            }
+
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(TaskCompletionStatus.Completed, worker.LastExecutionResult.Status);
+    }
+
+    /// <summary>
+    /// Adds the library that holds the collections, as the first new collection would, and waits
+    /// for the scan that starts.
+    /// </summary>
+    /// <remarks>
+    /// The first collection adds this library, which starts a scan in the background while the
+    /// collection is being made. A scan that overlaps a collection being made or changed can save
+    /// it without its members, and a playlist without its items; adding the library first keeps
+    /// that scan apart from them.
+    /// </remarks>
+    /// <returns>A task that completes when the scan has finished.</returns>
+    public async Task AddCollectionsLibraryAsync()
+    {
+        await Services.GetRequiredService<ICollectionManager>().GetCollectionsFolder(true);
+        await RunTaskAsync<RefreshMediaLibraryTask>();
+    }
+
+    /// <summary>
+    /// Sends a request that queues metadata refreshes, and waits for them to end, so that they do
+    /// not change items while later requests read them.
+    /// </summary>
+    /// <remarks>
+    /// The provider manager raises its refresh event for folders only, and a refresh may change
+    /// nothing, so there is nothing of the refreshed item's own to wait for. The manager works
+    /// through its queue one item at a time, highest priority first; a refresh of an empty marker
+    /// folder queued behind the others, at the lowest priority, ends after them. A library scan
+    /// removes the marker, which is no library; when it is gone it is made and queued again.
+    /// </remarks>
+    /// <param name="send">Sends the request.</param>
+    /// <returns>A task that completes when the refreshes have ended.</returns>
+    public async Task WhileRefreshingAsync(Func<Task> send)
+    {
+        var libraryManager = Services.GetRequiredService<ILibraryManager>();
+        var providers = Services.GetRequiredService<IProviderManager>();
+        var id = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes("acceptance/refresh-marker")).AsSpan(0, 16));
+        void EnsureMarker()
+        {
+            if (libraryManager.GetItemById(id) is null)
+            {
+                var path = Path.Combine(MediaFolder, "refresh-marker-" + Path.GetFileName(Root));
+                Directory.CreateDirectory(path);
+                var root = libraryManager.RootFolder;
+                libraryManager.CreateItem(new Folder { Id = id, Name = "refresh-marker", Path = path, ParentId = root.Id }, root);
+            }
+        }
+
+        EnsureMarker();
+
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnCompleted(object? sender, GenericEventArgs<BaseItem> e)
+        {
+            if (e.Argument.Id.Equals(id))
+            {
+                done.TrySetResult();
+            }
+        }
+
+        providers.RefreshCompleted += OnCompleted;
+        try
+        {
+            await send();
+            var deadline = DateTime.UtcNow.AddMinutes(2);
+            while (true)
+            {
+                EnsureMarker();
+                providers.QueueRefresh(id, new MetadataRefreshOptions(new DirectoryService(Services.GetRequiredService<IFileSystem>())), RefreshPriority.Low);
+                try
+                {
+                    await done.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+                    break;
+                }
+                catch (TimeoutException) when (DateTime.UtcNow < deadline)
+                {
+                    // Still busy, or the marker was removed by a scan: queue it again.
+                }
+            }
+
+            await FixMisnamedShowsAsync();
+        }
+        finally
+        {
+            providers.RefreshCompleted -= OnCompleted;
+        }
+    }
+
+    /// <summary>
+    /// Refreshes the shows of the tests that are named after a folder above their own.
+    /// </summary>
+    /// <remarks>
+    /// Right after a scan a show is sometimes named after a folder above its own (such as the
+    /// test's media folder) instead of its own folder or NFO title. That race is a finding of its
+    /// own; so that recordings do not depend on it, such a show is refreshed, and each time this
+    /// happens a line is added to series-name-fixes.log in <see cref="MediaFolder"/> and written to
+    /// the test output (not to the recordings). Nothing is waited for when no show is misnamed.
+    /// </remarks>
+    private async Task FixMisnamedShowsAsync()
+    {
+        var libraryManager = Services.GetRequiredService<ILibraryManager>();
+        var misnamed = libraryManager.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.Series], Recursive = true })
+            .Where(s => s.Path is { } path && path.StartsWith(MediaFolder, StringComparison.Ordinal) && IsNamedAfterFolderAbove(path, s.Name))
+            .ToList();
+        if (misnamed.Count == 0)
+        {
+            return;
+        }
+
+        var fileSystem = Services.GetRequiredService<IFileSystem>();
+        foreach (var show in misnamed)
+        {
+            var wrong = show.Name;
+            await show.RefreshMetadata(
+                new MetadataRefreshOptions(new DirectoryService(fileSystem)) { MetadataRefreshMode = MetadataRefreshMode.FullRefresh, ImageRefreshMode = MetadataRefreshMode.Default },
+                TestContext.Current.CancellationToken);
+            var after = libraryManager.GetItemById(show.Id)?.Name;
+            var line = $"{DateTime.UtcNow:O} {TestContext.Current.Test?.TestDisplayName}: show at {Path.GetFileName(show.Path)} was named \"{wrong}\", after a refresh \"{after}\"";
+            TestContext.Current.TestOutputHelper?.WriteLine("series-name fix: " + line);
+            await File.AppendAllTextAsync(Path.Combine(MediaFolder, "series-name-fixes.log"), line + Environment.NewLine, TestContext.Current.CancellationToken);
+        }
+
+        static bool IsNamedAfterFolderAbove(string path, string? name)
+        {
+            for (var folder = Path.GetDirectoryName(path); !string.IsNullOrEmpty(folder); folder = Path.GetDirectoryName(folder))
+            {
+                if (string.Equals(Path.GetFileName(folder), name, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    private async Task WaitForLibraryScanAsync(Func<Task> trigger)
+    {
         var taskManager = Services.GetRequiredService<ITaskManager>();
         var scanned = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnTaskCompleted(object? sender, TaskCompletionEventArgs e)
         {
-            if (e.Task.ScheduledTask is RefreshMediaLibraryTask)
+            // A scan the trigger cancelled also completes; wait for the one that ran to the end.
+            if (e.Task.ScheduledTask is RefreshMediaLibraryTask && e.Result.Status == TaskCompletionStatus.Completed)
             {
                 scanned.TrySetResult();
             }
@@ -179,9 +379,8 @@ public sealed class AcceptanceApplicationFactory : JellyfinApplicationFactory
         taskManager.TaskCompleted += OnTaskCompleted;
         try
         {
-            var accessToken = await AuthHelper.CompleteStartupAsync(client);
+            await trigger();
             await scanned.Task.WaitAsync(TimeSpan.FromMinutes(5), TestContext.Current.CancellationToken);
-            return accessToken;
         }
         finally
         {
@@ -191,7 +390,9 @@ public sealed class AcceptanceApplicationFactory : JellyfinApplicationFactory
 
     /// <summary>
     /// Masks what differs between runs and machines: the access token, the server root and the
-    /// media folder, each as is, with forward slashes and in ffmpeg's filter escaping (C\:/...).
+    /// media folder, each as is, escaped for a URL, with forward slashes and in ffmpeg's filter escaping (C\:/...),
+    /// and the administrator's name as a JSON string, which the startup wizard takes from the
+    /// operating system's account.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <returns>The masked text.</returns>
@@ -200,12 +401,16 @@ public sealed class AcceptanceApplicationFactory : JellyfinApplicationFactory
         if (_accessToken is not null)
         {
             text = text.Replace(_accessToken, "<token>", StringComparison.Ordinal);
+            _adminName ??= Services.GetRequiredService<IUserManager>().GetUsers()
+                .First(u => u.HasPermission(PermissionKind.IsAdministrator)).Username;
+            text = text.Replace("\"" + _adminName + "\"", "\"<admin>\"", StringComparison.Ordinal);
         }
 
         foreach (var (folder, label) in new[] { (Root, "<root>"), (MediaFolder, "<media>") })
         {
             var forward = folder.Replace('\\', '/');
-            text = text.Replace(folder, label, StringComparison.Ordinal)
+            text = text.Replace(Uri.EscapeDataString(folder), label, StringComparison.OrdinalIgnoreCase)
+                .Replace(folder, label, StringComparison.Ordinal)
                 .Replace(folder.Replace("\\", "\\\\", StringComparison.Ordinal), label, StringComparison.Ordinal)
                 .Replace(forward.Replace(":", "\\:", StringComparison.Ordinal), label, StringComparison.Ordinal)
                 .Replace(forward, label, StringComparison.Ordinal);

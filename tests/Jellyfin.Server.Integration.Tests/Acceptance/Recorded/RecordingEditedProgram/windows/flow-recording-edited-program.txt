@@ -1,0 +1,68 @@
+recording folder, NFO files and images on: 204
+listings: 200
+airing: Bare Programme (movie , series ), Painted Film (movie true, series ), Painted Show (movie , series true)
+Painted Film edited: 204
+Painted Film given a logo: 204
+Painted Film's people after the edit: none
+Painted Show edited: 204
+timer for Bare Programme: 204
+timer for Painted Film: 204
+timer for Painted Show: 204
+timers left: 
+-- files after recording
+Bare Programme/Bare Programme <date>.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Bare Programme</title>
+  <dateadded><date></dateadded>
+  <plot />
+  <lockdata>true</lockdata>
+  <studio />
+</movie>
+Bare Programme/Bare Programme <date>.ts
+Painted Film/Painted Film <date>.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Painted Film</title>
+  <originaltitle>Film Peint</originaltitle>
+  <premiered><date></premiered>
+  <releasedate><date></releasedate>
+  <dateadded><date></dateadded>
+  <plot>A film in colour.</plot>
+  <genre>Movie</genre>
+  <collectionnumber>777</collectionnumber>
+  <id>tt0000042</id>
+  <imdbid>tt0000042</imdbid>
+  <tvdbid>424242</tvdbid>
+  <tmdbid>4242</tmdbid>
+  <criticrating>88</criticrating>
+  <tagline>Every frame a brushstroke.</tagline>
+  <studio />
+</movie>
+Painted Film/Painted Film <date>.ts
+Painted Film/fanart.png: 640x360
+Painted Film/logo.png: 400x100
+Painted Film/poster.png: 200x300
+Painted Show/Season 1/Painted Show S01E03 First Stroke-thumb.png: 320x180
+Painted Show/Season 1/Painted Show S01E03 First Stroke.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <title>First Stroke</title>
+  <aired><date></aired>
+  <episode>3</episode>
+  <season>1</season>
+  <dateadded><date></dateadded>
+  <plot />
+  <genre>Series</genre>
+  <genre>Arts</genre>
+  <imdbid>tt0000043</imdbid>
+  <tvdbid>434343</tvdbid>
+  <tmdbid>4343</tmdbid>
+  <studio />
+</episodedetails>
+Painted Show/Season 1/Painted Show S01E03 First Stroke.ts
+Painted Show/tvshow.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<tvshow>
+  <title>Painted Show</title>
+</tvshow>

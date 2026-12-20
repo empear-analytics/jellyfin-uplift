@@ -1,0 +1,512 @@
+-- as administrator
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Quinn",
+  "ServerId": "<id1>",
+  "Id": "<id2>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+-- as administrator
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Robin",
+  "ServerId": "<id1>",
+  "Id": "<id3>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+-- users added to a session, and taken away
+POST /Sessions/<id4>/User/<id3> -> 204 NoContent [-]
+(empty)
+POST /Sessions/<id4>/User/<id3> -> 204 NoContent [-]
+(empty)
+GET /Sessions?deviceId=sessions-quinn -> 200 OK [application/json]
+[
+  {
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "IsMuted": false,
+      "RepeatMode": "RepeatNone",
+      "PlaybackOrder": "Default"
+    },
+    "AdditionalUsers": [
+      {
+        "UserId": "<id3>",
+        "UserName": "Robin"
+      }
+    ],
+    "Capabilities": {
+      "PlayableMediaTypes": [],
+      "SupportedCommands": [],
+      "SupportsMediaControl": false,
+      "SupportsPersistentIdentifier": true
+    },
+    "RemoteEndPoint": "127.0.0.1",
+    "PlayableMediaTypes": [],
+    "Id": "<id4>",
+    "UserId": "<id2>",
+    "UserName": "Quinn",
+    "Client": "Jellyfin Acceptance",
+    "LastActivityDate": "<time>",
+    "LastPlaybackCheckIn": "<time>",
+    "DeviceName": "Quinn's phone",
+    "DeviceId": "sessions-quinn",
+    "ApplicationVersion": "10.8.0",
+    "IsActive": true,
+    "SupportsMediaControl": false,
+    "SupportsRemoteControl": false,
+    "NowPlayingQueue": [],
+    "HasCustomDeviceName": false,
+    "ServerId": "<id1>",
+    "SupportedCommands": []
+  }
+]
+DELETE /Sessions/<id4>/User/<id3> -> 204 NoContent [-]
+(empty)
+DELETE /Sessions/<id4>/User/<id3> -> 204 NoContent [-]
+(empty)
+POST /Sessions/<id4>/User/<id2> -> 400 BadRequest [text/plain]
+Error processing request.
+-- who sees and controls which sessions
+GET /Sessions?controllableByUserId=<id2> -> 200 OK [application/json]
+[]
+GET /Sessions?controllableByUserId=<id3>&activeWithinSeconds=600 -> 200 OK [application/json]
+[]
+-- as Quinn
+GET /Sessions -> 200 OK [application/json]
+[
+  {
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "IsMuted": false,
+      "RepeatMode": "RepeatNone",
+      "PlaybackOrder": "Default"
+    },
+    "AdditionalUsers": [],
+    "Capabilities": {
+      "PlayableMediaTypes": [],
+      "SupportedCommands": [],
+      "SupportsMediaControl": false,
+      "SupportsPersistentIdentifier": true
+    },
+    "RemoteEndPoint": "127.0.0.1",
+    "PlayableMediaTypes": [],
+    "Id": "<id4>",
+    "UserId": "<id2>",
+    "UserName": "Quinn",
+    "Client": "Jellyfin Acceptance",
+    "LastActivityDate": "<time>",
+    "LastPlaybackCheckIn": "<time>",
+    "DeviceName": "Quinn's phone",
+    "DeviceId": "sessions-quinn",
+    "ApplicationVersion": "10.8.0",
+    "IsActive": true,
+    "SupportsMediaControl": false,
+    "SupportsRemoteControl": false,
+    "NowPlayingQueue": [],
+    "HasCustomDeviceName": false,
+    "ServerId": "<id1>",
+    "SupportedCommands": []
+  }
+]
+GET /Sessions?controllableByUserId=<id2> -> 200 OK [application/json]
+[]
+POST /Sessions/<id5>/Playing?playCommand=PlayNow&itemIds=<id6> -> 403 Forbidden [text/plain]
+Error processing request.
+POST /Sessions/<id5>/Command/GoHome -> 403 Forbidden [text/plain]
+Error processing request.
+POST /Sessions/<id5>/User/<id2> -> 403 Forbidden [text/plain]
+Error processing request.
+-- as administrator
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+-- as Quinn
+GET /Sessions?controllableByUserId=<id2> -> 200 OK [application/json]
+[]
+POST /Sessions/<id5>/Command/GoHome -> 204 NoContent [-]
+(empty)
+-- Quinn reports playback, with the options a report can carry
+POST /Sessions/Playing -> 204 NoContent [-]
+(empty)
+POST /Sessions/Playing/Progress -> 204 NoContent [-]
+(empty)
+POST /Sessions/Playing/Progress -> 204 NoContent [-]
+(empty)
+POST /Sessions/Playing/Ping?playSessionId=quinn-play -> 204 NoContent [-]
+(empty)
+-- as administrator
+GET /Sessions?deviceId=sessions-quinn -> 200 OK [application/json]
+[
+  {
+    "PlayState": {
+      "PositionTicks": 200000000,
+      "CanSeek": false,
+      "IsPaused": false,
+      "IsMuted": false,
+      "MediaSourceId": "<id7>",
+      "PlayMethod": "DirectPlay",
+      "RepeatMode": "RepeatNone",
+      "PlaybackOrder": "Default"
+    },
+    "AdditionalUsers": [],
+    "Capabilities": {
+      "PlayableMediaTypes": [],
+      "SupportedCommands": [],
+      "SupportsMediaControl": false,
+      "SupportsPersistentIdentifier": true
+    },
+    "RemoteEndPoint": "127.0.0.1",
+    "PlayableMediaTypes": [],
+    "Id": "<id4>",
+    "UserId": "<id2>",
+    "UserName": "Quinn",
+    "Client": "Jellyfin Acceptance",
+    "LastActivityDate": "<time>",
+    "LastPlaybackCheckIn": "<time>",
+    "DeviceName": "Quinn's phone",
+    "NowPlayingItem": {
+      "Name": "Movie 3",
+      "ServerId": "<id1>",
+      "Id": "<id7>",
+      "DateCreated": "<time>",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "Path": "<media>/controllers-acceptance-host/movies/Movie 3",
+      "EnableMediaSourceDisplay": true,
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Comedy"
+      ],
+      "CommunityRating": 3,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2023,
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id8>",
+      "Type": "Movie",
+      "Studios": [
+        {
+          "Name": "Studio Two",
+          "Id": "<id9>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Comedy",
+          "Id": "<id10>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "SpecialFeatureCount": 0,
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "Trickplay": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    "DeviceId": "sessions-quinn",
+    "ApplicationVersion": "10.8.0",
+    "IsActive": true,
+    "SupportsMediaControl": false,
+    "SupportsRemoteControl": false,
+    "NowPlayingQueue": [],
+    "HasCustomDeviceName": false,
+    "ServerId": "<id1>",
+    "SupportedCommands": []
+  }
+]
+-- as Quinn
+POST /Sessions/Playing/Stopped -> 204 NoContent [-]
+(empty)
+POST /Sessions/Playing/Stopped -> 204 NoContent [-]
+(empty)
+POST /Sessions/Playing/Progress -> 204 NoContent [-]
+(empty)
+-- capabilities in full, a device name, and signing out
+POST /Sessions/Capabilities/Full -> 204 NoContent [-]
+(empty)
+-- as administrator
+POST /Devices/Options?id=sessions-quinn -> 204 NoContent [-]
+(empty)
+GET /Sessions?deviceId=sessions-quinn -> 200 OK [application/json]
+[
+  {
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "IsMuted": false,
+      "MediaSourceId": "<id11>",
+      "PlayMethod": "DirectPlay",
+      "RepeatMode": "RepeatNone",
+      "PlaybackOrder": "Default"
+    },
+    "AdditionalUsers": [],
+    "Capabilities": {
+      "PlayableMediaTypes": [
+        "Video"
+      ],
+      "SupportedCommands": [
+        "DisplayMessage"
+      ],
+      "SupportsMediaControl": true,
+      "SupportsPersistentIdentifier": false,
+      "AppStoreUrl": "https://example.org/app",
+      "IconUrl": "https://example.org/icon.png"
+    },
+    "RemoteEndPoint": "127.0.0.1",
+    "PlayableMediaTypes": [
+      "Video"
+    ],
+    "Id": "<id4>",
+    "UserId": "<id2>",
+    "UserName": "Quinn",
+    "Client": "Jellyfin Acceptance",
+    "LastActivityDate": "<time>",
+    "LastPlaybackCheckIn": "<time>",
+    "DeviceName": "Quinn's tablet",
+    "NowPlayingItem": {
+      "Name": "Movie 4",
+      "ServerId": "<id1>",
+      "Id": "<id11>",
+      "DateCreated": "<time>",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "Path": "<media>/controllers-acceptance-host/movies/Movie 4",
+      "EnableMediaSourceDisplay": true,
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Action",
+        "Drama"
+      ],
+      "CommunityRating": 4,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2022,
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id8>",
+      "Type": "Movie",
+      "Studios": [
+        {
+          "Name": "Studio One",
+          "Id": "<id12>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Action",
+          "Id": "<id13>"
+        },
+        {
+          "Name": "Drama",
+          "Id": "<id14>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "SpecialFeatureCount": 0,
+      "MediaStreams": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "Trickplay": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    "DeviceId": "sessions-quinn",
+    "ApplicationVersion": "10.8.0",
+    "IsActive": true,
+    "SupportsMediaControl": false,
+    "SupportsRemoteControl": false,
+    "NowPlayingQueue": [],
+    "HasCustomDeviceName": true,
+    "ServerId": "<id1>",
+    "SupportedCommands": [
+      "DisplayMessage"
+    ]
+  }
+]
+-- as Quinn
+POST /Sessions/Logout -> 204 NoContent [-]
+(empty)
+GET /Sessions -> 401 Unauthorized [-]
+(empty)
+-- as administrator
+GET /Sessions?deviceId=sessions-quinn -> 200 OK [application/json]
+[]
+GET /Sessions?deviceId=sessions-robin -> 200 OK [application/json]
+[
+  {
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "IsMuted": false,
+      "RepeatMode": "RepeatNone",
+      "PlaybackOrder": "Default"
+    },
+    "AdditionalUsers": [],
+    "Capabilities": {
+      "PlayableMediaTypes": [],
+      "SupportedCommands": [],
+      "SupportsMediaControl": false,
+      "SupportsPersistentIdentifier": true
+    },
+    "RemoteEndPoint": "127.0.0.1",
+    "PlayableMediaTypes": [],
+    "Id": "<id15>",
+    "UserId": "<id3>",
+    "UserName": "Robin",
+    "Client": "Jellyfin Acceptance",
+    "LastActivityDate": "<time>",
+    "LastPlaybackCheckIn": "<time>",
+    "DeviceName": "Robin's phone",
+    "DeviceId": "sessions-robin",
+    "ApplicationVersion": "10.8.0",
+    "IsActive": true,
+    "SupportsMediaControl": false,
+    "SupportsRemoteControl": false,
+    "NowPlayingQueue": [],
+    "HasCustomDeviceName": false,
+    "ServerId": "<id1>",
+    "SupportedCommands": []
+  }
+]

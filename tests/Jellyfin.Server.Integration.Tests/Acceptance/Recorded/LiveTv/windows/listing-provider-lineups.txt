@@ -1,0 +1,19 @@
+GET /LiveTv/ListingProviders/Lineups?id=<id1>&type=xmltv -> 200 OK [application/json]
+[
+  {
+    "Name": "Acceptance News",
+    "Id": "news.acc"
+  },
+  {
+    "Name": "Acceptance Movies",
+    "Id": "movies.acc"
+  },
+  {
+    "Name": "Acceptance Kids",
+    "Id": "kids.acc"
+  },
+  {
+    "Name": "Acceptance Radio",
+    "Id": "radio.acc"
+  }
+]

@@ -140,28 +140,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
                 var dumpArgs = new StringBuilder();
                 var missingPaths = new List<string>();
-                foreach (var attachment in mediaSource.MediaAttachments)
-                {
-                    if (string.Equals(attachment.Codec, "mjpeg", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    var indexName = attachment.Index.ToString(CultureInfo.InvariantCulture);
-                    var attachmentPath = _pathManager.GetAttachmentPath(mediaSource.Id, attachment.FileName ?? indexName)
-                                         ?? _pathManager.GetAttachmentPath(mediaSource.Id, indexName)!;
-                    if (File.Exists(attachmentPath))
-                    {
-                        continue;
-                    }
-
-                    dumpArgs.AppendFormat(
-                        CultureInfo.InvariantCulture,
-                        "-dump_attachment:{0} \"{1}\" ",
-                        attachment.Index,
-                        attachmentPath.EscapeProcessArgument());
-                    missingPaths.Add(attachmentPath);
-                }
+                CollectMissingAttachments(mediaSource, dumpArgs, missingPaths);
 
                 if (missingPaths.Count == 0)
                 {
@@ -169,8 +148,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                     return;
                 }
 
-                var hasVideoOrAudioStream = mediaSource.MediaStreams
-                    .Any(s => s.Type == MediaStreamType.Video || s.Type == MediaStreamType.Audio);
+                var hasVideoOrAudioStream = HasVideoOrAudioStream(mediaSource);
                 var processArgs = string.Format(
                     CultureInfo.InvariantCulture,
                     "{0}{1} -i {2} {3}",
@@ -217,22 +195,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 {
                     failed = true;
 
-                    foreach (var path in missingPaths)
-                    {
-                        if (!File.Exists(path))
-                        {
-                            continue;
-                        }
-
-                        try
-                        {
-                            _fileSystem.DeleteFile(path);
-                        }
-                        catch (IOException ex)
-                        {
-                            _logger.LogError(ex, "Error deleting extracted attachment {Path}", path);
-                        }
-                    }
+                    DeleteExtractedFiles(missingPaths);
                 }
 
                 if (!failed && missingPaths.Exists(p => !File.Exists(p)))
@@ -250,6 +213,58 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
                 _logger.LogInformation("ffmpeg attachment extraction completed for {InputPath} to {OutputPath}", inputPath, outputFolder);
             }
+        }
+
+        private void DeleteExtractedFiles(List<string> missingPaths)
+        {
+            foreach (var path in missingPaths)
+            {
+                if (!File.Exists(path))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    _fileSystem.DeleteFile(path);
+                }
+                catch (IOException ex)
+                {
+                    _logger.LogError(ex, "Error deleting extracted attachment {Path}", path);
+                }
+            }
+        }
+
+        private void CollectMissingAttachments(MediaSourceInfo mediaSource, StringBuilder dumpArgs, List<string> missingPaths)
+        {
+            foreach (var attachment in mediaSource.MediaAttachments)
+            {
+                if (string.Equals(attachment.Codec, "mjpeg", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var indexName = attachment.Index.ToString(CultureInfo.InvariantCulture);
+                var attachmentPath = _pathManager.GetAttachmentPath(mediaSource.Id, attachment.FileName ?? indexName)
+                                     ?? _pathManager.GetAttachmentPath(mediaSource.Id, indexName)!;
+                if (File.Exists(attachmentPath))
+                {
+                    continue;
+                }
+
+                dumpArgs.AppendFormat(
+                    CultureInfo.InvariantCulture,
+                    "-dump_attachment:{0} \"{1}\" ",
+                    attachment.Index,
+                    attachmentPath.EscapeProcessArgument());
+                missingPaths.Add(attachmentPath);
+            }
+        }
+
+        private static bool HasVideoOrAudioStream(MediaSourceInfo mediaSource)
+        {
+            return mediaSource.MediaStreams
+                .Any(s => s.Type == MediaStreamType.Video || s.Type == MediaStreamType.Audio);
         }
 
         private async Task ExtractAllAttachmentsInternal(
@@ -284,8 +299,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 // doesn't fail trying to open an output with no streams. It will exit with code 1
                 // ("at least one output file must be specified") which is expected and harmless
                 // since we only need the -dump_attachment side effect.
-                var hasVideoOrAudioStream = mediaSource.MediaStreams
-                    .Any(s => s.Type == MediaStreamType.Video || s.Type == MediaStreamType.Audio);
+                var hasVideoOrAudioStream = HasVideoOrAudioStream(mediaSource);
                 var processArgs = string.Format(
                     CultureInfo.InvariantCulture,
                     "-dump_attachment:t \"\" -y {0} -i {1} {2}",
@@ -417,8 +431,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new ArgumentException("Path can't be a root directory.", nameof(outputPath)));
 
-            var hasVideoOrAudioStream = mediaSource.MediaStreams
-                .Any(s => s.Type == MediaStreamType.Video || s.Type == MediaStreamType.Audio);
+            var hasVideoOrAudioStream = HasVideoOrAudioStream(mediaSource);
             var processArgs = string.Format(
                 CultureInfo.InvariantCulture,
                 "-dump_attachment:{1} \"{2}\" -i {0} {3}",

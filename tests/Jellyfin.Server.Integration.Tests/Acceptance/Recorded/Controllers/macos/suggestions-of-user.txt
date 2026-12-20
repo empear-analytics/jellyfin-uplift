@@ -1,0 +1,449 @@
+GET /Users/<id1>/Suggestions?mediaType=Audio -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Track 1",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "Etag": "<id4>",
+      "DateCreated": "<time>",
+      "CanDelete": true,
+      "CanDownload": true,
+      "HasLyrics": false,
+      "SortName": "0001 - Track 1",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "<id3>",
+          "Path": "<media>/controllers-acceptance-host/music/Album X/Track 1",
+          "Type": "Default",
+          "Container": "",
+          "Name": "Track 1",
+          "IsRemote": false,
+          "ETag": "<id5>",
+          "RunTimeTicks": 54000000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [],
+          "MediaAttachments": [],
+          "Formats": [],
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "HasSegments": false
+        }
+      ],
+      "Path": "<media>/controllers-acceptance-host/music/Album X/Track 1",
+      "EnableMediaSourceDisplay": true,
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Pop",
+        "Jazz"
+      ],
+      "RunTimeTicks": 54000000000,
+      "PlayAccess": "Full",
+      "ProductionYear": 2004,
+      "IndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id6>",
+      "Type": "Audio",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Pop",
+          "Id": "<id7>"
+        },
+        {
+          "Name": "Jazz",
+          "Id": "<id8>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0001Track 1",
+        "ItemId": "<id3>"
+      },
+      "SpecialFeatureCount": 0,
+      "DisplayPreferencesId": "<id9>",
+      "Tags": [],
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id10>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id6>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id10>"
+        }
+      ],
+      "MediaStreams": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio",
+      "LockedFields": [],
+      "LockData": false
+    },
+    {
+      "Name": "Track 2",
+      "ServerId": "<id2>",
+      "Id": "<id11>",
+      "Etag": "<id4>",
+      "DateCreated": "<time>",
+      "CanDelete": true,
+      "CanDownload": true,
+      "HasLyrics": false,
+      "SortName": "0002 - Track 2",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "<id11>",
+          "Path": "<media>/controllers-acceptance-host/music/Album X/Track 2",
+          "Type": "Default",
+          "Container": "",
+          "Name": "Track 2",
+          "IsRemote": false,
+          "ETag": "<id12>",
+          "RunTimeTicks": 54000000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [],
+          "MediaAttachments": [],
+          "Formats": [],
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "HasSegments": false
+        }
+      ],
+      "Path": "<media>/controllers-acceptance-host/music/Album X/Track 2",
+      "EnableMediaSourceDisplay": true,
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 54000000000,
+      "PlayAccess": "Full",
+      "ProductionYear": 2003,
+      "IndexNumber": 2,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id6>",
+      "Type": "Audio",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "<id13>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0002Track 2",
+        "ItemId": "<id11>"
+      },
+      "SpecialFeatureCount": 0,
+      "DisplayPreferencesId": "<id9>",
+      "Tags": [],
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id10>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id6>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id10>"
+        }
+      ],
+      "MediaStreams": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio",
+      "LockedFields": [],
+      "LockData": false
+    },
+    {
+      "Name": "Track 3",
+      "ServerId": "<id2>",
+      "Id": "<id14>",
+      "Etag": "<id4>",
+      "DateCreated": "<time>",
+      "CanDelete": true,
+      "CanDownload": true,
+      "HasLyrics": false,
+      "SortName": "0003 - Track 3",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "<id14>",
+          "Path": "<media>/controllers-acceptance-host/music/Album X/Track 3",
+          "Type": "Default",
+          "Container": "",
+          "Name": "Track 3",
+          "IsRemote": false,
+          "ETag": "<id15>",
+          "RunTimeTicks": 54000000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [],
+          "MediaAttachments": [],
+          "Formats": [],
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "HasSegments": false
+        }
+      ],
+      "Path": "<media>/controllers-acceptance-host/music/Album X/Track 3",
+      "EnableMediaSourceDisplay": true,
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Pop",
+        "Jazz"
+      ],
+      "RunTimeTicks": 54000000000,
+      "PlayAccess": "Full",
+      "ProductionYear": 2002,
+      "IndexNumber": 3,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id6>",
+      "Type": "Audio",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Pop",
+          "Id": "<id7>"
+        },
+        {
+          "Name": "Jazz",
+          "Id": "<id8>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0003Track 3",
+        "ItemId": "<id14>"
+      },
+      "SpecialFeatureCount": 0,
+      "DisplayPreferencesId": "<id9>",
+      "Tags": [],
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id10>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id6>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id10>"
+        }
+      ],
+      "MediaStreams": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio",
+      "LockedFields": [],
+      "LockData": false
+    },
+    {
+      "Name": "Track 4",
+      "ServerId": "<id2>",
+      "Id": "<id16>",
+      "Etag": "<id4>",
+      "DateCreated": "<time>",
+      "CanDelete": true,
+      "CanDownload": true,
+      "HasLyrics": false,
+      "SortName": "0004 - Track 4",
+      "PremiereDate": "<time>",
+      "ExternalUrls": "<masked>",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "<id16>",
+          "Path": "<media>/controllers-acceptance-host/music/Album X/Track 4",
+          "Type": "Default",
+          "Container": "",
+          "Name": "Track 4",
+          "IsRemote": false,
+          "ETag": "<id17>",
+          "RunTimeTicks": 54000000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [],
+          "MediaAttachments": [],
+          "Formats": [],
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "HasSegments": false
+        }
+      ],
+      "Path": "<media>/controllers-acceptance-host/music/Album X/Track 4",
+      "EnableMediaSourceDisplay": true,
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 54000000000,
+      "PlayAccess": "Full",
+      "ProductionYear": 2001,
+      "IndexNumber": 4,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "<id6>",
+      "Type": "Audio",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "<id13>"
+        }
+      ],
+      "LocalTrailerCount": 0,
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Zzyzx Acceptance Quartet-Album X-0004Track 4",
+        "ItemId": "<id16>"
+      },
+      "SpecialFeatureCount": 0,
+      "DisplayPreferencesId": "<id9>",
+      "Tags": [],
+      "Artists": [
+        "Zzyzx Acceptance Quartet"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id10>"
+        }
+      ],
+      "Album": "Album X",
+      "AlbumId": "<id6>",
+      "AlbumArtist": "Zzyzx Acceptance Quartet",
+      "AlbumArtists": [
+        {
+          "Name": "Zzyzx Acceptance Quartet",
+          "Id": "<id10>"
+        }
+      ],
+      "MediaStreams": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio",
+      "LockedFields": [],
+      "LockData": false
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}

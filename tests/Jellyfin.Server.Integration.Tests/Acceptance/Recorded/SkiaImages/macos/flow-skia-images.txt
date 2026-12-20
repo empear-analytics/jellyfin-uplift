@@ -1,0 +1,24 @@
+-- Café Crème (2020): primary image listed, aspect ratio 0.6666666666666666
+  (as stored): image/png, 40x60 Png, 0 frame(s)
+  ?maxWidth=20: image/png, 20x30 Png, 0 frame(s)
+  ?width=10&height=10&format=Png: image/png, 10x10 Png, 0 frame(s)
+-- Cut Off (2022): primary image listed, aspect ratio 0.6666666666666666
+  (as stored): image/png, 40x60 Png, 0 frame(s)
+  ?maxWidth=20: image/png, 20x30 Png, 0 frame(s)
+  ?width=10&height=10&format=Png: image/png, 10x10 Png, 0 frame(s)
+-- Grey (2021): primary image listed, aspect ratio 0.6666666666666666
+  (as stored): image/png, 40x60 Png, 0 frame(s)
+  ?maxWidth=20: image/png, 20x30 Png, 0 frame(s)
+  ?width=10&height=10&format=Png: image/png, 10x10 Png, 0 frame(s)
+-- Not A Picture (2023): primary image listed, aspect ratio 0.6666666666666666
+  (as stored): image/jpeg, 25 bytes that do not decode
+  ?maxWidth=20: image/jpeg, 25 bytes that do not decode
+  ?width=10&height=10&format=Png: image/jpeg, 25 bytes that do not decode
+-- Two Frames (2024): primary image listed, aspect ratio 1
+  (as stored): image/gif, 1x1 Gif, 2 frame(s)
+  ?maxWidth=20: image/gif, 1x1 Gif, 2 frame(s)
+  ?width=10&height=10&format=Png: image/gif, 1x1 Gif, 2 frame(s)
+-- turned: primary image listed, aspect ratio 3
+  (as stored): image/jpeg, 10x30 Jpeg, 0 frame(s)
+  ?maxWidth=20: image/jpeg, 10x30 Jpeg, 0 frame(s)
+  ?width=10&height=10&format=Png: image/png, 10x10 Png, 0 frame(s)

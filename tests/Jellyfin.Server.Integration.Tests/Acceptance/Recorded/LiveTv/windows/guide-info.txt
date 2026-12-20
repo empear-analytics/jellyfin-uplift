@@ -1,0 +1,5 @@
+GET /LiveTv/GuideInfo -> 200 OK [application/json]
+{
+  "StartDate": "<time>",
+  "EndDate": "<time>"
+}

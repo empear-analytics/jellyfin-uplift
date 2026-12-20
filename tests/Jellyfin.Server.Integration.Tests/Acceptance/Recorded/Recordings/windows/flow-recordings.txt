@@ -1,0 +1,71 @@
+POST /LiveTv/ListingProviders: 200 OK
+channels: 21 Rec Series, 22 Rec Movie, 23 Rec Plain, 24 Rec Missing
+airing: Live Movie on , Live Series on , Missing Show on 
+POST /Items/<id1>/PlaybackInfo: 200 OK
+source: container ts, protocol Http, requires opening false, infinite true, direct play false
+POST /LiveTv/Timers: 204 NoContent
+POST /LiveTv/Timers: 204 NoContent
+POST /LiveTv/Timers: 204 NoContent
+POST /LiveTv/Timers: 500 InternalServerError
+POST /LiveTv/Timers: 204 NoContent
+programme timers in progress: Live Movie, Live Series, Missing Show
+a timer: channel Rec Series, series -, padding 0/0, priority 0, manual -
+cancel Live Series: 204 NoContent
+cancel Live Movie: 204 NoContent
+cancel Missing Show: 204 NoContent
+timers afterwards: 
+== Live Movie (2005)/Live Movie (2005).nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Live Movie</title>
+  <dateadded><date></dateadded>
+  <year>2005</year>
+  <plot>A film airing now.</plot>
+  <genre>Movie</genre>
+  <studio />
+</movie>
+== Live Movie (2005)/Live Movie (2005).ts
+G transport stream of movie 
+== Live Series/Season 1/Live Series S01E03 Live Episode.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <title>Live Episode</title>
+  <aired><date></aired>
+  <episode>3</episode>
+  <season>1</season>
+  <dateadded><date></dateadded>
+  <plot>An episode airing now.</plot>
+  <genre>Series</genre>
+  <studio />
+</episodedetails>
+== Live Series/Season 1/Live Series S01E03 Live Episode.ts
+G transport stream of series 
+== Live Series/tvshow.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<tvshow>
+  <title>Live Series</title>
+</tvshow>
+== Manual Recording/Manual Recording <date>.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Manual Recording</title>
+  <dateadded><date></dateadded>
+  <plot />
+  <lockdata>true</lockdata>
+</movie>
+== Manual Recording/Manual Recording <date>.ts
+G transport stream of plain 
+== Missing Show/Missing Show <date>.nfo
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Missing Show</title>
+  <dateadded><date></dateadded>
+  <plot />
+  <genre>News</genre>
+  <lockdata>true</lockdata>
+  <studio />
+</movie>
+== Missing Show/Missing Show <date>.ts
+not found
+libraries: Recordings/-
+active recording paths: none

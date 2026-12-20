@@ -120,19 +120,7 @@ public class SqlSearchProvider : IInternalSearchProvider
                 .Where(e => e.Id != _placeholderId)
                 .Where(e => !e.IsVirtualItem);
 
-            if (likeSortName is null)
-            {
-                dbQuery = dbQuery
-                    .Where(e => e.CleanName!.Contains(cleanSearchTerm)
-                        || (e.OriginalTitle != null && EF.Functions.Like(e.OriginalTitle, likeOriginal)));
-            }
-            else
-            {
-                dbQuery = dbQuery
-                    .Where(e => e.CleanName!.Contains(cleanSearchTerm)
-                        || (e.OriginalTitle != null && EF.Functions.Like(e.OriginalTitle, likeOriginal))
-                        || (e.SortName != null && EF.Functions.Like(e.SortName, likeSortName)));
-            }
+            dbQuery = ApplyNameMatchFilter(dbQuery, cleanSearchTerm, likeOriginal, likeSortName);
 
             dbQuery = ApplyTypeFilter(dbQuery, query.IncludeItemTypes, query.ExcludeItemTypes);
             dbQuery = ApplyMediaTypeFilter(dbQuery, query.MediaTypes);
@@ -173,19 +161,52 @@ public class SqlSearchProvider : IInternalSearchProvider
     {
         if (includeItemTypes.Length > 0)
         {
-            var includeTypeNames = MapKindsToTypeNames(includeItemTypes);
-            if (includeTypeNames.Count > 0)
-            {
-                query = query.Where(e => includeTypeNames.Contains(e.Type));
-            }
+            query = ApplyIncludedTypeNames(query, includeItemTypes);
         }
         else if (excludeItemTypes.Length > 0)
         {
-            var excludeTypeNames = MapKindsToTypeNames(excludeItemTypes);
-            if (excludeTypeNames.Count > 0)
-            {
-                query = query.Where(e => !excludeTypeNames.Contains(e.Type));
-            }
+            query = ApplyExcludedTypeNames(query, excludeItemTypes);
+        }
+
+        return query;
+    }
+
+    private static IQueryable<BaseItemEntity> ApplyNameMatchFilter(IQueryable<BaseItemEntity> dbQuery, string cleanSearchTerm, string likeOriginal, string? likeSortName)
+    {
+        if (likeSortName is null)
+        {
+            dbQuery = dbQuery
+                .Where(e => e.CleanName!.Contains(cleanSearchTerm)
+                    || (e.OriginalTitle != null && EF.Functions.Like(e.OriginalTitle, likeOriginal)));
+        }
+        else
+        {
+            dbQuery = dbQuery
+                .Where(e => e.CleanName!.Contains(cleanSearchTerm)
+                    || (e.OriginalTitle != null && EF.Functions.Like(e.OriginalTitle, likeOriginal))
+                    || (e.SortName != null && EF.Functions.Like(e.SortName, likeSortName)));
+        }
+
+        return dbQuery;
+    }
+
+    private IQueryable<BaseItemEntity> ApplyIncludedTypeNames(IQueryable<BaseItemEntity> query, BaseItemKind[] includeItemTypes)
+    {
+        var includeTypeNames = MapKindsToTypeNames(includeItemTypes);
+        if (includeTypeNames.Count > 0)
+        {
+            query = query.Where(e => includeTypeNames.Contains(e.Type));
+        }
+
+        return query;
+    }
+
+    private IQueryable<BaseItemEntity> ApplyExcludedTypeNames(IQueryable<BaseItemEntity> query, BaseItemKind[] excludeItemTypes)
+    {
+        var excludeTypeNames = MapKindsToTypeNames(excludeItemTypes);
+        if (excludeTypeNames.Count > 0)
+        {
+            query = query.Where(e => !excludeTypeNames.Contains(e.Type));
         }
 
         return query;

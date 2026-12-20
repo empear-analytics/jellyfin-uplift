@@ -33,16 +33,23 @@ namespace MediaBrowser.Controller.Channels
                     return false;
                 }
             }
-            else
+            else if (IsChannelNotEnabled(user))
             {
-                if (!user.HasPermission(PermissionKind.EnableAllChannels)
-                    && !user.GetPreferenceValues<Guid>(PreferenceKind.EnabledChannels).Contains(Id))
-                {
-                    return false;
-                }
+                return false;
             }
 
             return base.IsVisible(user, skipAllowedTagsCheck);
+        }
+
+        private bool IsChannelNotEnabled(User user)
+        {
+            if (!user.HasPermission(PermissionKind.EnableAllChannels)
+                && !user.GetPreferenceValues<Guid>(PreferenceKind.EnabledChannels).Contains(Id))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         protected override QueryResult<BaseItem> GetItemsInternal(InternalItemsQuery query)

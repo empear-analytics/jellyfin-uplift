@@ -1,0 +1,7 @@
+items: Audio 01 - Song, Movie Inner Poster (2001), Movie Local Saver (2002), Movie No Folder (2003), Photo photo, PhotoAlbum Album One
+Audio 01 - Song: 200, images [Primary from the internal folder]
+Movie Inner Poster (2001): 200, images [Backdrop from the internal folder, Primary from the internal folder]
+Movie Local Saver (2002): 200, images []
+Movie No Folder (2003): 200, images []
+Photo photo: 200, images [Primary from elsewhere]
+PhotoAlbum Album One: 200, images [Backdrop from the internal folder, Primary from the internal folder]
