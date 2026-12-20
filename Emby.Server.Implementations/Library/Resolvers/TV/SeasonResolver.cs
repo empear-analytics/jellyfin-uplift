@@ -63,7 +63,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
                     Path = seasonParserResult.IsSeasonFolder ? path : null
                 };
 
-                if (!season.IndexNumber.HasValue || !seasonParserResult.IsSeasonFolder)
+                if (IsUnconfirmedSeasonFolder(season, seasonParserResult))
                 {
                     var resolver = new Naming.TV.EpisodeResolver(namingOptions);
 
@@ -100,6 +100,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
             }
 
             return null;
+        }
+
+        private static bool IsUnconfirmedSeasonFolder(Season season, SeasonPathParserResult seasonParserResult)
+        {
+            return !season.IndexNumber.HasValue || !seasonParserResult.IsSeasonFolder;
         }
 
         private void SetDefaultSeasonName(Season season, ItemResolveArgs args)
