@@ -90,6 +90,41 @@ public static class FfProbeKeyframeExtractor
         }
     }
 
+    private static Durations ParseLine(StreamReader reader, List<long> keyframes, Durations current)
+    {
+        var streamDuration = current.Stream;
+        var formatDuration = current.Format;
+        var line = reader.ReadLine().AsSpan();
+        if (line.IsEmpty)
+        {
+            return new Durations(streamDuration, formatDuration);
+        }
+
+        var firstComma = line.IndexOf(',');
+        var lineType = line[..firstComma];
+        var rest = line[(firstComma + 1)..];
+        if (lineType.Equals("packet", StringComparison.OrdinalIgnoreCase))
+        {
+            AddPacketKeyframe(rest, keyframes);
+        }
+        else if (lineType.Equals("stream", StringComparison.OrdinalIgnoreCase))
+        {
+            if (double.TryParse(rest, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var streamDurationResult))
+            {
+                streamDuration = streamDurationResult;
+            }
+        }
+        else if (lineType.Equals("format", StringComparison.OrdinalIgnoreCase))
+        {
+            if (double.TryParse(rest, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var formatDurationResult))
+            {
+                formatDuration = formatDurationResult;
+            }
+        }
+
+        return new Durations(streamDuration, formatDuration);
+    }
+
     internal static KeyframeData ParseStream(StreamReader reader)
     {
         var keyframes = new List<long>();
@@ -100,33 +135,9 @@ public static class FfProbeKeyframeExtractor
         {
             while (!reader.EndOfStream)
             {
-                var line = reader.ReadLine().AsSpan();
-                if (line.IsEmpty)
-                {
-                    continue;
-                }
-
-                var firstComma = line.IndexOf(',');
-                var lineType = line[..firstComma];
-                var rest = line[(firstComma + 1)..];
-                if (lineType.Equals("packet", StringComparison.OrdinalIgnoreCase))
-                {
-                    AddPacketKeyframe(rest, keyframes);
-                }
-                else if (lineType.Equals("stream", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (double.TryParse(rest, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var streamDurationResult))
-                    {
-                        streamDuration = streamDurationResult;
-                    }
-                }
-                else if (lineType.Equals("format", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (double.TryParse(rest, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var formatDurationResult))
-                    {
-                        formatDuration = formatDurationResult;
-                    }
-                }
+                var durations = ParseLine(reader, keyframes, new Durations(streamDuration, formatDuration));
+                streamDuration = durations.Stream;
+                formatDuration = durations.Format;
             }
 
             // Prefer the stream duration as it should be more accurate
@@ -135,4 +146,6 @@ public static class FfProbeKeyframeExtractor
             return new KeyframeData(TimeSpan.FromSeconds(duration).Ticks, keyframes);
         }
     }
+
+    private readonly record struct Durations(double Stream, double Format);
 }
