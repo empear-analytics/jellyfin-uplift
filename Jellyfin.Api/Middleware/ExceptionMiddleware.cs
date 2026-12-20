@@ -64,13 +64,7 @@ public class ExceptionMiddleware
 
             ex = GetActualException(ex);
 
-            bool ignoreStackTrace =
-                ex is SocketException
-                || ex is IOException
-                || ex is OperationCanceledException
-                || ex is SecurityException
-                || ex is AuthenticationException
-                || ex is FileNotFoundException;
+            bool ignoreStackTrace = IsStackTraceIgnored(ex);
 
             if (ignoreStackTrace)
             {
@@ -118,6 +112,16 @@ public class ExceptionMiddleware
         }
 
         return ex;
+    }
+
+    private static bool IsStackTraceIgnored(Exception ex)
+    {
+        return ex is SocketException
+            || ex is IOException
+            || ex is OperationCanceledException
+            || ex is SecurityException
+            || ex is AuthenticationException
+            || ex is FileNotFoundException;
     }
 
     private static int GetStatusCode(Exception ex)
