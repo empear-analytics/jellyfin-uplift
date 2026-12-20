@@ -613,11 +613,16 @@ internal partial class MigrateLibraryDb
             return null;
         }
 
+        return ReadOptionalImageParameters(image, value, nextSegment, Delimiter);
+    }
+
+    private static ItemImageInfo ReadOptionalImageParameters(ItemImageInfo image, ReadOnlySpan<char> value, int nextSegment, char delimiter)
+    {
         // Optional parameters: width*height*blurhash
         if (nextSegment + 1 < value.Length - 1)
         {
             value = value[(nextSegment + 1)..];
-            nextSegment = value.IndexOf(Delimiter);
+            nextSegment = value.IndexOf(delimiter);
             if (nextSegment == -1 || nextSegment == value.Length)
             {
                 return image;
@@ -626,7 +631,7 @@ internal partial class MigrateLibraryDb
             ReadOnlySpan<char> widthSpan = value[..nextSegment];
 
             value = value[(nextSegment + 1)..];
-            nextSegment = value.IndexOf(Delimiter);
+            nextSegment = value.IndexOf(delimiter);
             if (nextSegment == -1)
             {
                 nextSegment = value.Length;
@@ -643,7 +648,7 @@ internal partial class MigrateLibraryDb
             if (nextSegment < value.Length - 1)
             {
                 value = value[(nextSegment + 1)..];
-                image.BlurHash = ReadBlurHash(value, Delimiter);
+                image.BlurHash = ReadBlurHash(value, delimiter);
             }
         }
 
