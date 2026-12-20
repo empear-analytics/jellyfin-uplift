@@ -160,22 +160,7 @@ namespace Jellyfin.LiveTv.Channels
                 .ToListAsync()
                 .ConfigureAwait(false);
 
-            if (query.IsRecordingsFolder.HasValue)
-            {
-                var val = query.IsRecordingsFolder.Value;
-                channels = channels.Where(i =>
-                {
-                    try
-                    {
-                        return (GetChannelProvider(i) is IHasFolderAttributes hasAttributes
-                            && hasAttributes.Attributes.Contains("Recordings", StringComparison.OrdinalIgnoreCase)) == val;
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                }).ToList();
-            }
+            channels = FilterByRecordingsFolder(channels, query);
 
             if (query.SupportsLatestItems.HasValue)
             {
@@ -1281,6 +1266,28 @@ namespace Jellyfin.LiveTv.Channels
             {
                 item.RunTimeTicks = info.RunTimeTicks;
             }
+        }
+
+        private List<Channel> FilterByRecordingsFolder(List<Channel> channels, ChannelQuery query)
+        {
+            if (query.IsRecordingsFolder.HasValue)
+            {
+                var val = query.IsRecordingsFolder.Value;
+                channels = channels.Where(i =>
+                {
+                    try
+                    {
+                        return (GetChannelProvider(i) is IHasFolderAttributes hasAttributes
+                            && hasAttributes.Attributes.Contains("Recordings", StringComparison.OrdinalIgnoreCase)) == val;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }).ToList();
+            }
+
+            return channels;
         }
 
         private static bool IsMediaSourceSaveNeeded(ChannelItemInfo info, bool isNew, bool forceUpdate)
