@@ -182,6 +182,11 @@ public class MergeDuplicatePeople : IAsyncMigrationRoutine
             return;
         }
 
+        DeleteMergedPersons(idsToDelete, cancellationToken);
+    }
+
+    private void DeleteMergedPersons(List<Guid> idsToDelete, CancellationToken cancellationToken)
+    {
         // Resolve via LibraryManager so DeleteItemsUnsafeFast can also remove the
         // %MetadataPath%/People/<Letter>/<Name> directories the duplicate stubs left behind.
         // Delete in batches so we never issue one massive delete transaction and progress stays visible.
