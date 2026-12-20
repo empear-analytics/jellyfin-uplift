@@ -295,6 +295,13 @@ public class ItemUpdateController : BaseJellyfinApiController
         var ratingTagChange = new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags);
         await UpdateDescendantRatingsAndTagsAsync(item, ratingTagChange).ConfigureAwait(false);
 
+        ApplyLocationAndLockFields(item, request);
+
+        ApplyProviderAndTypeFields(item, request);
+    }
+
+    private static void ApplyLocationAndLockFields(BaseItem item, BaseItemDto request)
+    {
         if (request.ProductionLocations is not null)
         {
             item.ProductionLocations = request.ProductionLocations.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -325,8 +332,6 @@ public class ItemUpdateController : BaseJellyfinApiController
         {
             item.RunTimeTicks = request.RunTimeTicks;
         }
-
-        ApplyProviderAndTypeFields(item, request);
     }
 
     private void ApplyProviderAndTypeFields(BaseItem item, BaseItemDto request)
