@@ -304,7 +304,7 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
             var href = manifestNode.Attributes?["href"]?.Value;
             var mediaType = manifestNode.Attributes?["media-type"]?.Value;
 
-            if (string.IsNullOrEmpty(href) || string.IsNullOrEmpty(mediaType) || !IsValidImage(mediaType))
+            if (IsUnusableCoverItem(href, mediaType))
             {
                 return null;
             }
@@ -312,6 +312,11 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
             var coverPath = Path.Combine(opfRootDirectory, href);
 
             return (MimeType: mediaType, Path: coverPath);
+        }
+
+        private static bool IsUnusableCoverItem([NotNullWhen(false)] string? href, [NotNullWhen(false)] string? mediaType)
+        {
+            return string.IsNullOrEmpty(href) || string.IsNullOrEmpty(mediaType) || !IsValidImage(mediaType);
         }
 
         private static bool IsValidImage(string? mimeType)
