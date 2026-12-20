@@ -642,17 +642,7 @@ public class ItemPersistenceService : IItemPersistenceService
         foreach (var linkedChild in folder.LinkedChildren)
         {
             var childItemId = linkedChild.ItemId;
-            if (IsUnknownLinkedChild(childItemId, knownChildIds))
-            {
-                if (!string.IsNullOrEmpty(linkedChild.Path) && pathToIdMap.TryGetValue(linkedChild.Path, out var resolvedId))
-                {
-                    childItemId = resolvedId;
-                }
-                else if (Guid.TryParse(linkedChild.LibraryItemId, out var libraryItemId) && !libraryItemId.IsEmpty())
-                {
-                    childItemId = libraryItemId;
-                }
-            }
+            childItemId = ResolveUnknownChildId(childItemId, linkedChild, knownChildIds, pathToIdMap);
 #pragma warning restore CS0618
 
             if (childItemId.HasValue && !childItemId.Value.IsEmpty())
@@ -662,6 +652,25 @@ public class ItemPersistenceService : IItemPersistenceService
         }
 
         return resolvedChildren;
+    }
+
+    private static Guid? ResolveUnknownChildId(Guid? childItemId, LinkedChild linkedChild, HashSet<Guid> knownChildIds, Dictionary<string, Guid> pathToIdMap)
+    {
+#pragma warning disable CS0618 // Type or member is obsolete - legacy path resolution for old data
+        if (IsUnknownLinkedChild(childItemId, knownChildIds))
+        {
+            if (!string.IsNullOrEmpty(linkedChild.Path) && pathToIdMap.TryGetValue(linkedChild.Path, out var resolvedId))
+            {
+                childItemId = resolvedId;
+            }
+            else if (Guid.TryParse(linkedChild.LibraryItemId, out var libraryItemId) && !libraryItemId.IsEmpty())
+            {
+                childItemId = libraryItemId;
+            }
+        }
+#pragma warning restore CS0618
+
+        return childItemId;
     }
 
     private static bool IsUnknownLinkedChild(Guid? itemId, HashSet<Guid> knownChildIds)
