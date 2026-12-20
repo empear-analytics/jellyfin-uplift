@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Jellyfin.Api.Constants;
 using Jellyfin.Api.Extensions;
 using Jellyfin.Data;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Extensions;
 using MediaBrowser.Common.Extensions;
@@ -69,6 +70,11 @@ namespace Jellyfin.Api.Auth.DefaultAuthorizationPolicy
                 return Task.CompletedTask;
             }
 
+            return HandleAdminAndParentalSchedule(context, requirement, user);
+        }
+
+        private static Task HandleAdminAndParentalSchedule(AuthorizationHandlerContext context, DefaultAuthorizationRequirement requirement, User user)
+        {
             // Admins can do everything
             if (context.User.IsInRole(UserRoles.Administrator))
             {
