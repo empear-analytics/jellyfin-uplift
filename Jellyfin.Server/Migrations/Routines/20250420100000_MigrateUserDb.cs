@@ -69,14 +69,9 @@ public class MigrateUserDb : IMigrationRoutine
         using (var connection = new SqliteConnection($"Filename={userDbPath}"))
         {
             connection.Open();
-            var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='LocalUsersv2';");
-            foreach (var row in tableQuery)
+            if (IsUserTableMissing(connection, userDbPath))
             {
-                if (row.GetInt32(0) == 0)
-                {
-                    _logger.LogWarning("Table 'LocalUsersv2' doesn't exist in {UserDbPath}, nothing to migrate", userDbPath);
-                    return;
-                }
+                return;
             }
 
             using var dbContext = _provider.CreateDbContext();
@@ -211,6 +206,21 @@ public class MigrateUserDb : IMigrationRoutine
         user.SetPreference(PreferenceKind.GroupedFolders, config.GroupedFolders);
         user.SetPreference(PreferenceKind.MyMediaExcludes, config.MyMediaExcludes);
         user.SetPreference(PreferenceKind.LatestItemExcludes, config.LatestItemsExcludes);
+    }
+
+    private bool IsUserTableMissing(SqliteConnection connection, string userDbPath)
+    {
+        var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='LocalUsersv2';");
+        foreach (var row in tableQuery)
+        {
+            if (row.GetInt32(0) == 0)
+            {
+                _logger.LogWarning("Table 'LocalUsersv2' doesn't exist in {UserDbPath}, nothing to migrate", userDbPath);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private UserConfiguration LoadUserConfiguration(string userDataDir)
