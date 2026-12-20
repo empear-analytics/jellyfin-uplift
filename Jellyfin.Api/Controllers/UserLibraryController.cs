@@ -537,6 +537,11 @@ public class UserLibraryController : BaseJellyfinApiController
         }
     }
 
+    private static bool IsGroupedLatestItem(Tuple<BaseItem, List<BaseItem>> tuple)
+    {
+        return tuple.Item1 is not null && (tuple.Item2.Count > 1 || tuple.Item1 is MusicAlbum);
+    }
+
     private static void ResolveLatestItems(List<Tuple<BaseItem, List<BaseItem>>> list, BaseItem[] resolvedItems, int[] childCounts)
     {
         for (int i = 0; i < list.Count; i++)
@@ -545,7 +550,7 @@ public class UserLibraryController : BaseJellyfinApiController
             var item = tuple.Item2[0];
             var childCount = 0;
 
-            if (tuple.Item1 is not null && (tuple.Item2.Count > 1 || tuple.Item1 is MusicAlbum))
+            if (IsGroupedLatestItem(tuple))
             {
                 item = tuple.Item1;
                 childCount = tuple.Item2.Count;
