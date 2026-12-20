@@ -87,34 +87,9 @@ public static class StartupHelpers
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
                 "jellyfin");
 
-        var configDir = options.ConfigDir ?? Environment.GetEnvironmentVariable("JELLYFIN_CONFIG_DIR");
-        if (configDir is null)
-        {
-            configDir = Path.Join(dataDir, "config");
-            if (options.DataDir is null
-                && !Directory.Exists(configDir)
-                && !OperatingSystem.IsWindows()
-                && !OperatingSystem.IsMacOS())
-            {
-                // UNIX: $XDG_CONFIG_HOME
-                configDir = Path.Join(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify),
-                    "jellyfin");
-            }
-        }
+        var configDir = ResolveConfigDir(options, dataDir);
 
-        var cacheDir = options.CacheDir ?? Environment.GetEnvironmentVariable("JELLYFIN_CACHE_DIR");
-        if (cacheDir is null)
-        {
-            if (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS())
-            {
-                cacheDir = Path.Join(dataDir, "cache");
-            }
-            else
-            {
-                cacheDir = Path.Join(GetXdgCacheHome(), "jellyfin");
-            }
-        }
+        var cacheDir = ResolveCacheDir(options, dataDir);
 
         var webDir = options.WebDir ?? Environment.GetEnvironmentVariable("JELLYFIN_WEB_DIR");
         if (webDir is null)
@@ -151,6 +126,45 @@ public static class StartupHelpers
         }
 
         return new ServerApplicationPaths(dataDir, logDir, configDir, cacheDir, webDir);
+    }
+
+    private static string ResolveConfigDir(StartupOptions options, string dataDir)
+    {
+        var configDir = options.ConfigDir ?? Environment.GetEnvironmentVariable("JELLYFIN_CONFIG_DIR");
+        if (configDir is null)
+        {
+            configDir = Path.Join(dataDir, "config");
+            if (options.DataDir is null
+                && !Directory.Exists(configDir)
+                && !OperatingSystem.IsWindows()
+                && !OperatingSystem.IsMacOS())
+            {
+                // UNIX: $XDG_CONFIG_HOME
+                configDir = Path.Join(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+                    "jellyfin");
+            }
+        }
+
+        return configDir;
+    }
+
+    private static string ResolveCacheDir(StartupOptions options, string dataDir)
+    {
+        var cacheDir = options.CacheDir ?? Environment.GetEnvironmentVariable("JELLYFIN_CACHE_DIR");
+        if (cacheDir is null)
+        {
+            if (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS())
+            {
+                cacheDir = Path.Join(dataDir, "cache");
+            }
+            else
+            {
+                cacheDir = Path.Join(GetXdgCacheHome(), "jellyfin");
+            }
+        }
+
+        return cacheDir;
     }
 
     private static string GetXdgCacheHome()
