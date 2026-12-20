@@ -276,7 +276,7 @@ public class ItemsController : BaseJellyfinApiController
         fields = AddTagsFieldForAllowedTags(user, fields);
 
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, enableUserData, imageTypeLimit), enableImageTypes);
 
         var item = _libraryManager.GetParentItem(parentId, userId);
 
@@ -751,7 +751,7 @@ public class ItemsController : BaseJellyfinApiController
 
         var parentIdGuid = parentId ?? Guid.Empty;
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, enableUserData, imageTypeLimit), enableImageTypes);
 
         var ancestorIds = GetResumeAncestorIds(user, parentIdGuid);
 

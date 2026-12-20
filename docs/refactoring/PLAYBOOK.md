@@ -1205,6 +1205,14 @@ CA1034`, as the codebase already does (`SubtitleEncoder.cs`, `SplitStringExtensi
 `OmdbProvider.cs`), and give it the XML documentation the project requires (`<summary>` and one
 `<param>` per member where CS1591 or SA1600 is active).
 
+**An `internal` method of such an assembly** (an extension method that only the controllers of
+`Jellyfin.Api` call, say) is treated like the public method above: it implements no interface or base
+member, no file under `tests/` calls it (`git grep -n "Name(" -- tests` finds nothing, also not through
+`InternalsVisibleTo`), and every call site in the solution passes the new struct. The struct is `internal
+readonly record struct`, nested in the method's class (CA1034 applies to externally visible types only, so
+no pragma), with the XML documentation the project requires. Only `internal`, never `protected internal`.
+*Added 2026-12-20: see the changes table.*
+
 **For Primitive Obsession and String Heavy Function Arguments.** When the file reports either smell,
 this recipe also applies to a private method with four or fewer parameters, for a run of two or more
 parameters of which at least one is a primitive (`bool`, `string`, a number, or one of these nullable
@@ -2440,3 +2448,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipes PA, D (Action<T> form, Try-helper prefix), XR amendment: preconditions tightened (chain is the method's tail, nested `if` has no `else`, `A` uses no condition variable, no `await` in a condition; `Action<T>` statement returns `void` and has no `await`/`ref`/`out`/mutable capture; Try-helper not `async`, `[NotNullWhen]` only where the original guarded; XR `break` rule targets an enclosing loop). | Independent review of the first uses (`SyncPlayAccessHandler`, `PluginsController`, `UserLibraryController`, `LibraryController`, `SplashscreenBuilder`): the uses all comply; the text left gaps. Wording only. |
 | 2026-12-20 | Recipe LV (new): move the whole body of a loop that carries one local value into a method returning that value, each `continue;` becoming `return x;`; the call site is `x = Helper(...);`. | `M3uParser.GetChannelsAsync`: the body carries `extInf` and continues on three paths, so LB (no written local read later), CI (not the whole body, no written local read later) and XR (a struct for two or three locals) did not apply; 8.41 to 8.81. Compiled under warnings as errors and compared with the original on 25,000 random inputs times two models (sync list parser with an effect log; `async` body with `ConfigureAwait(false)` and an exception at a random call): 50,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe LV: *Only when* refuses a `catch` or `finally` outside the loop that reads the carried value, and step 5 names the call-site `ConfigureAwait`; the XR *Not covered by* wording is repaired. | Independent review of the first use (`M3uParser.GetChannelsAsync`): the use complies; the text left gaps. Wording only. |
+| 2026-12-20 | Recipe PO (amendment): an `internal` method of an assembly that is not a plugin package, not called from tests, may take a parameter object like the public non-package exception; the struct is `internal`. | `DtoExtensions.AddAdditionalDtoOptions` (`internal static`, five arguments, 27 call sites in `Jellyfin.Api` controllers, none in tests). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (null and non-null `bool?`/`int?` values, an evaluation-order log of the call-site arguments, the options object's resulting state and identity), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
