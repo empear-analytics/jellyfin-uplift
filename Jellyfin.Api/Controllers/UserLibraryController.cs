@@ -476,13 +476,7 @@ public class UserLibraryController : BaseJellyfinApiController
 
         // Fetch DTOs without visibility check since we've already done that in GetLatestItems and restore child counts afterwards
         var dtos = _dtoService.GetBaseItemDtos(resolvedItems, dtoOptions, user, skipVisibilityCheck: true);
-        for (int i = 0; i < dtos.Count; i++)
-        {
-            if (childCounts[i] > 0)
-            {
-                dtos[i].ChildCount = childCounts[i];
-            }
-        }
+        RestoreChildCounts(dtos, childCounts);
 
         return Ok(dtos.AsEnumerable());
     }
@@ -531,6 +525,17 @@ public class UserLibraryController : BaseJellyfinApiController
             enableUserData,
             limit,
             groupItems);
+
+    private static void RestoreChildCounts(IReadOnlyList<BaseItemDto> dtos, int[] childCounts)
+    {
+        for (int i = 0; i < dtos.Count; i++)
+        {
+            if (childCounts[i] > 0)
+            {
+                dtos[i].ChildCount = childCounts[i];
+            }
+        }
+    }
 
     private static void ResolveLatestItems(List<Tuple<BaseItem, List<BaseItem>>> list, BaseItem[] resolvedItems, int[] childCounts)
     {
