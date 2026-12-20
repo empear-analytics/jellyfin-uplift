@@ -59,7 +59,23 @@ public class BdInfoExaminer : IBlurayExaminer
 
         outputStream.RunTimeTicks = TimeSpan.FromSeconds(playlist.TotalLength).Ticks;
 
-        var sortedStreams = playlist.SortedStreams;
+        var mediaStreams = GetMediaStreams(playlist.SortedStreams);
+
+        outputStream.MediaStreams = mediaStreams.ToArray();
+
+        outputStream.PlaylistName = playlist.Name;
+
+        if (playlist.StreamClips is not null && playlist.StreamClips.Count > 0)
+        {
+            // Get the files in the playlist
+            outputStream.Files = playlist.StreamClips.Where(i => i.AngleIndex == 0).Select(i => i.StreamFile.FileInfo.FullName).ToArray();
+        }
+
+        return outputStream;
+    }
+
+    private List<MediaStream> GetMediaStreams(List<TSStream> sortedStreams)
+    {
         var mediaStreams = new List<MediaStream>(sortedStreams.Count);
 
         for (int i = 0; i < sortedStreams.Count; i++)
@@ -80,17 +96,7 @@ public class BdInfoExaminer : IBlurayExaminer
             }
         }
 
-        outputStream.MediaStreams = mediaStreams.ToArray();
-
-        outputStream.PlaylistName = playlist.Name;
-
-        if (playlist.StreamClips is not null && playlist.StreamClips.Count > 0)
-        {
-            // Get the files in the playlist
-            outputStream.Files = playlist.StreamClips.Where(i => i.AngleIndex == 0).Select(i => i.StreamFile.FileInfo.FullName).ToArray();
-        }
-
-        return outputStream;
+        return mediaStreams;
     }
 
     /// <summary>
