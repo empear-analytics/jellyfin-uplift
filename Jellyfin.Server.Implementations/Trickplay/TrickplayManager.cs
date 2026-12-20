@@ -100,26 +100,23 @@ public partial class TrickplayManager : ITrickplayManager
             var mediaOutputDir = new DirectoryInfo(GetTrickplayDirectory(video, tileWidth, tileHeight, existingResolution, true));
             if (shouldBeSavedWithMedia && localOutputDir.Exists)
             {
-                var localDirFiles = localOutputDir.EnumerateFiles();
-                var mediaDirExists = mediaOutputDir.Exists;
-                if (localDirFiles.Any() && ((mediaDirExists && mediaOutputDir.EnumerateFiles().Any()) || !mediaDirExists))
-                {
-                    // Move images from local dir to media dir
-                    MoveContent(localOutputDir.FullName, mediaOutputDir.FullName);
-                    _logger.LogInformation("Moved trickplay images for {ItemName} to {Location}", video.Name, mediaOutputDir);
-                }
+                MoveTrickplayImages(video, localOutputDir, mediaOutputDir);
             }
             else if (!shouldBeSavedWithMedia && mediaOutputDir.Exists)
             {
-                var mediaDirFiles = mediaOutputDir.EnumerateFiles();
-                var localDirExists = localOutputDir.Exists;
-                if (mediaDirFiles.Any() && ((localDirExists && localOutputDir.EnumerateFiles().Any()) || !localDirExists))
-                {
-                    // Move images from media dir to local dir
-                    MoveContent(mediaOutputDir.FullName, localOutputDir.FullName);
-                    _logger.LogInformation("Moved trickplay images for {ItemName} to {Location}", video.Name, localOutputDir);
-                }
+                MoveTrickplayImages(video, mediaOutputDir, localOutputDir);
             }
+        }
+    }
+
+    private void MoveTrickplayImages(Video video, DirectoryInfo sourceDir, DirectoryInfo destinationDir)
+    {
+        var sourceDirFiles = sourceDir.EnumerateFiles();
+        var destinationDirExists = destinationDir.Exists;
+        if (sourceDirFiles.Any() && ((destinationDirExists && destinationDir.EnumerateFiles().Any()) || !destinationDirExists))
+        {
+            MoveContent(sourceDir.FullName, destinationDir.FullName);
+            _logger.LogInformation("Moved trickplay images for {ItemName} to {Location}", video.Name, destinationDir);
         }
     }
 
