@@ -112,14 +112,7 @@ public class SplashscreenBuilder
                         currentWidthPos += imageWidth + Spacing;
                     }
 
-                    if (imageCounter >= 4)
-                    {
-                        imageCounter = 0;
-                    }
-                    else
-                    {
-                        imageCounter++;
-                    }
+                    imageCounter = NextImageCounter(imageCounter);
                 }
             }
 
@@ -131,6 +124,20 @@ public class SplashscreenBuilder
             bitmap?.Dispose();
             throw;
         }
+    }
+
+    private static int NextImageCounter(int imageCounter)
+    {
+        if (imageCounter >= 4)
+        {
+            imageCounter = 0;
+        }
+        else
+        {
+            imageCounter++;
+        }
+
+        return imageCounter;
     }
 
     /// <summary>
