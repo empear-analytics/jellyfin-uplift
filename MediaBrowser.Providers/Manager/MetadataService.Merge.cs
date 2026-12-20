@@ -229,17 +229,7 @@ namespace MediaBrowser.Providers.Manager
 
         private static void MergeStudiosTagsAndProductionLocations(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
         {
-            if (!lockedFields.Contains(MetadataField.Studios))
-            {
-                if (replaceData || target.Studios.Length == 0)
-                {
-                    target.Studios = source.Studios;
-                }
-                else
-                {
-                    target.Studios = target.Studios.Concat(source.Studios).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-            }
+            MergeStudios(source, target, lockedFields, replaceData);
 
             if (!lockedFields.Contains(MetadataField.Tags))
             {
@@ -262,6 +252,21 @@ namespace MediaBrowser.Providers.Manager
                 else
                 {
                     target.ProductionLocations = target.ProductionLocations.Concat(source.ProductionLocations).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                }
+            }
+        }
+
+        private static void MergeStudios(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
+        {
+            if (!lockedFields.Contains(MetadataField.Studios))
+            {
+                if (replaceData || target.Studios.Length == 0)
+                {
+                    target.Studios = source.Studios;
+                }
+                else
+                {
+                    target.Studios = target.Studios.Concat(source.Studios).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                 }
             }
         }
