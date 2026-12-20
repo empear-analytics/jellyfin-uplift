@@ -533,22 +533,9 @@ namespace Jellyfin.Server.Implementations.Users
 
                     if (IsExternalProviderLogin(success, authenticationProvider))
                     {
-                        // Trust the username returned by the authentication provider
-                        username = updatedUsername;
-
-                        // Search the database for the user again
-                        // the authentication provider might have created it
-#pragma warning disable CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
-                        user = await UserQuery(dbContext)
-                            .FirstOrDefaultAsync(e => e.NormalizedUsername == username.ToUpperInvariant()).ConfigureAwait(false);
-
-                        if (authenticationProvider is IHasNewUserPolicy hasNewUserPolicy && user is not null)
-                        {
-                            await UpdatePolicyAsync(user.Id, hasNewUserPolicy.GetNewUserPolicy()).ConfigureAwait(false);
-                            user = await UserQuery(dbContext)
-                                .FirstOrDefaultAsync(e => e.NormalizedUsername == username.ToUpperInvariant()).ConfigureAwait(false);
-#pragma warning restore CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
-                        }
+                        var resolved = await FindProviderCreatedUserAsync(dbContext, authenticationProvider, updatedUsername, new ProviderCreatedUser(user, username)).ConfigureAwait(false);
+                        user = resolved.User;
+                        username = resolved.Username;
                     }
                 }
 
@@ -1155,6 +1142,32 @@ namespace Jellyfin.Server.Implementations.Users
             user.SetPreference(PreferenceKind.EnabledFolders, policy.EnabledFolders);
             user.SetPreference(PreferenceKind.EnableContentDeletionFromFolders, policy.EnableContentDeletionFromFolders);
         }
+
+        private async Task<ProviderCreatedUser> FindProviderCreatedUserAsync(JellyfinDbContext dbContext, IAuthenticationProvider? authenticationProvider, string updatedUsername, ProviderCreatedUser current)
+        {
+            var user = current.User;
+            var username = current.Username;
+            // Trust the username returned by the authentication provider
+            username = updatedUsername;
+
+            // Search the database for the user again
+            // the authentication provider might have created it
+#pragma warning disable CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
+            user = await UserQuery(dbContext)
+                .FirstOrDefaultAsync(e => e.NormalizedUsername == username.ToUpperInvariant()).ConfigureAwait(false);
+
+            if (authenticationProvider is IHasNewUserPolicy hasNewUserPolicy && user is not null)
+            {
+                await UpdatePolicyAsync(user.Id, hasNewUserPolicy.GetNewUserPolicy()).ConfigureAwait(false);
+                user = await UserQuery(dbContext)
+                    .FirstOrDefaultAsync(e => e.NormalizedUsername == username.ToUpperInvariant()).ConfigureAwait(false);
+#pragma warning restore CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
+            }
+
+            return new ProviderCreatedUser(user, username);
+        }
+
+        private readonly record struct ProviderCreatedUser(User? User, string Username);
 
         internal sealed class LockHelper : IDisposable
         {
