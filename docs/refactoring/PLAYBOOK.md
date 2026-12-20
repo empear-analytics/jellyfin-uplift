@@ -534,6 +534,16 @@ Only when the copies are identical apart from the type and that one call, each l
 made (same member, same overload, same arguments, nothing captured, so `static`), the helper has at most four
 parameters, and each public signature stays as it was. The guard runs with `--dedup`.
 
+**The one call is a statement on a field or on `this`** (three controller actions that look a plugin up,
+return `NotFound()` when it is missing, call `_pluginManager.EnablePlugin(plugin)`,
+`_pluginManager.DisablePlugin(plugin)` or `_installationManager.UninstallPlugin(plugin)`, and return
+`NoContent()`). The helper is a `private` instance method that takes the `Action<T>` and keeps everything else
+character for character; each copy becomes `return Helper(args, plugin => <the statement>);`. The lambda
+here captures `this`, so it is not `static` (the rule above for a `static` lambda is for helpers that
+need no instance), and it makes exactly the call its copy made, once, after the same guard.
+Only when the statement is the single differing one, nothing else is captured, the helper has at most
+four parameters, and every public signature stays as it was. *Added 2026-12-20: see the changes table.*
+
 **Identical blocks that each return from the method on one path.** Two or more blocks identical
 character for character apart from one value (the directory searched), each of the form `if (v is not null)
 { <statements>; if (<cond>) { return <expr>; } }` and falling through otherwise, may become one `private
@@ -2124,3 +2134,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe D (amendment): identical blocks that each return from the method on one path become one Try-helper with an `out` result. | `SeriesNfoSeasonProvider.GetXmlFile` (two `tvshow.nfo` lookups, season then series path): 9.53 to 9.68. Compared with the originals on 20,000 random inputs (random paths, a set of existing files, a trace of the lookups, `Exists` and `GetFile` calls: 20,000 comparisons of result and effect log), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe XR (amendment): a local declared inside the block, assigned on every path and read after it, may be a result member in a block without `continue` or `break`. | `SplashscreenBuilder.CreateSplashscreen` (a `switch` that picks a poster or a backdrop: the bitmap read after the block and two indexes written). Compared with the original on 20,000 random inputs (counter, indexes, a stand-in image source with a call trace: result, both indexes and trace), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe PO (amendment): overloads whose runs differ only in the type of one parameter share one generic struct, each call site naming the type argument of the overload it bound to. | `XmlTvProgramEtag` (`AppendValue(builder, name, value)` for `string?`, `DateTime`, `DateTime?`, `bool`, `bool?`, `int?`, `float?`): 9.38 to 10.00. Compared with the originals on 20,000 random inputs (strings including null and separators, dates, nullable bools, ints and floats; 140,000 appended values compared as text), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe D (amendment): copies that differ in one statement on a field or on `this` merge into a private instance helper taking an `Action<T>`; the lambda captures `this`. | `PluginsController.EnablePlugin`, `DisablePlugin`, `UninstallPluginByVersion`: 9.09 to 9.38. Compared with the originals on 20,000 random inputs times three actions (known and unknown ids, a throwing action; 60,000 comparisons of result, exception and effect log), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. It builds on the existing D text (lane D's Try-helper form stays as it is). |
