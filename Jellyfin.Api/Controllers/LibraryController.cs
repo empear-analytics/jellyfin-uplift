@@ -1036,22 +1036,32 @@ public class LibraryController : BaseJellyfinApiController
         return metadataOptions is null || !metadataOptions.DisabledMetadataFetchers.Contains(name, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool IsTheMovieDbImageType(string type)
+    {
+        return !string.Equals(type, "Series", StringComparison.OrdinalIgnoreCase)
+               && !string.Equals(type, "Season", StringComparison.OrdinalIgnoreCase)
+               && !string.Equals(type, "Episode", StringComparison.OrdinalIgnoreCase)
+               && !string.Equals(type, "MusicVideo", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsDefaultNewLibraryImageFetcher(string name)
+    {
+        return string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "Screen Grabber", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "TheAudioDB", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "Image Extractor", StringComparison.OrdinalIgnoreCase);
+    }
+
     private bool IsImageFetcherEnabledByDefault(string name, string type, bool isNewLibrary)
     {
         if (isNewLibrary)
         {
             if (string.Equals(name, "TheMovieDb", StringComparison.OrdinalIgnoreCase))
             {
-                return !string.Equals(type, "Series", StringComparison.OrdinalIgnoreCase)
-                       && !string.Equals(type, "Season", StringComparison.OrdinalIgnoreCase)
-                       && !string.Equals(type, "Episode", StringComparison.OrdinalIgnoreCase)
-                       && !string.Equals(type, "MusicVideo", StringComparison.OrdinalIgnoreCase);
+                return IsTheMovieDbImageType(type);
             }
 
-            return string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "Screen Grabber", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "TheAudioDB", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "Image Extractor", StringComparison.OrdinalIgnoreCase);
+            return IsDefaultNewLibraryImageFetcher(name);
         }
 
         var metadataOptions = _serverConfigurationManager.GetMetadataOptionsForType(type);
