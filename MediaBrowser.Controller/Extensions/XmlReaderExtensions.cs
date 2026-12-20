@@ -125,11 +125,7 @@ public static class XmlReaderExtensions
                 case "order":
                 case "sortorder":
                 case "SortOrder":
-                    if (subtree.TryReadInt(out var sortOrderVal))
-                    {
-                        sortOrder = sortOrderVal;
-                    }
-
+                    sortOrder = ReadSortOrder(subtree, sortOrder);
                     break;
                 case "thumb":
                     imageUrl = subtree.ReadNormalizedString();
@@ -190,4 +186,14 @@ public static class XmlReaderExtensions
     public static IEnumerable<PersonInfo> GetPersonArray(this XmlReader reader, PersonKind personKind)
         => reader.GetStringArray()
             .Select(part => new PersonInfo { Name = part, Type = personKind });
+
+    private static int? ReadSortOrder(XmlReader subtree, int? sortOrder)
+    {
+        if (subtree.TryReadInt(out var sortOrderVal))
+        {
+            sortOrder = sortOrderVal;
+        }
+
+        return sortOrder;
+    }
 }
