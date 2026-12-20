@@ -86,10 +86,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 throw new InvalidOperationException("EncodingHelper returned empty input arguments.");
             }
 
-            if (!allowHwAccel)
-            {
-                inputArg = "-threads " + threads + " " + inputArg; // HW accel args set a different input thread count, only set if disabled
-            }
+            inputArg = PrependInputThreads(inputArg, allowHwAccel, threads);
 
             inputArg = PrependLowPriorityDecodeFlag(inputArg, options);
 
@@ -156,6 +153,16 @@ namespace MediaBrowser.MediaEncoding.Encoder
             }
 
             inputArg += " -map 0:" + streamIndex;
+
+            return inputArg;
+        }
+
+        private static string PrependInputThreads(string inputArg, bool allowHwAccel, int? threads)
+        {
+            if (!allowHwAccel)
+            {
+                inputArg = "-threads " + threads + " " + inputArg; // HW accel args set a different input thread count, only set if disabled
+            }
 
             return inputArg;
         }
