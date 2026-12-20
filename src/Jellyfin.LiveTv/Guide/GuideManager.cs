@@ -569,45 +569,9 @@ public class GuideManager : IGuideManager
         }
 
         var tags = new List<string>();
-        if (info.IsLive)
-        {
-            tags.Add("Live");
-        }
+        AddProgramCategoryTags(info, tags);
 
-        if (info.IsPremiere)
-        {
-            tags.Add("Premiere");
-        }
-
-        if (info.IsNews)
-        {
-            tags.Add("News");
-        }
-
-        if (info.IsSports)
-        {
-            tags.Add("Sports");
-        }
-
-        if (info.IsKids)
-        {
-            tags.Add("Kids");
-        }
-
-        if (info.IsRepeat)
-        {
-            tags.Add("Repeat");
-        }
-
-        if (info.IsMovie)
-        {
-            tags.Add("Movie");
-        }
-
-        if (isSeries)
-        {
-            tags.Add("Series");
-        }
+        AddProgramFormatTags(info, isSeries, tags);
 
         item.Tags = tags.ToArray();
         item.Genres = info.Genres.ToArray();
@@ -694,6 +658,52 @@ public class GuideManager : IGuideManager
         }
 
         return (item, false, false);
+    }
+
+    private static void AddProgramCategoryTags(ProgramInfo info, List<string> tags)
+    {
+        if (info.IsLive)
+        {
+            tags.Add("Live");
+        }
+
+        if (info.IsPremiere)
+        {
+            tags.Add("Premiere");
+        }
+
+        if (info.IsNews)
+        {
+            tags.Add("News");
+        }
+
+        if (info.IsSports)
+        {
+            tags.Add("Sports");
+        }
+
+        if (info.IsKids)
+        {
+            tags.Add("Kids");
+        }
+    }
+
+    private static void AddProgramFormatTags(ProgramInfo info, bool isSeries, List<string> tags)
+    {
+        if (info.IsRepeat)
+        {
+            tags.Add("Repeat");
+        }
+
+        if (info.IsMovie)
+        {
+            tags.Add("Movie");
+        }
+
+        if (isSeries)
+        {
+            tags.Add("Series");
+        }
     }
 
     private static bool UpdateImages(BaseItem item, ProgramInfo info)
