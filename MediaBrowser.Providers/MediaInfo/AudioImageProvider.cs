@@ -113,9 +113,7 @@ namespace MediaBrowser.Providers.MediaInfo
 
             if (item.GetType() == typeof(Audio))
             {
-                if (item.AlbumArtists.Count > 0
-                    && !string.IsNullOrWhiteSpace(item.Album)
-                    && !string.IsNullOrWhiteSpace(item.AlbumArtists[0]))
+                if (HasAlbumAndFirstArtist(item))
                 {
                     filename = (item.Album + "-" + item.AlbumArtists[0]).GetMD5().ToString("N", CultureInfo.InvariantCulture);
                 }
@@ -135,6 +133,13 @@ namespace MediaBrowser.Providers.MediaInfo
             var prefix = filename.AsSpan().Slice(0, 1);
 
             return Path.Join(AudioImagesPath, prefix, filename);
+        }
+
+        private static bool HasAlbumAndFirstArtist(Audio item)
+        {
+            return item.AlbumArtists.Count > 0
+                && !string.IsNullOrWhiteSpace(item.Album)
+                && !string.IsNullOrWhiteSpace(item.AlbumArtists[0]);
         }
 
         /// <inheritdoc />

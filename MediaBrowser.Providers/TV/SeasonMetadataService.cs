@@ -50,7 +50,7 @@ public class SeasonMetadataService : MetadataService<Season, SeasonInfo>
     {
         var updatedType = base.BeforeSaveInternal(item, isFullRefresh, updateType);
 
-        if (item.IndexNumber == 0 && !item.IsLocked && !item.LockedFields.Contains(MetadataField.Name))
+        if (IsSeasonZeroNameUnlocked(item))
         {
             var seasonZeroDisplayName = LibraryManager.GetLibraryOptions(item).SeasonZeroDisplayName;
 
@@ -113,5 +113,10 @@ public class SeasonMetadataService : MetadataService<Season, SeasonInfo>
         }
 
         return ItemUpdateType.None;
+    }
+
+    private static bool IsSeasonZeroNameUnlocked(Season item)
+    {
+        return item.IndexNumber == 0 && !item.IsLocked && !item.LockedFields.Contains(MetadataField.Name);
     }
 }

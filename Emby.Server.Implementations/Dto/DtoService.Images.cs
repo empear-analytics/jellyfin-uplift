@@ -163,7 +163,7 @@ namespace Emby.Server.Implementations.Dto
                 : null;
         }
 
-        private void AddInheritedImages(BaseItemDto dto, BaseItem item, DtoOptions options, BaseItem? owner, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch)
+        private void AddInheritedImages(BaseItemDto dto, BaseItem item, DtoOptions options, ParentImageSources sources)
         {
             AddPlaylistsViewParentPrimaryImage(dto, item, options);
 
@@ -190,10 +190,12 @@ namespace Emby.Server.Implementations.Dto
 
             var imageTags = dto.ImageTags;
 
+            var parentImageContext = new ParentImageContext(imageTags, logoLimit, artLimit, thumbLimit);
+
             while (NeedsParentLogoArtOrThumb(imageTags, logoLimit, artLimit, thumbLimit)
                 || parent is Series)
             {
-                parent ??= isFirst ? GetImageDisplayParent(item, item, artistsBatch) ?? owner : parent;
+                parent ??= isFirst ? GetImageDisplayParent(item, item, sources.ArtistsBatch) ?? sources.Owner : parent;
                 if (parent is null)
                 {
                     break;
@@ -201,38 +203,7 @@ namespace Emby.Server.Implementations.Dto
 
                 var allImages = parent.ImageInfos;
 
-                if (NeedsParentLogo(imageTags, logoLimit, dto))
-                {
-                    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
-
-                    if (image is not null)
-                    {
-                        dto.ParentLogoItemId = parent.Id;
-                        dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                    }
-                }
-
-                if (NeedsParentArt(imageTags, artLimit, dto))
-                {
-                    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Art);
-
-                    if (image is not null)
-                    {
-                        dto.ParentArtItemId = parent.Id;
-                        dto.ParentArtImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                    }
-                }
-
-                if (NeedsParentThumb(imageTags, thumbLimit, dto, parent))
-                {
-                    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Thumb);
-
-                    if (image is not null)
-                    {
-                        dto.ParentThumbItemId = parent.Id;
-                        dto.ParentThumbImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                    }
-                }
+                AddParentLogoArtAndThumbImages(dto, parent, allImages, parentImageContext);
 
                 AddParentBackdropImages(dto, parent, allImages, backdropLimit);
 
@@ -243,7 +214,43 @@ namespace Emby.Server.Implementations.Dto
                     break;
                 }
 
-                parent = GetImageDisplayParent(parent, item, artistsBatch);
+                parent = GetImageDisplayParent(parent, item, sources.ArtistsBatch);
+            }
+        }
+
+        private void AddParentLogoArtAndThumbImages(BaseItemDto dto, BaseItem parent, ItemImageInfo[] allImages, ParentImageContext context)
+        {
+            if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto))
+            {
+                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
+
+                if (image is not null)
+                {
+                    dto.ParentLogoItemId = parent.Id;
+                    dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, image);
+                }
+            }
+
+            if (NeedsParentArt(context.ImageTags, context.ArtLimit, dto))
+            {
+                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Art);
+
+                if (image is not null)
+                {
+                    dto.ParentArtItemId = parent.Id;
+                    dto.ParentArtImageTag = GetTagAndFillBlurhash(dto, parent, image);
+                }
+            }
+
+            if (NeedsParentThumb(context.ImageTags, context.ThumbLimit, dto, parent))
+            {
+                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Thumb);
+
+                if (image is not null)
+                {
+                    dto.ParentThumbItemId = parent.Id;
+                    dto.ParentThumbImageTag = GetTagAndFillBlurhash(dto, parent, image);
+                }
             }
         }
 
@@ -281,7 +288,7 @@ namespace Emby.Server.Implementations.Dto
 
         private void AddParentBackdropImages(BaseItemDto dto, BaseItem parent, ItemImageInfo[] allImages, int backdropLimit)
         {
-            if (backdropLimit > 0 && !((dto.BackdropImageTags is not null && dto.BackdropImageTags.Length > 0) || (dto.ParentBackdropImageTags is not null && dto.ParentBackdropImageTags.Length > 0)))
+            if (backdropLimit > 0 && !HasAnyBackdropImageTags(dto))
             {
                 var images = allImages.Where(i => i.Type == ImageType.Backdrop).Take(backdropLimit).ToList();
 
@@ -293,22 +300,39 @@ namespace Emby.Server.Implementations.Dto
             }
         }
 
+        private static bool HasAnyBackdropImageTags(BaseItemDto dto)
+        {
+            return (dto.BackdropImageTags is not null && dto.BackdropImageTags.Length > 0) || (dto.ParentBackdropImageTags is not null && dto.ParentBackdropImageTags.Length > 0);
+        }
+
         private void AddPlaylistsViewParentPrimaryImage(BaseItemDto dto, BaseItem item, DtoOptions options)
         {
-            if (item is UserView { ViewType: CollectionType.playlists } playlistsView
-                && options.GetImageLimit(ImageType.Primary) > 0
-                && !playlistsView.DisplayParentId.IsEmpty())
+            if (item is not UserView { ViewType: CollectionType.playlists } playlistsView)
             {
-                var displayParent = _libraryManager.GetItemById(playlistsView.DisplayParentId);
-                var displayParentPrimaryImage = displayParent?.GetImageInfo(ImageType.Primary, 0);
-
-                if (displayParentPrimaryImage is not null)
-                {
-                    dto.ImageTags?.Remove(ImageType.Primary);
-                    dto.ParentPrimaryImageItemId = displayParent!.Id;
-                    dto.ParentPrimaryImageTag = GetTagAndFillBlurhash(dto, displayParent, displayParentPrimaryImage);
-                }
+                return;
             }
+
+            if (options.GetImageLimit(ImageType.Primary) <= 0)
+            {
+                return;
+            }
+
+            if (playlistsView.DisplayParentId.IsEmpty())
+            {
+                return;
+            }
+
+            var displayParent = _libraryManager.GetItemById(playlistsView.DisplayParentId);
+            var displayParentPrimaryImage = displayParent?.GetImageInfo(ImageType.Primary, 0);
+
+            if (displayParentPrimaryImage is null)
+            {
+                return;
+            }
+
+            dto.ImageTags?.Remove(ImageType.Primary);
+            dto.ParentPrimaryImageItemId = displayParent!.Id;
+            dto.ParentPrimaryImageTag = GetTagAndFillBlurhash(dto, displayParent, displayParentPrimaryImage);
         }
 
         /// <summary>
@@ -352,5 +376,9 @@ namespace Emby.Server.Implementations.Dto
 
             return item.GetDefaultPrimaryImageAspectRatio();
         }
+
+        private readonly record struct ParentImageSources(BaseItem? Owner, IReadOnlyDictionary<string, MusicArtist[]>? ArtistsBatch);
+
+        private readonly record struct ParentImageContext(Dictionary<ImageType, string>? ImageTags, int LogoLimit, int ArtLimit, int ThumbLimit);
     }
 }

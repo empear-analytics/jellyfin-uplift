@@ -78,18 +78,25 @@ namespace Emby.Server.Implementations.Library.Resolvers
             bool isValid = StartsWith(trimmedExtraFileName, trimmedFileNameWithoutExtension)
                            || (StartsWith(trimmedExtraFileName, trimmedVideoInfoName) && year == ownerVideoFileInfo.Year);
 
+            isValid = IsExtraInOwnerDirectory(isValid, path, extraResult.Rule, parentDir);
+
+            extraType = extraResult.ExtraType;
+            extraRule = extraResult.Rule;
+            return isValid;
+        }
+
+        private static bool IsExtraInOwnerDirectory(bool isValid, string path, ExtraRule? extraRule, ReadOnlySpan<char> parentDir)
+        {
             if (!isValid)
             {
                 // When the extra rule type is DirectoryName we must go one level higher to get the "real" dir name
-                var currentParentDir = extraResult.Rule?.RuleType == ExtraRuleType.DirectoryName
+                var currentParentDir = extraRule?.RuleType == ExtraRuleType.DirectoryName
                     ? Path.GetDirectoryName(Path.GetDirectoryName(path.AsSpan()))
                     : Path.GetDirectoryName(path.AsSpan());
 
                 isValid = !currentParentDir.IsEmpty && !parentDir.IsEmpty && currentParentDir.Equals(parentDir, StringComparison.OrdinalIgnoreCase);
             }
 
-            extraType = extraResult.ExtraType;
-            extraRule = extraResult.Rule;
             return isValid;
         }
 

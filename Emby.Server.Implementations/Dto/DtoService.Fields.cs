@@ -107,7 +107,7 @@ namespace Emby.Server.Implementations.Dto
 
             AttachTitleFields(dto, item, options);
 
-            AddInheritedImages(dto, item, options, owner, artistsBatch);
+            AddInheritedImages(dto, item, options, new ParentImageSources(owner, artistsBatch));
 
             AttachPathAndSortFields(dto, item, owner, options);
 
@@ -585,17 +585,12 @@ namespace Emby.Server.Implementations.Dto
                 // version, or membership in the batch's set of items that own alternate versions.
                 // Without the batch we can't rule it out, so fall back to computing (the single-item
                 // path). Everything else is the common case and keeps the default count of one.
-                var mayHaveAlternateVersions = context.AlternateVersionItemIds is null
-                    || video.PrimaryVersionId.HasValue
-                    || context.AlternateVersionItemIds.Contains(video.Id);
-
-                if (mayHaveAlternateVersions)
+                if (MayHaveAlternateVersions(context, video))
                 {
                     // Match the per-user filtering of the media sources: versions the user cannot
                     // access are not selectable, so they must not count towards the badge either.
-                    var mediaSourceCount = context.User is null
-                        || (!video.PrimaryVersionId.HasValue && video.LinkedAlternateVersions.Length == 0 && !video.HasLocalAlternateVersions)
-                            ? video.MediaSourceCount
+                    var mediaSourceCount = HasNoUserVisibleVersionFilter(context, video)
+                        ? video.MediaSourceCount
                             : video.GetAllVersions().Count(v => v.Id.Equals(video.Id) || v.IsVisibleStandalone(context.User));
                     if (mediaSourceCount != 1)
                     {
@@ -603,6 +598,19 @@ namespace Emby.Server.Implementations.Dto
                     }
                 }
             }
+        }
+
+        private static bool MayHaveAlternateVersions(VideoFieldsContext context, Video video)
+        {
+            return context.AlternateVersionItemIds is null
+                || video.PrimaryVersionId.HasValue
+                || context.AlternateVersionItemIds.Contains(video.Id);
+        }
+
+        private static bool HasNoUserVisibleVersionFilter(VideoFieldsContext context, Video video)
+        {
+            return context.User is null
+                || (!video.PrimaryVersionId.HasValue && video.LinkedAlternateVersions.Length == 0 && !video.HasLocalAlternateVersions);
         }
 
         private void AttachTrickplay(BaseItemDto dto, BaseItem item, DtoOptions options)
@@ -680,58 +688,65 @@ namespace Emby.Server.Implementations.Dto
 
         private void AttachEpisodeInfo(BaseItemDto dto, BaseItem item, DtoOptions options)
         {
-            if (item is Episode episode)
+            if (item is not Episode episode)
             {
-                dto.IndexNumberEnd = episode.IndexNumberEnd;
-                dto.SeriesName = episode.SeriesName;
+                return;
+            }
 
-                if (options.ContainsField(ItemFields.SpecialEpisodeNumbers))
+            dto.IndexNumberEnd = episode.IndexNumberEnd;
+            dto.SeriesName = episode.SeriesName;
+
+            if (options.ContainsField(ItemFields.SpecialEpisodeNumbers))
+            {
+                dto.AirsAfterSeasonNumber = episode.AirsAfterSeasonNumber;
+                dto.AirsBeforeEpisodeNumber = episode.AirsBeforeEpisodeNumber;
+                dto.AirsBeforeSeasonNumber = episode.AirsBeforeSeasonNumber;
+            }
+
+            dto.SeasonName = episode.SeasonName;
+            dto.SeasonId = episode.SeasonId;
+            dto.SeriesId = episode.SeriesId;
+
+            Series? episodeSeries = null;
+
+            // this block will add the series poster for episodes without a poster
+            // TODO maybe remove the if statement entirely
+            // if (options.ContainsField(ItemFields.SeriesPrimaryImage))
+            {
+                episodeSeries ??= episode.Series;
+                AttachSeriesPrimaryImage(dto, episodeSeries);
+            }
+
+            AttachEpisodeParentPrimaryImage(dto, episode, episodeSeries, options);
+
+            if (options.ContainsField(ItemFields.SeriesStudio))
+            {
+                episodeSeries ??= episode.Series;
+                if (episodeSeries is not null)
                 {
-                    dto.AirsAfterSeasonNumber = episode.AirsAfterSeasonNumber;
-                    dto.AirsBeforeEpisodeNumber = episode.AirsBeforeEpisodeNumber;
-                    dto.AirsBeforeSeasonNumber = episode.AirsBeforeSeasonNumber;
+                    dto.SeriesStudio = episodeSeries.Studios.FirstOrDefault();
                 }
+            }
+        }
 
-                dto.SeasonName = episode.SeasonName;
-                dto.SeasonId = episode.SeasonId;
-                dto.SeriesId = episode.SeriesId;
+        private void AttachEpisodeParentPrimaryImage(BaseItemDto dto, Episode episode, Series? episodeSeries, DtoOptions options)
+        {
+            if (options.GetImageLimit(ImageType.Primary) > 0)
+            {
+                var episodeSeason = episode.Season;
+                var seasonPrimaryTag = episodeSeason is not null
+                    ? GetTagAndFillBlurhash(dto, episodeSeason, ImageType.Primary)
+                    : null;
 
-                Series? episodeSeries = null;
-
-                // this block will add the series poster for episodes without a poster
-                // TODO maybe remove the if statement entirely
-                // if (options.ContainsField(ItemFields.SeriesPrimaryImage))
+                if (seasonPrimaryTag is not null)
                 {
-                    episodeSeries ??= episode.Series;
-                    AttachSeriesPrimaryImage(dto, episodeSeries);
+                    dto.ParentPrimaryImageItemId = episodeSeason!.Id;
+                    dto.ParentPrimaryImageTag = seasonPrimaryTag;
                 }
-
-                if (options.GetImageLimit(ImageType.Primary) > 0)
+                else if (episodeSeries is not null && dto.SeriesPrimaryImageTag is not null)
                 {
-                    var episodeSeason = episode.Season;
-                    var seasonPrimaryTag = episodeSeason is not null
-                        ? GetTagAndFillBlurhash(dto, episodeSeason, ImageType.Primary)
-                        : null;
-
-                    if (seasonPrimaryTag is not null)
-                    {
-                        dto.ParentPrimaryImageItemId = episodeSeason!.Id;
-                        dto.ParentPrimaryImageTag = seasonPrimaryTag;
-                    }
-                    else if (episodeSeries is not null && dto.SeriesPrimaryImageTag is not null)
-                    {
-                        dto.ParentPrimaryImageItemId = episodeSeries.Id;
-                        dto.ParentPrimaryImageTag = dto.SeriesPrimaryImageTag;
-                    }
-                }
-
-                if (options.ContainsField(ItemFields.SeriesStudio))
-                {
-                    episodeSeries ??= episode.Series;
-                    if (episodeSeries is not null)
-                    {
-                        dto.SeriesStudio = episodeSeries.Studios.FirstOrDefault();
-                    }
+                    dto.ParentPrimaryImageItemId = episodeSeries.Id;
+                    dto.ParentPrimaryImageTag = dto.SeriesPrimaryImageTag;
                 }
             }
         }
