@@ -400,14 +400,19 @@ public class GuideManager : IGuideManager
         }
     }
 
+    private static bool IsChannelImageStale(ItemImageInfo? currentPrimary, bool imageUrlIsNull, ChannelInfo channelInfo)
+    {
+        return currentPrimary is null
+            || (!imageUrlIsNull && !string.Equals(currentPrimary.Path, channelInfo.ImageUrl, StringComparison.Ordinal));
+    }
+
     private static bool UpdateChannelImage(LiveTvChannel item, ChannelInfo channelInfo, bool forceUpdate)
     {
         var currentPrimary = item.GetImageInfo(ImageType.Primary, 0);
         var imageUrlIsNull = string.IsNullOrWhiteSpace(channelInfo.ImageUrl);
 
         // Update channel image if image URL has changed
-        if (currentPrimary is null
-            || (!imageUrlIsNull && !string.Equals(currentPrimary.Path, channelInfo.ImageUrl, StringComparison.Ordinal)))
+        if (IsChannelImageStale(currentPrimary, imageUrlIsNull, channelInfo))
         {
             if (!string.IsNullOrWhiteSpace(channelInfo.ImagePath))
             {
