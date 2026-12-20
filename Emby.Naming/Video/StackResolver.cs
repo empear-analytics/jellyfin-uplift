@@ -74,6 +74,21 @@ namespace Emby.Naming.Video
                 .Where(i => i.IsDirectory || VideoResolver.IsVideoFile(i.FullName, namingOptions) || VideoResolver.IsStubFile(i.FullName, namingOptions))
                 .OrderBy(i => i.FullName);
 
+            var potentialStacks = GroupIntoPotentialStacks(potentialFiles, namingOptions);
+
+            foreach (var (fileName, stack) in potentialStacks)
+            {
+                if (stack.Parts.Count < 2)
+                {
+                    continue;
+                }
+
+                yield return new FileStack(fileName, stack.IsDirectory, stack.Parts.Select(kv => kv.Value.FullName).ToArray());
+            }
+        }
+
+        private static Dictionary<string, StackMetadata> GroupIntoPotentialStacks(IOrderedEnumerable<FileSystemMetadata> potentialFiles, NamingOptions namingOptions)
+        {
             var potentialStacks = new Dictionary<string, StackMetadata>();
             foreach (var file in potentialFiles)
             {
@@ -86,15 +101,7 @@ namespace Emby.Naming.Video
                 AddFileToStack(file, name, namingOptions, potentialStacks);
             }
 
-            foreach (var (fileName, stack) in potentialStacks)
-            {
-                if (stack.Parts.Count < 2)
-                {
-                    continue;
-                }
-
-                yield return new FileStack(fileName, stack.IsDirectory, stack.Parts.Select(kv => kv.Value.FullName).ToArray());
-            }
+            return potentialStacks;
         }
 
         private static void AddFileToStack(FileSystemMetadata file, string name, NamingOptions namingOptions, Dictionary<string, StackMetadata> potentialStacks)
