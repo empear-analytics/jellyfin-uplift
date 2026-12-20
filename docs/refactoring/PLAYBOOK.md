@@ -534,6 +534,17 @@ Only when the copies are identical apart from the type and that one call, each l
 made (same member, same overload, same arguments, nothing captured, so `static`), the helper has at most four
 parameters, and each public signature stays as it was. The guard runs with `--dedup`.
 
+**An identical lookup-and-guard prefix** (the Try-helper form named in the changes table on
+2026-12-20, written out). Two or more methods that start with the same lookups, each followed by
+`if (x is null) { return <the same value>; }`, and then go different ways, may share one `private`
+`bool TryFoo(<inputs>, [NotNullWhen(true)] out T1? x, [NotNullWhen(true)] out T2? y)` that holds the
+lookups in their order: each `out` is assigned before the first test, `x = null`-style defaults go
+where the helper returns early, a parameter the prefix assigns is assigned inside the helper (its
+callers must not read it afterwards), and it returns `false` where a guard returned. Each method
+starts with `if (!TryFoo(args, out var x, out var y)) { return <the same value>; }`. Only when every
+lookup keeps its order and arguments, each guard's `return` value is the same in all copies, no caller
+reads an assigned parameter later, and the helper has at most four parameters. *Written out 2026-12-20.*
+
 **The one call is a statement on a field or on `this`** (three controller actions that look a plugin up,
 return `NotFound()` when it is missing, call `_pluginManager.EnablePlugin(plugin)`,
 `_pluginManager.DisablePlugin(plugin)` or `_installationManager.UninstallPlugin(plugin)`, and return
@@ -2135,3 +2146,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe XR (amendment): a local declared inside the block, assigned on every path and read after it, may be a result member in a block without `continue` or `break`. | `SplashscreenBuilder.CreateSplashscreen` (a `switch` that picks a poster or a backdrop: the bitmap read after the block and two indexes written). Compared with the original on 20,000 random inputs (counter, indexes, a stand-in image source with a call trace: result, both indexes and trace), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe PO (amendment): overloads whose runs differ only in the type of one parameter share one generic struct, each call site naming the type argument of the overload it bound to. | `XmlTvProgramEtag` (`AppendValue(builder, name, value)` for `string?`, `DateTime`, `DateTime?`, `bool`, `bool?`, `int?`, `float?`): 9.38 to 10.00. Compared with the originals on 20,000 random inputs (strings including null and separators, dates, nullable bools, ints and floats; 140,000 appended values compared as text), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe D (amendment): copies that differ in one statement on a field or on `this` merge into a private instance helper taking an `Action<T>`; the lambda captures `this`. | `PluginsController.EnablePlugin`, `DisablePlugin`, `UninstallPluginByVersion`: 9.09 to 9.38. Compared with the originals on 20,000 random inputs times three actions (known and unknown ids, a throwing action; 60,000 comparisons of result, exception and effect log), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. It builds on the existing D text (lane D's Try-helper form stays as it is). |
+| 2026-12-20 | Recipe D (amendment): text for the identical lookup-and-guard prefix as a Try-helper with one or more `[NotNullWhen(true)] out` values, which may also assign a parameter of the prefix. | `UserLibraryController` (eight actions starting with the same user and item lookups and two `NotFound()` guards). Compared with the originals on 20,000 random inputs (null and empty ids, known and unknown users and items; result and effect log), 0 failures; compiled under warnings as errors. Builds on, and does not replace, lane D's row. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
