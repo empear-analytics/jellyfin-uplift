@@ -67,15 +67,7 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             count = distinctNameCount ?? dbQuery.Count();
         }
 
-        if (filter.StartIndex.HasValue && filter.StartIndex > 0)
-        {
-            dbQuery = dbQuery.Skip(filter.StartIndex.Value);
-        }
-
-        if (filter.Limit > 0)
-        {
-            dbQuery = dbQuery.Take(filter.Limit);
-        }
+        dbQuery = ApplyPaging(dbQuery, filter);
 
         return new QueryResult<PersonInfo>
         {
@@ -95,6 +87,13 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             .Distinct()
             .OrderBy(e => e);
 
+        dbQuery = ApplyPaging(dbQuery, filter);
+
+        return dbQuery.ToArray();
+    }
+
+    private static IQueryable<T> ApplyPaging<T>(IQueryable<T> dbQuery, InternalPeopleQuery filter)
+    {
         if (filter.StartIndex.HasValue && filter.StartIndex > 0)
         {
             dbQuery = dbQuery.Skip(filter.StartIndex.Value);
@@ -105,7 +104,7 @@ public class PeopleRepository(IDbContextFactory<JellyfinDbContext> dbProvider, I
             dbQuery = dbQuery.Take(filter.Limit);
         }
 
-        return dbQuery.ToArray();
+        return dbQuery;
     }
 
     /// <inheritdoc />
