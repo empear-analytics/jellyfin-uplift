@@ -82,21 +82,7 @@ public class ChapterImagesTask : IScheduledTask
     /// <inheritdoc />
     public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
-        var videos = _libraryManager.GetItemList(new InternalItemsQuery
-        {
-            MediaTypes = [MediaType.Video],
-            IsFolder = false,
-            Recursive = true,
-            DtoOptions = new DtoOptions(false)
-            {
-                EnableImages = false
-            },
-            SourceTypes = [SourceType.Library],
-            IsVirtualItem = false,
-            IncludeOwnedItems = true
-        })
-        .OfType<Video>()
-        .ToList();
+        var videos = GetVideos();
 
         var numComplete = 0;
 
@@ -147,6 +133,25 @@ public class ChapterImagesTask : IScheduledTask
                 break;
             }
         }
+    }
+
+    private List<Video> GetVideos()
+    {
+        return _libraryManager.GetItemList(new InternalItemsQuery
+        {
+            MediaTypes = [MediaType.Video],
+            IsFolder = false,
+            Recursive = true,
+            DtoOptions = new DtoOptions(false)
+            {
+                EnableImages = false
+            },
+            SourceTypes = [SourceType.Library],
+            IsVirtualItem = false,
+            IncludeOwnedItems = true
+        })
+        .OfType<Video>()
+        .ToList();
     }
 
     private static async Task<List<string>> ReadPreviouslyFailedImagesAsync(string failHistoryPath, CancellationToken cancellationToken)

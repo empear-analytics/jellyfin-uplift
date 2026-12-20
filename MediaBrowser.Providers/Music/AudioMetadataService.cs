@@ -47,14 +47,14 @@ public class AudioMetadataService : MetadataService<Audio, SongInfo>
         if (replaceData || string.IsNullOrEmpty(target))
         {
             var source = sourceItem.GetProviderId(provider);
-            if (IsProviderIdChange(source, target))
+            if (IsSourceIdToCopy(source, target))
             {
                 targetItem.SetProviderId(provider, source);
             }
         }
     }
 
-    private static bool IsProviderIdChange([NotNullWhen(true)] string? source, string? target)
+    private static bool IsSourceIdToCopy([NotNullWhen(true)] string? source, string? target)
     {
         return !string.IsNullOrEmpty(source)
             && (string.IsNullOrEmpty(target)

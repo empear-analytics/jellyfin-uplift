@@ -216,7 +216,7 @@ namespace Emby.Server.Implementations.IO
                 // this should be a little quicker than examining each actual parent folder...
                 var compare = str.AsSpan().TrimEnd(Path.DirectorySeparatorChar);
 
-                if (IsSameOrChildPath(path, compare))
+                if (IsSameOrParentPath(path, compare))
                 {
                     return true;
                 }
@@ -225,7 +225,7 @@ namespace Emby.Server.Implementations.IO
             return false;
         }
 
-        private static bool IsSameOrChildPath(ReadOnlySpan<char> path, ReadOnlySpan<char> compare)
+        private static bool IsSameOrParentPath(ReadOnlySpan<char> path, ReadOnlySpan<char> compare)
         {
             return path.Equals(compare, StringComparison.OrdinalIgnoreCase)
                 || (path.StartsWith(compare, StringComparison.OrdinalIgnoreCase) && path[compare.Length] == Path.DirectorySeparatorChar);
@@ -398,8 +398,7 @@ namespace Emby.Server.Implementations.IO
 
             _directoryService.Invalidate(path);
 
-            // Ignore certain files, If the parent of an ignored path has a change event, ignore that too
-            if (IsIgnoredByTemporaryPath(path))
+            if (IsTemporarilyIgnored(path))
             {
                 return;
             }
@@ -407,8 +406,9 @@ namespace Emby.Server.Implementations.IO
             CreateRefresher(path);
         }
 
-        private bool IsIgnoredByTemporaryPath(string path)
+        private bool IsTemporarilyIgnored(string path)
         {
+            // Ignore certain files, If the parent of an ignored path has a change event, ignore that too
             foreach (var i in _tempIgnoredPaths.Keys)
             {
                 if (_fileSystem.AreEqual(i, path)

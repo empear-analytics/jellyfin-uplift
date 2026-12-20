@@ -22,6 +22,7 @@ using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Controller.Subtitles;
+using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Net;
@@ -237,7 +238,7 @@ public class SubtitleController : BaseJellyfinApiController
         // stream for the client to render. Serve them straight from disk instead of piping them
         // through the encoder, so that range requests keep working: clients fetch these tracks
         // incrementally while rendering them, and they are far too large to hand over in one piece.
-        if (MediaStream.IsPgsFormat(format) || MediaStream.IsVobSubFormat(format))
+        if (IsGraphicalSubtitleFormat(format))
         {
             var subtitlePath = await GetGraphicalSubtitlePath(itemId.Value, mediaSourceId, index.Value).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(subtitlePath))
@@ -246,31 +247,8 @@ public class SubtitleController : BaseJellyfinApiController
             }
         }
 
-        if (string.Equals(format, "vtt", StringComparison.OrdinalIgnoreCase) && addVttTimeMap)
-        {
-            Stream stream = await EncodeSubtitles(itemId.Value, mediaSourceId, index.Value, format, startPositionTicks, endPositionTicks, copyTimestamps).ConfigureAwait(false);
-            await using (stream.ConfigureAwait(false))
-            {
-                using var reader = new StreamReader(stream);
-
-                var text = await reader.ReadToEndAsync().ConfigureAwait(false);
-
-                text = text.Replace("WEBVTT", "WEBVTT\nX-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000", StringComparison.Ordinal);
-
-                return File(Encoding.UTF8.GetBytes(text), MimeTypes.GetMimeType("file." + format));
-            }
-        }
-
-        return File(
-            await EncodeSubtitles(
-                itemId.Value,
-                mediaSourceId,
-                index.Value,
-                format,
-                startPositionTicks,
-                endPositionTicks,
-                copyTimestamps).ConfigureAwait(false),
-            MimeTypes.GetMimeType("file." + format));
+        var subtitleRequest = new SubtitleStreamRequest(itemId.Value, mediaSourceId, index.Value, format, startPositionTicks, endPositionTicks, copyTimestamps);
+        return await GetEncodedSubtitleResult(subtitleRequest, addVttTimeMap).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -470,8 +448,7 @@ public class SubtitleController : BaseJellyfinApiController
         var subtitleStream = mediaSource?.MediaStreams
             .FirstOrDefault(i => i.Type == MediaStreamType.Subtitle && i.Index == index);
 
-        if (mediaSource is null || subtitleStream is null
-            || !(subtitleStream.IsPgsSubtitleStream || subtitleStream.IsVobSubSubtitleStream))
+        if (IsNotPassthroughSubtitle(mediaSource, subtitleStream))
         {
             return null;
         }
@@ -485,8 +462,7 @@ public class SubtitleController : BaseJellyfinApiController
         // Only a raw PGS payload or an extracted .mks can be handed over untouched. Anything else the
         // encoder resolved to (e.g. a VobSub .idx/.sub pair, which it converts) is not a passthrough.
         var extension = Path.GetExtension(path.AsSpan()).TrimStart('.').ToString();
-        if (!MediaStream.IsPgsFormat(extension)
-            && !string.Equals(extension, "mks", StringComparison.OrdinalIgnoreCase))
+        if (IsNotPassthroughExtension(extension))
         {
             return null;
         }
@@ -599,7 +575,7 @@ public class SubtitleController : BaseJellyfinApiController
                 .FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
             var fileSize = fontFile?.Length;
 
-            if (fontFile is not null && fileSize is not null && fileSize > 0)
+            if (IsNonEmptyFontFile(fontFile, fileSize))
             {
                 _logger.LogDebug("Fallback font size is {FileSize} Bytes", fileSize);
                 return PhysicalFile(fontFile.FullName, MimeTypes.GetMimeType(fontFile.FullName));
@@ -616,4 +592,57 @@ public class SubtitleController : BaseJellyfinApiController
         // returning HTTP 204 will break the SubtitlesOctopus
         return Ok();
     }
+
+    private static bool IsNotPassthroughSubtitle([NotNullWhen(false)] MediaSourceInfo? mediaSource, [NotNullWhen(false)] MediaStream? subtitleStream)
+    {
+        return mediaSource is null || subtitleStream is null
+            || !(subtitleStream.IsPgsSubtitleStream || subtitleStream.IsVobSubSubtitleStream);
+    }
+
+    private static bool IsNotPassthroughExtension(string extension)
+    {
+        return !MediaStream.IsPgsFormat(extension)
+            && !string.Equals(extension, "mks", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task<ActionResult> GetEncodedSubtitleResult(SubtitleStreamRequest request, bool addVttTimeMap)
+    {
+        if (string.Equals(request.Format, "vtt", StringComparison.OrdinalIgnoreCase) && addVttTimeMap)
+        {
+            Stream stream = await EncodeSubtitles(request.Id, request.MediaSourceId, request.Index, request.Format, request.StartPositionTicks, request.EndPositionTicks, request.CopyTimestamps).ConfigureAwait(false);
+            await using (stream.ConfigureAwait(false))
+            {
+                using var reader = new StreamReader(stream);
+
+                var text = await reader.ReadToEndAsync().ConfigureAwait(false);
+
+                text = text.Replace("WEBVTT", "WEBVTT\nX-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000", StringComparison.Ordinal);
+
+                return File(Encoding.UTF8.GetBytes(text), MimeTypes.GetMimeType("file." + request.Format));
+            }
+        }
+
+        return File(
+            await EncodeSubtitles(
+                request.Id,
+                request.MediaSourceId,
+                request.Index,
+                request.Format,
+                request.StartPositionTicks,
+                request.EndPositionTicks,
+                request.CopyTimestamps).ConfigureAwait(false),
+            MimeTypes.GetMimeType("file." + request.Format));
+    }
+
+    private static bool IsGraphicalSubtitleFormat(string format)
+    {
+        return MediaStream.IsPgsFormat(format) || MediaStream.IsVobSubFormat(format);
+    }
+
+    private static bool IsNonEmptyFontFile([NotNullWhen(true)] FileSystemMetadata? fontFile, long? fileSize)
+    {
+        return fontFile is not null && fileSize is not null && fileSize > 0;
+    }
+
+    private readonly record struct SubtitleStreamRequest(Guid Id, string? MediaSourceId, int Index, string Format, long StartPositionTicks, long? EndPositionTicks, bool CopyTimestamps);
 }

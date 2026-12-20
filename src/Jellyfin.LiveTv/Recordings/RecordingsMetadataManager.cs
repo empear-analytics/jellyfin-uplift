@@ -15,6 +15,7 @@ using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.LiveTv;
+using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.Entities;
 using Microsoft.Extensions.Logging;
 
@@ -58,63 +59,15 @@ public class RecordingsMetadataManager
     {
         try
         {
-            var program = string.IsNullOrWhiteSpace(timer.ProgramId) ? null : _libraryManager.GetItemList(new InternalItemsQuery
-            {
-                IncludeItemTypes = [BaseItemKind.LiveTvProgram],
-                Limit = 1,
-                ExternalId = timer.ProgramId,
-                DtoOptions = new DtoOptions(true)
-            }).FirstOrDefault() as LiveTvProgram;
+            var program = GetOrCreateProgram(timer);
 
-            // dummy this up
-            program ??= new LiveTvProgram
-            {
-                Name = timer.Name,
-                Overview = timer.Overview,
-                Genres = timer.Genres,
-                CommunityRating = timer.CommunityRating,
-                OfficialRating = timer.OfficialRating,
-                ProductionYear = timer.ProductionYear,
-                PremiereDate = timer.OriginalAirDate,
-                IndexNumber = timer.EpisodeNumber,
-                ParentIndexNumber = timer.SeasonNumber
-            };
-
-            if (timer.IsSports)
-            {
-                program.AddGenre("Sports");
-            }
-
-            if (timer.IsKids)
-            {
-                program.AddGenre("Kids");
-                program.AddGenre("Children");
-            }
-
-            if (timer.IsNews)
-            {
-                program.AddGenre("News");
-            }
+            AddTimerGenres(timer, program);
 
             var config = _config.GetLiveTvConfiguration();
 
             if (config.SaveRecordingNFO)
             {
-                if (timer.IsProgramSeries)
-                {
-                    ArgumentNullException.ThrowIfNull(seriesPath);
-
-                    await SaveSeriesNfoAsync(timer, seriesPath).ConfigureAwait(false);
-                    await SaveVideoNfoAsync(timer, recordingPath, program, false).ConfigureAwait(false);
-                }
-                else if (!timer.IsMovie || timer.IsSports || timer.IsNews)
-                {
-                    await SaveVideoNfoAsync(timer, recordingPath, program, true).ConfigureAwait(false);
-                }
-                else
-                {
-                    await SaveVideoNfoAsync(timer, recordingPath, program, false).ConfigureAwait(false);
-                }
+                await SaveRecordingNfoAsync(timer, recordingPath, seriesPath, program).ConfigureAwait(false);
             }
 
             if (config.SaveRecordingImages)
@@ -125,6 +78,80 @@ public class RecordingsMetadataManager
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error saving nfo");
+        }
+    }
+
+    private LiveTvProgram GetOrCreateProgram(TimerInfo timer)
+    {
+        var program = string.IsNullOrWhiteSpace(timer.ProgramId) ? null : _libraryManager.GetItemList(new InternalItemsQuery
+        {
+            IncludeItemTypes = [BaseItemKind.LiveTvProgram],
+            Limit = 1,
+            ExternalId = timer.ProgramId,
+            DtoOptions = new DtoOptions(true)
+        }).FirstOrDefault() as LiveTvProgram;
+
+        // dummy this up
+        program ??= new LiveTvProgram
+        {
+            Name = timer.Name,
+            Overview = timer.Overview,
+            Genres = timer.Genres,
+            CommunityRating = timer.CommunityRating,
+            OfficialRating = timer.OfficialRating,
+            ProductionYear = timer.ProductionYear,
+            PremiereDate = timer.OriginalAirDate,
+            IndexNumber = timer.EpisodeNumber,
+            ParentIndexNumber = timer.SeasonNumber
+        };
+
+        return program;
+    }
+
+    private static void AddTimerGenres(TimerInfo timer, LiveTvProgram program)
+    {
+        if (timer.IsSports)
+        {
+            program.AddGenre("Sports");
+        }
+
+        if (timer.IsKids)
+        {
+            program.AddGenre("Kids");
+            program.AddGenre("Children");
+        }
+
+        if (timer.IsNews)
+        {
+            program.AddGenre("News");
+        }
+    }
+
+    private async Task SaveRecordingNfoAsync(TimerInfo timer, string recordingPath, string? seriesPath, LiveTvProgram program)
+    {
+        if (timer.IsProgramSeries)
+        {
+            ArgumentNullException.ThrowIfNull(seriesPath);
+
+            await SaveSeriesNfoAsync(timer, seriesPath).ConfigureAwait(false);
+            await SaveVideoNfoAsync(timer, recordingPath, program, false).ConfigureAwait(false);
+        }
+        else
+        {
+            await SaveVideoNfoAsync(timer, recordingPath, program, ShouldLockNfoData(timer)).ConfigureAwait(false);
+        }
+    }
+
+    private static bool ShouldLockNfoData(TimerInfo timer)
+    {
+        return !timer.IsMovie || timer.IsSports || timer.IsNews;
+    }
+
+    private static async Task WriteElementIfNotBlankAsync(XmlWriter writer, string name, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            await writer.WriteElementStringAsync(null, name, null, value).ConfigureAwait(false);
         }
     }
 
@@ -172,15 +199,9 @@ public class RecordingsMetadataManager
                     await writer.WriteElementStringAsync(null, "zap2itid", null, id).ConfigureAwait(false);
                 }
 
-                if (!string.IsNullOrWhiteSpace(timer.Name))
-                {
-                    await writer.WriteElementStringAsync(null, "title", null, timer.Name).ConfigureAwait(false);
-                }
+                await WriteElementIfNotBlankAsync(writer, "title", timer.Name).ConfigureAwait(false);
 
-                if (!string.IsNullOrWhiteSpace(timer.OfficialRating))
-                {
-                    await writer.WriteElementStringAsync(null, "mpaa", null, timer.OfficialRating).ConfigureAwait(false);
-                }
+                await WriteElementIfNotBlankAsync(writer, "mpaa", timer.OfficialRating).ConfigureAwait(false);
 
                 foreach (var genre in timer.Genres)
                 {
@@ -223,65 +244,11 @@ public class RecordingsMetadataManager
 
                 if (isSeriesEpisode)
                 {
-                    await writer.WriteStartElementAsync(null, "episodedetails", null).ConfigureAwait(false);
-
-                    if (!string.IsNullOrWhiteSpace(timer.EpisodeTitle))
-                    {
-                        await writer.WriteElementStringAsync(null, "title", null, timer.EpisodeTitle).ConfigureAwait(false);
-                    }
-
-                    var premiereDate = item.PremiereDate ?? (!timer.IsRepeat ? DateTime.UtcNow : null);
-
-                    if (premiereDate.HasValue)
-                    {
-                        var formatString = options.ReleaseDateFormat;
-
-                        await writer.WriteElementStringAsync(
-                            null,
-                            "aired",
-                            null,
-                            premiereDate.Value.ToLocalTime().ToString(formatString, CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                    }
-
-                    if (item.IndexNumber.HasValue)
-                    {
-                        await writer.WriteElementStringAsync(null, "episode", null, item.IndexNumber.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                    }
-
-                    if (item.ParentIndexNumber.HasValue)
-                    {
-                        await writer.WriteElementStringAsync(null, "season", null, item.ParentIndexNumber.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                    }
+                    await WriteEpisodeDetailsAsync(writer, timer, item, options).ConfigureAwait(false);
                 }
                 else
                 {
-                    await writer.WriteStartElementAsync(null, "movie", null).ConfigureAwait(false);
-
-                    if (!string.IsNullOrWhiteSpace(item.Name))
-                    {
-                        await writer.WriteElementStringAsync(null, "title", null, item.Name).ConfigureAwait(false);
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(item.OriginalTitle))
-                    {
-                        await writer.WriteElementStringAsync(null, "originaltitle", null, item.OriginalTitle).ConfigureAwait(false);
-                    }
-
-                    if (item.PremiereDate.HasValue)
-                    {
-                        var formatString = options.ReleaseDateFormat;
-
-                        await writer.WriteElementStringAsync(
-                            null,
-                            "premiered",
-                            null,
-                            item.PremiereDate.Value.ToLocalTime().ToString(formatString, CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                        await writer.WriteElementStringAsync(
-                            null,
-                            "releasedate",
-                            null,
-                            item.PremiereDate.Value.ToLocalTime().ToString(formatString, CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                    }
+                    await WriteMovieDetailsAsync(writer, item, options).ConfigureAwait(false);
                 }
 
                 await writer.WriteElementStringAsync(
@@ -290,117 +257,191 @@ public class RecordingsMetadataManager
                     null,
                     DateTime.UtcNow.ToString(DateAddedFormat, CultureInfo.InvariantCulture)).ConfigureAwait(false);
 
-                if (item.ProductionYear is not null)
-                {
-                    await writer.WriteElementStringAsync(null, "year", null, item.ProductionYear.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
+                await WriteCommonDetailsAsync(writer, item).ConfigureAwait(false);
 
-                if (!string.IsNullOrEmpty(item.OfficialRating))
-                {
-                    await writer.WriteElementStringAsync(null, "mpaa", null, item.OfficialRating).ConfigureAwait(false);
-                }
+                await WritePeopleAsync(writer, item).ConfigureAwait(false);
 
-                var overview = (item.Overview ?? string.Empty)
-                    .StripHtml()
-                    .Replace("&quot;", "'", StringComparison.Ordinal);
-
-                await writer.WriteElementStringAsync(null, "plot", null, overview).ConfigureAwait(false);
-
-                if (item.CommunityRating.HasValue)
-                {
-                    await writer.WriteElementStringAsync(null, "rating", null, item.CommunityRating.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-
-                foreach (var genre in item.Genres)
-                {
-                    await writer.WriteElementStringAsync(null, "genre", null, genre).ConfigureAwait(false);
-                }
-
-                var people = item.Id.IsEmpty() ? new List<PersonInfo>() : _libraryManager.GetPeople(item);
-
-                var directors = people
-                    .Where(i => i.IsType(PersonKind.Director))
-                    .Select(i => i.Name)
-                    .ToList();
-
-                foreach (var person in directors)
-                {
-                    await writer.WriteElementStringAsync(null, "director", null, person).ConfigureAwait(false);
-                }
-
-                var writers = people
-                    .Where(i => i.IsType(PersonKind.Writer))
-                    .Select(i => i.Name)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-
-                foreach (var person in writers)
-                {
-                    await writer.WriteElementStringAsync(null, "writer", null, person).ConfigureAwait(false);
-                }
-
-                foreach (var person in writers)
-                {
-                    await writer.WriteElementStringAsync(null, "credits", null, person).ConfigureAwait(false);
-                }
-
-                if (item.TryGetProviderId(MetadataProvider.TmdbCollection, out var tmdbCollection))
-                {
-                    await writer.WriteElementStringAsync(null, "collectionnumber", null, tmdbCollection).ConfigureAwait(false);
-                }
-
-                if (item.TryGetProviderId(MetadataProvider.Imdb, out var imdb))
-                {
-                    if (!isSeriesEpisode)
-                    {
-                        await writer.WriteElementStringAsync(null, "id", null, imdb).ConfigureAwait(false);
-                    }
-
-                    await writer.WriteElementStringAsync(null, "imdbid", null, imdb).ConfigureAwait(false);
-
-                    // No need to lock if we have identified the content already
-                    lockData = false;
-                }
-
-                if (item.TryGetProviderId(MetadataProvider.Tvdb, out var tvdb))
-                {
-                    await writer.WriteElementStringAsync(null, "tvdbid", null, tvdb).ConfigureAwait(false);
-
-                    // No need to lock if we have identified the content already
-                    lockData = false;
-                }
-
-                if (item.TryGetProviderId(MetadataProvider.Tmdb, out var tmdb))
-                {
-                    await writer.WriteElementStringAsync(null, "tmdbid", null, tmdb).ConfigureAwait(false);
-
-                    // No need to lock if we have identified the content already
-                    lockData = false;
-                }
+                lockData = await WriteProviderIdsAsync(writer, item, isSeriesEpisode, lockData).ConfigureAwait(false);
 
                 if (lockData)
                 {
                     await writer.WriteElementStringAsync(null, "lockdata", null, "true").ConfigureAwait(false);
                 }
 
-                if (item.CriticRating.HasValue)
-                {
-                    await writer.WriteElementStringAsync(null, "criticrating", null, item.CriticRating.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-
-                if (!string.IsNullOrWhiteSpace(item.Tagline))
-                {
-                    await writer.WriteElementStringAsync(null, "tagline", null, item.Tagline).ConfigureAwait(false);
-                }
-
-                foreach (var studio in item.Studios)
-                {
-                    await writer.WriteElementStringAsync(null, "studio", null, studio).ConfigureAwait(false);
-                }
+                await WriteTrailingDetailsAsync(writer, item).ConfigureAwait(false);
 
                 await writer.WriteEndElementAsync().ConfigureAwait(false);
                 await writer.WriteEndDocumentAsync().ConfigureAwait(false);
             }
+        }
+    }
+
+    private static async Task WriteEpisodeDetailsAsync(XmlWriter writer, TimerInfo timer, BaseItem item, XbmcMetadataOptions options)
+    {
+        await writer.WriteStartElementAsync(null, "episodedetails", null).ConfigureAwait(false);
+
+        await WriteElementIfNotBlankAsync(writer, "title", timer.EpisodeTitle).ConfigureAwait(false);
+
+        var premiereDate = item.PremiereDate ?? (!timer.IsRepeat ? DateTime.UtcNow : null);
+
+        if (premiereDate.HasValue)
+        {
+            var formatString = options.ReleaseDateFormat;
+
+            await writer.WriteElementStringAsync(
+                null,
+                "aired",
+                null,
+                premiereDate.Value.ToLocalTime().ToString(formatString, CultureInfo.InvariantCulture)).ConfigureAwait(false);
+        }
+
+        if (item.IndexNumber.HasValue)
+        {
+            await writer.WriteElementStringAsync(null, "episode", null, item.IndexNumber.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
+        }
+
+        if (item.ParentIndexNumber.HasValue)
+        {
+            await writer.WriteElementStringAsync(null, "season", null, item.ParentIndexNumber.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task WriteMovieDetailsAsync(XmlWriter writer, BaseItem item, XbmcMetadataOptions options)
+    {
+        await writer.WriteStartElementAsync(null, "movie", null).ConfigureAwait(false);
+
+        await WriteElementIfNotBlankAsync(writer, "title", item.Name).ConfigureAwait(false);
+
+        await WriteElementIfNotBlankAsync(writer, "originaltitle", item.OriginalTitle).ConfigureAwait(false);
+
+        if (item.PremiereDate.HasValue)
+        {
+            var formatString = options.ReleaseDateFormat;
+
+            await writer.WriteElementStringAsync(
+                null,
+                "premiered",
+                null,
+                item.PremiereDate.Value.ToLocalTime().ToString(formatString, CultureInfo.InvariantCulture)).ConfigureAwait(false);
+            await writer.WriteElementStringAsync(
+                null,
+                "releasedate",
+                null,
+                item.PremiereDate.Value.ToLocalTime().ToString(formatString, CultureInfo.InvariantCulture)).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task WriteCommonDetailsAsync(XmlWriter writer, BaseItem item)
+    {
+        if (item.ProductionYear is not null)
+        {
+            await writer.WriteElementStringAsync(null, "year", null, item.ProductionYear.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
+        }
+
+        if (!string.IsNullOrEmpty(item.OfficialRating))
+        {
+            await writer.WriteElementStringAsync(null, "mpaa", null, item.OfficialRating).ConfigureAwait(false);
+        }
+
+        var overview = (item.Overview ?? string.Empty)
+            .StripHtml()
+            .Replace("&quot;", "'", StringComparison.Ordinal);
+
+        await writer.WriteElementStringAsync(null, "plot", null, overview).ConfigureAwait(false);
+
+        if (item.CommunityRating.HasValue)
+        {
+            await writer.WriteElementStringAsync(null, "rating", null, item.CommunityRating.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
+        }
+
+        foreach (var genre in item.Genres)
+        {
+            await writer.WriteElementStringAsync(null, "genre", null, genre).ConfigureAwait(false);
+        }
+    }
+
+    private async Task WritePeopleAsync(XmlWriter writer, BaseItem item)
+    {
+        var people = item.Id.IsEmpty() ? new List<PersonInfo>() : _libraryManager.GetPeople(item);
+
+        var directors = people
+            .Where(i => i.IsType(PersonKind.Director))
+            .Select(i => i.Name)
+            .ToList();
+
+        foreach (var person in directors)
+        {
+            await writer.WriteElementStringAsync(null, "director", null, person).ConfigureAwait(false);
+        }
+
+        var writers = people
+            .Where(i => i.IsType(PersonKind.Writer))
+            .Select(i => i.Name)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var person in writers)
+        {
+            await writer.WriteElementStringAsync(null, "writer", null, person).ConfigureAwait(false);
+        }
+
+        foreach (var person in writers)
+        {
+            await writer.WriteElementStringAsync(null, "credits", null, person).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<bool> WriteProviderIdsAsync(XmlWriter writer, BaseItem item, bool isSeriesEpisode, bool lockData)
+    {
+        if (item.TryGetProviderId(MetadataProvider.TmdbCollection, out var tmdbCollection))
+        {
+            await writer.WriteElementStringAsync(null, "collectionnumber", null, tmdbCollection).ConfigureAwait(false);
+        }
+
+        if (item.TryGetProviderId(MetadataProvider.Imdb, out var imdb))
+        {
+            if (!isSeriesEpisode)
+            {
+                await writer.WriteElementStringAsync(null, "id", null, imdb).ConfigureAwait(false);
+            }
+
+            await writer.WriteElementStringAsync(null, "imdbid", null, imdb).ConfigureAwait(false);
+
+            // No need to lock if we have identified the content already
+            lockData = false;
+        }
+
+        if (item.TryGetProviderId(MetadataProvider.Tvdb, out var tvdb))
+        {
+            await writer.WriteElementStringAsync(null, "tvdbid", null, tvdb).ConfigureAwait(false);
+
+            // No need to lock if we have identified the content already
+            lockData = false;
+        }
+
+        if (item.TryGetProviderId(MetadataProvider.Tmdb, out var tmdb))
+        {
+            await writer.WriteElementStringAsync(null, "tmdbid", null, tmdb).ConfigureAwait(false);
+
+            // No need to lock if we have identified the content already
+            lockData = false;
+        }
+
+        return lockData;
+    }
+
+    private static async Task WriteTrailingDetailsAsync(XmlWriter writer, BaseItem item)
+    {
+        if (item.CriticRating.HasValue)
+        {
+            await writer.WriteElementStringAsync(null, "criticrating", null, item.CriticRating.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
+        }
+
+        await WriteElementIfNotBlankAsync(writer, "tagline", item.Tagline).ConfigureAwait(false);
+
+        foreach (var studio in item.Studios)
+        {
+            await writer.WriteElementStringAsync(null, "studio", null, studio).ConfigureAwait(false);
         }
     }
 
@@ -410,58 +451,30 @@ public class RecordingsMetadataManager
             (program.GetImageInfo(ImageType.Thumb, 0) ?? program.GetImageInfo(ImageType.Primary, 0)) :
             (program.GetImageInfo(ImageType.Primary, 0) ?? program.GetImageInfo(ImageType.Thumb, 0));
 
-        if (image is not null)
-        {
-            try
-            {
-                await SaveRecordingImage(recordingPath, program, image).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error saving recording image");
-            }
-        }
+        await TrySaveRecordingImage(recordingPath, program, image).ConfigureAwait(false);
 
         if (!program.IsSeries)
         {
-            image = program.GetImageInfo(ImageType.Backdrop, 0);
-            if (image is not null)
-            {
-                try
-                {
-                    await SaveRecordingImage(recordingPath, program, image).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error saving recording image");
-                }
-            }
+            await TrySaveRecordingImage(recordingPath, program, program.GetImageInfo(ImageType.Backdrop, 0)).ConfigureAwait(false);
+            await TrySaveRecordingImage(recordingPath, program, program.GetImageInfo(ImageType.Thumb, 0)).ConfigureAwait(false);
+            await TrySaveRecordingImage(recordingPath, program, program.GetImageInfo(ImageType.Logo, 0)).ConfigureAwait(false);
+        }
+    }
 
-            image = program.GetImageInfo(ImageType.Thumb, 0);
-            if (image is not null)
-            {
-                try
-                {
-                    await SaveRecordingImage(recordingPath, program, image).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error saving recording image");
-                }
-            }
+    private async Task TrySaveRecordingImage(string recordingPath, LiveTvProgram program, ItemImageInfo? image)
+    {
+        if (image is null)
+        {
+            return;
+        }
 
-            image = program.GetImageInfo(ImageType.Logo, 0);
-            if (image is not null)
-            {
-                try
-                {
-                    await SaveRecordingImage(recordingPath, program, image).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error saving recording image");
-                }
-            }
+        try
+        {
+            await SaveRecordingImage(recordingPath, program, image).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error saving recording image");
         }
     }
 
@@ -472,14 +485,7 @@ public class RecordingsMetadataManager
             image = await _libraryManager.ConvertImageToLocal(program, image, 0).ConfigureAwait(false);
         }
 
-        var imageSaveFilenameWithoutExtension = image.Type switch
-        {
-            ImageType.Primary => program.IsSeries ? Path.GetFileNameWithoutExtension(recordingPath) + "-thumb" : "poster",
-            ImageType.Logo => "logo",
-            ImageType.Thumb => program.IsSeries ? Path.GetFileNameWithoutExtension(recordingPath) + "-thumb" : "landscape",
-            ImageType.Backdrop => "fanart",
-            _ => null
-        };
+        var imageSaveFilenameWithoutExtension = GetImageSaveFilename(recordingPath, program, image.Type);
 
         if (imageSaveFilenameWithoutExtension is null)
         {
@@ -492,5 +498,17 @@ public class RecordingsMetadataManager
         imageSavePath = Path.ChangeExtension(imageSavePath, Path.GetExtension(image.Path));
 
         File.Copy(image.Path, imageSavePath, true);
+    }
+
+    private static string? GetImageSaveFilename(string recordingPath, LiveTvProgram program, ImageType imageType)
+    {
+        return imageType switch
+        {
+            ImageType.Primary => program.IsSeries ? Path.GetFileNameWithoutExtension(recordingPath) + "-thumb" : "poster",
+            ImageType.Logo => "logo",
+            ImageType.Thumb => program.IsSeries ? Path.GetFileNameWithoutExtension(recordingPath) + "-thumb" : "landscape",
+            ImageType.Backdrop => "fanart",
+            _ => null
+        };
     }
 }

@@ -301,19 +301,7 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
                 return false;
             }
 
-            uint crc = BinaryPrimitives.ReadUInt32LittleEndian(buffer[^4..]);
-            if (crc != Crc32.Compute(buffer[..^4]))
-            {
-                return false;
-            }
-
-            if (BinaryPrimitives.ReadUInt16BigEndian(buffer) != GetSetReply)
-            {
-                return false;
-            }
-
-            var msgLength = BinaryPrimitives.ReadUInt16BigEndian(buffer.Slice(2));
-            if (buffer.Length != 2 + 2 + 4 + msgLength)
+            if (IsInvalidReplyEnvelope(buffer))
             {
                 return false;
             }
@@ -346,6 +334,28 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             // remove null terminator
             value = buffer.Slice(offset, valueLength - 1);
             return true;
+        }
+
+        private static bool IsInvalidReplyEnvelope(ReadOnlySpan<byte> buffer)
+        {
+            uint crc = BinaryPrimitives.ReadUInt32LittleEndian(buffer[^4..]);
+            if (crc != Crc32.Compute(buffer[..^4]))
+            {
+                return true;
+            }
+
+            if (BinaryPrimitives.ReadUInt16BigEndian(buffer) != GetSetReply)
+            {
+                return true;
+            }
+
+            var msgLength = BinaryPrimitives.ReadUInt16BigEndian(buffer.Slice(2));
+            if (buffer.Length != 2 + 2 + 4 + msgLength)
+            {
+                return true;
+            }
+
+            return false;
         }
     }
 }

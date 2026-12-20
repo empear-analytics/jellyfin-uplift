@@ -661,10 +661,10 @@ public class ScheduledTaskWorker : IScheduledTaskWorker
             return new WeeklyTrigger(TimeSpan.FromTicks(info.TimeOfDayTicks.Value), info.DayOfWeek.Value, options);
         }
 
-        return GetIntervalOrStartupTrigger(info, options);
+        return GetIntervalOrLaterTrigger(info, options);
     }
 
-    private static ITaskTrigger GetIntervalOrStartupTrigger(TaskTriggerInfo info, TaskOptions options)
+    private static ITaskTrigger GetIntervalOrLaterTrigger(TaskTriggerInfo info, TaskOptions options)
     {
         if (info.Type == TaskTriggerInfoType.IntervalTrigger)
         {

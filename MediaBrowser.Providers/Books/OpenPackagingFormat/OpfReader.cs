@@ -72,16 +72,6 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
                 return coverImageId;
             }
 
-            return ReadMetaCoverPath(opfRootDirectory);
-        }
-
-        private static bool IsValidImageManifest(XmlNode? manifest, [NotNullWhen(true)] string? mediaType)
-        {
-            return manifest?.Attributes is not null && !string.IsNullOrEmpty(mediaType) && IsValidImage(mediaType);
-        }
-
-        private (string MimeType, string Path)? ReadMetaCoverPath(string opfRootDirectory)
-        {
             var metaCoverImage = _document.SelectSingleNode("//opf:meta[@name='cover']", _namespaceManager);
             var content = metaCoverImage?.Attributes?["content"]?.Value;
             if (string.IsNullOrEmpty(content) || metaCoverImage is null)
@@ -92,7 +82,7 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
             var coverPath = Path.Combine("Images", content);
             var coverFileManifest = _document.SelectSingleNode($"//opf:item[@href='{coverPath}']", _namespaceManager);
             var mediaType = coverFileManifest?.Attributes?["media-type"]?.Value;
-            if (IsValidImageManifest(coverFileManifest, mediaType))
+            if (IsImageManifestItem(coverFileManifest, mediaType))
             {
                 return (mediaType, Path.Combine(opfRootDirectory, coverPath));
             }
@@ -277,8 +267,16 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
                 case "aqt":
                 case "aft":
                 case "aui":
-                default:
                     return PersonKind.Author;
+                default:
+                    return GetEditorialRole(role);
+            }
+        }
+
+        private static PersonKind GetEditorialRole(string? role)
+        {
+            switch (role)
+            {
                 case "edt":
                     return PersonKind.Editor;
                 case "ill":
@@ -293,6 +291,8 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
                     return PersonKind.Unknown;
                 case "trl":
                     return PersonKind.Translator;
+                default:
+                    return PersonKind.Author;
             }
         }
 
@@ -333,6 +333,11 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
             }
 
             return null;
+        }
+
+        private static bool IsImageManifestItem(XmlNode? coverFileManifest, [NotNullWhen(true)] string? mediaType)
+        {
+            return coverFileManifest?.Attributes is not null && !string.IsNullOrEmpty(mediaType) && IsValidImage(mediaType);
         }
 
         private (string MimeType, string Path)? ReadManifestItem(XmlNode manifestNode, string opfRootDirectory)

@@ -78,22 +78,21 @@ namespace Jellyfin.LiveTv.TunerHosts
 
         protected override async Task<ILiveStream> GetChannelStream(TunerHostInfo tunerHost, ChannelInfo channel, string streamId, IList<ILiveStream> currentLiveStreams, CancellationToken cancellationToken)
         {
-            ThrowIfTunerLimitReached(tunerHost, currentLiveStreams);
+            EnsureTunerAvailable(tunerHost, currentLiveStreams);
 
             var sources = await GetChannelStreamMediaSources(tunerHost, channel, cancellationToken).ConfigureAwait(false);
 
             var mediaSource = sources[0];
 
-            var sharedStream = await GetSharedHttpStream(tunerHost, mediaSource, streamId, cancellationToken).ConfigureAwait(false);
-            if (sharedStream is not null)
+            if (await CanShareHttpStream(mediaSource, tunerHost, cancellationToken).ConfigureAwait(false))
             {
-                return sharedStream;
+                return new SharedHttpStream(mediaSource, tunerHost, streamId, FileSystem, _httpClientFactory, Logger, Config, _appHost, _streamHelper);
             }
 
             return new LiveStream(mediaSource, tunerHost, FileSystem, Logger, Config, _streamHelper);
         }
 
-        private static void ThrowIfTunerLimitReached(TunerHostInfo tunerHost, IList<ILiveStream> currentLiveStreams)
+        private static void EnsureTunerAvailable(TunerHostInfo tunerHost, IList<ILiveStream> currentLiveStreams)
         {
             var tunerCount = tunerHost.TunerCount;
 
@@ -109,31 +108,25 @@ namespace Jellyfin.LiveTv.TunerHosts
             }
         }
 
-        private async Task<ILiveStream> GetSharedHttpStream(TunerHostInfo tunerHost, MediaSourceInfo mediaSource, string streamId, CancellationToken cancellationToken)
+        private static bool IsStreamSharingCandidate(MediaSourceInfo mediaSource, TunerHostInfo tunerHost)
         {
-            if (tunerHost.AllowStreamSharing && mediaSource.Protocol == MediaProtocol.Http && !mediaSource.RequiresLooping)
-            {
-                var extension = Path.GetExtension(new UriBuilder(mediaSource.Path).Path);
-
-                if (string.IsNullOrEmpty(extension))
-                {
-                    var headStream = await GetSharedHttpStreamByHeadRequest(tunerHost, mediaSource, streamId, cancellationToken).ConfigureAwait(false);
-                    if (headStream is not null)
-                    {
-                        return headStream;
-                    }
-                }
-                else if (_extensionsCanShareHttpStream.Contains(extension, StringComparison.OrdinalIgnoreCase))
-                {
-                    return new SharedHttpStream(mediaSource, tunerHost, streamId, FileSystem, _httpClientFactory, Logger, Config, _appHost, _streamHelper);
-                }
-            }
-
-            return null;
+            return tunerHost.AllowStreamSharing && mediaSource.Protocol == MediaProtocol.Http && !mediaSource.RequiresLooping;
         }
 
-        private async Task<ILiveStream> GetSharedHttpStreamByHeadRequest(TunerHostInfo tunerHost, MediaSourceInfo mediaSource, string streamId, CancellationToken cancellationToken)
+        private async Task<bool> CanShareHttpStream(MediaSourceInfo mediaSource, TunerHostInfo tunerHost, CancellationToken cancellationToken)
         {
+            if (!IsStreamSharingCandidate(mediaSource, tunerHost))
+            {
+                return false;
+            }
+
+            var extension = Path.GetExtension(new UriBuilder(mediaSource.Path).Path);
+
+            if (!string.IsNullOrEmpty(extension))
+            {
+                return _extensionsCanShareHttpStream.Contains(extension, StringComparison.OrdinalIgnoreCase);
+            }
+
             try
             {
                 using var message = new HttpRequestMessage(HttpMethod.Head, mediaSource.Path);
@@ -141,20 +134,15 @@ namespace Jellyfin.LiveTv.TunerHosts
                     .SendAsync(message, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (response.IsSuccessStatusCode)
-                {
-                    if (_mimeTypesCanShareHttpStream.Contains(response.Content.Headers.ContentType?.MediaType, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return new SharedHttpStream(mediaSource, tunerHost, streamId, FileSystem, _httpClientFactory, Logger, Config, _appHost, _streamHelper);
-                    }
-                }
+                return response.IsSuccessStatusCode
+                    && _mimeTypesCanShareHttpStream.Contains(response.Content.Headers.ContentType?.MediaType, StringComparison.OrdinalIgnoreCase);
             }
             catch (Exception)
             {
                 Logger.LogWarning("HEAD request to check MIME type failed, shared stream disabled");
             }
 
-            return null;
+            return false;
         }
 
         public async Task Validate(TunerHostInfo info)

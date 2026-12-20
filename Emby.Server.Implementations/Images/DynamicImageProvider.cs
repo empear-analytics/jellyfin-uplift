@@ -47,7 +47,7 @@ namespace Emby.Server.Implementations.Images
                 DtoOptions = new DtoOptions(false)
             });
 
-            var items = result.Select(i => GetItemForCollage(i)).DistinctBy(x => x.Id);
+            var items = result.Select(i => GetImageSourceItem(i)).DistinctBy(x => x.Id);
 
             List<BaseItem> returnItems;
             if (isUsingCollectionStrip)
@@ -66,29 +66,7 @@ namespace Emby.Server.Implementations.Images
             return returnItems;
         }
 
-        protected override bool Supports(BaseItem item)
-        {
-            if (item is UserView view)
-            {
-                return IsUsingCollectionStrip(view);
-            }
-
-            return false;
-        }
-
-        private static bool IsUsingCollectionStrip(UserView view)
-        {
-            CollectionType[] collectionStripViewTypes =
-            {
-                CollectionType.movies,
-                CollectionType.tvshows,
-                CollectionType.playlists
-            };
-
-            return view?.ViewType is not null && collectionStripViewTypes.Contains(view.ViewType.Value);
-        }
-
-        private static BaseItem GetItemForCollage(BaseItem i)
+        private static BaseItem GetImageSourceItem(BaseItem i)
         {
             if (i is Episode episode)
             {
@@ -122,6 +100,28 @@ namespace Emby.Server.Implementations.Images
             }
 
             return i;
+        }
+
+        protected override bool Supports(BaseItem item)
+        {
+            if (item is UserView view)
+            {
+                return IsUsingCollectionStrip(view);
+            }
+
+            return false;
+        }
+
+        private static bool IsUsingCollectionStrip(UserView view)
+        {
+            CollectionType[] collectionStripViewTypes =
+            {
+                CollectionType.movies,
+                CollectionType.tvshows,
+                CollectionType.playlists
+            };
+
+            return view?.ViewType is not null && collectionStripViewTypes.Contains(view.ViewType.Value);
         }
 
         protected override string CreateImage(BaseItem item, IReadOnlyCollection<BaseItem> itemsWithImages, string outputPathWithoutExtension, ImageType imageType, int imageIndex)

@@ -108,15 +108,9 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
         {
             var cacheKey = info.Id;
 
-            lock (_modelCache)
+            if (TryGetCachedModel(cacheKey, out var cachedResponse))
             {
-                if (!string.IsNullOrEmpty(cacheKey))
-                {
-                    if (_modelCache.TryGetValue(cacheKey, out DiscoverResponse response))
-                    {
-                        return response;
-                    }
-                }
+                return cachedResponse;
             }
 
             try
@@ -127,33 +121,22 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
                 response.EnsureSuccessStatusCode();
                 var discoverResponse = await response.Content.ReadFromJsonAsync<DiscoverResponse>(_jsonOptions, cancellationToken).ConfigureAwait(false);
 
-                if (!string.IsNullOrEmpty(cacheKey))
-                {
-                    lock (_modelCache)
-                    {
-                        _modelCache[cacheKey] = discoverResponse;
-                    }
-                }
+                CacheModel(cacheKey, discoverResponse);
 
                 return discoverResponse;
             }
             catch (HttpRequestException ex)
             {
-                if (IsDiscoverApiMissing(throwAllExceptions, ex))
+                if (IsNotFoundToSuppress(throwAllExceptions, ex))
                 {
                     const string DefaultValue = "HDHR";
                     var discoverResponse = new DiscoverResponse
                     {
                         ModelNumber = DefaultValue
                     };
-                    if (!string.IsNullOrEmpty(cacheKey))
-                    {
-                        // HDHR4 doesn't have this api
-                        lock (_modelCache)
-                        {
-                            _modelCache[cacheKey] = discoverResponse;
-                        }
-                    }
+
+                    // HDHR4 doesn't have this api
+                    CacheModel(cacheKey, discoverResponse);
 
                     return discoverResponse;
                 }
@@ -162,9 +145,30 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             }
         }
 
-        private static bool IsDiscoverApiMissing(bool throwAllExceptions, HttpRequestException ex)
+        private static bool IsNotFoundToSuppress(bool throwAllExceptions, HttpRequestException ex)
         {
             return !throwAllExceptions && ex.StatusCode.HasValue && ex.StatusCode.Value == HttpStatusCode.NotFound;
+        }
+
+        private bool TryGetCachedModel(string cacheKey, out DiscoverResponse response)
+        {
+            response = null;
+
+            lock (_modelCache)
+            {
+                return !string.IsNullOrEmpty(cacheKey) && _modelCache.TryGetValue(cacheKey, out response);
+            }
+        }
+
+        private void CacheModel(string cacheKey, DiscoverResponse response)
+        {
+            if (!string.IsNullOrEmpty(cacheKey))
+            {
+                lock (_modelCache)
+                {
+                    _modelCache[cacheKey] = response;
+                }
+            }
         }
 
         private static string GetApiUrl(TunerHostInfo info)
@@ -278,16 +282,9 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             int? audioBitrate = isHd ? 448000 : 192000;
 
             // normalize
-            if (string.Equals(videoCodec, "mpeg2", StringComparison.OrdinalIgnoreCase))
-            {
-                videoCodec = "mpeg2video";
-            }
+            videoCodec = NormalizeVideoCodec(videoCodec);
 
-            string nal = null;
-            if (string.Equals(videoCodec, "h264", StringComparison.OrdinalIgnoreCase))
-            {
-                nal = "0";
-            }
+            var nal = GetNalLengthSize(videoCodec);
 
             var url = GetApiUrl(info);
 
@@ -299,9 +296,40 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
 
             id += "_" + channelId.GetMD5().ToString("N", CultureInfo.InvariantCulture) + "_" + url.GetMD5().ToString("N", CultureInfo.InvariantCulture);
 
+            var context = new MediaSourceContext(url, id, isInterlaced, videoCodec, width, height, videoBitrate, nal, audioCodec, audioBitrate);
+            var mediaSource = CreateMediaSource(info, context);
+
+            mediaSource.InferTotalBitrate();
+
+            return mediaSource;
+        }
+
+        private static string NormalizeVideoCodec(string videoCodec)
+        {
+            if (string.Equals(videoCodec, "mpeg2", StringComparison.OrdinalIgnoreCase))
+            {
+                videoCodec = "mpeg2video";
+            }
+
+            return videoCodec;
+        }
+
+        private static string GetNalLengthSize(string videoCodec)
+        {
+            string nal = null;
+            if (string.Equals(videoCodec, "h264", StringComparison.OrdinalIgnoreCase))
+            {
+                nal = "0";
+            }
+
+            return nal;
+        }
+
+        private static MediaSourceInfo CreateMediaSource(TunerHostInfo info, MediaSourceContext context)
+        {
             var mediaSource = new MediaSourceInfo
             {
-                Path = url,
+                Path = context.Url,
                 Protocol = MediaProtocol.Udp,
                 MediaStreams = new MediaStream[]
                 {
@@ -310,27 +338,27 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
                         Type = MediaStreamType.Video,
                         // Set the index to -1 because we don't know the exact index of the video stream within the container
                         Index = -1,
-                        IsInterlaced = isInterlaced,
-                        Codec = videoCodec,
-                        Width = width,
-                        Height = height,
-                        BitRate = videoBitrate,
-                        NalLengthSize = nal
+                        IsInterlaced = context.IsInterlaced,
+                        Codec = context.VideoCodec,
+                        Width = context.Width,
+                        Height = context.Height,
+                        BitRate = context.VideoBitrate,
+                        NalLengthSize = context.Nal
                     },
                     new MediaStream
                     {
                         Type = MediaStreamType.Audio,
                         // Set the index to -1 because we don't know the exact index of the audio stream within the container
                         Index = -1,
-                        Codec = audioCodec,
-                        BitRate = audioBitrate
+                        Codec = context.AudioCodec,
+                        BitRate = context.AudioBitrate
                     }
                 },
                 RequiresOpening = true,
                 RequiresClosing = true,
                 BufferMs = 0,
                 Container = "ts",
-                Id = id,
+                Id = context.Id,
                 SupportsDirectPlay = true,
                 SupportsDirectStream = true,
                 SupportsTranscoding = true,
@@ -341,8 +369,6 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
                 // IgnoreIndex = true,
                 // ReadAtNativeFramerate = true
             };
-
-            mediaSource.InferTotalBitrate();
 
             return mediaSource;
         }
@@ -553,6 +579,8 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
 
             return hostInfo;
         }
+
+        private readonly record struct MediaSourceContext(string Url, string Id, bool IsInterlaced, string VideoCodec, int? Width, int? Height, int? VideoBitrate, string Nal, string AudioCodec, int? AudioBitrate);
 
         private class HdHomerunChannelInfo : ChannelInfo
         {

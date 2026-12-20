@@ -379,6 +379,31 @@ namespace Jellyfin.LiveTv
             return score;
         }
 
+        private bool ApplyTimerInfo(BaseItemDto program, TimerInfo timer)
+        {
+            if (timer is null)
+            {
+                return false;
+            }
+
+            if (timer.Status != RecordingStatus.Cancelled && timer.Status != RecordingStatus.Error)
+            {
+                program.TimerId = _tvDtoService.GetInternalTimerId(timer.Id);
+
+                program.Status = timer.Status.ToString();
+            }
+
+            if (string.IsNullOrEmpty(timer.SeriesTimerId))
+            {
+                return false;
+            }
+
+            program.SeriesTimerId = _tvDtoService.GetInternalSeriesTimerId(timer.SeriesTimerId)
+                .ToString("N", CultureInfo.InvariantCulture);
+
+            return true;
+        }
+
         private async Task AddRecordingInfo(IEnumerable<(BaseItemDto ItemDto, string ExternalId, string ExternalSeriesId)> programs, CancellationToken cancellationToken)
         {
             IReadOnlyList<TimerInfo> timerList = null;
@@ -393,25 +418,7 @@ namespace Jellyfin.LiveTv
                 timerList ??= (await GetTimersInternal(new TimerQuery(), cancellationToken).ConfigureAwait(false)).Items;
 
                 var timer = timerList.FirstOrDefault(i => string.Equals(i.ProgramId, externalProgramId, StringComparison.OrdinalIgnoreCase));
-                var foundSeriesTimer = false;
-
-                if (timer is not null)
-                {
-                    if (timer.Status != RecordingStatus.Cancelled && timer.Status != RecordingStatus.Error)
-                    {
-                        program.TimerId = _tvDtoService.GetInternalTimerId(timer.Id);
-
-                        program.Status = timer.Status.ToString();
-                    }
-
-                    if (!string.IsNullOrEmpty(timer.SeriesTimerId))
-                    {
-                        program.SeriesTimerId = _tvDtoService.GetInternalSeriesTimerId(timer.SeriesTimerId)
-                            .ToString("N", CultureInfo.InvariantCulture);
-
-                        foundSeriesTimer = true;
-                    }
-                }
+                var foundSeriesTimer = ApplyTimerInfo(program, timer);
 
                 if (foundSeriesTimer || string.IsNullOrWhiteSpace(externalSeriesId))
                 {
@@ -450,41 +457,9 @@ namespace Jellyfin.LiveTv
             var includeItemTypes = new List<BaseItemKind>();
             var genres = new List<string>();
 
-            if (query.IsMovie.HasValue)
-            {
-                if (query.IsMovie.Value)
-                {
-                    includeItemTypes.Add(BaseItemKind.Movie);
-                }
-                else
-                {
-                    excludeItemTypes.Add(BaseItemKind.Movie);
-                }
-            }
-
-            if (query.IsSeries.HasValue)
-            {
-                if (query.IsSeries.Value)
-                {
-                    includeItemTypes.Add(BaseItemKind.Episode);
-                }
-                else
-                {
-                    excludeItemTypes.Add(BaseItemKind.Episode);
-                }
-            }
-
-            if (query.IsSports ?? false)
-            {
-                genres.Add("Sports");
-            }
-
-            if (query.IsKids ?? false)
-            {
-                genres.Add("Kids");
-                genres.Add("Children");
-                genres.Add("Family");
-            }
+            AddItemTypeFilter(query.IsMovie, BaseItemKind.Movie, includeItemTypes, excludeItemTypes);
+            AddItemTypeFilter(query.IsSeries, BaseItemKind.Episode, includeItemTypes, excludeItemTypes);
+            AddRecordingGenres(query, genres);
 
             var limit = query.Limit;
 
@@ -537,6 +512,55 @@ namespace Jellyfin.LiveTv
             return result;
         }
 
+        private static void AddItemTypeFilter(bool? flag, BaseItemKind kind, List<BaseItemKind> includeItemTypes, List<BaseItemKind> excludeItemTypes)
+        {
+            if (!flag.HasValue)
+            {
+                return;
+            }
+
+            if (flag.Value)
+            {
+                includeItemTypes.Add(kind);
+            }
+            else
+            {
+                excludeItemTypes.Add(kind);
+            }
+        }
+
+        private static void AddRecordingGenres(RecordingQuery query, List<string> genres)
+        {
+            if (query.IsSports ?? false)
+            {
+                genres.Add("Sports");
+            }
+
+            if (query.IsKids ?? false)
+            {
+                genres.Add("Kids");
+                genres.Add("Children");
+                genres.Add("Family");
+            }
+        }
+
+        private void AddProgramChannelInfo(BaseItemDto dto, LiveTvProgram program, bool hasChannelImage)
+        {
+            if (_libraryManager.GetItemById(program.ChannelId) is not LiveTvChannel liveChannel)
+            {
+                return;
+            }
+
+            dto.ChannelName = liveChannel.Name;
+            dto.MediaType = liveChannel.MediaType;
+            dto.ChannelNumber = liveChannel.Number;
+
+            if (hasChannelImage && liveChannel.HasImage(ImageType.Primary))
+            {
+                dto.ChannelPrimaryImageTag = _tvDtoService.GetImageTag(liveChannel);
+            }
+        }
+
         public Task AddInfoToProgramDto(IReadOnlyCollection<(BaseItem Item, BaseItemDto ItemDto)> programs, IReadOnlyList<ItemFields> fields, User user = null)
         {
             var programTuples = new List<(BaseItemDto Dto, string ExternalId, string ExternalSeriesId)>();
@@ -560,19 +584,7 @@ namespace Jellyfin.LiveTv
 
                 if (hasChannelInfo || hasChannelImage)
                 {
-                    var channel = _libraryManager.GetItemById(program.ChannelId);
-
-                    if (channel is LiveTvChannel liveChannel)
-                    {
-                        dto.ChannelName = liveChannel.Name;
-                        dto.MediaType = liveChannel.MediaType;
-                        dto.ChannelNumber = liveChannel.Number;
-
-                        if (hasChannelImage && liveChannel.HasImage(ImageType.Primary))
-                        {
-                            dto.ChannelPrimaryImageTag = _tvDtoService.GetImageTag(liveChannel);
-                        }
-                    }
+                    AddProgramChannelInfo(dto, program, hasChannelImage);
                 }
 
                 programTuples.Add((dto, program.ExternalId, program.ExternalSeriesId));
@@ -658,7 +670,7 @@ namespace Jellyfin.LiveTv
                 returnArray);
         }
 
-        private async Task<QueryResult<TimerInfo>> GetTimersInternal(TimerQuery query, CancellationToken cancellationToken)
+        private async Task<IEnumerable<Tuple<TimerInfo, ILiveTvService>>> GetFilteredTimersAsync(TimerQuery query, CancellationToken cancellationToken)
         {
             var tasks = _services.Select(async i =>
             {
@@ -676,29 +688,7 @@ namespace Jellyfin.LiveTv
             var results = await Task.WhenAll(tasks).ConfigureAwait(false);
             var timers = results.SelectMany(i => i.ToList());
 
-            if (query.IsActive.HasValue)
-            {
-                if (query.IsActive.Value)
-                {
-                    timers = timers.Where(i => i.Item1.Status == RecordingStatus.InProgress);
-                }
-                else
-                {
-                    timers = timers.Where(i => i.Item1.Status != RecordingStatus.InProgress);
-                }
-            }
-
-            if (query.IsScheduled.HasValue)
-            {
-                if (query.IsScheduled.Value)
-                {
-                    timers = timers.Where(i => i.Item1.Status == RecordingStatus.New);
-                }
-                else
-                {
-                    timers = timers.Where(i => i.Item1.Status != RecordingStatus.New);
-                }
-            }
+            timers = FilterTimersByStatus(timers, query);
 
             if (!string.IsNullOrEmpty(query.ChannelId))
             {
@@ -719,6 +709,31 @@ namespace Jellyfin.LiveTv
                 timers = timers
                     .Where(i => string.Equals(_tvDtoService.GetInternalTimerId(i.Item1.Id), query.Id, StringComparison.OrdinalIgnoreCase));
             }
+
+            return timers;
+        }
+
+        private static IEnumerable<Tuple<TimerInfo, ILiveTvService>> FilterTimersByStatus(IEnumerable<Tuple<TimerInfo, ILiveTvService>> timers, TimerQuery query)
+        {
+            timers = FilterTimersByStatus(timers, query.IsActive, RecordingStatus.InProgress);
+            return FilterTimersByStatus(timers, query.IsScheduled, RecordingStatus.New);
+        }
+
+        private static IEnumerable<Tuple<TimerInfo, ILiveTvService>> FilterTimersByStatus(IEnumerable<Tuple<TimerInfo, ILiveTvService>> timers, bool? matches, RecordingStatus status)
+        {
+            if (!matches.HasValue)
+            {
+                return timers;
+            }
+
+            return matches.Value
+                ? timers.Where(i => i.Item1.Status == status)
+                : timers.Where(i => i.Item1.Status != status);
+        }
+
+        private async Task<QueryResult<TimerInfo>> GetTimersInternal(TimerQuery query, CancellationToken cancellationToken)
+        {
+            var timers = await GetFilteredTimersAsync(query, cancellationToken).ConfigureAwait(false);
 
             var returnArray = timers
                 .Select(i => i.Item1)
@@ -730,65 +745,7 @@ namespace Jellyfin.LiveTv
 
         public async Task<QueryResult<TimerInfoDto>> GetTimers(TimerQuery query, CancellationToken cancellationToken)
         {
-            var tasks = _services.Select(async i =>
-            {
-                try
-                {
-                    var recs = await i.GetTimersAsync(cancellationToken).ConfigureAwait(false);
-                    return recs.Select(r => new Tuple<TimerInfo, ILiveTvService>(r, i));
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error getting recordings");
-                    return new List<Tuple<TimerInfo, ILiveTvService>>();
-                }
-            });
-            var results = await Task.WhenAll(tasks).ConfigureAwait(false);
-            var timers = results.SelectMany(i => i.ToList());
-
-            if (query.IsActive.HasValue)
-            {
-                if (query.IsActive.Value)
-                {
-                    timers = timers.Where(i => i.Item1.Status == RecordingStatus.InProgress);
-                }
-                else
-                {
-                    timers = timers.Where(i => i.Item1.Status != RecordingStatus.InProgress);
-                }
-            }
-
-            if (query.IsScheduled.HasValue)
-            {
-                if (query.IsScheduled.Value)
-                {
-                    timers = timers.Where(i => i.Item1.Status == RecordingStatus.New);
-                }
-                else
-                {
-                    timers = timers.Where(i => i.Item1.Status != RecordingStatus.New);
-                }
-            }
-
-            if (!string.IsNullOrEmpty(query.ChannelId))
-            {
-                var guid = new Guid(query.ChannelId);
-                timers = timers.Where(i => _tvDtoService.GetInternalChannelId(i.Item2.Name, i.Item1.ChannelId).Equals(guid));
-            }
-
-            if (!string.IsNullOrEmpty(query.SeriesTimerId))
-            {
-                var guid = new Guid(query.SeriesTimerId);
-
-                timers = timers
-                    .Where(i => _tvDtoService.GetInternalSeriesTimerId(i.Item1.SeriesTimerId).Equals(guid));
-            }
-
-            if (!string.IsNullOrEmpty(query.Id))
-            {
-                timers = timers
-                    .Where(i => string.Equals(_tvDtoService.GetInternalTimerId(i.Item1.Id), query.Id, StringComparison.OrdinalIgnoreCase));
-            }
+            var timers = await GetFilteredTimersAsync(query, cancellationToken).ConfigureAwait(false);
 
             var returnList = new List<TimerInfoDto>();
 
@@ -1002,14 +959,19 @@ namespace Jellyfin.LiveTv
 
             if (addCurrentProgram)
             {
-                var currentProgramDtos = _dtoService.GetBaseItemDtos(currentProgramsList, options, user);
+                AssignCurrentPrograms(currentProgramsList, currentChannelsDict, options, user);
+            }
+        }
 
-                foreach (var programDto in currentProgramDtos)
+        private void AssignCurrentPrograms(List<BaseItem> currentProgramsList, Dictionary<Guid, BaseItemDto> currentChannelsDict, DtoOptions options, User user)
+        {
+            var currentProgramDtos = _dtoService.GetBaseItemDtos(currentProgramsList, options, user);
+
+            foreach (var programDto in currentProgramDtos)
+            {
+                if (programDto.ChannelId.HasValue && currentChannelsDict.TryGetValue(programDto.ChannelId.Value, out BaseItemDto channelDto))
                 {
-                    if (programDto.ChannelId.HasValue && currentChannelsDict.TryGetValue(programDto.ChannelId.Value, out BaseItemDto channelDto))
-                    {
-                        channelDto.CurrentProgram = programDto;
-                    }
+                    channelDto.CurrentProgram = programDto;
                 }
             }
         }

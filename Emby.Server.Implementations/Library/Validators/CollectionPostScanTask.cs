@@ -47,17 +47,7 @@ public class CollectionPostScanTask : ILibraryPostScanTask
     /// <returns>Task.</returns>
     public async Task Run(IProgress<double> progress, CancellationToken cancellationToken)
     {
-        var collectionNameMoviesMap = new Dictionary<string, HashSet<Guid>>();
-
-        foreach (var library in _libraryManager.RootFolder.Children)
-        {
-            if (!_libraryManager.GetLibraryOptions(library).AutomaticallyAddToCollection)
-            {
-                continue;
-            }
-
-            AddLibraryMoviesToCollectionMap(library, collectionNameMoviesMap);
-        }
+        var collectionNameMoviesMap = CollectMoviesByCollectionName();
 
         var numComplete = 0;
         var count = collectionNameMoviesMap.Count;
@@ -79,7 +69,24 @@ public class CollectionPostScanTask : ILibraryPostScanTask
         {
             try
             {
-                await AddMoviesToBoxSetAsync(boxSets, collectionName, movieIds).ConfigureAwait(false);
+                var boxSet = boxSets.FirstOrDefault(b => b?.Name == collectionName) as BoxSet;
+                if (boxSet is null)
+                {
+                    // won't automatically create collection if only one movie in it
+                    if (movieIds.Count >= 2)
+                    {
+                        boxSet = await _collectionManager.CreateCollectionAsync(new CollectionCreationOptions
+                        {
+                            Name = collectionName,
+                        }).ConfigureAwait(false);
+
+                        await _collectionManager.AddToCollectionAsync(boxSet.Id, movieIds).ConfigureAwait(false);
+                    }
+                }
+                else
+                {
+                    await _collectionManager.AddToCollectionAsync(boxSet.Id, movieIds).ConfigureAwait(false);
+                }
 
                 numComplete++;
                 double percent = numComplete;
@@ -95,6 +102,44 @@ public class CollectionPostScanTask : ILibraryPostScanTask
         }
 
         progress.Report(100);
+    }
+
+    private static bool IsCollectionMovie(BaseItem m, [NotNullWhen(true)] out Movie? movie)
+    {
+        movie = m as Movie;
+        return movie is not null && !string.IsNullOrEmpty(movie.CollectionName) && !movie.PrimaryVersionId.HasValue;
+    }
+
+    private static void AddMovieToCollectionMap(BaseItem m, Dictionary<string, HashSet<Guid>> collectionNameMoviesMap)
+    {
+        if (IsCollectionMovie(m, out var movie))
+        {
+            if (collectionNameMoviesMap.TryGetValue(movie.CollectionName, out var movieList))
+            {
+                movieList.Add(movie.Id);
+            }
+            else
+            {
+                collectionNameMoviesMap[movie.CollectionName] = new HashSet<Guid> { movie.Id };
+            }
+        }
+    }
+
+    private Dictionary<string, HashSet<Guid>> CollectMoviesByCollectionName()
+    {
+        var collectionNameMoviesMap = new Dictionary<string, HashSet<Guid>>();
+
+        foreach (var library in _libraryManager.RootFolder.Children)
+        {
+            if (!_libraryManager.GetLibraryOptions(library).AutomaticallyAddToCollection)
+            {
+                continue;
+            }
+
+            AddLibraryMoviesToCollectionMap(library, collectionNameMoviesMap);
+        }
+
+        return collectionNameMoviesMap;
     }
 
     private void AddLibraryMoviesToCollectionMap(BaseItem library, Dictionary<string, HashSet<Guid>> collectionNameMoviesMap)
@@ -116,7 +161,10 @@ public class CollectionPostScanTask : ILibraryPostScanTask
                 Recursive = true
             });
 
-            AddMoviesToCollectionMap(movies, collectionNameMoviesMap);
+            foreach (var m in movies)
+            {
+                AddMovieToCollectionMap(m, collectionNameMoviesMap);
+            }
 
             if (movies.Count < pagesize)
             {
@@ -125,51 +173,5 @@ public class CollectionPostScanTask : ILibraryPostScanTask
 
             startIndex += pagesize;
         }
-    }
-
-    private static void AddMoviesToCollectionMap(IReadOnlyList<BaseItem> movies, Dictionary<string, HashSet<Guid>> collectionNameMoviesMap)
-    {
-        foreach (var m in movies)
-        {
-            if (IsCollectedPrimaryMovie(m, out var movie))
-            {
-                if (collectionNameMoviesMap.TryGetValue(movie.CollectionName, out var movieList))
-                {
-                    movieList.Add(movie.Id);
-                }
-                else
-                {
-                    collectionNameMoviesMap[movie.CollectionName] = new HashSet<Guid> { movie.Id };
-                }
-            }
-        }
-    }
-
-    private async Task AddMoviesToBoxSetAsync(IReadOnlyList<BaseItem> boxSets, string collectionName, HashSet<Guid> movieIds)
-    {
-        var boxSet = boxSets.FirstOrDefault(b => b?.Name == collectionName) as BoxSet;
-        if (boxSet is null)
-        {
-            // won't automatically create collection if only one movie in it
-            if (movieIds.Count >= 2)
-            {
-                boxSet = await _collectionManager.CreateCollectionAsync(new CollectionCreationOptions
-                {
-                    Name = collectionName,
-                }).ConfigureAwait(false);
-
-                await _collectionManager.AddToCollectionAsync(boxSet.Id, movieIds).ConfigureAwait(false);
-            }
-        }
-        else
-        {
-            await _collectionManager.AddToCollectionAsync(boxSet.Id, movieIds).ConfigureAwait(false);
-        }
-    }
-
-    private static bool IsCollectedPrimaryMovie(BaseItem m, [NotNullWhen(true)] out Movie? movie)
-    {
-        movie = m as Movie;
-        return movie is not null && !string.IsNullOrEmpty(movie.CollectionName) && !movie.PrimaryVersionId.HasValue;
     }
 }

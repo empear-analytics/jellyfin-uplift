@@ -43,7 +43,7 @@ namespace Jellyfin.LiveTv.IO
             {
                 if (emptyReadLimit <= 0)
                 {
-                    await CopyUntilEndOfSource(source, destination, buffer, cancellationToken).ConfigureAwait(false);
+                    await CopyUntilEndOfStream(source, destination, buffer, cancellationToken).ConfigureAwait(false);
 
                     return;
                 }
@@ -75,6 +75,17 @@ namespace Jellyfin.LiveTv.IO
             }
         }
 
+        private static async Task CopyUntilEndOfStream(Stream source, Stream destination, byte[] buffer, CancellationToken cancellationToken)
+        {
+            int read;
+            while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) != 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            }
+        }
+
         public async Task CopyUntilCancelled(Stream source, Stream target, int bufferSize, CancellationToken cancellationToken)
         {
             byte[] buffer = ArrayPool<byte>.Shared.Rent(bufferSize);
@@ -93,17 +104,6 @@ namespace Jellyfin.LiveTv.IO
             finally
             {
                 ArrayPool<byte>.Shared.Return(buffer);
-            }
-        }
-
-        private static async Task CopyUntilEndOfSource(Stream source, Stream destination, byte[] buffer, CancellationToken cancellationToken)
-        {
-            int read;
-            while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) != 0)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
             }
         }
 

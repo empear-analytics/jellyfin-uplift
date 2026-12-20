@@ -120,7 +120,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
                 var isMusicCollectionType = collectionType == CollectionType.music;
 
                 // Use regular audio type for mixed libraries, owned items and music
-                if (IsRegularAudioItem(isMixedCollectionType, args, isMusicCollectionType))
+                if (UsesRegularAudioType(isMixedCollectionType, args, isMusicCollectionType))
                 {
                     item = new MediaBrowser.Controller.Entities.Audio.Audio();
                 }
@@ -129,12 +129,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
                     item = new AudioBook();
                 }
 
-                if (item is not null)
-                {
-                    item.IsShortcut = extension.Equals(".strm", StringComparison.OrdinalIgnoreCase);
-
-                    item.IsInMixedFolder = true;
-                }
+                MarkAsMixedFolderItem(item, extension);
 
                 return item;
             }
@@ -142,11 +137,21 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             return null;
         }
 
-        private static bool IsRegularAudioItem(bool isMixedCollectionType, ItemResolveArgs args, bool isMusicCollectionType)
+        private static bool UsesRegularAudioType(bool isMixedCollectionType, ItemResolveArgs args, bool isMusicCollectionType)
         {
             return isMixedCollectionType ||
                 args.Parent is null ||
                 isMusicCollectionType;
+        }
+
+        private static void MarkAsMixedFolderItem(MediaBrowser.Controller.Entities.Audio.Audio item, ReadOnlySpan<char> extension)
+        {
+            if (item is not null)
+            {
+                item.IsShortcut = extension.Equals(".strm", StringComparison.OrdinalIgnoreCase);
+
+                item.IsInMixedFolder = true;
+            }
         }
 
         private AudioBook FindAudioBook(ItemResolveArgs args, bool parseName)
@@ -154,7 +159,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             // TODO: Allow GetMultiDiscMovie in here
             var result = ResolveMultipleAudio(args.Parent, args.GetActualFileSystemChildren(), parseName);
 
-            if (result is null || result.Items.Count != 1 || result.Items[0] is not AudioBook item)
+            if (IsNotSingleItem(result) || result.Items[0] is not AudioBook item)
             {
                 return null;
             }
@@ -165,16 +170,17 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             return item;
         }
 
+        private static bool IsNotSingleItem(MultiItemResolverResult result)
+        {
+            return result is null || result.Items.Count != 1;
+        }
+
         private MultiItemResolverResult ResolveMultipleAudio(Folder parent, IEnumerable<FileSystemMetadata> fileSystemEntries, bool parseName)
         {
             var files = new List<FileSystemMetadata>();
             var leftOver = new List<FileSystemMetadata>();
 
-            // Loop through each child file/folder and see if we find a video
-            foreach (var child in fileSystemEntries)
-            {
-                SortFileOrDirectory(child, files, leftOver);
-            }
+            SplitFilesAndDirectories(fileSystemEntries, files, leftOver);
 
             var resolver = new AudioBookListResolver(_namingOptions);
             var resolverResult = resolver.Resolve(files).ToList();
@@ -189,10 +195,19 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
 
             foreach (var resolvedItem in resolverResult)
             {
-                if (AddAudioBookUnlessSkipped(resolvedItem, isInMixedFolder, parseName, result))
+                if (resolvedItem.Files.Count > 1)
+                {
+                    // For now, until we sort out naming for multi-part books
+                    continue;
+                }
+
+                // Until multi-part books are handled letting files stack hides them from browsing in the client
+                if (IsUnbrowsable(resolvedItem))
                 {
                     continue;
                 }
+
+                result.Items.Add(CreateAudioBook(resolvedItem, isInMixedFolder, parseName));
             }
 
             result.ExtraFiles.AddRange(files.Where(i => !ContainsFile(resolverResult, i)));
@@ -200,35 +215,32 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             return result;
         }
 
-        private static void SortFileOrDirectory(FileSystemMetadata child, List<FileSystemMetadata> files, List<FileSystemMetadata> leftOver)
+        private static bool IsUnbrowsable(AudioBookInfo resolvedItem)
         {
-            if (child.IsDirectory)
+            return resolvedItem.Files.Count == 0 || resolvedItem.Extras.Count > 0 || resolvedItem.AlternateVersions.Count > 0;
+        }
+
+        private static void SplitFilesAndDirectories(IEnumerable<FileSystemMetadata> fileSystemEntries, List<FileSystemMetadata> files, List<FileSystemMetadata> leftOver)
+        {
+            // Loop through each child file/folder and see if we find a video
+            foreach (var child in fileSystemEntries)
             {
-                leftOver.Add(child);
-            }
-            else
-            {
-                files.Add(child);
+                if (child.IsDirectory)
+                {
+                    leftOver.Add(child);
+                }
+                else
+                {
+                    files.Add(child);
+                }
             }
         }
 
-        private static bool AddAudioBookUnlessSkipped(AudioBookInfo resolvedItem, bool isInMixedFolder, bool parseName, MultiItemResolverResult result)
+        private static AudioBook CreateAudioBook(AudioBookInfo resolvedItem, bool isInMixedFolder, bool parseName)
         {
-            if (resolvedItem.Files.Count > 1)
-            {
-                // For now, until we sort out naming for multi-part books
-                return true;
-            }
-
-            // Until multi-part books are handled letting files stack hides them from browsing in the client
-            if (IsEmptyOrHasExtraVersions(resolvedItem))
-            {
-                return true;
-            }
-
             var firstMedia = resolvedItem.Files[0];
 
-            var libraryItem = new AudioBook
+            return new AudioBook
             {
                 Path = firstMedia.Path,
                 IsInMixedFolder = isInMixedFolder,
@@ -239,15 +251,6 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
                 // AdditionalParts = resolvedItem.Files.Skip(1).Select(i => i.Path).ToArray(),
                 // LocalAlternateVersions = resolvedItem.AlternateVersions.Select(i => i.Path).ToArray()
             };
-
-            result.Items.Add(libraryItem);
-
-            return false;
-        }
-
-        private static bool IsEmptyOrHasExtraVersions(AudioBookInfo resolvedItem)
-        {
-            return resolvedItem.Files.Count == 0 || resolvedItem.Extras.Count > 0 || resolvedItem.AlternateVersions.Count > 0;
         }
 
         private static bool ContainsFile(IEnumerable<AudioBookInfo> result, FileSystemMetadata file)

@@ -131,13 +131,13 @@ public class TaskManager : ITaskManager
         QueueScheduledTaskOfType(task.GetType(), options);
     }
 
-    private void QueueScheduledTaskOfType(Type type, TaskOptions options)
+    private void QueueScheduledTaskOfType(Type taskType, TaskOptions options)
     {
-        var scheduledTask = ScheduledTasks.FirstOrDefault(t => t.ScheduledTask.GetType() == type);
+        var scheduledTask = ScheduledTasks.FirstOrDefault(t => t.ScheduledTask.GetType() == taskType);
 
         if (scheduledTask is null)
         {
-            _logger.LogError("Unable to find scheduled task of type {Type} in QueueScheduledTask.", type.Name);
+            _logger.LogError("Unable to find scheduled task of type {Type} in QueueScheduledTask.", taskType.Name);
         }
         else
         {
@@ -237,15 +237,7 @@ public class TaskManager : ITaskManager
         {
             var list = DequeueDistinctTasks();
 
-            foreach (var enqueuedType in list)
-            {
-                var scheduledTask = ScheduledTasks.First(t => t.ScheduledTask.GetType() == enqueuedType.Item1);
-
-                if (scheduledTask.State == TaskState.Idle)
-                {
-                    Execute(scheduledTask, enqueuedType.Item2);
-                }
-            }
+            ExecuteIdleTasks(list);
         }
     }
 
@@ -262,5 +254,18 @@ public class TaskManager : ITaskManager
         }
 
         return list;
+    }
+
+    private void ExecuteIdleTasks(List<Tuple<Type, TaskOptions>> list)
+    {
+        foreach (var enqueuedType in list)
+        {
+            var scheduledTask = ScheduledTasks.First(t => t.ScheduledTask.GetType() == enqueuedType.Item1);
+
+            if (scheduledTask.State == TaskState.Idle)
+            {
+                Execute(scheduledTask, enqueuedType.Item2);
+            }
+        }
     }
 }

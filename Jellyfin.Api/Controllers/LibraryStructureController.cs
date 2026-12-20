@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -171,12 +172,12 @@ public class LibraryStructureController : BaseJellyfinApiController
         }
 
         var currentPath = FileSystemHelper.GetChildPath(rootFolderPath, name);
-        if (currentPath is null || !Directory.Exists(currentPath))
+        if (IsMissingDirectory(currentPath))
         {
             return NotFound("The media collection does not exist.");
         }
 
-        if (!string.Equals(currentPath, newPath, StringComparison.OrdinalIgnoreCase) && Directory.Exists(newPath))
+        if (IsOtherExistingDirectory(currentPath, newPath))
         {
             return Conflict($"The media library already exists at {newPath}.");
         }
@@ -191,15 +192,7 @@ public class LibraryStructureController : BaseJellyfinApiController
 
         try
         {
-            // Changing capitalization. Handle windows case insensitivity
-            if (string.Equals(currentPath, newPath, StringComparison.OrdinalIgnoreCase))
-            {
-                var tempPath = Path.Combine(
-                    rootFolderPath,
-                    Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture));
-                _directoryService.Move(currentPath, tempPath);
-                currentPath = tempPath;
-            }
+            currentPath = MoveToTempPathWhenChangingCase(rootFolderPath, currentPath, newPath);
 
             _directoryService.Move(currentPath, newPath);
 
@@ -328,7 +321,7 @@ public class LibraryStructureController : BaseJellyfinApiController
                 continue;
             }
 
-            var isReplaced = map.TryGetValue(parsed, out var replacement) && !replacement.Equals(parsed);
+            var isReplaced = TryGetReplacement(map, parsed, out var replacement);
             if (isReplaced)
             {
                 parsed = replacement;
@@ -341,8 +334,7 @@ public class LibraryStructureController : BaseJellyfinApiController
                 continue;
             }
 
-            var format = value.Contains('-', StringComparison.Ordinal) ? "D" : "N";
-            rewritten.Add(isReplaced ? parsed.ToString(format, CultureInfo.InvariantCulture) : value);
+            AddRewrittenValue(rewritten, value, parsed, isReplaced);
         }
 
         if (touched)
@@ -377,21 +369,7 @@ public class LibraryStructureController : BaseJellyfinApiController
         }
         finally
         {
-            Task.Run(async () =>
-            {
-                // No need to start if scanning the library because it will handle it
-                if (refreshLibrary)
-                {
-                    _libraryManager.QueueLibraryScan();
-                }
-                else
-                {
-                    // Need to add a delay here or directory watchers may still pick up the changes
-                    // Have to block here to allow exceptions to bubble
-                    await Task.Delay(1000).ConfigureAwait(false);
-                    _libraryMonitor.Start();
-                }
-            });
+            Task.Run(() => ScanOrRestartMonitorAsync(refreshLibrary));
         }
 
         return NoContent();
@@ -444,21 +422,7 @@ public class LibraryStructureController : BaseJellyfinApiController
         }
         finally
         {
-            Task.Run(async () =>
-            {
-                // No need to start if scanning the library because it will handle it
-                if (refreshLibrary)
-                {
-                    _libraryManager.QueueLibraryScan();
-                }
-                else
-                {
-                    // Need to add a delay here or directory watchers may still pick up the changes
-                    // Have to block here to allow exceptions to bubble
-                    await Task.Delay(1000).ConfigureAwait(false);
-                    _libraryMonitor.Start();
-                }
-            });
+            Task.Run(() => ScanOrRestartMonitorAsync(refreshLibrary));
         }
 
         return NoContent();
@@ -496,5 +460,57 @@ public class LibraryStructureController : BaseJellyfinApiController
 
         item.UpdateLibraryOptions(request.LibraryOptions);
         return NoContent();
+    }
+
+    private async Task ScanOrRestartMonitorAsync(bool refreshLibrary)
+    {
+        // No need to start if scanning the library because it will handle it
+        if (refreshLibrary)
+        {
+            _libraryManager.QueueLibraryScan();
+        }
+        else
+        {
+            // Need to add a delay here or directory watchers may still pick up the changes
+            // Have to block here to allow exceptions to bubble
+            await Task.Delay(1000).ConfigureAwait(false);
+            _libraryMonitor.Start();
+        }
+    }
+
+    private static bool TryGetReplacement(Dictionary<Guid, Guid> map, Guid parsed, out Guid replacement)
+    {
+        return map.TryGetValue(parsed, out replacement) && !replacement.Equals(parsed);
+    }
+
+    private string MoveToTempPathWhenChangingCase(string rootFolderPath, string currentPath, string newPath)
+    {
+        // Changing capitalization. Handle windows case insensitivity
+        if (string.Equals(currentPath, newPath, StringComparison.OrdinalIgnoreCase))
+        {
+            var tempPath = Path.Combine(
+                rootFolderPath,
+                Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture));
+            _directoryService.Move(currentPath, tempPath);
+            currentPath = tempPath;
+        }
+
+        return currentPath;
+    }
+
+    private static void AddRewrittenValue(List<string> rewritten, string value, Guid parsed, bool isReplaced)
+    {
+            var format = value.Contains('-', StringComparison.Ordinal) ? "D" : "N";
+            rewritten.Add(isReplaced ? parsed.ToString(format, CultureInfo.InvariantCulture) : value);
+    }
+
+    private static bool IsMissingDirectory([NotNullWhen(false)] string? currentPath)
+    {
+        return currentPath is null || !Directory.Exists(currentPath);
+    }
+
+    private static bool IsOtherExistingDirectory(string currentPath, string newPath)
+    {
+        return !string.Equals(currentPath, newPath, StringComparison.OrdinalIgnoreCase) && Directory.Exists(newPath);
     }
 }

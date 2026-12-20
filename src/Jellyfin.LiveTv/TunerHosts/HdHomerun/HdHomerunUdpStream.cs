@@ -137,7 +137,7 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             var taskCompletionSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             _ = StartStreaming(
-                new TunerConnection(udpClient, hdHomerunManager),
+                new StreamConnection(udpClient, hdHomerunManager),
                 remoteAddress,
                 taskCompletionSource,
                 LiveStreamCancellationTokenSource.Token);
@@ -156,7 +156,7 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             await taskCompletionSource.Task.ConfigureAwait(false);
         }
 
-        private async Task StartStreaming(TunerConnection connection, IPAddress remoteAddress, TaskCompletionSource<bool> openTaskCompletionSource, CancellationToken cancellationToken)
+        private async Task StartStreaming(StreamConnection connection, IPAddress remoteAddress, TaskCompletionSource<bool> openTaskCompletionSource, CancellationToken cancellationToken)
         {
             using (connection.UdpClient)
             using (connection.HdHomerunManager)
@@ -215,6 +215,6 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             }
         }
 
-        private readonly record struct TunerConnection(UdpClient UdpClient, HdHomerunManager HdHomerunManager);
+        private readonly record struct StreamConnection(UdpClient UdpClient, HdHomerunManager HdHomerunManager);
     }
 }

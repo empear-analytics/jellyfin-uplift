@@ -77,7 +77,7 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 if (!file.IsDirectory && PhotoResolver.IsImageFile(file.FullName, _imageProcessor))
                 {
                     var filename = file.Name;
-                    var ownedByMedia = IsOwnedBySiblingMedia(files, filename);
+                    var ownedByMedia = IsOwnedByAnySibling(files, filename);
 
                     if (!ownedByMedia)
                     {
@@ -89,7 +89,7 @@ namespace Emby.Server.Implementations.Library.Resolvers
             return false;
         }
 
-        private bool IsOwnedBySiblingMedia(FileSystemMetadata[] files, string filename)
+        private bool IsOwnedByAnySibling(FileSystemMetadata[] files, string filename)
         {
             var ownedByMedia = false;
 

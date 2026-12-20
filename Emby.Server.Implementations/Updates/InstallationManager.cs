@@ -113,7 +113,7 @@ namespace Emby.Server.Implementations.Updates
                     return Array.Empty<PackageInfo>();
                 }
 
-                StampAndFilterVersions(packages, new ManifestSource(manifestName, manifest, filterIncompatible));
+                AnnotatePackageVersions(packages, new ManifestSource(manifestName, manifest), filterIncompatible);
 
                 return packages;
             }
@@ -144,7 +144,7 @@ namespace Emby.Server.Implementations.Updates
             }
         }
 
-        private void StampAndFilterVersions(PackageInfo[] packages, ManifestSource source)
+        private void AnnotatePackageVersions(PackageInfo[] packages, ManifestSource source, bool filterIncompatible)
         {
             var minimumVersion = new Version(0, 0, 0, 1);
             // Store the repository and repository url with each version, as they may be spread apart.
@@ -156,7 +156,7 @@ namespace Emby.Server.Implementations.Updates
                     ver.RepositoryName = source.ManifestName;
                     ver.RepositoryUrl = source.Manifest;
 
-                    if (!source.FilterIncompatible)
+                    if (!filterIncompatible)
                     {
                         continue;
                     }
@@ -187,20 +187,46 @@ namespace Emby.Server.Implementations.Updates
                 if (repository.Enabled && repository.Url is not null)
                 {
                     // Where repositories have the same content, the details from the first is taken.
-                    foreach (var package in await GetPackages(repository.Name ?? "Unnamed Repo", repository.Url, true, cancellationToken).ConfigureAwait(true))
-                    {
-                        await MergePackageAsync(result, package).ConfigureAwait(false);
-                    }
+                    await MergeRepositoryPackagesAsync(result, await GetPackages(repository.Name ?? "Unnamed Repo", repository.Url, true, cancellationToken).ConfigureAwait(true)).ConfigureAwait(false);
                 }
             }
 
             return result;
         }
 
-        private async Task MergePackageAsync(List<PackageInfo> result, PackageInfo package)
+        private async Task MergeRepositoryPackagesAsync(List<PackageInfo> result, PackageInfo[] packages)
         {
-            var existing = FilterPackages(result, package.Name, package.Id).FirstOrDefault();
+            foreach (var package in packages)
+            {
+                var existing = FilterPackages(result, package.Name, package.Id).FirstOrDefault();
 
+                await RemoveInvalidVersionsAsync(package).ConfigureAwait(false);
+
+                // Don't add a package that doesn't have any compatible versions.
+                if (package.Versions.Count == 0)
+                {
+                    continue;
+                }
+
+                MergeOrAddPackage(result, package, existing);
+            }
+        }
+
+        private void MergeOrAddPackage(List<PackageInfo> result, PackageInfo package, PackageInfo? existing)
+        {
+            if (existing is not null)
+            {
+                // Assumption is both lists are ordered, so slot these into the correct place.
+                MergeSortedList(existing.Versions, package.Versions);
+            }
+            else
+            {
+                result.Add(package);
+            }
+        }
+
+        private async Task RemoveInvalidVersionsAsync(PackageInfo package)
+        {
             // Remove invalid versions from the valid package.
             for (var i = package.Versions.Count - 1; i >= 0; i--)
             {
@@ -217,22 +243,6 @@ namespace Emby.Server.Implementations.Updates
                 {
                     package.Versions.RemoveAt(i);
                 }
-            }
-
-            // Don't add a package that doesn't have any compatible versions.
-            if (package.Versions.Count == 0)
-            {
-                return;
-            }
-
-            if (existing is not null)
-            {
-                // Assumption is both lists are ordered, so slot these into the correct place.
-                MergeSortedList(existing.Versions, package.Versions);
-            }
-            else
-            {
-                result.Add(package);
             }
         }
 
@@ -485,7 +495,8 @@ namespace Emby.Server.Implementations.Updates
                     }
                     else
                     {
-                        AppendRemaining(source, dest, d, dLength);
+                        // Append all of destination to the end of source.
+                        AppendRemainingVersions(source, dest, d, dLength);
 
                         break;
                     }
@@ -504,9 +515,8 @@ namespace Emby.Server.Implementations.Updates
             }
         }
 
-        private static void AppendRemaining(IList<VersionInfo> source, IList<VersionInfo> dest, int d, int dLength)
+        private static void AppendRemainingVersions(IList<VersionInfo> source, IList<VersionInfo> dest, int d, int dLength)
         {
-            // Append all of destination to the end of source.
             while (d < dLength)
             {
                 source.Add(dest[d++]);
@@ -596,7 +606,7 @@ namespace Emby.Server.Implementations.Updates
                 // Version folder as they cannot be overwritten in Windows.
                 targetDir += "_" + package.Version;
 
-                TryDeleteDirectory(targetDir);
+                DeleteExistingTargetDirectory(targetDir);
 
                 stream.Position = 0;
                 await ZipFile.ExtractToDirectoryAsync(stream, targetDir, true, cancellationToken).ConfigureAwait(false);
@@ -629,7 +639,7 @@ namespace Emby.Server.Implementations.Updates
             }
         }
 
-        private static void TryDeleteDirectory(string targetDir)
+        private static void DeleteExistingTargetDirectory(string targetDir)
         {
             if (Directory.Exists(targetDir))
             {
@@ -677,6 +687,6 @@ namespace Emby.Server.Implementations.Updates
             return plugin is not null;
         }
 
-        private readonly record struct ManifestSource(string ManifestName, string Manifest, bool FilterIncompatible);
+        private readonly record struct ManifestSource(string ManifestName, string Manifest);
     }
 }

@@ -99,7 +99,7 @@ public class SearchManager : ISearchManager
         // libraries or items the user is otherwise blocked from. Filter them here to close
         // that gap. The Items controller's second roundtrip via folder.GetItems applies most
         // of these again, but it does not restrict by TopParentIds when ItemIds is set.
-        if (externalResults.Count > 0 && IsNonEmptyUserId(query.UserId))
+        if (externalResults.Count > 0 && HasNonEmptyUserId(query.UserId))
         {
             var user = _userManager.GetUserById(query.UserId.Value);
             if (user is not null)
@@ -121,7 +121,7 @@ public class SearchManager : ISearchManager
         return await internalTask.ConfigureAwait(false);
     }
 
-    private static bool IsNonEmptyUserId([NotNullWhen(true)] Guid? userId)
+    private static bool HasNonEmptyUserId([NotNullWhen(true)] Guid? userId)
     {
         return userId.HasValue && !userId.Value.IsEmpty();
     }
@@ -231,7 +231,7 @@ public class SearchManager : ISearchManager
         // 2. Set IncludeItemsByName = true (to include these virtual items in results)
         // 3. Clear IncludeItemTypes (GetAllArtists handles type filtering internally)
         // 4. Use GetAllArtists() instead of GetItemList() to query the artist index
-        var items = GetHintItems(internalQuery);
+        var items = GetMatchingItems(internalQuery);
 
         var orderedResults = items
             .Select(item => new SearchHintInfo { Item = item })
@@ -253,7 +253,7 @@ public class SearchManager : ISearchManager
         return new QueryResult<SearchHintInfo>(query.StartIndex, totalCount, orderedResults);
     }
 
-    private IReadOnlyList<BaseItem> GetHintItems(InternalItemsQuery internalQuery)
+    private IReadOnlyList<BaseItem> GetMatchingItems(InternalItemsQuery internalQuery)
     {
         IReadOnlyList<BaseItem> items;
         if (internalQuery.IncludeItemTypes.Length == 1 && internalQuery.IncludeItemTypes[0] == BaseItemKind.MusicArtist)
@@ -290,7 +290,7 @@ public class SearchManager : ISearchManager
         }
 
         var perProvider = await Task.WhenAll(
-            applicable.Select(p => CollectFromProviderAsync(p, new ProviderSearchRequest(providerQuery, searchTerm, requestedLimit), cancellationToken)))
+            applicable.Select(p => CollectFromProviderAsync(p, new ProviderSearch(providerQuery, searchTerm, requestedLimit), cancellationToken)))
             .ConfigureAwait(false);
 
         var bestScores = new Dictionary<Guid, float>();
@@ -311,25 +311,25 @@ public class SearchManager : ISearchManager
 
     private async Task<IReadOnlyList<SearchResult>> CollectFromProviderAsync(
         ISearchProvider provider,
-        ProviderSearchRequest request,
+        ProviderSearch search,
         CancellationToken cancellationToken)
     {
         try
         {
             var results = provider is IExternalSearchProvider externalProvider
-                ? await CollectFromExternalProviderAsync(externalProvider, request.ProviderQuery, request.RequestedLimit, cancellationToken).ConfigureAwait(false)
-                : await provider.SearchAsync(request.ProviderQuery, cancellationToken).ConfigureAwait(false);
+                ? await CollectFromExternalProviderAsync(externalProvider, search.ProviderQuery, search.RequestedLimit, cancellationToken).ConfigureAwait(false)
+                : await provider.SearchAsync(search.ProviderQuery, cancellationToken).ConfigureAwait(false);
 
             _logger.LogDebug(
                 "Provider {Provider} returned {Count} candidates for search term '{SearchTerm}'",
                 provider.Name,
                 results.Count,
-                request.SearchTerm);
+                search.SearchTerm);
             return results;
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Search provider {Provider} failed for term '{SearchTerm}'", provider.Name, request.SearchTerm);
+            _logger.LogWarning(ex, "Search provider {Provider} failed for term '{SearchTerm}'", provider.Name, search.SearchTerm);
             return [];
         }
     }
@@ -441,19 +441,27 @@ public class SearchManager : ISearchManager
             AddIfMissing(includeItemTypes, BaseItemKind.MusicGenre);
         }
 
-        AddIncludedType(includeItemTypes, query.IncludePeople, BaseItemKind.Person);
-        AddIncludedType(includeItemTypes, query.IncludeStudios, BaseItemKind.Studio);
-        AddIncludedType(includeItemTypes, query.IncludeArtists, BaseItemKind.MusicArtist);
+        if (query.IncludePeople && IsEmptyOrContains(includeItemTypes, BaseItemKind.Person))
+        {
+            AddIfMissing(includeItemTypes, BaseItemKind.Person);
+        }
 
-        return includeItemTypes;
+        return AddStudioAndArtistIncludeTypes(query, includeItemTypes);
     }
 
-    private static void AddIncludedType(List<BaseItemKind> includeItemTypes, bool include, BaseItemKind kind)
+    private static List<BaseItemKind> AddStudioAndArtistIncludeTypes(SearchQuery query, List<BaseItemKind> includeItemTypes)
     {
-        if (include && IsEmptyOrContains(includeItemTypes, kind))
+        if (query.IncludeStudios && IsEmptyOrContains(includeItemTypes, BaseItemKind.Studio))
         {
-            AddIfMissing(includeItemTypes, kind);
+            AddIfMissing(includeItemTypes, BaseItemKind.Studio);
         }
+
+        if (query.IncludeArtists && IsEmptyOrContains(includeItemTypes, BaseItemKind.MusicArtist))
+        {
+            AddIfMissing(includeItemTypes, BaseItemKind.MusicArtist);
+        }
+
+        return includeItemTypes;
     }
 
     private static bool IsEmptyOrContains(List<BaseItemKind> list, BaseItemKind value)
@@ -467,5 +475,5 @@ public class SearchManager : ISearchManager
         }
     }
 
-    private readonly record struct ProviderSearchRequest(SearchProviderQuery ProviderQuery, string SearchTerm, int RequestedLimit);
+    private readonly record struct ProviderSearch(SearchProviderQuery ProviderQuery, string SearchTerm, int RequestedLimit);
 }

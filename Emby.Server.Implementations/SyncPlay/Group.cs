@@ -215,11 +215,11 @@ namespace Emby.Server.Implementations.SyncPlay
                 SyncPlayBroadcastType.AllGroup => _participants
                     .Values
                     .Select(member => member.SessionId),
-                _ => FilterSessionsExceptCurrent(fromId, type)
+                _ => FilterSessionsExceptCurrentOrReady(fromId, type)
             };
         }
 
-        private IEnumerable<string> FilterSessionsExceptCurrent(string fromId, SyncPlayBroadcastType type)
+        private IEnumerable<string> FilterSessionsExceptCurrentOrReady(string fromId, SyncPlayBroadcastType type)
         {
             return type switch
             {
@@ -559,7 +559,7 @@ namespace Emby.Server.Implementations.SyncPlay
         public bool SetPlayQueue(IReadOnlyList<Guid> playQueue, int playingItemPosition, long startPositionTicks)
         {
             // Ignore on empty queue or invalid item position.
-            if (IsInvalidPlayingPosition(playQueue, playingItemPosition))
+            if (IsEmptyQueueOrInvalidPosition(playQueue, playingItemPosition))
             {
                 return false;
             }
@@ -581,7 +581,7 @@ namespace Emby.Server.Implementations.SyncPlay
             return true;
         }
 
-        private static bool IsInvalidPlayingPosition(IReadOnlyList<Guid> playQueue, int playingItemPosition)
+        private static bool IsEmptyQueueOrInvalidPosition(IReadOnlyList<Guid> playQueue, int playingItemPosition)
         {
             return playQueue.Count == 0 || playingItemPosition >= playQueue.Count || playingItemPosition < 0;
         }

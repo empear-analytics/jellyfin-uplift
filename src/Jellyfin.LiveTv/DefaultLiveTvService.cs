@@ -93,27 +93,32 @@ namespace Jellyfin.LiveTv
 
             foreach (var timer in timers)
             {
-                if (DateTime.UtcNow > timer.EndDate && _recordingsManager.GetActiveRecordingPath(timer.Id) is null)
-                {
-                    _timerManager.Delete(timer);
-                    continue;
-                }
-
-                if (string.IsNullOrWhiteSpace(timer.ProgramId) || string.IsNullOrWhiteSpace(timer.ChannelId))
-                {
-                    continue;
-                }
-
-                var program = GetProgramInfoFromCache(timer);
-                if (program is null)
-                {
-                    _timerManager.Delete(timer);
-                    continue;
-                }
-
-                CopyProgramInfoToTimerInfo(program, timer, tempChannelCache);
-                _timerManager.Update(timer);
+                RefreshTimer(timer, tempChannelCache);
             }
+        }
+
+        private void RefreshTimer(TimerInfo timer, Dictionary<Guid, LiveTvChannel> tempChannelCache)
+        {
+            if (DateTime.UtcNow > timer.EndDate && _recordingsManager.GetActiveRecordingPath(timer.Id) is null)
+            {
+                _timerManager.Delete(timer);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(timer.ProgramId) || string.IsNullOrWhiteSpace(timer.ChannelId))
+            {
+                return;
+            }
+
+            var program = GetProgramInfoFromCache(timer);
+            if (program is null)
+            {
+                _timerManager.Delete(timer);
+                return;
+            }
+
+            CopyProgramInfoToTimerInfo(program, timer, tempChannelCache);
+            _timerManager.Update(timer);
         }
 
         private async Task<IEnumerable<ChannelInfo>> GetChannelsAsync(bool enableCache, CancellationToken cancellationToken)
@@ -648,34 +653,25 @@ namespace Jellyfin.LiveTv
                 return false;
             }
 
-            if (IsOutsideRecordingWindow(seriesTimer, timer))
+            return !MatchesSeriesTimerSchedule(seriesTimer, timer)
+                || (seriesTimer.SkipEpisodesInLibrary && IsProgramAlreadyInLibrary(timer));
+        }
+
+        private static bool MatchesSeriesTimerSchedule(SeriesTimerInfo seriesTimer, TimerInfo timer)
+        {
+            if (!seriesTimer.RecordAnyTime
+                && Math.Abs(seriesTimer.StartDate.TimeOfDay.Ticks - timer.StartDate.TimeOfDay.Ticks) >= TimeSpan.FromMinutes(10).Ticks)
             {
-                return true;
+                return false;
             }
 
             if (seriesTimer.RecordNewOnly && timer.IsRepeat)
             {
-                return true;
+                return false;
             }
 
-            if (IsOtherChannel(seriesTimer, timer))
-            {
-                return true;
-            }
-
-            return seriesTimer.SkipEpisodesInLibrary && IsProgramAlreadyInLibrary(timer);
-        }
-
-        private static bool IsOutsideRecordingWindow(SeriesTimerInfo seriesTimer, TimerInfo timer)
-        {
-            return !seriesTimer.RecordAnyTime
-                && Math.Abs(seriesTimer.StartDate.TimeOfDay.Ticks - timer.StartDate.TimeOfDay.Ticks) >= TimeSpan.FromMinutes(10).Ticks;
-        }
-
-        private static bool IsOtherChannel(SeriesTimerInfo seriesTimer, TimerInfo timer)
-        {
-            return !seriesTimer.RecordAnyChannel
-                && !string.Equals(timer.ChannelId, seriesTimer.ChannelId, StringComparison.OrdinalIgnoreCase);
+            return seriesTimer.RecordAnyChannel
+                || string.Equals(timer.ChannelId, seriesTimer.ChannelId, StringComparison.OrdinalIgnoreCase);
         }
 
         private void HandleDuplicateShowIds(List<TimerInfo> timers)
@@ -694,31 +690,21 @@ namespace Jellyfin.LiveTv
 
             foreach (var group in groups)
             {
-                RemoveDuplicateShowIds(group);
+                var groupTimers = group.ToList();
+
+                if (IsDuplicateShowGroup(group.Key, groupTimers))
+                {
+                    HandleDuplicateShowIds(groupTimers);
+                }
             }
         }
 
-        private void RemoveDuplicateShowIds(IGrouping<string, TimerInfo> group)
+        private static bool IsDuplicateShowGroup(string showId, List<TimerInfo> groupTimers)
         {
-            if (string.IsNullOrWhiteSpace(group.Key))
-            {
-                return;
-            }
-
-            var groupTimers = group.ToList();
-
-            if (groupTimers.Count < 2)
-            {
-                return;
-            }
-
             // Skip ShowId without SubKey from duplicate removal actions - https://github.com/jellyfin/jellyfin/issues/5856
-            if (group.Key.EndsWith("0000", StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            HandleDuplicateShowIds(groupTimers);
+            return !string.IsNullOrWhiteSpace(showId)
+                && groupTimers.Count >= 2
+                && !showId.EndsWith("0000", StringComparison.Ordinal);
         }
 
         private void UpdateTimersForSeriesTimer(SeriesTimerInfo seriesTimer, bool updateTimerSettings, bool deleteInvalidTimers)
@@ -728,56 +714,7 @@ namespace Jellyfin.LiveTv
             var enabledTimersForSeries = new List<TimerInfo>();
             foreach (var timer in allTimers)
             {
-                var existingTimer = _timerManager.GetTimer(timer.Id)
-                    ?? (string.IsNullOrWhiteSpace(timer.ProgramId)
-                        ? null
-                        : _timerManager.GetTimerByProgramId(timer.ProgramId));
-
-                if (existingTimer is null)
-                {
-                    if (ShouldCancelTimerForSeriesTimer(seriesTimer, timer))
-                    {
-                        timer.Status = RecordingStatus.Cancelled;
-                    }
-                    else
-                    {
-                        enabledTimersForSeries.Add(timer);
-                    }
-
-                    _timerManager.Add(timer);
-
-                    TimerCreated?.Invoke(this, new GenericEventArgs<TimerInfo>(timer));
-                }
-
-                // Only update if not currently active - test both new timer and existing in case Id's are different
-                // Id's could be different if the timer was created manually prior to series timer creation
-                else if (_recordingsManager.GetActiveRecordingPath(timer.Id) is null
-                         && _recordingsManager.GetActiveRecordingPath(existingTimer.Id) is null)
-                {
-                    UpdateExistingTimerWithNewMetadata(existingTimer, timer);
-
-                    // Needed by ShouldCancelTimerForSeriesTimer
-                    timer.IsManual = existingTimer.IsManual;
-
-                    if (ShouldCancelTimerForSeriesTimer(seriesTimer, timer))
-                    {
-                        existingTimer.Status = RecordingStatus.Cancelled;
-                    }
-                    else if (!existingTimer.IsManual)
-                    {
-                        existingTimer.Status = RecordingStatus.New;
-                    }
-
-                    if (existingTimer.Status != RecordingStatus.Cancelled)
-                    {
-                        enabledTimersForSeries.Add(existingTimer);
-                    }
-
-                    ApplySeriesTimerSettings(updateTimerSettings, existingTimer, seriesTimer);
-
-                    existingTimer.SeriesTimerId = seriesTimer.Id;
-                    _timerManager.Update(existingTimer);
-                }
+                ProcessTimerForSeries(seriesTimer, timer, updateTimerSettings, enabledTimersForSeries);
             }
 
             if (seriesTimer.SkipEpisodesInLibrary)
@@ -785,37 +722,73 @@ namespace Jellyfin.LiveTv
                 SearchForDuplicateShowIds(enabledTimersForSeries);
             }
 
-            DeleteInvalidTimers(deleteInvalidTimers, allTimers, seriesTimer);
-        }
-
-        private void DeleteInvalidTimers(bool deleteInvalidTimers, List<TimerInfo> allTimers, SeriesTimerInfo seriesTimer)
-        {
             if (deleteInvalidTimers)
             {
-                var allTimerIds = allTimers
-                    .Select(i => i.Id)
-                    .ToList();
+                DeleteInvalidTimersForSeries(seriesTimer, allTimers);
+            }
+        }
 
-                var deleteStatuses = new[]
+        private void ProcessTimerForSeries(SeriesTimerInfo seriesTimer, TimerInfo timer, bool updateTimerSettings, List<TimerInfo> enabledTimersForSeries)
+        {
+            var existingTimer = FindExistingTimer(timer);
+
+            if (existingTimer is null)
+            {
+                AddNewTimerForSeries(seriesTimer, timer, enabledTimersForSeries);
+            }
+
+            // Only update if not currently active - test both new timer and existing in case Id's are different
+            // Id's could be different if the timer was created manually prior to series timer creation
+            else if (_recordingsManager.GetActiveRecordingPath(timer.Id) is null
+                     && _recordingsManager.GetActiveRecordingPath(existingTimer.Id) is null)
+            {
+                if (UpdateExistingTimerForSeries(seriesTimer, timer, existingTimer, updateTimerSettings))
                 {
-                    RecordingStatus.New
-                };
-
-                var deletes = _timerManager.GetAll()
-                    .Where(i => string.Equals(i.SeriesTimerId, seriesTimer.Id, StringComparison.OrdinalIgnoreCase))
-                    .Where(i => !allTimerIds.Contains(i.Id, StringComparison.OrdinalIgnoreCase) && i.StartDate > DateTime.UtcNow)
-                    .Where(i => deleteStatuses.Contains(i.Status))
-                    .ToList();
-
-                foreach (var timer in deletes)
-                {
-                    CancelTimerInternal(timer.Id, false, false);
+                    enabledTimersForSeries.Add(existingTimer);
                 }
             }
         }
 
-        private static void ApplySeriesTimerSettings(bool updateTimerSettings, TimerInfo existingTimer, SeriesTimerInfo seriesTimer)
+        private TimerInfo FindExistingTimer(TimerInfo timer)
         {
+            return _timerManager.GetTimer(timer.Id)
+                ?? (string.IsNullOrWhiteSpace(timer.ProgramId)
+                    ? null
+                    : _timerManager.GetTimerByProgramId(timer.ProgramId));
+        }
+
+        private void AddNewTimerForSeries(SeriesTimerInfo seriesTimer, TimerInfo timer, List<TimerInfo> enabledTimersForSeries)
+        {
+            if (ShouldCancelTimerForSeriesTimer(seriesTimer, timer))
+            {
+                timer.Status = RecordingStatus.Cancelled;
+            }
+            else
+            {
+                enabledTimersForSeries.Add(timer);
+            }
+
+            _timerManager.Add(timer);
+
+            TimerCreated?.Invoke(this, new GenericEventArgs<TimerInfo>(timer));
+        }
+
+        private bool UpdateExistingTimerForSeries(SeriesTimerInfo seriesTimer, TimerInfo timer, TimerInfo existingTimer, bool updateTimerSettings)
+        {
+            UpdateExistingTimerWithNewMetadata(existingTimer, timer);
+
+            // Needed by ShouldCancelTimerForSeriesTimer
+            timer.IsManual = existingTimer.IsManual;
+
+            if (ShouldCancelTimerForSeriesTimer(seriesTimer, timer))
+            {
+                existingTimer.Status = RecordingStatus.Cancelled;
+            }
+            else if (!existingTimer.IsManual)
+            {
+                existingTimer.Status = RecordingStatus.New;
+            }
+
             if (updateTimerSettings)
             {
                 existingTimer.KeepUntil = seriesTimer.KeepUntil;
@@ -825,6 +798,34 @@ namespace Jellyfin.LiveTv
                 existingTimer.PrePaddingSeconds = seriesTimer.PrePaddingSeconds;
                 existingTimer.Priority = seriesTimer.Priority;
                 existingTimer.SeriesTimerId = seriesTimer.Id;
+            }
+
+            existingTimer.SeriesTimerId = seriesTimer.Id;
+            _timerManager.Update(existingTimer);
+
+            return existingTimer.Status != RecordingStatus.Cancelled;
+        }
+
+        private void DeleteInvalidTimersForSeries(SeriesTimerInfo seriesTimer, List<TimerInfo> allTimers)
+        {
+            var allTimerIds = allTimers
+                .Select(i => i.Id)
+                .ToList();
+
+            var deleteStatuses = new[]
+            {
+                RecordingStatus.New
+            };
+
+            var deletes = _timerManager.GetAll()
+                .Where(i => string.Equals(i.SeriesTimerId, seriesTimer.Id, StringComparison.OrdinalIgnoreCase))
+                .Where(i => !allTimerIds.Contains(i.Id, StringComparison.OrdinalIgnoreCase) && i.StartDate > DateTime.UtcNow)
+                .Where(i => deleteStatuses.Contains(i.Status))
+                .ToList();
+
+            foreach (var timer in deletes)
+            {
+                CancelTimerInternal(timer.Id, false, false);
             }
         }
 
@@ -864,23 +865,7 @@ namespace Jellyfin.LiveTv
 
             if (string.IsNullOrWhiteSpace(channelId) && !parent.ChannelId.IsEmpty())
             {
-                if (!tempChannelCache.TryGetValue(parent.ChannelId, out LiveTvChannel channel))
-                {
-                    channel = _libraryManager.GetItemList(
-                        new InternalItemsQuery
-                        {
-                            IncludeItemTypes = new[] { BaseItemKind.LiveTvChannel },
-                            ItemIds = new[] { parent.ChannelId },
-                            DtoOptions = new DtoOptions()
-                        }).FirstOrDefault() as LiveTvChannel;
-
-                    if (channel is not null && !string.IsNullOrWhiteSpace(channel.ExternalId))
-                    {
-                        tempChannelCache[parent.ChannelId] = channel;
-                    }
-                }
-
-                if (channel is not null || tempChannelCache.TryGetValue(parent.ChannelId, out channel))
+                if (TryGetChannel(parent.ChannelId, tempChannelCache, out var channel))
                 {
                     channelId = channel.ExternalId;
                 }
@@ -921,28 +906,9 @@ namespace Jellyfin.LiveTv
         {
             string channelId = null;
 
-            if (!programInfo.ChannelId.IsEmpty())
+            if (!programInfo.ChannelId.IsEmpty() && TryGetChannel(programInfo.ChannelId, tempChannelCache, out var channel))
             {
-                if (!tempChannelCache.TryGetValue(programInfo.ChannelId, out LiveTvChannel channel))
-                {
-                    channel = _libraryManager.GetItemList(
-                        new InternalItemsQuery
-                        {
-                            IncludeItemTypes = new[] { BaseItemKind.LiveTvChannel },
-                            ItemIds = new[] { programInfo.ChannelId },
-                            DtoOptions = new DtoOptions()
-                        }).FirstOrDefault() as LiveTvChannel;
-
-                    if (channel is not null && !string.IsNullOrWhiteSpace(channel.ExternalId))
-                    {
-                        tempChannelCache[programInfo.ChannelId] = channel;
-                    }
-                }
-
-                if (channel is not null || tempChannelCache.TryGetValue(programInfo.ChannelId, out channel))
-                {
-                    channelId = channel.ExternalId;
-                }
+                channelId = channel.ExternalId;
             }
 
             timerInfo.Name = programInfo.Name;
@@ -972,9 +938,35 @@ namespace Jellyfin.LiveTv
             timerInfo.ProviderIds = programInfo.ProviderIds;
             timerInfo.Tags = programInfo.Tags;
 
+            timerInfo.SeriesProviderIds = GetSeriesProviderIds(timerInfo.ProviderIds);
+        }
+
+        private bool TryGetChannel(Guid programChannelId, Dictionary<Guid, LiveTvChannel> tempChannelCache, out LiveTvChannel channel)
+        {
+            if (!tempChannelCache.TryGetValue(programChannelId, out channel))
+            {
+                channel = _libraryManager.GetItemList(
+                    new InternalItemsQuery
+                    {
+                        IncludeItemTypes = new[] { BaseItemKind.LiveTvChannel },
+                        ItemIds = new[] { programChannelId },
+                        DtoOptions = new DtoOptions()
+                    }).FirstOrDefault() as LiveTvChannel;
+
+                if (channel is not null && !string.IsNullOrWhiteSpace(channel.ExternalId))
+                {
+                    tempChannelCache[programChannelId] = channel;
+                }
+            }
+
+            return channel is not null || tempChannelCache.TryGetValue(programChannelId, out channel);
+        }
+
+        private static Dictionary<string, string> GetSeriesProviderIds(Dictionary<string, string> providerIds)
+        {
             var seriesProviderIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var providerId in timerInfo.ProviderIds)
+            foreach (var providerId in providerIds)
             {
                 const string Search = "Series";
                 if (providerId.Key.StartsWith(Search, StringComparison.OrdinalIgnoreCase))
@@ -983,12 +975,22 @@ namespace Jellyfin.LiveTv
                 }
             }
 
-            timerInfo.SeriesProviderIds = seriesProviderIds;
+            return seriesProviderIds;
+        }
+
+        private static bool HasEpisodeNumbers(TimerInfo program)
+        {
+            return program.EpisodeNumber.HasValue && program.SeasonNumber.HasValue;
+        }
+
+        private static bool HasEpisodeIdentity(TimerInfo program)
+        {
+            return HasEpisodeNumbers(program) || !string.IsNullOrWhiteSpace(program.EpisodeTitle);
         }
 
         private bool IsProgramAlreadyInLibrary(TimerInfo program)
         {
-            if (!((program.EpisodeNumber.HasValue && program.SeasonNumber.HasValue) || !string.IsNullOrWhiteSpace(program.EpisodeTitle)))
+            if (!HasEpisodeIdentity(program))
             {
                 return false;
             }
@@ -1000,12 +1002,7 @@ namespace Jellyfin.LiveTv
                     Name = program.Name
                 }).ToArray();
 
-            if (seriesIds.Length == 0)
-            {
-                return false;
-            }
-
-            if (!(program.EpisodeNumber.HasValue && program.SeasonNumber.HasValue))
+            if (seriesIds.Length == 0 || !HasEpisodeNumbers(program))
             {
                 return false;
             }
@@ -1020,12 +1017,7 @@ namespace Jellyfin.LiveTv
                 Limit = 1
             });
 
-            if (result.Count > 0)
-            {
-                return true;
-            }
-
-            return false;
+            return result.Count > 0;
         }
     }
 }

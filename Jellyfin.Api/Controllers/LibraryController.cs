@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -120,16 +119,7 @@ public class LibraryController : BaseJellyfinApiController
             return NotFound();
         }
 
-        var filePath = item.Path;
-        if (item.IsFileProtocol)
-        {
-            // PhysicalFile does not work well with symlinks at the moment.
-            var resolved = FileSystemHelper.ResolveLinkTarget(filePath, returnFinalTarget: true);
-            if (resolved is not null && resolved.Exists)
-            {
-                filePath = resolved.FullName;
-            }
-        }
+        var filePath = ResolveItemFilePath(item);
 
         return PhysicalFile(filePath, MimeTypes.GetMimeType(filePath), true);
     }
@@ -156,7 +146,11 @@ public class LibraryController : BaseJellyfinApiController
         [FromQuery, ModelBinder(typeof(CommaDelimitedCollectionModelBinder))] ItemSortBy[]? sortBy = null,
         [FromQuery, ModelBinder(typeof(CommaDelimitedCollectionModelBinder))] SortOrder[]? sortOrder = null)
     {
-        if (!TryGetThemeOwner(userId, itemId, out var user, out var item))
+        userId = RequestHelpers.GetUserId(User, userId);
+        var user = GetUserOrNull(userId);
+
+        var item = GetThemeOwner(itemId, userId, user);
+        if (item is null)
         {
             return NotFound();
         }
@@ -185,17 +179,7 @@ public class LibraryController : BaseJellyfinApiController
             item = parent;
         }
 
-        var dtoOptions = new DtoOptions();
-        var items = themeItems
-            .Select(i => _dtoService.GetBaseItemDto(i, dtoOptions, user, item))
-            .ToArray();
-
-        return new ThemeMediaResult
-        {
-            Items = items,
-            TotalRecordCount = items.Length,
-            OwnerId = item.Id
-        };
+        return GetThemeMediaResult(themeItems, user, item);
     }
 
     /// <summary>
@@ -220,7 +204,10 @@ public class LibraryController : BaseJellyfinApiController
         [FromQuery, ModelBinder(typeof(CommaDelimitedCollectionModelBinder))] ItemSortBy[]? sortBy = null,
         [FromQuery, ModelBinder(typeof(CommaDelimitedCollectionModelBinder))] SortOrder[]? sortOrder = null)
     {
-        if (!TryGetThemeOwner(userId, itemId, out var user, out var item))
+        userId = RequestHelpers.GetUserId(User, userId);
+        var user = GetUserOrNull(userId);
+        var item = GetThemeOwner(itemId, userId, user);
+        if (item is null)
         {
             return NotFound();
         }
@@ -249,17 +236,7 @@ public class LibraryController : BaseJellyfinApiController
             item = parent;
         }
 
-        var dtoOptions = new DtoOptions();
-        var items = themeItems
-            .Select(i => _dtoService.GetBaseItemDto(i, dtoOptions, user, item))
-            .ToArray();
-
-        return new ThemeMediaResult
-        {
-            Items = items,
-            TotalRecordCount = items.Length,
-            OwnerId = item.Id
-        };
+        return GetThemeMediaResult(themeItems, user, item);
     }
 
     /// <summary>
@@ -394,9 +371,7 @@ public class LibraryController : BaseJellyfinApiController
     {
         var isApiKey = User.GetIsApiKey();
         var userId = User.GetUserId();
-        var user = !isApiKey && !userId.IsEmpty()
-            ? _userManager.GetUserById(userId) ?? throw new ResourceNotFoundException()
-            : null;
+        var user = GetDeletingUser(isApiKey, userId);
 
         if (!isApiKey && user is null)
         {
@@ -440,9 +415,7 @@ public class LibraryController : BaseJellyfinApiController
         [FromQuery] bool? isFavorite)
     {
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
+        var user = GetUserOrNull(userId);
 
         var query = new InternalItemsQuery(user)
         {
@@ -473,9 +446,7 @@ public class LibraryController : BaseJellyfinApiController
     public ActionResult<IEnumerable<BaseItemDto>> GetAncestors([FromRoute, Required] Guid itemId, [FromQuery] Guid? userId)
     {
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
+        var user = GetUserOrNull(userId);
         var item = _libraryManager.GetItemById<BaseItem>(itemId, user);
         if (item is null)
         {
@@ -665,10 +636,13 @@ public class LibraryController : BaseJellyfinApiController
             return NotFound();
         }
 
-        var canDownload = user is not null ? item.CanDownload(user) : item.CanDownload();
-        if (!canDownload)
+        if (user is not null)
         {
-            throw new ArgumentException("Item does not support downloading");
+            EnsureUserCanDownload(item, user);
+        }
+        else
+        {
+            EnsureCanDownload(item);
         }
 
         if (user is not null)
@@ -679,16 +653,7 @@ public class LibraryController : BaseJellyfinApiController
         // Quotes are valid in linux. They'll possibly cause issues here.
         var filename = Path.GetFileName(item.Path)?.Replace("\"", string.Empty, StringComparison.Ordinal);
 
-        var filePath = item.Path;
-        if (item.IsFileProtocol)
-        {
-            // PhysicalFile does not work well with symlinks at the moment.
-            var resolved = FileSystemHelper.ResolveLinkTarget(filePath, returnFinalTarget: true);
-            if (resolved is not null && resolved.Exists)
-            {
-                filePath = resolved.FullName;
-            }
-        }
+        var filePath = ResolveItemFilePath(item);
 
         return PhysicalFile(filePath, MimeTypes.GetMimeType(filePath), filename, true);
     }
@@ -717,9 +682,7 @@ public class LibraryController : BaseJellyfinApiController
         [FromQuery, ModelBinder(typeof(CommaDelimitedCollectionModelBinder))] ItemFields[] fields)
     {
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
+        var user = GetUserOrNull(userId);
 
         if (user is null)
         {
@@ -787,9 +750,7 @@ public class LibraryController : BaseJellyfinApiController
         CancellationToken cancellationToken)
     {
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
+        var user = GetUserOrNull(userId);
         var item = itemId.IsEmpty()
             ? (user is null
                 ? _libraryManager.RootFolder
@@ -800,7 +761,7 @@ public class LibraryController : BaseJellyfinApiController
             return NotFound();
         }
 
-        if (item is Episode || (item is IItemByName && item is not MusicArtist))
+        if (HasNoSimilarItems(item))
         {
             return new QueryResult<BaseItemDto>();
         }
@@ -861,17 +822,163 @@ public class LibraryController : BaseJellyfinApiController
             .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        result.MetadataReaders = GetEnabledOptionInfos(plugins, MetadataPluginType.LocalMetadataProvider);
+        result.MetadataReaders = GetDefaultEnabledOptions(plugins, MetadataPluginType.LocalMetadataProvider);
 
-        result.SubtitleFetchers = GetEnabledOptionInfos(plugins, MetadataPluginType.SubtitleFetcher);
+        result.SubtitleFetchers = GetDefaultEnabledOptions(plugins, MetadataPluginType.SubtitleFetcher);
 
-        result.LyricFetchers = GetEnabledOptionInfos(plugins, MetadataPluginType.LyricFetcher);
+        result.LyricFetchers = GetDefaultEnabledOptions(plugins, MetadataPluginType.LyricFetcher);
 
-        result.MediaSegmentProviders = GetEnabledOptionInfos(plugins, MetadataPluginType.MediaSegmentProvider);
+        result.MediaSegmentProviders = GetDefaultEnabledOptions(plugins, MetadataPluginType.MediaSegmentProvider);
 
-        result.TypeOptions = GetTypeOptions(types, plugins, isNewLibrary);
+        var typeOptions = new List<LibraryTypeOptionsDto>();
+
+        foreach (var type in types)
+        {
+            typeOptions.Add(GetTypeOptions(plugins, type, isNewLibrary));
+        }
+
+        result.TypeOptions = typeOptions.ToArray();
 
         return result;
+    }
+
+    private ThemeMediaResult GetThemeMediaResult(IEnumerable<BaseItem> themeItems, User? user, BaseItem item)
+    {
+        var dtoOptions = new DtoOptions();
+        var items = themeItems
+            .Select(i => _dtoService.GetBaseItemDto(i, dtoOptions, user, item))
+            .ToArray();
+
+        return new ThemeMediaResult
+        {
+            Items = items,
+            TotalRecordCount = items.Length,
+            OwnerId = item.Id
+        };
+    }
+
+    private User? GetUserOrNull(Guid? userId)
+    {
+        return userId.IsNullOrEmpty()
+            ? null
+            : _userManager.GetUserById(userId.Value);
+    }
+
+    private BaseItem? GetThemeOwner(Guid itemId, Guid? userId, User? user)
+    {
+        return itemId.IsEmpty()
+            ? (userId.IsNullOrEmpty()
+                ? _libraryManager.RootFolder
+                : _libraryManager.GetUserRootFolder())
+            : _libraryManager.GetItemById<BaseItem>(itemId, user);
+    }
+
+    private static string ResolveItemFilePath(BaseItem item)
+    {
+        var filePath = item.Path;
+        if (item.IsFileProtocol)
+        {
+            // PhysicalFile does not work well with symlinks at the moment.
+            var resolved = FileSystemHelper.ResolveLinkTarget(filePath, returnFinalTarget: true);
+            if (resolved is not null && resolved.Exists)
+            {
+                filePath = resolved.FullName;
+            }
+        }
+
+        return filePath;
+    }
+
+    private static bool HasNoSimilarItems(BaseItem item)
+    {
+        return item is Episode || (item is IItemByName && item is not MusicArtist);
+    }
+
+    private User? GetDeletingUser(bool isApiKey, Guid userId)
+    {
+        return !isApiKey && !userId.IsEmpty()
+            ? _userManager.GetUserById(userId) ?? throw new ResourceNotFoundException()
+            : null;
+    }
+
+    private static LibraryOptionInfoDto[] GetDefaultEnabledOptions(List<MetadataPluginSummary> plugins, MetadataPluginType pluginType)
+    {
+        return plugins
+            .SelectMany(i => i.Plugins.Where(p => p.Type == pluginType))
+            .Select(i => new LibraryOptionInfoDto
+            {
+                Name = i.Name,
+                DefaultEnabled = true
+            })
+            .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private LibraryTypeOptionsDto GetTypeOptions(List<MetadataPluginSummary> plugins, string type, bool isNewLibrary)
+    {
+        TypeOptions.DefaultImageOptions.TryGetValue(type, out var defaultImageOptions);
+
+        return new LibraryTypeOptionsDto
+        {
+            Type = type,
+
+            MetadataFetchers = plugins
+                .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.MetadataFetcher))
+                .Select(i => new LibraryOptionInfoDto
+                {
+                    Name = i.Name,
+                    DefaultEnabled = IsMetadataFetcherEnabledByDefault(i.Name, type, isNewLibrary)
+                })
+                .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray(),
+
+            ImageFetchers = plugins
+                .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.ImageFetcher))
+                .Select(i => new LibraryOptionInfoDto
+                {
+                    Name = i.Name,
+                    DefaultEnabled = IsImageFetcherEnabledByDefault(i.Name, type, isNewLibrary)
+                })
+                .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray(),
+
+            SimilarItemProviders = plugins
+                .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.LocalSimilarityProvider || p.Type == MetadataPluginType.SimilarityProvider))
+                .Select(i => new LibraryOptionInfoDto
+                {
+                    Name = i.Name,
+                    DefaultEnabled = i.Type == MetadataPluginType.LocalSimilarityProvider
+                })
+                .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray(),
+
+            SupportedImageTypes = plugins
+                .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(i => i.SupportedImageTypes ?? Array.Empty<ImageType>())
+                .Distinct()
+                .ToArray(),
+
+            DefaultImageOptions = defaultImageOptions ?? Array.Empty<ImageOption>()
+        };
+    }
+
+    private static void EnsureUserCanDownload(BaseItem item, User user)
+    {
+        if (!item.CanDownload(user))
+        {
+            throw new ArgumentException("Item does not support downloading");
+        }
+    }
+
+    private static void EnsureCanDownload(BaseItem item)
+    {
+        if (!item.CanDownload())
+        {
+            throw new ArgumentException("Item does not support downloading");
+        }
     }
 
     private BaseItem? TranslateParentItem(BaseItem item, User user)
@@ -910,6 +1017,14 @@ public class LibraryController : BaseJellyfinApiController
             CollectionType.movies => new[] { "Movie" },
             CollectionType.tvshows => new[] { "Series", "Season", "Episode" },
             CollectionType.books => new[] { "Book", "AudioBook" },
+            _ => GetMusicAndHomeRepresentativeItemTypes(contentType)
+        };
+    }
+
+    private static string[] GetMusicAndHomeRepresentativeItemTypes(CollectionType? contentType)
+    {
+        return contentType switch
+        {
             CollectionType.music => new[] { "MusicArtist", "MusicAlbum", "Audio", "MusicVideo" },
             CollectionType.homevideos or CollectionType.photos => new[] { "Video", "Photo" },
             CollectionType.musicvideos => new[] { "MusicVideo" },
@@ -937,34 +1052,14 @@ public class LibraryController : BaseJellyfinApiController
         {
             if (string.Equals(name, "TheMovieDb", StringComparison.OrdinalIgnoreCase))
             {
-                return !(string.Equals(type, "Season", StringComparison.OrdinalIgnoreCase)
-                         || string.Equals(type, "Episode", StringComparison.OrdinalIgnoreCase)
-                         || string.Equals(type, "MusicVideo", StringComparison.OrdinalIgnoreCase));
+                return IsTheMovieDbMetadataType(type);
             }
 
-            return string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "TheAudioDB", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "MusicBrainz", StringComparison.OrdinalIgnoreCase);
+            return IsNewLibraryMetadataFetcher(name);
         }
 
         var metadataOptions = _serverConfigurationManager.GetMetadataOptionsForType(type);
         return metadataOptions is null || !metadataOptions.DisabledMetadataFetchers.Contains(name, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool IsTheMovieDbImageType(string type)
-    {
-        return !string.Equals(type, "Series", StringComparison.OrdinalIgnoreCase)
-               && !string.Equals(type, "Season", StringComparison.OrdinalIgnoreCase)
-               && !string.Equals(type, "Episode", StringComparison.OrdinalIgnoreCase)
-               && !string.Equals(type, "MusicVideo", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool IsDefaultNewLibraryImageFetcher(string name)
-    {
-        return string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
-               || string.Equals(name, "Screen Grabber", StringComparison.OrdinalIgnoreCase)
-               || string.Equals(name, "TheAudioDB", StringComparison.OrdinalIgnoreCase)
-               || string.Equals(name, "Image Extractor", StringComparison.OrdinalIgnoreCase);
     }
 
     private bool IsImageFetcherEnabledByDefault(string name, string type, bool isNewLibrary)
@@ -976,95 +1071,40 @@ public class LibraryController : BaseJellyfinApiController
                 return IsTheMovieDbImageType(type);
             }
 
-            return IsDefaultNewLibraryImageFetcher(name);
+            return IsNewLibraryImageFetcher(name);
         }
 
         var metadataOptions = _serverConfigurationManager.GetMetadataOptionsForType(type);
         return metadataOptions is null || !metadataOptions.DisabledImageFetchers.Contains(name, StringComparison.OrdinalIgnoreCase);
     }
 
-    private bool TryGetThemeOwner(Guid? userId, Guid itemId, out User? user, [NotNullWhen(true)] out BaseItem? item)
+    private static bool IsTheMovieDbMetadataType(string type)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value);
-        item = itemId.IsEmpty()
-            ? (userId.IsNullOrEmpty()
-                ? _libraryManager.RootFolder
-                : _libraryManager.GetUserRootFolder())
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
-        return item is not null;
+        return !(string.Equals(type, "Season", StringComparison.OrdinalIgnoreCase)
+                 || string.Equals(type, "Episode", StringComparison.OrdinalIgnoreCase)
+                 || string.Equals(type, "MusicVideo", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static LibraryOptionInfoDto[] GetEnabledOptionInfos(List<MetadataPluginSummary> plugins, MetadataPluginType pluginType)
+    private static bool IsNewLibraryMetadataFetcher(string name)
     {
-        return plugins
-            .SelectMany(i => i.Plugins.Where(p => p.Type == pluginType))
-            .Select(i => new LibraryOptionInfoDto
-            {
-                Name = i.Name,
-                DefaultEnabled = true
-            })
-            .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        return string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "TheAudioDB", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "MusicBrainz", StringComparison.OrdinalIgnoreCase);
     }
 
-    private LibraryTypeOptionsDto[] GetTypeOptions(string[] types, List<MetadataPluginSummary> plugins, bool isNewLibrary)
+    private static bool IsTheMovieDbImageType(string type)
     {
-        var typeOptions = new List<LibraryTypeOptionsDto>();
+        return !string.Equals(type, "Series", StringComparison.OrdinalIgnoreCase)
+               && !string.Equals(type, "Season", StringComparison.OrdinalIgnoreCase)
+               && !string.Equals(type, "Episode", StringComparison.OrdinalIgnoreCase)
+               && !string.Equals(type, "MusicVideo", StringComparison.OrdinalIgnoreCase);
+    }
 
-        foreach (var type in types)
-        {
-            TypeOptions.DefaultImageOptions.TryGetValue(type, out var defaultImageOptions);
-
-            typeOptions.Add(new LibraryTypeOptionsDto
-            {
-                Type = type,
-
-                MetadataFetchers = plugins
-                    .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
-                    .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.MetadataFetcher))
-                    .Select(i => new LibraryOptionInfoDto
-                    {
-                        Name = i.Name,
-                        DefaultEnabled = IsMetadataFetcherEnabledByDefault(i.Name, type, isNewLibrary)
-                    })
-                    .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToArray(),
-
-                ImageFetchers = plugins
-                    .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
-                    .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.ImageFetcher))
-                    .Select(i => new LibraryOptionInfoDto
-                    {
-                        Name = i.Name,
-                        DefaultEnabled = IsImageFetcherEnabledByDefault(i.Name, type, isNewLibrary)
-                    })
-                    .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToArray(),
-
-                SimilarItemProviders = plugins
-                    .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
-                    .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.LocalSimilarityProvider || p.Type == MetadataPluginType.SimilarityProvider))
-                    .Select(i => new LibraryOptionInfoDto
-                    {
-                        Name = i.Name,
-                        DefaultEnabled = i.Type == MetadataPluginType.LocalSimilarityProvider
-                    })
-                    .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToArray(),
-
-                SupportedImageTypes = plugins
-                    .Where(i => string.Equals(i.ItemType, type, StringComparison.OrdinalIgnoreCase))
-                    .SelectMany(i => i.SupportedImageTypes ?? Array.Empty<ImageType>())
-                    .Distinct()
-                    .ToArray(),
-
-                DefaultImageOptions = defaultImageOptions ?? Array.Empty<ImageOption>()
-            });
-        }
-
-        return typeOptions.ToArray();
+    private static bool IsNewLibraryImageFetcher(string name)
+    {
+        return string.Equals(name, "TheTVDB", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "Screen Grabber", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "TheAudioDB", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "Image Extractor", StringComparison.OrdinalIgnoreCase);
     }
 }
