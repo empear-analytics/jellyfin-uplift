@@ -237,41 +237,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 _isLowPriorityHwDecodeSupported = validator.CheckSupportedHwaccelFlag("low_priority");
                 _proberSupportsFirstVideoFrame = validator.CheckSupportedProberOption("only_first_vframe", _ffprobePath);
 
-                // Check the Vaapi device vendor
-                if (OperatingSystem.IsLinux()
-                    && SupportsHwaccel("vaapi")
-                    && !string.IsNullOrEmpty(options.VaapiDevice)
-                    && options.HardwareAccelerationType == HardwareAccelerationType.vaapi)
-                {
-                    _isVaapiDeviceAmd = validator.CheckVaapiDeviceByDriverName("Mesa Gallium driver", options.VaapiDevice);
-                    _isVaapiDeviceInteliHD = validator.CheckVaapiDeviceByDriverName("Intel iHD driver", options.VaapiDevice);
-                    _isVaapiDeviceInteli965 = validator.CheckVaapiDeviceByDriverName("Intel i965 driver", options.VaapiDevice);
-                    _isVaapiDeviceSupportVulkanDrmModifier = validator.CheckVulkanDrmDeviceByExtensionName(options.VaapiDevice, _vulkanImageDrmFmtModifierExts);
-                    _isVaapiDeviceSupportVulkanDrmInterop = validator.CheckVulkanDrmDeviceByExtensionName(options.VaapiDevice, _vulkanExternalMemoryDmaBufExts);
-
-                    if (_isVaapiDeviceAmd)
-                    {
-                        _logger.LogInformation("VAAPI device {RenderNodePath} is AMD GPU", options.VaapiDevice);
-                    }
-                    else if (_isVaapiDeviceInteliHD)
-                    {
-                        _logger.LogInformation("VAAPI device {RenderNodePath} is Intel GPU (iHD)", options.VaapiDevice);
-                    }
-                    else if (_isVaapiDeviceInteli965)
-                    {
-                        _logger.LogInformation("VAAPI device {RenderNodePath} is Intel GPU (i965)", options.VaapiDevice);
-                    }
-
-                    if (_isVaapiDeviceSupportVulkanDrmModifier)
-                    {
-                        _logger.LogInformation("VAAPI device {RenderNodePath} supports Vulkan DRM modifier", options.VaapiDevice);
-                    }
-
-                    if (_isVaapiDeviceSupportVulkanDrmInterop)
-                    {
-                        _logger.LogInformation("VAAPI device {RenderNodePath} supports Vulkan DRM interop", options.VaapiDevice);
-                    }
-                }
+                CheckVaapiDevice(validator, options);
 
                 // Check if VideoToolbox supports AV1 decode
                 if (OperatingSystem.IsMacOS() && SupportsHwaccel("videotoolbox"))
@@ -282,6 +248,45 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
             _logger.LogInformation("FFmpeg: {FfmpegPath}", _ffmpegPath ?? string.Empty);
             return !string.IsNullOrWhiteSpace(ffmpegPath);
+        }
+
+        private void CheckVaapiDevice(EncoderValidator validator, EncodingOptions options)
+        {
+            // Check the Vaapi device vendor
+            if (OperatingSystem.IsLinux()
+                && SupportsHwaccel("vaapi")
+                && !string.IsNullOrEmpty(options.VaapiDevice)
+                && options.HardwareAccelerationType == HardwareAccelerationType.vaapi)
+            {
+                _isVaapiDeviceAmd = validator.CheckVaapiDeviceByDriverName("Mesa Gallium driver", options.VaapiDevice);
+                _isVaapiDeviceInteliHD = validator.CheckVaapiDeviceByDriverName("Intel iHD driver", options.VaapiDevice);
+                _isVaapiDeviceInteli965 = validator.CheckVaapiDeviceByDriverName("Intel i965 driver", options.VaapiDevice);
+                _isVaapiDeviceSupportVulkanDrmModifier = validator.CheckVulkanDrmDeviceByExtensionName(options.VaapiDevice, _vulkanImageDrmFmtModifierExts);
+                _isVaapiDeviceSupportVulkanDrmInterop = validator.CheckVulkanDrmDeviceByExtensionName(options.VaapiDevice, _vulkanExternalMemoryDmaBufExts);
+
+                if (_isVaapiDeviceAmd)
+                {
+                    _logger.LogInformation("VAAPI device {RenderNodePath} is AMD GPU", options.VaapiDevice);
+                }
+                else if (_isVaapiDeviceInteliHD)
+                {
+                    _logger.LogInformation("VAAPI device {RenderNodePath} is Intel GPU (iHD)", options.VaapiDevice);
+                }
+                else if (_isVaapiDeviceInteli965)
+                {
+                    _logger.LogInformation("VAAPI device {RenderNodePath} is Intel GPU (i965)", options.VaapiDevice);
+                }
+
+                if (_isVaapiDeviceSupportVulkanDrmModifier)
+                {
+                    _logger.LogInformation("VAAPI device {RenderNodePath} supports Vulkan DRM modifier", options.VaapiDevice);
+                }
+
+                if (_isVaapiDeviceSupportVulkanDrmInterop)
+                {
+                    _logger.LogInformation("VAAPI device {RenderNodePath} supports Vulkan DRM interop", options.VaapiDevice);
+                }
+            }
         }
 
         /// <summary>
