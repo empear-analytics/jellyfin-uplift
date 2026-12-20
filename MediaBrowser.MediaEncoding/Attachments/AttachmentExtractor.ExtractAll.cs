@@ -61,13 +61,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
                 var hasVideoOrAudioStream = mediaSource.MediaStreams
                     .Any(s => s.Type == MediaStreamType.Video || s.Type == MediaStreamType.Audio);
-                var processArgs = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "{0}{1} -i {2} {3}",
-                    dumpArgs,
-                    inputPath.EndsWith(".concat\"", StringComparison.OrdinalIgnoreCase) ? "-f concat -safe 0" : string.Empty,
-                    inputPath,
-                    hasVideoOrAudioStream ? "-t 0 -f null null" : string.Empty);
+                var processArgs = GetDumpProcessArgs(dumpArgs, inputPath, hasVideoOrAudioStream);
 
                 var exitCode = await RunFfmpegAsync(processArgs, cancellationToken).ConfigureAwait(false);
 
@@ -189,6 +183,17 @@ namespace MediaBrowser.MediaEncoding.Attachments
         private static bool IsMissingAttachmentFile(MediaAttachment a, HashSet<string> fileNames)
         {
             return a.FileName is not null && !fileNames.Contains(a.FileName) && !string.Equals(a.Codec, "mjpeg", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string GetDumpProcessArgs(StringBuilder dumpArgs, string inputPath, bool hasVideoOrAudioStream)
+        {
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "{0}{1} -i {2} {3}",
+                dumpArgs,
+                inputPath.EndsWith(".concat\"", StringComparison.OrdinalIgnoreCase) ? "-f concat -safe 0" : string.Empty,
+                inputPath,
+                hasVideoOrAudioStream ? "-t 0 -f null null" : string.Empty);
         }
     }
 }
