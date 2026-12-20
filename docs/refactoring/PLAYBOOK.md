@@ -1728,6 +1728,80 @@ files (`BaseItemXmlParser.Fields`, `EpisodeNfoParser`, `OpfReader`, `ProbeProvid
 
 ---
 
+## Recipe ETO - Extract a Returning Block That Assigns an `out` Parameter
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on a
+`Try...` method (a `bool` method with an `out` parameter), and the block that would fix it assigns the
+method's `out` parameter on its paths and ends every path in `return`.
+
+**Not covered by:** Recipe ET, which refuses a tail that assigns an `out` or `ref` parameter; Recipe E,
+which returns one value, invents no `out` parameters and cannot move a `return` that leaves the method;
+Recipe EH, whose block falls through on some paths; Recipe P, whose `out` variable is declared by the
+expression itself.
+
+**How:**
+
+1. Take the block: the last statements of the method body (as in Recipe ET), or one `if` block in the
+   middle of the method whose every path returns, with the `if` condition staying at the call site.
+2. Move it to a new `private static` method (`private` when it uses instance members) that returns the
+   same type as the original and has an `out` parameter with the **same name, type and attributes** as
+   the original's (`[NotNullWhen(true)] out IPAddress[]? addresses`), placed after the original as in
+   Recipe E step 2. Every statement of the block moves unchanged, in the same order, including each
+   assignment of the `out` parameter and each `return`.
+3. Pass in every variable the block reads (Recipe E step 3), as plain parameters, a Recipe CX context
+   or a Recipe PO struct; at most four parameters besides the `out` parameter.
+4. The block becomes `return Helper(..., out addresses);` (a tail), or the `if` body becomes
+   `return Helper(..., out addresses);` (a mid block).
+5. A call inside the block to the original method itself (a recursive call) stays as it was.
+
+**Only when:** the block assigns no other `out` or `ref` parameter, contains no `yield`, and does not
+read the `out` parameter before assigning it (the compiler already refuses that); every path of the
+block returns, so the helper's `out` parameter is assigned on every path, as the compiler demands.
+
+**Before** (`NetworkUtils`, `TryParseHost`):
+
+```csharp
+    var hosts = new List<string>();
+    // ... split the host, try a DNS lookup, try an IP address, assigning addresses on each path ...
+    addresses = Array.Empty<IPAddress>();
+    return false;
+}
+```
+
+**After:**
+
+```csharp
+    return TryParseHostSegments(host, out addresses, isIPv4Enabled, isIPv6Enabled);
+}
+
+private static bool TryParseHostSegments(ReadOnlySpan<char> host, [NotNullWhen(true)] out IPAddress[]? addresses, bool isIPv4Enabled, bool isIPv6Enabled)
+{
+    var hosts = new List<string>();
+    // ... unchanged ...
+    addresses = Array.Empty<IPAddress>();
+    return false;
+}
+```
+
+**Careful:** an `out` argument is passed by reference, so the helper writes the caller's own variable:
+the value the caller sees after the call, including after an exception thrown in the block, is the one
+it saw before. Keep the `[NotNullWhen(...)]` attribute on the helper's parameter, or the caller's
+nullable analysis fails (CS8762). Measure it: it moves cyclomatic complexity into the helper, so it
+helps when the original is a *Complex Method* that the helper then splits, or when the file has room
+for another method.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 30,000 random inputs,
+two models (a tail with a `try` / `catch`, a DNS-like probe that throws at a random call, and a mid
+block with a recursive call), each compared on the result, the `out` value (seeded with a sentinel),
+the exception type and message, and an order-of-effects log: 60,000 comparisons, 0 failures. Measured
+on `NetworkUtils.TryParseHost`: 9.48 to 9.53.
+
+**Provenance:** 2026-12-20, `NetworkUtils.TryParseHost` (4 bumps, cc 13) and `TryParseToSubnet`
+(`out IPData? result`, 2 bumps, cc 11): Recipes ET and EH were refused by the `out` parameter. Added by a
+task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -1921,3 +1995,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-18 | Recipe XF (new): extract a block that writes locals read later and returns early from the method; result struct with a `Skipped` flag, `async` when the block awaits. | R7-026 `FFProbeVideoInfo.ProbeVideo`: Bumpy Road of 2 bumps that E, EH, XR, XL and P each left FLAT (the block assigns two locals and returns on two paths, with `await`). Compiled under warnings as errors and compared with the original on 30,000 random inputs (DVD, Blu-ray and plain branches, `await`, logged side effects, an exception at a random call): 0 failures. Measured 9.24 to 9.38. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-18 | Recipe D (amendment): copies that differ in a type and in the one method they call may merge into a generic helper that takes a `static` lambda for that call. | R7-142 `SqliteExtensions` (`TryGetBoolean`, `TryGetInt32`, `TryGetInt64`, `TryGetSingle`, `TryGetDouble`): 8.81 to 9.68 on a trial. Compared with the originals on 25,000 random database values (NULL, integers, reals, text, blobs) times the five methods, 125,000 comparisons of result, `out` value and exception type and message: 0 failures. Added by Claude Sonnet 5.5 (Claude Code task agent). |
 | 2026-12-20 | Recipe OL (new): stacked constant case labels that share a body become one `case a or b:` label. | `XmlReaderExtensions.GetPersonFromXmlNode` (four sections, cc 17 to 12, 8.94 to 9.07); a scan of the server scope found 30 sections in 19 files. Compiled under warnings as errors and compared with the original on 30,000 random inputs (120,000 comparisons over string, enum, int and char switches, with side effects): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); the first uses are reported for review. |
+| 2026-12-20 | Recipe ETO (new): extract a block that assigns an `out` parameter and returns on every path, the helper keeping the `out` parameter's name, type and attributes. | `NetworkUtils.TryParseHost` and `TryParseToSubnet`: both `Try...` methods with bumps whose blocks Recipe ET refuses because they assign the `out` parameter. Compiled under warnings as errors and compared with the original on 30,000 random inputs (60,000 comparisons of result, `out` value, exception and effect log; a tail and a mid block with a recursive call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); the first uses are reported for review. |
