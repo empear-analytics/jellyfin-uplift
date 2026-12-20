@@ -547,58 +547,73 @@ public class ScheduledTaskWorker : IScheduledTaskWorker
             var startTime = CurrentExecutionStartTime;
 
             var token = CurrentCancellationTokenSource;
-            if (token is not null)
-            {
-                try
-                {
-                    _logger.LogInformation("{Name}: Cancelling", Name);
-                    token.Cancel();
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error calling CancellationToken.Cancel();");
-                }
-            }
+            CancelToken(token);
 
             var task = _currentTask;
-            if (task is not null)
-            {
-                try
-                {
-                    _logger.LogInformation("{Name}: Waiting on Task", Name);
-                    var exited = task.Wait(2000);
+            WaitForTask(task);
 
-                    if (exited)
-                    {
-                        _logger.LogInformation("{Name}: Task exited", Name);
-                    }
-                    else
-                    {
-                        _logger.LogInformation("{Name}: Timed out waiting for task to stop", Name);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error calling Task.WaitAll();");
-                }
-            }
-
-            if (token is not null)
-            {
-                try
-                {
-                    _logger.LogDebug("{Name}: Disposing CancellationToken", Name);
-                    token.Dispose();
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error calling CancellationToken.Dispose();");
-                }
-            }
+            DisposeToken(token);
 
             if (wasRunning)
             {
                 OnTaskCompleted(startTime, DateTime.UtcNow, TaskCompletionStatus.Aborted, null);
+            }
+        }
+    }
+
+    private void CancelToken(CancellationTokenSource token)
+    {
+        if (token is not null)
+        {
+            try
+            {
+                _logger.LogInformation("{Name}: Cancelling", Name);
+                token.Cancel();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling CancellationToken.Cancel();");
+            }
+        }
+    }
+
+    private void WaitForTask(Task task)
+    {
+        if (task is not null)
+        {
+            try
+            {
+                _logger.LogInformation("{Name}: Waiting on Task", Name);
+                var exited = task.Wait(2000);
+
+                if (exited)
+                {
+                    _logger.LogInformation("{Name}: Task exited", Name);
+                }
+                else
+                {
+                    _logger.LogInformation("{Name}: Timed out waiting for task to stop", Name);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling Task.WaitAll();");
+            }
+        }
+    }
+
+    private void DisposeToken(CancellationTokenSource token)
+    {
+        if (token is not null)
+        {
+            try
+            {
+                _logger.LogDebug("{Name}: Disposing CancellationToken", Name);
+                token.Dispose();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling CancellationToken.Dispose();");
             }
         }
     }
@@ -626,6 +641,11 @@ public class ScheduledTaskWorker : IScheduledTaskWorker
             return new DailyTrigger(TimeSpan.FromTicks(info.TimeOfDayTicks.Value), options);
         }
 
+        return GetWeeklyOrLaterTrigger(info, options);
+    }
+
+    private static ITaskTrigger GetWeeklyOrLaterTrigger(TaskTriggerInfo info, TaskOptions options)
+    {
         if (info.Type == TaskTriggerInfoType.WeeklyTrigger)
         {
             if (!info.TimeOfDayTicks.HasValue)
@@ -641,6 +661,11 @@ public class ScheduledTaskWorker : IScheduledTaskWorker
             return new WeeklyTrigger(TimeSpan.FromTicks(info.TimeOfDayTicks.Value), info.DayOfWeek.Value, options);
         }
 
+        return GetIntervalOrStartupTrigger(info, options);
+    }
+
+    private static ITaskTrigger GetIntervalOrStartupTrigger(TaskTriggerInfo info, TaskOptions options)
+    {
         if (info.Type == TaskTriggerInfoType.IntervalTrigger)
         {
             if (!info.IntervalTicks.HasValue)

@@ -136,33 +136,35 @@ namespace Emby.Server.Implementations.Images
         {
             var useBackdrop = primaryItem is CollectionFolder || primaryItem is UserView;
             return items
-                .Select(i =>
-                {
-                    // Use Backdrop instead of Primary image for Library images.
-                    if (useBackdrop)
-                    {
-                        var backdrop = i.GetImageInfo(ImageType.Backdrop, 0);
-                        if (backdrop is not null && backdrop.IsLocalFile)
-                        {
-                            return backdrop.Path;
-                        }
-                    }
-
-                    var image = i.GetImageInfo(ImageType.Primary, 0);
-                    if (image is not null && image.IsLocalFile)
-                    {
-                        return image.Path;
-                    }
-
-                    image = i.GetImageInfo(ImageType.Thumb, 0);
-                    if (image is not null && image.IsLocalFile)
-                    {
-                        return image.Path;
-                    }
-
-                    return null;
-                })
+                .Select(i => GetStripCollageImagePath(i, useBackdrop))
                 .Where(i => !string.IsNullOrEmpty(i));
+        }
+
+        private static string GetStripCollageImagePath(BaseItem i, bool useBackdrop)
+        {
+            // Use Backdrop instead of Primary image for Library images.
+            if (useBackdrop)
+            {
+                var backdrop = i.GetImageInfo(ImageType.Backdrop, 0);
+                if (backdrop is not null && backdrop.IsLocalFile)
+                {
+                    return backdrop.Path;
+                }
+            }
+
+            var image = i.GetImageInfo(ImageType.Primary, 0);
+            if (image is not null && image.IsLocalFile)
+            {
+                return image.Path;
+            }
+
+            image = i.GetImageInfo(ImageType.Thumb, 0);
+            if (image is not null && image.IsLocalFile)
+            {
+                return image.Path;
+            }
+
+            return null;
         }
 
         protected string CreatePosterCollage(BaseItem primaryItem, IEnumerable<BaseItem> items, string outputPath)
@@ -227,12 +229,7 @@ namespace Emby.Server.Implementations.Images
 
             if (imageType == ImageType.Primary)
             {
-                if (item is UserView
-                    || item is Playlist
-                    || item is MusicGenre
-                    || item is Genre
-                    || item is PhotoAlbum
-                    || item is MusicArtist)
+                if (IsSquareCollageItem(item))
                 {
                     return CreateSquareCollage(item, itemsWithImages, outputPath);
                 }
@@ -241,6 +238,16 @@ namespace Emby.Server.Implementations.Images
             }
 
             throw new ArgumentException("Unexpected image type", nameof(imageType));
+        }
+
+        private static bool IsSquareCollageItem(BaseItem item)
+        {
+            return item is UserView
+                || item is Playlist
+                || item is MusicGenre
+                || item is Genre
+                || item is PhotoAlbum
+                || item is MusicArtist;
         }
 
         public bool HasChanged(BaseItem item, IDirectoryService directoryService)

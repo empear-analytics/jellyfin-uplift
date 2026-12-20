@@ -77,16 +77,7 @@ public class TaskManager : ITaskManager
     public void QueueScheduledTask<T>(TaskOptions options)
         where T : IScheduledTask
     {
-        var scheduledTask = ScheduledTasks.FirstOrDefault(t => t.ScheduledTask.GetType() == typeof(T));
-
-        if (scheduledTask is null)
-        {
-            _logger.LogError("Unable to find scheduled task of type {Type} in QueueScheduledTask.", typeof(T).Name);
-        }
-        else
-        {
-            QueueScheduledTask(scheduledTask, options);
-        }
+        QueueScheduledTaskOfType(typeof(T), options);
     }
 
     /// <inheritdoc />
@@ -137,11 +128,16 @@ public class TaskManager : ITaskManager
     /// <inheritdoc />
     public void QueueScheduledTask(IScheduledTask task, TaskOptions options)
     {
-        var scheduledTask = ScheduledTasks.FirstOrDefault(t => t.ScheduledTask.GetType() == task.GetType());
+        QueueScheduledTaskOfType(task.GetType(), options);
+    }
+
+    private void QueueScheduledTaskOfType(Type type, TaskOptions options)
+    {
+        var scheduledTask = ScheduledTasks.FirstOrDefault(t => t.ScheduledTask.GetType() == type);
 
         if (scheduledTask is null)
         {
-            _logger.LogError("Unable to find scheduled task of type {Type} in QueueScheduledTask.", task.GetType().Name);
+            _logger.LogError("Unable to find scheduled task of type {Type} in QueueScheduledTask.", type.Name);
         }
         else
         {
@@ -239,15 +235,7 @@ public class TaskManager : ITaskManager
     {
         lock (_taskQueue)
         {
-            var list = new List<Tuple<Type, TaskOptions>>();
-
-            while (_taskQueue.TryDequeue(out var item))
-            {
-                if (list.All(i => i.Item1 != item.Item1))
-                {
-                    list.Add(item);
-                }
-            }
+            var list = DequeueDistinctTasks();
 
             foreach (var enqueuedType in list)
             {
@@ -259,5 +247,20 @@ public class TaskManager : ITaskManager
                 }
             }
         }
+    }
+
+    private List<Tuple<Type, TaskOptions>> DequeueDistinctTasks()
+    {
+        var list = new List<Tuple<Type, TaskOptions>>();
+
+        while (_taskQueue.TryDequeue(out var item))
+        {
+            if (list.All(i => i.Item1 != item.Item1))
+            {
+                list.Add(item);
+            }
+        }
+
+        return list;
     }
 }

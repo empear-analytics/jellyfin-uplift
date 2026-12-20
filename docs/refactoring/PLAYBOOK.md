@@ -1804,6 +1804,104 @@ task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
 
+## Recipe LL - Lift a Lambda Body Into a Private Method
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on a
+method whose bumps stand inside one lambda with a block body (a `Select(i => { ... })` that returns on
+every path), because CodeScene counts the lambda's branches toward the method that contains it.
+
+**Not covered by:** Recipe ET, which moves the last statements of a method body, not the body of a
+lambda in the middle of an expression; Recipe E, which moves statements that fall through and cannot
+move a block that returns on every path from inside a lambda; Recipe P, which names a boolean
+expression.
+
+**How:**
+
+1. Take a lambda with a block body whose every path ends in `return` (or `throw`) and that has a single
+   parameter (`i => { ... }`).
+2. Move the statements of the block, in the same order and unchanged, to a new `private static` method
+   placed after the method that held the lambda, with the lambda's parameter as its first parameter.
+3. A local of the enclosing method that the lambda reads (and does not assign) becomes one more
+   parameter of the new method; an instance member it reads makes the new method non-`static`.
+4. The return type of the new method is the lambda's inferred return type: when the lambda returns
+   values of several derived types, the type that was inferred (the common base type, as the compiler
+   reported it), never a different one.
+5. The lambda becomes `i => Helper(i, ...)`, with the same parameter name; the arguments are the
+   parameter and the captured locals.
+
+**Only when:** the lambda assigns no local of the enclosing method and is not `async`; it contains no
+`yield`; it has no `ref` or `out` capture; the new method has at most four parameters; the lambda has
+exactly one parameter, captures no type parameter or local function of the enclosing method, and calls
+no mutating method on a captured struct (the helper would act on a copy); the call it is passed to is
+not an `IQueryable` or `Expression<...>` overload (refuse it; the lambda alone does not show which
+overload binds); the helper's return type is the type the lambda returned (`?` where the lambda
+returned `null` in a nullable-enabled file) and the downstream calls (`DistinctBy`, `Where`) keep
+their inferred element type. The lambda is still
+called exactly once per element and at the same time as before: a lazy `Select` stays lazy, because
+only the body moved.
+
+**Before** (`BaseDynamicImageProvider.GetStripCollageImagePaths`):
+
+```csharp
+return items
+    .Select(i =>
+    {
+        // Use Backdrop instead of Primary image for Library images.
+        if (useBackdrop)
+        {
+            var backdrop = i.GetImageInfo(ImageType.Backdrop, 0);
+            if (backdrop is not null && backdrop.IsLocalFile)
+            {
+                return backdrop.Path;
+            }
+        }
+
+        var image = i.GetImageInfo(ImageType.Primary, 0);
+        // ... Thumb, then return null ...
+    })
+    .Where(i => !string.IsNullOrEmpty(i));
+```
+
+**After:**
+
+```csharp
+return items
+    .Select(i => GetStripCollageImagePath(i, useBackdrop))
+    .Where(i => !string.IsNullOrEmpty(i));
+
+private static string GetStripCollageImagePath(BaseItem i, bool useBackdrop)
+{
+    // Use Backdrop instead of Primary image for Library images.
+    if (useBackdrop)
+    {
+        var backdrop = i.GetImageInfo(ImageType.Backdrop, 0);
+        // ... unchanged ...
+    }
+
+    // ... unchanged ...
+    return null;
+}
+```
+
+**Careful:** after the lift, the helper can still be a *Bumpy Road* or *Complex Method* of its own; the
+step must score `UP`, and a further split of the helper is a Recipe ET or XL step. A lambda that
+captures an instance member needs a non-`static` helper (`CA1822` is not raised then). Exceptions thrown
+in the body surface from the same enumeration point as before.
+
+**Evidence:** build, tests, guard. Compiled under warnings as errors and compared with the original
+on 25,000 random inputs times three lambda shapes (a lambda that captures a local and returns `null` on
+some paths with a log of every call made on the element; a lambda returning four derived types of one
+base type, then `DistinctBy`; a lambda that throws at a random element, compared by exception type and
+message at the enumeration point): 75,000 comparisons, 0 failures. Measured on
+`BaseDynamicImageProvider.GetStripCollageImagePaths` (9.38 to 9.68) and
+`DynamicImageProvider.GetItemsWithImages` (9.16 to 9.53).
+
+**Provenance:** 2026-12-20, `BaseDynamicImageProvider.GetStripCollageImagePaths` and
+`DynamicImageProvider.GetItemsWithImages` (Complex Method and Bumpy Road inside a `Select` lambda that
+Recipes E and ET could not reach). Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -1999,3 +2097,5 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe OL (new): stacked constant case labels that share a body become one `case a or b:` label. | `XmlReaderExtensions.GetPersonFromXmlNode` (four sections, cc 17 to 12, 8.94 to 9.07); a scan of the server scope found 30 sections in 19 files. Compiled under warnings as errors and compared with the original on 30,000 random inputs (120,000 comparisons over string, enum, int and char switches, with side effects): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); the first uses are reported for review. |
 | 2026-12-20 | Recipe ETO (new): extract a block that assigns an `out` parameter and returns on every path, the helper keeping the `out` parameter's name, type and attributes. | `NetworkUtils.TryParseHost` and `TryParseToSubnet`: both `Try...` methods with bumps whose blocks Recipe ET refuses because they assign the `out` parameter. Compiled under warnings as errors and compared with the original on 30,000 random inputs (60,000 comparisons of result, `out` value, exception and effect log; a tail and a mid block with a recursive call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); the first uses are reported for review. |
 | 2026-12-20 | Recipe ETO: *Only when* also admits paths that throw, and refuses a block that assigns a local read after the call site (`finally`, `using` disposal). | Independent review of the first uses (`NetworkUtils`): both gaps found in the recipe text; no commit was affected. Wording only, no change to what the recipe may move. |
+| 2026-12-20 | Recipe LL (new): lift the block body of a lambda that returns on every path into a private method, called as `i => Helper(i, ...)`. | `BaseDynamicImageProvider.GetStripCollageImagePaths` (9.38 to 9.68) and `DynamicImageProvider.GetItemsWithImages` (9.16 to 9.53): the branches sat inside a `Select` lambda, which E and ET do not reach. Compiled under warnings as errors and compared with the original on 25,000 random inputs times three shapes (captured local, derived return types with `DistinctBy`, exception at a random element): 75,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
+| 2026-12-20 | Recipe LL: *Only when* names the one-parameter limit, captured structs, `IQueryable`/`Expression` overloads, nullable return and the inferred element type. | Independent review of the first uses (`BaseDynamicImageProvider`, `DynamicImageProvider`): five gaps in the text, none in the commits. Wording only. |

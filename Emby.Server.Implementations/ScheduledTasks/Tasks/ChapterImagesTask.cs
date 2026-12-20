@@ -102,25 +102,7 @@ public class ChapterImagesTask : IScheduledTask
 
         var failHistoryPath = Path.Combine(_appPaths.CachePath, "chapter-failures.txt");
 
-        List<string> previouslyFailedImages;
-
-        if (File.Exists(failHistoryPath))
-        {
-            try
-            {
-                previouslyFailedImages = (await File.ReadAllTextAsync(failHistoryPath, cancellationToken).ConfigureAwait(false))
-                    .Split('|', StringSplitOptions.RemoveEmptyEntries)
-                    .ToList();
-            }
-            catch (IOException)
-            {
-                previouslyFailedImages = [];
-            }
-        }
-        else
-        {
-            previouslyFailedImages = [];
-        }
+        var previouslyFailedImages = await ReadPreviouslyFailedImagesAsync(failHistoryPath, cancellationToken).ConfigureAwait(false);
 
         var directoryService = new DirectoryService(_fileSystem);
 
@@ -165,5 +147,30 @@ public class ChapterImagesTask : IScheduledTask
                 break;
             }
         }
+    }
+
+    private static async Task<List<string>> ReadPreviouslyFailedImagesAsync(string failHistoryPath, CancellationToken cancellationToken)
+    {
+        List<string> previouslyFailedImages;
+
+        if (File.Exists(failHistoryPath))
+        {
+            try
+            {
+                previouslyFailedImages = (await File.ReadAllTextAsync(failHistoryPath, cancellationToken).ConfigureAwait(false))
+                    .Split('|', StringSplitOptions.RemoveEmptyEntries)
+                    .ToList();
+            }
+            catch (IOException)
+            {
+                previouslyFailedImages = [];
+            }
+        }
+        else
+        {
+            previouslyFailedImages = [];
+        }
+
+        return previouslyFailedImages;
     }
 }

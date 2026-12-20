@@ -215,10 +215,26 @@ namespace Emby.Server.Implementations.SyncPlay
                 SyncPlayBroadcastType.AllGroup => _participants
                     .Values
                     .Select(member => member.SessionId),
+                _ => FilterSessionsExceptCurrent(fromId, type)
+            };
+        }
+
+        private IEnumerable<string> FilterSessionsExceptCurrent(string fromId, SyncPlayBroadcastType type)
+        {
+            return type switch
+            {
                 SyncPlayBroadcastType.AllExceptCurrentSession => _participants
                     .Values
                     .Select(member => member.SessionId)
                     .Where(sessionId => !sessionId.Equals(fromId, StringComparison.OrdinalIgnoreCase)),
+                _ => FilterReadySessions(type)
+            };
+        }
+
+        private IEnumerable<string> FilterReadySessions(SyncPlayBroadcastType type)
+        {
+            return type switch
+            {
                 SyncPlayBroadcastType.AllReady => _participants
                     .Values
                     .Where(member => !member.IsBuffering)
@@ -543,7 +559,7 @@ namespace Emby.Server.Implementations.SyncPlay
         public bool SetPlayQueue(IReadOnlyList<Guid> playQueue, int playingItemPosition, long startPositionTicks)
         {
             // Ignore on empty queue or invalid item position.
-            if (playQueue.Count == 0 || playingItemPosition >= playQueue.Count || playingItemPosition < 0)
+            if (IsInvalidPlayingPosition(playQueue, playingItemPosition))
             {
                 return false;
             }
@@ -563,6 +579,11 @@ namespace Emby.Server.Implementations.SyncPlay
             LastActivity = DateTime.UtcNow;
 
             return true;
+        }
+
+        private static bool IsInvalidPlayingPosition(IReadOnlyList<Guid> playQueue, int playingItemPosition)
+        {
+            return playQueue.Count == 0 || playingItemPosition >= playQueue.Count || playingItemPosition < 0;
         }
 
         /// <inheritdoc />

@@ -115,7 +115,7 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
 
         if (_lastProgressMessageTimes.TryGetValue(item.Id, out var lastMessageSendTime))
         {
-            if (progress > 0 && progress < 100 && (DateTime.UtcNow - lastMessageSendTime).TotalMilliseconds < 1000)
+            if (IsThrottledProgress(progress, lastMessageSendTime))
             {
                 return;
             }
@@ -254,15 +254,16 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
             return;
         }
 
-        await SendChangeNotifications(itemsAdded, itemsUpdated, itemsRemoved, foldersAddedTo, foldersRemovedFrom, CancellationToken.None).ConfigureAwait(false);
+        await SendChangeNotifications(new LibraryChangeSet(itemsAdded, itemsUpdated, itemsRemoved, foldersAddedTo, foldersRemovedFrom), CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private static bool IsThrottledProgress(double progress, DateTime lastMessageSendTime)
+    {
+        return progress > 0 && progress < 100 && (DateTime.UtcNow - lastMessageSendTime).TotalMilliseconds < 1000;
     }
 
     private async Task SendChangeNotifications(
-        List<BaseItem> itemsAdded,
-        List<BaseItem> itemsUpdated,
-        List<BaseItem> itemsRemoved,
-        List<Folder> foldersAddedTo,
-        List<Folder> foldersRemovedFrom,
+        LibraryChangeSet changes,
         CancellationToken cancellationToken)
     {
         var userIds = _sessionManager.Sessions
@@ -277,7 +278,7 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
 
             try
             {
-                info = GetLibraryUpdateInfo(itemsAdded, itemsUpdated, itemsRemoved, foldersAddedTo, foldersRemovedFrom, userId);
+                info = GetLibraryUpdateInfo(changes, userId);
             }
             catch (Exception ex)
             {
@@ -307,19 +308,15 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
     }
 
     private LibraryUpdateInfo GetLibraryUpdateInfo(
-        List<BaseItem> itemsAdded,
-        List<BaseItem> itemsUpdated,
-        List<BaseItem> itemsRemoved,
-        List<Folder> foldersAddedTo,
-        List<Folder> foldersRemovedFrom,
+        LibraryChangeSet changes,
         Guid userId)
     {
         var user = _userManager.GetUserById(userId);
         ArgumentNullException.ThrowIfNull(user);
 
         var newAndRemoved = new List<BaseItem>();
-        newAndRemoved.AddRange(foldersAddedTo);
-        newAndRemoved.AddRange(foldersRemovedFrom);
+        newAndRemoved.AddRange(changes.FoldersAddedTo);
+        newAndRemoved.AddRange(changes.FoldersRemovedFrom);
 
         var allUserRootChildren = _libraryManager.GetUserRootFolder()
             .GetChildren(user, true)
@@ -328,23 +325,23 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
 
         return new LibraryUpdateInfo
         {
-            ItemsAdded = itemsAdded.SelectMany(i => TranslatePhysicalItemToUserLibrary(i, user))
+            ItemsAdded = changes.ItemsAdded.SelectMany(i => TranslatePhysicalItemToUserLibrary(i, user))
                 .Select(i => i.Id.ToString("N", CultureInfo.InvariantCulture))
                 .Distinct()
                 .ToArray(),
-            ItemsUpdated = itemsUpdated.SelectMany(i => TranslatePhysicalItemToUserLibrary(i, user))
+            ItemsUpdated = changes.ItemsUpdated.SelectMany(i => TranslatePhysicalItemToUserLibrary(i, user))
                 .Select(i => i.Id.ToString("N", CultureInfo.InvariantCulture))
                 .Distinct()
                 .ToArray(),
-            ItemsRemoved = itemsRemoved.SelectMany(i => TranslatePhysicalItemToUserLibrary(i, user, true))
+            ItemsRemoved = changes.ItemsRemoved.SelectMany(i => TranslatePhysicalItemToUserLibrary(i, user, true))
                 .Select(i => i.Id.ToString("N", CultureInfo.InvariantCulture))
                 .Distinct()
                 .ToArray(),
-            FoldersAddedTo = foldersAddedTo.SelectMany(i => TranslatePhysicalItemToUserLibrary(i, user))
+            FoldersAddedTo = changes.FoldersAddedTo.SelectMany(i => TranslatePhysicalItemToUserLibrary(i, user))
                 .Select(i => i.Id.ToString("N", CultureInfo.InvariantCulture))
                 .Distinct()
                 .ToArray(),
-            FoldersRemovedFrom = foldersRemovedFrom.SelectMany(i => TranslatePhysicalItemToUserLibrary(i, user))
+            FoldersRemovedFrom = changes.FoldersRemovedFrom.SelectMany(i => TranslatePhysicalItemToUserLibrary(i, user))
                 .Select(i => i.Id.ToString("N", CultureInfo.InvariantCulture))
                 .Distinct()
                 .ToArray(),
@@ -412,4 +409,6 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
         _libraryUpdateTimer?.Dispose();
         _libraryUpdateTimer = null;
     }
+
+    private readonly record struct LibraryChangeSet(List<BaseItem> ItemsAdded, List<BaseItem> ItemsUpdated, List<BaseItem> ItemsRemoved, List<Folder> FoldersAddedTo, List<Folder> FoldersRemovedFrom);
 }

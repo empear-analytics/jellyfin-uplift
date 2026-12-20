@@ -64,51 +64,68 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
 
                 var seriesInfo = Naming.TV.SeriesResolver.Resolve(_namingOptions, args.Path);
 
-                var collectionType = args.GetCollectionType();
-                if (collectionType == CollectionType.tvshows)
+                return ResolveByCollectionType(args, seriesInfo);
+            }
+
+            return null;
+        }
+
+        private Series ResolveByCollectionType(ItemResolveArgs args, SeriesInfo seriesInfo)
+        {
+            var collectionType = args.GetCollectionType();
+            if (collectionType == CollectionType.tvshows)
+            {
+                // TODO refactor into separate class or something, this is copied from LibraryManager.GetConfiguredContentType
+                var configuredContentType = args.GetConfiguredContentType();
+                if (configuredContentType != CollectionType.tvshows)
                 {
-                    // TODO refactor into separate class or something, this is copied from LibraryManager.GetConfiguredContentType
-                    var configuredContentType = args.GetConfiguredContentType();
-                    if (configuredContentType != CollectionType.tvshows)
+                    return new Series
                     {
-                        return new Series
-                        {
-                            Path = args.Path,
-                            Name = seriesInfo.Name,
-                            ProductionYear = seriesInfo.Year
-                        };
-                    }
+                        Path = args.Path,
+                        Name = seriesInfo.Name,
+                        ProductionYear = seriesInfo.Year
+                    };
                 }
-                else if (collectionType is null)
+            }
+            else
+            {
+                return ResolveUntypedCollection(args, seriesInfo, collectionType);
+            }
+
+            return null;
+        }
+
+        private Series ResolveUntypedCollection(ItemResolveArgs args, SeriesInfo seriesInfo, CollectionType? collectionType)
+        {
+            if (collectionType is null)
+            {
+                if (args.ContainsFileSystemEntryByName("tvshow.nfo"))
                 {
-                    if (args.ContainsFileSystemEntryByName("tvshow.nfo"))
-                    {
-                        if (args.Parent is not null && args.Parent.IsRoot)
-                        {
-                            // For now, return null, but if we want to allow this in the future then add some additional checks to guard against a misplaced tvshow.nfo
-                            return null;
-                        }
-
-                        return new Series
-                        {
-                            Path = args.Path,
-                            Name = seriesInfo.Name
-                        };
-                    }
-
                     if (args.Parent is not null && args.Parent.IsRoot)
                     {
+                        // For now, return null, but if we want to allow this in the future then add some additional checks to guard against a misplaced tvshow.nfo
                         return null;
                     }
 
-                    if (IsSeriesFolder(args.Path, args.FileSystemChildren, false))
+                    return new Series
                     {
-                        return new Series
-                        {
-                            Path = args.Path,
-                            Name = seriesInfo.Name
-                        };
-                    }
+                        Path = args.Path,
+                        Name = seriesInfo.Name
+                    };
+                }
+
+                if (args.Parent is not null && args.Parent.IsRoot)
+                {
+                    return null;
+                }
+
+                if (IsSeriesFolder(args.Path, args.FileSystemChildren, false))
+                {
+                    return new Series
+                    {
+                        Path = args.Path,
+                        Name = seriesInfo.Name
+                    };
                 }
             }
 
@@ -130,30 +147,37 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
                         return true;
                     }
                 }
-                else
+                else if (IsSeriesVideoFile(path, child, isTvContentType))
                 {
-                    string fullName = child.FullName;
-                    if (VideoResolver.IsVideoFile(path, _namingOptions))
-                    {
-                        if (isTvContentType)
-                        {
-                            return true;
-                        }
-
-                        var namingOptions = _namingOptions;
-
-                        var episodeResolver = new Naming.TV.EpisodeResolver(namingOptions);
-
-                        var episodeInfo = episodeResolver.Resolve(fullName, false, true, false, fillExtendedInfo: false);
-                        if (episodeInfo is not null && episodeInfo.EpisodeNumber.HasValue)
-                        {
-                            return true;
-                        }
-                    }
+                    return true;
                 }
             }
 
             _logger.LogDebug("{Path} is not a series folder.", path);
+            return false;
+        }
+
+        private bool IsSeriesVideoFile(string path, FileSystemMetadata child, bool isTvContentType)
+        {
+            string fullName = child.FullName;
+            if (VideoResolver.IsVideoFile(path, _namingOptions))
+            {
+                if (isTvContentType)
+                {
+                    return true;
+                }
+
+                var namingOptions = _namingOptions;
+
+                var episodeResolver = new Naming.TV.EpisodeResolver(namingOptions);
+
+                var episodeInfo = episodeResolver.Resolve(fullName, false, true, false, fillExtendedInfo: false);
+                if (episodeInfo is not null && episodeInfo.EpisodeNumber.HasValue)
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
 

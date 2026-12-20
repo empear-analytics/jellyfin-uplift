@@ -8,6 +8,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Resolvers;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.IO;
 
 namespace Emby.Server.Implementations.Library.Resolvers
 {
@@ -46,8 +47,7 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 // Must be an image file within a photo collection
                 var collectionType = args.GetCollectionType();
 
-                if (collectionType == CollectionType.photos
-                    || (collectionType == CollectionType.homevideos && args.LibraryOptions.EnablePhotos))
+                if (IsPhotoCollection(collectionType, args))
                 {
                     if (HasPhotos(args))
                     {
@@ -62,6 +62,12 @@ namespace Emby.Server.Implementations.Library.Resolvers
             return null;
         }
 
+        private static bool IsPhotoCollection(CollectionType? collectionType, ItemResolveArgs args)
+        {
+            return collectionType == CollectionType.photos
+                || (collectionType == CollectionType.homevideos && args.LibraryOptions.EnablePhotos);
+        }
+
         private bool HasPhotos(ItemResolveArgs args)
         {
             var files = args.FileSystemChildren;
@@ -71,16 +77,7 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 if (!file.IsDirectory && PhotoResolver.IsImageFile(file.FullName, _imageProcessor))
                 {
                     var filename = file.Name;
-                    var ownedByMedia = false;
-
-                    foreach (var siblingFile in files)
-                    {
-                        if (PhotoResolver.IsOwnedByMedia(_namingOptions, siblingFile.FullName, filename))
-                        {
-                            ownedByMedia = true;
-                            break;
-                        }
-                    }
+                    var ownedByMedia = IsOwnedBySiblingMedia(files, filename);
 
                     if (!ownedByMedia)
                     {
@@ -90,6 +87,22 @@ namespace Emby.Server.Implementations.Library.Resolvers
             }
 
             return false;
+        }
+
+        private bool IsOwnedBySiblingMedia(FileSystemMetadata[] files, string filename)
+        {
+            var ownedByMedia = false;
+
+            foreach (var siblingFile in files)
+            {
+                if (PhotoResolver.IsOwnedByMedia(_namingOptions, siblingFile.FullName, filename))
+                {
+                    ownedByMedia = true;
+                    break;
+                }
+            }
+
+            return ownedByMedia;
         }
     }
 }

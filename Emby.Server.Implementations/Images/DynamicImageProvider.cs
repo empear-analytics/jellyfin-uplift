@@ -47,41 +47,7 @@ namespace Emby.Server.Implementations.Images
                 DtoOptions = new DtoOptions(false)
             });
 
-            var items = result.Select(i =>
-            {
-                if (i is Episode episode)
-                {
-                    var series = episode.Series;
-                    if (series is not null)
-                    {
-                        return series;
-                    }
-
-                    return episode;
-                }
-
-                if (i is Season season)
-                {
-                    var series = season.Series;
-                    if (series is not null)
-                    {
-                        return series;
-                    }
-
-                    return season;
-                }
-
-                if (i is Audio audio)
-                {
-                    var album = audio.AlbumEntity;
-                    if (album is not null && album.HasImage(ImageType.Primary))
-                    {
-                        return album;
-                    }
-                }
-
-                return i;
-            }).DistinctBy(x => x.Id);
+            var items = result.Select(i => GetItemForCollage(i)).DistinctBy(x => x.Id);
 
             List<BaseItem> returnItems;
             if (isUsingCollectionStrip)
@@ -120,6 +86,42 @@ namespace Emby.Server.Implementations.Images
             };
 
             return view?.ViewType is not null && collectionStripViewTypes.Contains(view.ViewType.Value);
+        }
+
+        private static BaseItem GetItemForCollage(BaseItem i)
+        {
+            if (i is Episode episode)
+            {
+                var series = episode.Series;
+                if (series is not null)
+                {
+                    return series;
+                }
+
+                return episode;
+            }
+
+            if (i is Season season)
+            {
+                var series = season.Series;
+                if (series is not null)
+                {
+                    return series;
+                }
+
+                return season;
+            }
+
+            if (i is Audio audio)
+            {
+                var album = audio.AlbumEntity;
+                if (album is not null && album.HasImage(ImageType.Primary))
+                {
+                    return album;
+                }
+            }
+
+            return i;
         }
 
         protected override string CreateImage(BaseItem item, IReadOnlyCollection<BaseItem> itemsWithImages, string outputPathWithoutExtension, ImageType imageType, int imageIndex)

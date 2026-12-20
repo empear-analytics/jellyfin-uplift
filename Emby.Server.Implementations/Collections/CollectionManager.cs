@@ -234,27 +234,10 @@ namespace Emby.Server.Implementations.Collections
                 throw new ArgumentException("No collection exists with the supplied collectionId " + collectionId);
             }
 
-            List<BaseItem>? itemList = null;
-
             var linkedChildrenList = collection.GetLinkedChildren(DtoOptions.StoredColumnsOnly);
             var currentLinkedChildrenIds = linkedChildrenList.Select(i => i.Id).ToList();
 
-            foreach (var id in ids)
-            {
-                var item = _libraryManager.GetItemById(id);
-
-                if (item is null)
-                {
-                    throw new ArgumentException("No item exists with the supplied Id " + id);
-                }
-
-                if (!currentLinkedChildrenIds.Contains(id))
-                {
-                    (itemList ??= new()).Add(item);
-
-                    linkedChildrenList.Add(item);
-                }
-            }
+            var itemList = CollectNewCollectionItems(ids, currentLinkedChildrenIds, linkedChildrenList);
 
             if (itemList is not null)
             {
@@ -280,6 +263,30 @@ namespace Emby.Server.Implementations.Collections
                     ItemsAddedToCollection?.Invoke(this, new CollectionModifiedEventArgs(collection, itemList));
                 }
             }
+        }
+
+        private List<BaseItem>? CollectNewCollectionItems(IEnumerable<Guid> ids, List<Guid> currentLinkedChildrenIds, List<BaseItem> linkedChildrenList)
+        {
+            List<BaseItem>? itemList = null;
+
+            foreach (var id in ids)
+            {
+                var item = _libraryManager.GetItemById(id);
+
+                if (item is null)
+                {
+                    throw new ArgumentException("No item exists with the supplied Id " + id);
+                }
+
+                if (!currentLinkedChildrenIds.Contains(id))
+                {
+                    (itemList ??= new()).Add(item);
+
+                    linkedChildrenList.Add(item);
+                }
+            }
+
+            return itemList;
         }
 
         /// <inheritdoc />
@@ -343,18 +350,7 @@ namespace Emby.Server.Implementations.Collections
                 {
                     var itemId = item.Id;
 
-                    var itemIsInBoxSet = false;
-                    foreach (var boxSet in allBoxSets)
-                    {
-                        if (!boxSet.ContainsLinkedChildByItemId(itemId))
-                        {
-                            continue;
-                        }
-
-                        itemIsInBoxSet = true;
-
-                        results.TryAdd(boxSet.Id, boxSet);
-                    }
+                    var itemIsInBoxSet = AddBoxSetsContainingItem(allBoxSets, itemId, results);
 
                     // skip any item that is in a box set
                     if (itemIsInBoxSet)
@@ -362,22 +358,7 @@ namespace Emby.Server.Implementations.Collections
                         continue;
                     }
 
-                    var alreadyInResults = false;
-
-                    // this is kind of a performance hack because only Video has alternate versions that should be in a box set?
-                    if (item is Video video)
-                    {
-                        foreach (var childId in _libraryManager.GetLocalAlternateVersionIds(video))
-                        {
-                            if (!results.ContainsKey(childId))
-                            {
-                                continue;
-                            }
-
-                            alreadyInResults = true;
-                            break;
-                        }
-                    }
+                    var alreadyInResults = AreAlternateVersionsInResults(item, results);
 
                     if (alreadyInResults)
                     {
@@ -389,6 +370,46 @@ namespace Emby.Server.Implementations.Collections
             }
 
             return results.Values;
+        }
+
+        private static bool AddBoxSetsContainingItem(List<BoxSet> allBoxSets, Guid itemId, Dictionary<Guid, BaseItem> results)
+        {
+            var itemIsInBoxSet = false;
+            foreach (var boxSet in allBoxSets)
+            {
+                if (!boxSet.ContainsLinkedChildByItemId(itemId))
+                {
+                    continue;
+                }
+
+                itemIsInBoxSet = true;
+
+                results.TryAdd(boxSet.Id, boxSet);
+            }
+
+            return itemIsInBoxSet;
+        }
+
+        private bool AreAlternateVersionsInResults(BaseItem item, Dictionary<Guid, BaseItem> results)
+        {
+            var alreadyInResults = false;
+
+            // this is kind of a performance hack because only Video has alternate versions that should be in a box set?
+            if (item is Video video)
+            {
+                foreach (var childId in _libraryManager.GetLocalAlternateVersionIds(video))
+                {
+                    if (!results.ContainsKey(childId))
+                    {
+                        continue;
+                    }
+
+                    alreadyInResults = true;
+                    break;
+                }
+            }
+
+            return alreadyInResults;
         }
     }
 }

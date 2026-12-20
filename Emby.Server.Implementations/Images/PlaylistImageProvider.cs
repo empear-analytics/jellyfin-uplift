@@ -49,6 +49,11 @@ namespace Emby.Server.Implementations.Images
                 return subItem;
             }
 
+            return GetAlbumParentWithPrimaryImage(subItem);
+        }
+
+        private static BaseItem GetAlbumParentWithPrimaryImage(BaseItem subItem)
+        {
             var parent = subItem.GetOwner() ?? subItem.GetParent();
 
             if (parent is null || !parent.HasImage(ImageType.Primary))
