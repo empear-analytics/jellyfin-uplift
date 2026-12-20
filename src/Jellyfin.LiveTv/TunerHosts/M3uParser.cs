@@ -203,36 +203,50 @@ namespace Jellyfin.LiveTv.TunerHosts
         {
             if (!IsValidChannelNumber(numberString))
             {
-                if (attributes.TryGetValue("tvg-id", out var attributeValue))
-                {
-                    if (double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
-                    {
-                        numberString = attributeValue;
-                    }
-                    else if (attributes.TryGetValue("channel-id", out attributeValue)
-                        && double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
-                    {
-                        numberString = attributeValue;
-                    }
-                }
+                numberString = GetNumericIdChannelNumber(attributes, numberString);
 
-                if (string.IsNullOrWhiteSpace(numberString))
+                numberString = GetSatIpChannelNumber(nameInExtInf, numberString);
+            }
+
+            return numberString;
+        }
+
+        private static string GetNumericIdChannelNumber(Dictionary<string, string> attributes, string numberString)
+        {
+            if (attributes.TryGetValue("tvg-id", out var attributeValue))
+            {
+                if (double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
                 {
-                    // Using this as a fallback now as this leads to Problems with channels like "5 USA"
-                    // where 5 isn't meant to be the channel number
-                    // Check for channel number with the format from SatIp
-                    // #EXTINF:0,84. VOX Schweiz
-                    // #EXTINF:0,84.0 - VOX Schweiz
-                    if (!nameInExtInf.IsEmpty && !nameInExtInf.IsWhiteSpace())
+                    numberString = attributeValue;
+                }
+                else if (attributes.TryGetValue("channel-id", out attributeValue)
+                    && double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
+                {
+                    numberString = attributeValue;
+                }
+            }
+
+            return numberString;
+        }
+
+        private static string GetSatIpChannelNumber(ReadOnlySpan<char> nameInExtInf, string numberString)
+        {
+            if (string.IsNullOrWhiteSpace(numberString))
+            {
+                // Using this as a fallback now as this leads to Problems with channels like "5 USA"
+                // where 5 isn't meant to be the channel number
+                // Check for channel number with the format from SatIp
+                // #EXTINF:0,84. VOX Schweiz
+                // #EXTINF:0,84.0 - VOX Schweiz
+                if (!nameInExtInf.IsEmpty && !nameInExtInf.IsWhiteSpace())
+                {
+                    var numberIndex = nameInExtInf.IndexOf(' ');
+                    if (numberIndex > 0)
                     {
-                        var numberIndex = nameInExtInf.IndexOf(' ');
-                        if (numberIndex > 0)
+                        var numberPart = nameInExtInf[..numberIndex].Trim(stackalloc[] { ' ', '.' });
+                        if (double.TryParse(numberPart, CultureInfo.InvariantCulture, out _))
                         {
-                            var numberPart = nameInExtInf[..numberIndex].Trim(stackalloc[] { ' ', '.' });
-                            if (double.TryParse(numberPart, CultureInfo.InvariantCulture, out _))
-                            {
-                                numberString = numberPart.ToString();
-                            }
+                            numberString = numberPart.ToString();
                         }
                     }
                 }
