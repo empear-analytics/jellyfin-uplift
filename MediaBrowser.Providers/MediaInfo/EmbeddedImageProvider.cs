@@ -119,13 +119,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 Protocol = item.PathProtocol ?? MediaProtocol.File,
             };
 
-            string[] imageFileNames = type switch
-            {
-                ImageType.Primary => _primaryImageFileNames,
-                ImageType.Backdrop => _backdropImageFileNames,
-                ImageType.Logo => _logoImageFileNames,
-                _ => Array.Empty<string>()
-            };
+            string[] imageFileNames = GetImageFileNames(type);
 
             if (imageFileNames.Length == 0)
             {

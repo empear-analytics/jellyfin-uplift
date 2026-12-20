@@ -1,5 +1,6 @@
 #nullable disable
 
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -53,6 +54,17 @@ namespace MediaBrowser.Providers.MediaInfo
                 "png" => ImageFormat.Png,
                 "webp" => ImageFormat.Webp,
                 _ => ImageFormat.Jpg
+            };
+        }
+
+        private static string[] GetImageFileNames(ImageType type)
+        {
+            return type switch
+            {
+                ImageType.Primary => _primaryImageFileNames,
+                ImageType.Backdrop => _backdropImageFileNames,
+                ImageType.Logo => _logoImageFileNames,
+                _ => Array.Empty<string>()
             };
         }
     }
