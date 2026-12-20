@@ -95,36 +95,41 @@ namespace Jellyfin.LiveTv
 
             foreach (var source in list)
             {
-                source.Type = MediaSourceType.Default;
-                source.BufferMs ??= 1500;
-
-                if (source.RequiresOpening || forceRequireOpening)
-                {
-                    source.RequiresOpening = true;
-                }
-
-                if (source.RequiresOpening)
-                {
-                    var openKeys = new List<string>
-                    {
-                        item.GetType().Name,
-                        item.Id.ToString("N", CultureInfo.InvariantCulture),
-                        source.Id ?? string.Empty
-                    };
-
-                    source.OpenToken = string.Join(StreamIdDelimiter, openKeys);
-                }
-
-                // Dummy this up so that direct play checks can still run
-                if (string.IsNullOrEmpty(source.Path) && source.Protocol == MediaProtocol.Http)
-                {
-                    source.Path = _appHost.GetApiUrlForLocalAccess();
-                }
+                PrepareMediaSource(source, item, forceRequireOpening);
             }
 
             _logger.LogDebug("MediaSources: {@MediaSources}", list);
 
             return list;
+        }
+
+        private void PrepareMediaSource(MediaSourceInfo source, BaseItem item, bool forceRequireOpening)
+        {
+            source.Type = MediaSourceType.Default;
+            source.BufferMs ??= 1500;
+
+            if (source.RequiresOpening || forceRequireOpening)
+            {
+                source.RequiresOpening = true;
+            }
+
+            if (source.RequiresOpening)
+            {
+                var openKeys = new List<string>
+                {
+                    item.GetType().Name,
+                    item.Id.ToString("N", CultureInfo.InvariantCulture),
+                    source.Id ?? string.Empty
+                };
+
+                source.OpenToken = string.Join(StreamIdDelimiter, openKeys);
+            }
+
+            // Dummy this up so that direct play checks can still run
+            if (string.IsNullOrEmpty(source.Path) && source.Protocol == MediaProtocol.Http)
+            {
+                source.Path = _appHost.GetApiUrlForLocalAccess();
+            }
         }
 
         /// <inheritdoc />
