@@ -1872,10 +1872,7 @@ public class ImageController : BaseJellyfinApiController
 
         var responseHeaders = GetDlnaResponseHeaders();
 
-        if (!imageInfo.IsLocalFile && item is not null)
-        {
-            imageInfo = await _libraryManager.ConvertImageToLocal(item, imageInfo, imageIndex ?? 0).ConfigureAwait(false);
-        }
+        imageInfo = await ConvertToLocalImageAsync(item, imageInfo, imageIndex).ConfigureAwait(false);
 
         var options = new ImageProcessingOptions
         {
@@ -1903,6 +1900,16 @@ public class ImageController : BaseJellyfinApiController
             cacheDuration,
             responseHeaders,
             tag).ConfigureAwait(false);
+    }
+
+    private async Task<ItemImageInfo> ConvertToLocalImageAsync(BaseItem? item, ItemImageInfo imageInfo, int? imageIndex)
+    {
+        if (!imageInfo.IsLocalFile && item is not null)
+        {
+            imageInfo = await _libraryManager.ConvertImageToLocal(item, imageInfo, imageIndex ?? 0).ConfigureAwait(false);
+        }
+
+        return imageInfo;
     }
 
     private static TimeSpan? GetTagCacheDuration(string? tag)
