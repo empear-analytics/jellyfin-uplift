@@ -120,9 +120,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
                 var isMusicCollectionType = collectionType == CollectionType.music;
 
                 // Use regular audio type for mixed libraries, owned items and music
-                if (isMixedCollectionType ||
-                    args.Parent is null ||
-                    isMusicCollectionType)
+                if (IsRegularAudioItem(isMixedCollectionType, args, isMusicCollectionType))
                 {
                     item = new MediaBrowser.Controller.Entities.Audio.Audio();
                 }
@@ -142,6 +140,13 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             }
 
             return null;
+        }
+
+        private static bool IsRegularAudioItem(bool isMixedCollectionType, ItemResolveArgs args, bool isMusicCollectionType)
+        {
+            return isMixedCollectionType ||
+                args.Parent is null ||
+                isMusicCollectionType;
         }
 
         private AudioBook FindAudioBook(ItemResolveArgs args, bool parseName)
