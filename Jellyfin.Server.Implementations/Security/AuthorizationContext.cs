@@ -134,90 +134,100 @@ namespace Jellyfin.Server.Implementations.Security
 
                 if (device is not null)
                 {
-                    authInfo.IsAuthenticated = true;
-                    var updateToken = false;
-
-                    // TODO: Remove these checks for IsNullOrWhiteSpace
-                    if (string.IsNullOrWhiteSpace(authInfo.Client))
-                    {
-                        authInfo.Client = device.AppName;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
-                    {
-                        authInfo.DeviceId = device.DeviceId;
-                    }
-
-                    // Temporary. TODO - allow clients to specify that the token has been shared with a casting device
-                    var allowTokenInfoUpdate = !authInfo.Client.Contains("chromecast", StringComparison.OrdinalIgnoreCase);
-
-                    if (string.IsNullOrWhiteSpace(authInfo.Device))
-                    {
-                        authInfo.Device = device.DeviceName;
-                    }
-                    else if (!string.Equals(authInfo.Device, device.DeviceName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (allowTokenInfoUpdate)
-                        {
-                            updateToken = true;
-                            device.DeviceName = authInfo.Device;
-                        }
-                    }
-
-                    if (string.IsNullOrWhiteSpace(authInfo.Version))
-                    {
-                        authInfo.Version = device.AppVersion;
-                    }
-                    else if (!string.Equals(authInfo.Version, device.AppVersion, StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (allowTokenInfoUpdate)
-                        {
-                            updateToken = true;
-                            device.AppVersion = authInfo.Version;
-                        }
-                    }
-
-                    if ((DateTime.UtcNow - device.DateLastActivity).TotalMinutes > 3)
-                    {
-                        device.DateLastActivity = DateTime.UtcNow;
-                        updateToken = true;
-                    }
-
-                    authInfo.User = _userManager.GetUserById(device.UserId);
-
-                    if (updateToken)
-                    {
-                        await _deviceManager.UpdateDevice(device).ConfigureAwait(false);
-                    }
+                    await ApplyDeviceAuthorization(authInfo, device).ConfigureAwait(false);
                 }
                 else
                 {
-                    var key = await dbContext.ApiKeys.FirstOrDefaultAsync(apiKey => apiKey.AccessToken == token).ConfigureAwait(false);
-                    if (key is not null)
-                    {
-                        authInfo.IsAuthenticated = true;
-                        authInfo.Client = key.Name;
-                        authInfo.Token = key.AccessToken;
-                        if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
-                        {
-                            authInfo.DeviceId = _serverApplicationHost.SystemId;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(authInfo.Device))
-                        {
-                            authInfo.Device = _serverApplicationHost.Name;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(authInfo.Version))
-                        {
-                            authInfo.Version = _serverApplicationHost.ApplicationVersionString;
-                        }
-
-                        authInfo.IsApiKey = true;
-                    }
+                    await ApplyApiKeyAuthorization(dbContext, authInfo, token).ConfigureAwait(false);
                 }
 
                 return authInfo;
+            }
+        }
+
+        private async Task ApplyDeviceAuthorization(AuthorizationInfo authInfo, Jellyfin.Database.Implementations.Entities.Security.Device device)
+        {
+            authInfo.IsAuthenticated = true;
+            var updateToken = false;
+
+            // TODO: Remove these checks for IsNullOrWhiteSpace
+            if (string.IsNullOrWhiteSpace(authInfo.Client))
+            {
+                authInfo.Client = device.AppName;
+            }
+
+            if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
+            {
+                authInfo.DeviceId = device.DeviceId;
+            }
+
+            // Temporary. TODO - allow clients to specify that the token has been shared with a casting device
+            var allowTokenInfoUpdate = !authInfo.Client.Contains("chromecast", StringComparison.OrdinalIgnoreCase);
+
+            if (string.IsNullOrWhiteSpace(authInfo.Device))
+            {
+                authInfo.Device = device.DeviceName;
+            }
+            else if (!string.Equals(authInfo.Device, device.DeviceName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (allowTokenInfoUpdate)
+                {
+                    updateToken = true;
+                    device.DeviceName = authInfo.Device;
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(authInfo.Version))
+            {
+                authInfo.Version = device.AppVersion;
+            }
+            else if (!string.Equals(authInfo.Version, device.AppVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                if (allowTokenInfoUpdate)
+                {
+                    updateToken = true;
+                    device.AppVersion = authInfo.Version;
+                }
+            }
+
+            if ((DateTime.UtcNow - device.DateLastActivity).TotalMinutes > 3)
+            {
+                device.DateLastActivity = DateTime.UtcNow;
+                updateToken = true;
+            }
+
+            authInfo.User = _userManager.GetUserById(device.UserId);
+
+            if (updateToken)
+            {
+                await _deviceManager.UpdateDevice(device).ConfigureAwait(false);
+            }
+        }
+
+        private async Task ApplyApiKeyAuthorization(JellyfinDbContext dbContext, AuthorizationInfo authInfo, string? token)
+        {
+            var key = await dbContext.ApiKeys.FirstOrDefaultAsync(apiKey => apiKey.AccessToken == token).ConfigureAwait(false);
+            if (key is not null)
+            {
+                authInfo.IsAuthenticated = true;
+                authInfo.Client = key.Name;
+                authInfo.Token = key.AccessToken;
+                if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
+                {
+                    authInfo.DeviceId = _serverApplicationHost.SystemId;
+                }
+
+                if (string.IsNullOrWhiteSpace(authInfo.Device))
+                {
+                    authInfo.Device = _serverApplicationHost.Name;
+                }
+
+                if (string.IsNullOrWhiteSpace(authInfo.Version))
+                {
+                    authInfo.Version = _serverApplicationHost.ApplicationVersionString;
+                }
+
+                authInfo.IsApiKey = true;
             }
         }
 
