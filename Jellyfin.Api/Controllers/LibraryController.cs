@@ -861,45 +861,13 @@ public class LibraryController : BaseJellyfinApiController
             .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        result.MetadataReaders = plugins
-            .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.LocalMetadataProvider))
-            .Select(i => new LibraryOptionInfoDto
-            {
-                Name = i.Name,
-                DefaultEnabled = true
-            })
-            .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        result.MetadataReaders = GetEnabledOptionInfos(plugins, MetadataPluginType.LocalMetadataProvider);
 
-        result.SubtitleFetchers = plugins
-            .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.SubtitleFetcher))
-            .Select(i => new LibraryOptionInfoDto
-            {
-                Name = i.Name,
-                DefaultEnabled = true
-            })
-            .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        result.SubtitleFetchers = GetEnabledOptionInfos(plugins, MetadataPluginType.SubtitleFetcher);
 
-        result.LyricFetchers = plugins
-            .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.LyricFetcher))
-            .Select(i => new LibraryOptionInfoDto
-            {
-                Name = i.Name,
-                DefaultEnabled = true
-            })
-            .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        result.LyricFetchers = GetEnabledOptionInfos(plugins, MetadataPluginType.LyricFetcher);
 
-        result.MediaSegmentProviders = plugins
-            .SelectMany(i => i.Plugins.Where(p => p.Type == MetadataPluginType.MediaSegmentProvider))
-            .Select(i => new LibraryOptionInfoDto
-            {
-                Name = i.Name,
-                DefaultEnabled = true
-            })
-            .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        result.MediaSegmentProviders = GetEnabledOptionInfos(plugins, MetadataPluginType.MediaSegmentProvider);
 
         var typeOptions = new List<LibraryTypeOptionsDto>();
 
@@ -1080,5 +1048,18 @@ public class LibraryController : BaseJellyfinApiController
                 : _libraryManager.GetUserRootFolder())
             : _libraryManager.GetItemById<BaseItem>(itemId, user);
         return item is not null;
+    }
+
+    private static LibraryOptionInfoDto[] GetEnabledOptionInfos(List<MetadataPluginSummary> plugins, MetadataPluginType pluginType)
+    {
+        return plugins
+            .SelectMany(i => i.Plugins.Where(p => p.Type == pluginType))
+            .Select(i => new LibraryOptionInfoDto
+            {
+                Name = i.Name,
+                DefaultEnabled = true
+            })
+            .DistinctBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 }
