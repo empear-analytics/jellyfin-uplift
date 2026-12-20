@@ -68,15 +68,7 @@ namespace MediaBrowser.Providers.Subtitles
         /// <inheritdoc />
         public async Task<RemoteSubtitleInfo[]> SearchSubtitles(SubtitleSearchRequest request, CancellationToken cancellationToken)
         {
-            if (request.Language is not null)
-            {
-                var culture = _localization.FindLanguageInfo(request.Language);
-
-                if (culture is not null)
-                {
-                    request.TwoLetterISOLanguageName = culture.TwoLetterISOLanguageName;
-                }
-            }
+            FillTwoLetterLanguageName(request);
 
             var contentType = request.ContentType;
             var providers = _subtitleProviders
@@ -134,6 +126,19 @@ namespace MediaBrowser.Providers.Subtitles
             var results = await Task.WhenAll(tasks).ConfigureAwait(false);
 
             return results.SelectMany(i => i).ToArray();
+        }
+
+        private void FillTwoLetterLanguageName(SubtitleSearchRequest request)
+        {
+            if (request.Language is not null)
+            {
+                var culture = _localization.FindLanguageInfo(request.Language);
+
+                if (culture is not null)
+                {
+                    request.TwoLetterISOLanguageName = culture.TwoLetterISOLanguageName;
+                }
+            }
         }
 
         /// <inheritdoc />
@@ -241,6 +246,28 @@ namespace MediaBrowser.Providers.Subtitles
             }
         }
 
+        private static bool IsInVideoFolders(string path, Video video)
+        {
+            var containingFolder = video.ContainingFolderPath + Path.DirectorySeparatorChar;
+            var metadataFolder = video.GetInternalMetadataPath() + Path.DirectorySeparatorChar;
+            return path.StartsWith(containingFolder, StringComparison.Ordinal)
+                    || path.StartsWith(metadataFolder, StringComparison.Ordinal);
+        }
+
+        private static async Task WriteNewFileAsync(Stream stream, string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path) ?? throw new InvalidOperationException("Path can't be a root directory."));
+
+            var fileOptions = AsyncFile.WriteOptions;
+            fileOptions.Mode = FileMode.CreateNew;
+            fileOptions.PreallocationSize = stream.Length;
+            var fs = new FileStream(path, fileOptions);
+            await using (fs.ConfigureAwait(false))
+            {
+                await stream.CopyToAsync(fs).ConfigureAwait(false);
+            }
+        }
+
         private async Task TrySaveToFiles(Stream stream, List<string> savePaths, Video video, string extension)
         {
             if (!_allowedSubtitleFormats.Contains(extension, StringComparison.OrdinalIgnoreCase))
@@ -255,10 +282,7 @@ namespace MediaBrowser.Providers.Subtitles
                 var path = Path.GetFullPath(savePath + "." + extension);
                 try
                 {
-                    var containingFolder = video.ContainingFolderPath + Path.DirectorySeparatorChar;
-                    var metadataFolder = video.GetInternalMetadataPath() + Path.DirectorySeparatorChar;
-                    if (path.StartsWith(containingFolder, StringComparison.Ordinal)
-                            || path.StartsWith(metadataFolder, StringComparison.Ordinal))
+                    if (IsInVideoFolders(path, video))
                     {
                         var fileExists = File.Exists(path);
                         var counter = 0;
@@ -273,16 +297,7 @@ namespace MediaBrowser.Providers.Subtitles
                         _logger.LogInformation("Saving subtitles to {SavePath}", path);
                         _monitor.ReportFileSystemChangeBeginning(path);
 
-                        Directory.CreateDirectory(Path.GetDirectoryName(path) ?? throw new InvalidOperationException("Path can't be a root directory."));
-
-                        var fileOptions = AsyncFile.WriteOptions;
-                        fileOptions.Mode = FileMode.CreateNew;
-                        fileOptions.PreallocationSize = stream.Length;
-                        var fs = new FileStream(path, fileOptions);
-                        await using (fs.ConfigureAwait(false))
-                        {
-                            await stream.CopyToAsync(fs).ConfigureAwait(false);
-                        }
+                        await WriteNewFileAsync(stream, path).ConfigureAwait(false);
 
                         _directoryService.Invalidate(path);
 
