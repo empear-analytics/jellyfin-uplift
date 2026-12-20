@@ -17,6 +17,31 @@ namespace MediaBrowser.Controller.Entities
 
             person.Name = person.Name.Trim();
 
+            NormalizePersonType(person);
+
+            // Check for dupes based on the combination of Name, Type and Role.
+            var existing = people.FirstOrDefault(p => IsSameCredit(p, person)
+                && string.Equals(p.Role ?? string.Empty, person.Role ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+
+            existing = FindExistingWithoutExactRole(people, person, existing);
+
+            if (existing is null)
+            {
+                people.Add(person);
+                return;
+            }
+
+            // If the type is GuestStar and there's already an Actor entry, then promote it to avoid dupes
+            if (person.Type == PersonKind.GuestStar)
+            {
+                existing.Type = PersonKind.GuestStar;
+            }
+
+            MergeExisting(existing, person);
+        }
+
+        private static void NormalizePersonType(PersonInfo person)
+        {
             // Normalize
             if (string.Equals(person.Role, PersonType.GuestStar, StringComparison.OrdinalIgnoreCase))
             {
@@ -34,11 +59,10 @@ namespace MediaBrowser.Controller.Entities
             {
                 person.Type = PersonKind.Writer;
             }
+        }
 
-            // Check for dupes based on the combination of Name, Type and Role.
-            var existing = people.FirstOrDefault(p => IsSameCredit(p, person)
-                && string.Equals(p.Role ?? string.Empty, person.Role ?? string.Empty, StringComparison.OrdinalIgnoreCase));
-
+        private static PersonInfo? FindExistingWithoutExactRole(ICollection<PersonInfo> people, PersonInfo person, PersonInfo? existing)
+        {
             if (existing is null)
             {
                 if (string.IsNullOrEmpty(person.Role))
@@ -56,19 +80,7 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
-            if (existing is null)
-            {
-                people.Add(person);
-                return;
-            }
-
-            // If the type is GuestStar and there's already an Actor entry, then promote it to avoid dupes
-            if (person.Type == PersonKind.GuestStar)
-            {
-                existing.Type = PersonKind.GuestStar;
-            }
-
-            MergeExisting(existing, person);
+            return existing;
         }
 
         private static bool IsSameCredit(PersonInfo existing, PersonInfo person)
