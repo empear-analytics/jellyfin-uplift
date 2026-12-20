@@ -556,7 +556,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
     private async Task DelayForNativeFramerateInputAsync(StreamState state, TranscodingJob transcodingJob, CancellationTokenSource cancellationTokenSource)
     {
-        if (state.IsInputVideo && transcodingJob.Type == TranscodingJobType.Progressive && !transcodingJob.HasExited)
+        if (IsRunningProgressiveVideo(state, transcodingJob))
         {
             await Task.Delay(1000, cancellationTokenSource.Token).ConfigureAwait(false);
 
@@ -567,11 +567,21 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
         }
     }
 
+    private static bool IsRunningProgressiveVideo(StreamState state, TranscodingJob transcodingJob)
+    {
+        return state.IsInputVideo && transcodingJob.Type == TranscodingJobType.Progressive && !transcodingJob.HasExited;
+    }
+
+    private bool IsThrottlingSupported()
+    {
+        return _mediaEncoder.IsPkeyPauseSupported
+            || _mediaEncoder.EncoderVersion <= _maxFFmpegCkeyPauseSupported;
+    }
+
     private void StartThrottler(StreamState state, TranscodingJob transcodingJob)
     {
         if (EnableThrottling(state)
-            && (_mediaEncoder.IsPkeyPauseSupported
-                || _mediaEncoder.EncoderVersion <= _maxFFmpegCkeyPauseSupported))
+            && IsThrottlingSupported())
         {
             transcodingJob.TranscodingThrottler = new TranscodingThrottler(transcodingJob, _loggerFactory.CreateLogger<TranscodingThrottler>(), _serverConfigurationManager, _fileSystem, _mediaEncoder);
             transcodingJob.TranscodingThrottler.Start();
