@@ -100,6 +100,11 @@ namespace Emby.Server.Implementations.IO
                 return filePath;
             }
 
+            return ResolveRelativePath(folderPath, filePath);
+        }
+
+        private static string ResolveRelativePath(string folderPath, string filePath)
+        {
             var filePathSpan = filePath.AsSpan();
 
             // relative path on windows
