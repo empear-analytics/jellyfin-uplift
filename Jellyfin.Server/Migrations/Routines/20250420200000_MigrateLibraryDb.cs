@@ -967,6 +967,190 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
 
         var index = 2;
 
+        index = ApplyItemScheduleAndFlags(entity, reader, index);
+
+        index = ApplyItemRatingsAndLocale(entity, reader, index);
+
+        index = ApplyItemNameAndDates(entity, reader, index);
+
+        index = ApplyItemParentsAndAudio(entity, reader, index);
+
+        index = ApplyItemServiceAndLockedFields(entity, reader, index);
+
+        index = ApplyItemTrailersAndTitle(entity, reader, index);
+
+        var userDataKeys = new List<string>();
+        if (reader.TryGetString(index++, out var directUserDataKey))
+        {
+            userDataKeys.Add(directUserDataKey);
+        }
+
+        index = ApplyItemSeasonAndSeries(entity, reader, index);
+
+        index = ApplyItemProvidersAndImages(entity, reader, index);
+
+        index = ApplyItemArtistsAndOwner(entity, reader, index);
+
+        index = ApplyItemMediaTypeAndNames(entity, reader, index);
+
+        var baseItem = BaseItemRepository.DeserializeBaseItem(entity, _logger, null, false);
+        if (baseItem is not null)
+        {
+            var dataKeys = baseItem.GetUserDataKeys();
+            userDataKeys.AddRange(dataKeys);
+        }
+
+        return (entity, userDataKeys.ToArray());
+    }
+
+    private static int ApplyItemSeasonAndSeries(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
+        if (reader.TryGetString(index++, out var seasonName))
+        {
+            entity.SeasonName = seasonName;
+        }
+
+        if (reader.TryGetGuid(index++, out var seasonId))
+        {
+            entity.SeasonId = seasonId;
+        }
+
+        if (reader.TryGetGuid(index++, out var seriesId))
+        {
+            entity.SeriesId = seriesId;
+        }
+
+        if (reader.TryGetString(index++, out var presentationUniqueKey))
+        {
+            entity.PresentationUniqueKey = presentationUniqueKey;
+        }
+
+        if (reader.TryGetInt32(index++, out var parentalRating))
+        {
+            entity.InheritedParentalRatingValue = parentalRating;
+        }
+
+        if (reader.TryGetString(index++, out var externalSeriesId))
+        {
+            entity.ExternalSeriesId = externalSeriesId;
+        }
+
+        if (reader.TryGetString(index++, out var tagLine))
+        {
+            entity.Tagline = tagLine;
+        }
+
+        return index;
+    }
+
+    private int ApplyItemProvidersAndImages(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
+        if (reader.TryGetString(index++, out var providerIds))
+        {
+            entity.Provider = providerIds.Split('|').Select(e => e.Split("=")).Where(e => e.Length >= 2)
+            .Select(e => new BaseItemProvider()
+            {
+                Item = null!,
+                ProviderId = e[0],
+                ProviderValue = string.Join('|', e.Skip(1))
+            })
+            .DistinctBy(e => e.ProviderId)
+            .ToArray();
+        }
+
+        if (reader.TryGetString(index++, out var imageInfos))
+        {
+            entity.Images = DeserializeImages(imageInfos).Select(f => Map(entity.Id, f)).ToArray();
+        }
+
+        if (reader.TryGetString(index++, out var productionLocations))
+        {
+            entity.ProductionLocations = productionLocations;
+        }
+
+        // Skip ExtraIds column (removed - extras are now tracked via OwnerId relationship)
+        index++;
+
+        if (reader.TryGetInt32(index++, out var totalBitrate))
+        {
+            entity.TotalBitrate = totalBitrate;
+        }
+
+        if (reader.TryGetString(index++, out var extraTypeString) && Enum.TryParse<BaseItemExtraType>(extraTypeString, out var extraType))
+        {
+            entity.ExtraType = extraType;
+        }
+
+        return index;
+    }
+
+    private static int ApplyItemArtistsAndOwner(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
+        if (reader.TryGetString(index++, out var artists))
+        {
+            entity.Artists = artists;
+        }
+
+        if (reader.TryGetString(index++, out var albumArtists))
+        {
+            entity.AlbumArtists = albumArtists;
+        }
+
+        if (reader.TryGetString(index++, out var externalId))
+        {
+            entity.ExternalId = externalId;
+        }
+
+        if (reader.TryGetString(index++, out var seriesPresentationUniqueKey))
+        {
+            entity.SeriesPresentationUniqueKey = seriesPresentationUniqueKey;
+        }
+
+        if (reader.TryGetString(index++, out var showId))
+        {
+            entity.ShowId = showId;
+        }
+
+        if (reader.TryGetString(index++, out var ownerId) && Guid.TryParse(ownerId, out var ownerIdGuid))
+        {
+            entity.OwnerId = ownerIdGuid;
+        }
+
+        return index;
+    }
+
+    private static int ApplyItemMediaTypeAndNames(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
+        if (reader.TryGetString(index++, out var mediaType))
+        {
+            entity.MediaType = mediaType;
+        }
+
+        if (reader.TryGetString(index++, out var sortName))
+        {
+            entity.SortName = sortName;
+        }
+
+        if (reader.TryGetString(index++, out var cleanName))
+        {
+            entity.CleanName = cleanName;
+        }
+
+        if (reader.TryGetString(index++, out var unratedType))
+        {
+            entity.UnratedType = unratedType;
+        }
+
+        if (reader.TryGetBoolean(index++, out var isFolder))
+        {
+            entity.IsFolder = isFolder;
+        }
+
+        return index;
+    }
+
+    private static int ApplyItemScheduleAndFlags(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
         if (reader.TryGetString(index++, out var data))
         {
             entity.Data = data;
@@ -1002,6 +1186,11 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             entity.EpisodeTitle = episodeTitle;
         }
 
+        return index;
+    }
+
+    private static int ApplyItemRatingsAndLocale(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
         if (reader.TryGetBoolean(index++, out var isRepeat))
         {
             entity.IsRepeat = isRepeat;
@@ -1037,6 +1226,11 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             entity.PreferredMetadataCountryCode = preferredMetadataCountryCode;
         }
 
+        return index;
+    }
+
+    private static int ApplyItemNameAndDates(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
         if (reader.TryGetInt32(index++, out var width))
         {
             entity.Width = width;
@@ -1107,6 +1301,11 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             entity.DateCreated = dateCreated;
         }
 
+        return index;
+    }
+
+    private static int ApplyItemParentsAndAudio(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
         if (reader.TryReadDateTime(index++, out var dateModified))
         {
             entity.DateModified = dateModified;
@@ -1132,6 +1331,11 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             entity.Audio = audioType;
         }
 
+        return index;
+    }
+
+    private static int ApplyItemServiceAndLockedFields(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
         if (reader.TryGetString(index++, out var serviceName))
         {
             entity.ExternalServiceId = serviceName;
@@ -1169,6 +1373,11 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             entity.Tags = tags;
         }
 
+        return index;
+    }
+
+    private static int ApplyItemTrailersAndTitle(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
         if (reader.TryGetString(index++, out var trailerTypes))
         {
             entity.TrailerTypes = trailerTypes.Split('|').Select(Enum.Parse<TrailerType>)
@@ -1226,146 +1435,7 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             entity.SeriesName = seriesName;
         }
 
-        var userDataKeys = new List<string>();
-        if (reader.TryGetString(index++, out var directUserDataKey))
-        {
-            userDataKeys.Add(directUserDataKey);
-        }
-
-        if (reader.TryGetString(index++, out var seasonName))
-        {
-            entity.SeasonName = seasonName;
-        }
-
-        if (reader.TryGetGuid(index++, out var seasonId))
-        {
-            entity.SeasonId = seasonId;
-        }
-
-        if (reader.TryGetGuid(index++, out var seriesId))
-        {
-            entity.SeriesId = seriesId;
-        }
-
-        if (reader.TryGetString(index++, out var presentationUniqueKey))
-        {
-            entity.PresentationUniqueKey = presentationUniqueKey;
-        }
-
-        if (reader.TryGetInt32(index++, out var parentalRating))
-        {
-            entity.InheritedParentalRatingValue = parentalRating;
-        }
-
-        if (reader.TryGetString(index++, out var externalSeriesId))
-        {
-            entity.ExternalSeriesId = externalSeriesId;
-        }
-
-        if (reader.TryGetString(index++, out var tagLine))
-        {
-            entity.Tagline = tagLine;
-        }
-
-        if (reader.TryGetString(index++, out var providerIds))
-        {
-            entity.Provider = providerIds.Split('|').Select(e => e.Split("=")).Where(e => e.Length >= 2)
-            .Select(e => new BaseItemProvider()
-            {
-                Item = null!,
-                ProviderId = e[0],
-                ProviderValue = string.Join('|', e.Skip(1))
-            })
-            .DistinctBy(e => e.ProviderId)
-            .ToArray();
-        }
-
-        if (reader.TryGetString(index++, out var imageInfos))
-        {
-            entity.Images = DeserializeImages(imageInfos).Select(f => Map(entity.Id, f)).ToArray();
-        }
-
-        if (reader.TryGetString(index++, out var productionLocations))
-        {
-            entity.ProductionLocations = productionLocations;
-        }
-
-        // Skip ExtraIds column (removed - extras are now tracked via OwnerId relationship)
-        index++;
-
-        if (reader.TryGetInt32(index++, out var totalBitrate))
-        {
-            entity.TotalBitrate = totalBitrate;
-        }
-
-        if (reader.TryGetString(index++, out var extraTypeString) && Enum.TryParse<BaseItemExtraType>(extraTypeString, out var extraType))
-        {
-            entity.ExtraType = extraType;
-        }
-
-        if (reader.TryGetString(index++, out var artists))
-        {
-            entity.Artists = artists;
-        }
-
-        if (reader.TryGetString(index++, out var albumArtists))
-        {
-            entity.AlbumArtists = albumArtists;
-        }
-
-        if (reader.TryGetString(index++, out var externalId))
-        {
-            entity.ExternalId = externalId;
-        }
-
-        if (reader.TryGetString(index++, out var seriesPresentationUniqueKey))
-        {
-            entity.SeriesPresentationUniqueKey = seriesPresentationUniqueKey;
-        }
-
-        if (reader.TryGetString(index++, out var showId))
-        {
-            entity.ShowId = showId;
-        }
-
-        if (reader.TryGetString(index++, out var ownerId) && Guid.TryParse(ownerId, out var ownerIdGuid))
-        {
-            entity.OwnerId = ownerIdGuid;
-        }
-
-        if (reader.TryGetString(index++, out var mediaType))
-        {
-            entity.MediaType = mediaType;
-        }
-
-        if (reader.TryGetString(index++, out var sortName))
-        {
-            entity.SortName = sortName;
-        }
-
-        if (reader.TryGetString(index++, out var cleanName))
-        {
-            entity.CleanName = cleanName;
-        }
-
-        if (reader.TryGetString(index++, out var unratedType))
-        {
-            entity.UnratedType = unratedType;
-        }
-
-        if (reader.TryGetBoolean(index++, out var isFolder))
-        {
-            entity.IsFolder = isFolder;
-        }
-
-        var baseItem = BaseItemRepository.DeserializeBaseItem(entity, _logger, null, false);
-        if (baseItem is not null)
-        {
-            var dataKeys = baseItem.GetUserDataKeys();
-            userDataKeys.AddRange(dataKeys);
-        }
-
-        return (entity, userDataKeys.ToArray());
+        return index;
     }
 
     private static BaseItemImageInfo Map(Guid baseItemId, ItemImageInfo e)
