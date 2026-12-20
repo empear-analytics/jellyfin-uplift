@@ -128,7 +128,17 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
             item.PresentationUniqueKey = expectedKey;
             repaired++;
         }
-        else if (item.PrimaryVersionId.HasValue)
+        else
+        {
+            promoted = PromoteStalePrimary(item, promoted);
+        }
+
+        return new RepairCounts(repaired, promoted);
+    }
+
+    private int PromoteStalePrimary(BaseItemEntity item, int promoted)
+    {
+        if (item.PrimaryVersionId.HasValue)
         {
             if (item.OwnerId.HasValue)
             {
@@ -138,7 +148,7 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
                     "Alternate versions are linked to {ItemId}, which is owned by {OwnerId}; the group stays hidden until the owner is repaired.",
                     item.Id,
                     item.OwnerId.Value);
-                return new RepairCounts(repaired, promoted);
+                return promoted;
             }
 
             // Nothing links this one as a version, so the leftover primary is stale and
@@ -153,7 +163,7 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
             promoted++;
         }
 
-        return new RepairCounts(repaired, promoted);
+        return promoted;
     }
 
     private static bool IsPrimaryLinkCurrent(BaseItemEntity item, Guid primaryId, string expectedKey)
