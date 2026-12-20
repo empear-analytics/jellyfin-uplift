@@ -211,31 +211,7 @@ namespace Jellyfin.Server
 
                 if (appConfig.HostWebClient())
                 {
-                    var extensionProvider = new FileExtensionContentTypeProvider();
-
-                    // subtitles octopus requires .data, .mem files.
-                    extensionProvider.Mappings.Add(".data", MediaTypeNames.Application.Octet);
-                    extensionProvider.Mappings.Add(".mem", MediaTypeNames.Application.Octet);
-                    mainApp.UseDefaultFiles(new DefaultFilesOptions
-                    {
-                        FileProvider = new PhysicalFileProvider(_serverConfigurationManager.ApplicationPaths.WebPath),
-                        RequestPath = "/web"
-                    });
-                    mainApp.UseStaticFiles(new StaticFileOptions
-                    {
-                        FileProvider = new PhysicalFileProvider(_serverConfigurationManager.ApplicationPaths.WebPath),
-                        RequestPath = "/web",
-                        ContentTypeProvider = extensionProvider,
-                        OnPrepareResponse = (context) =>
-                        {
-                            if (Path.GetFileName(context.File.Name).Equals("index.html", StringComparison.Ordinal))
-                            {
-                                context.Context.Response.Headers.CacheControl = new StringValues("no-cache");
-                            }
-                        }
-                    });
-
-                    mainApp.UseRobotsRedirection();
+                    UseWebClient(mainApp);
                 }
 
                 mainApp.UseStaticFiles();
@@ -266,6 +242,35 @@ namespace Jellyfin.Server
                     endpoints.MapHealthChecks("/health");
                 });
             });
+        }
+
+        private void UseWebClient(IApplicationBuilder mainApp)
+        {
+            var extensionProvider = new FileExtensionContentTypeProvider();
+
+            // subtitles octopus requires .data, .mem files.
+            extensionProvider.Mappings.Add(".data", MediaTypeNames.Application.Octet);
+            extensionProvider.Mappings.Add(".mem", MediaTypeNames.Application.Octet);
+            mainApp.UseDefaultFiles(new DefaultFilesOptions
+            {
+                FileProvider = new PhysicalFileProvider(_serverConfigurationManager.ApplicationPaths.WebPath),
+                RequestPath = "/web"
+            });
+            mainApp.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = new PhysicalFileProvider(_serverConfigurationManager.ApplicationPaths.WebPath),
+                RequestPath = "/web",
+                ContentTypeProvider = extensionProvider,
+                OnPrepareResponse = (context) =>
+                {
+                    if (Path.GetFileName(context.File.Name).Equals("index.html", StringComparison.Ordinal))
+                    {
+                        context.Context.Response.Headers.CacheControl = new StringValues("no-cache");
+                    }
+                }
+            });
+
+            mainApp.UseRobotsRedirection();
         }
     }
 }
