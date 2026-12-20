@@ -79,6 +79,27 @@ namespace Jellyfin.Server
 
             services.AddJellyfinApiAuthorization();
 
+            AddNamedHttpClients(services);
+
+            services.AddHealthChecks()
+                .AddCheck<DbContextFactoryHealthCheck<JellyfinDbContext>>(nameof(JellyfinDbContext));
+
+            services.AddHlsPlaylistGenerator();
+            services.AddLiveTvServices();
+
+            AddRequestLocalization(services);
+
+            services.AddHostedService<RecordingsHost>();
+            services.AddHostedService<AutoDiscoveryHost>();
+            services.AddHostedService<NfoUserDataSaver>();
+            services.AddHostedService<LibraryChangedNotifier>();
+            services.AddHostedService<UserDataChangeNotifier>();
+            services.AddHostedService<RecordingNotifier>();
+            services.AddHostedService<DeviceAccessHost>();
+        }
+
+        private void AddNamedHttpClients(IServiceCollection services)
+        {
             var productHeader = new ProductInfoHeaderValue(
                 _serverApplicationHost.Name.Replace(' ', '-'),
                 _serverApplicationHost.ApplicationVersionString);
@@ -124,13 +145,10 @@ namespace Jellyfin.Server
                     c.DefaultRequestHeaders.Accept.Add(acceptAnyHeader);
                 })
                 .ConfigurePrimaryHttpMessageHandler(defaultHttpClientHandlerDelegate);
+        }
 
-            services.AddHealthChecks()
-                .AddCheck<DbContextFactoryHealthCheck<JellyfinDbContext>>(nameof(JellyfinDbContext));
-
-            services.AddHlsPlaylistGenerator();
-            services.AddLiveTvServices();
-
+        private void AddRequestLocalization(IServiceCollection services)
+        {
             var serverUICulture = _serverConfigurationManager.Configuration.UICulture;
             if (string.IsNullOrEmpty(serverUICulture))
             {
@@ -149,14 +167,6 @@ namespace Jellyfin.Server
                 options.FallBackToParentCultures = true;
                 options.FallBackToParentUICultures = true;
             });
-
-            services.AddHostedService<RecordingsHost>();
-            services.AddHostedService<AutoDiscoveryHost>();
-            services.AddHostedService<NfoUserDataSaver>();
-            services.AddHostedService<LibraryChangedNotifier>();
-            services.AddHostedService<UserDataChangeNotifier>();
-            services.AddHostedService<RecordingNotifier>();
-            services.AddHostedService<DeviceAccessHost>();
         }
 
         /// <summary>
