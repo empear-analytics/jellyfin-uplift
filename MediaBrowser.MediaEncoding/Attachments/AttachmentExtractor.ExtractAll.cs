@@ -232,35 +232,5 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 _logger.LogInformation("ffmpeg attachment extraction completed for {InputPath} to {OutputPath}", inputPath, outputFolder);
             }
         }
-
-        private bool DeleteOutputFolderOnFailure(string outputFolder, int exitCode, bool hasVideoOrAudioStream)
-        {
-            var failed = false;
-
-            if (exitCode != 0)
-            {
-                if (hasVideoOrAudioStream || exitCode != 1)
-                {
-                    failed = true;
-
-                    _logger.LogWarning("Deleting extracted attachments {Path} due to failure: {ExitCode}", outputFolder, exitCode);
-                    try
-                    {
-                        Directory.Delete(outputFolder);
-                    }
-                    catch (IOException ex)
-                    {
-                        _logger.LogError(ex, "Error deleting extracted attachments {Path}", outputFolder);
-                    }
-                }
-            }
-
-            return failed;
-        }
-
-        private static bool IsExtractionFailure(int exitCode, bool hasVideoOrAudioStream)
-        {
-            return exitCode != 0 && (hasVideoOrAudioStream || exitCode != 1);
-        }
     }
 }
