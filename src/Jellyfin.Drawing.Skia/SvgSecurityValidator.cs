@@ -183,7 +183,7 @@ internal static class SvgSecurityValidator
         var mediaType = (firstSeparator < 0 ? header : header[..firstSeparator]).Trim();
 
         // Only "image/svg+xml" is re-parsed as SVG by the renderer; any other type is treated as raster data.
-        if (!mediaType.Contains('/') || !mediaType.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase))
+        if (IsNotSvgMediaType(mediaType))
         {
             return null;
         }
@@ -194,8 +194,7 @@ internal static class SvgSecurityValidator
         }
 
         var lastSeparator = header.LastIndexOf(';');
-        var isBase64 = lastSeparator >= 0
-            && header[(lastSeparator + 1)..].Trim().Equals("base64", StringComparison.OrdinalIgnoreCase);
+        var isBase64 = IsBase64Marker(header, lastSeparator);
 
         var payload = dataUri[(comma + 1)..].Trim();
         byte[]? buffer = null;
@@ -217,7 +216,7 @@ internal static class SvgSecurityValidator
                 length = Encoding.UTF8.GetBytes(unescaped, buffer);
             }
 
-            if (length > 2 && buffer[0] == 0x1F && buffer[1] == 0x8B)
+            if (IsGzipPayload(buffer, length))
             {
                 using var decompressed = Decompress(buffer, length);
                 return Validate(decompressed, depth + 1);
@@ -241,6 +240,22 @@ internal static class SvgSecurityValidator
                 ArrayPool<byte>.Shared.Return(buffer);
             }
         }
+    }
+
+    private static bool IsNotSvgMediaType(ReadOnlySpan<char> mediaType)
+    {
+        return !mediaType.Contains('/') || !mediaType.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsGzipPayload(byte[] buffer, int length)
+    {
+        return length > 2 && buffer[0] == 0x1F && buffer[1] == 0x8B;
+    }
+
+    private static bool IsBase64Marker(ReadOnlySpan<char> header, int lastSeparator)
+    {
+        return lastSeparator >= 0
+            && header[(lastSeparator + 1)..].Trim().Equals("base64", StringComparison.OrdinalIgnoreCase);
     }
 
     private static MemoryStream Decompress(byte[] compressed, int length)
