@@ -60,36 +60,7 @@ public class ItemPersistenceService : IItemPersistenceService
 
         var date = (DateTime?)DateTime.UtcNow;
 
-        var descendantIds = DescendantQueryHelper.GetOwnedDescendantIdsBatch(context, ids);
-        foreach (var id in ids)
-        {
-            descendantIds.Add(id);
-        }
-
-        // Use WhereOneOrMany instead of a raw HashSet.Contains so large id sets are bound as a
-        // single parameter (json_each) rather than one SQL variable per id, which would otherwise
-        // overflow SQLite's variable limit when deleting many items at once (e.g. migrations).
-        var frontier = descendantIds.ToArray();
-        while (frontier.Length > 0)
-        {
-            var ownedIds = context.BaseItems
-                .Where(e => e.OwnerId.HasValue)
-                .WhereOneOrMany(frontier, e => e.OwnerId!.Value)
-                .Select(e => e.Id)
-                .ToArray();
-
-            var childIds = context.BaseItems
-                .Where(e => e.ParentId.HasValue)
-                .WhereOneOrMany(frontier, e => e.ParentId!.Value)
-                .Select(e => e.Id)
-                .ToArray();
-
-            // Only ids that were not already known become the next frontier, so ownership cycles
-            // terminate instead of looping forever.
-            frontier = [.. ownedIds.Concat(childIds).Where(e => descendantIds.Add(e))];
-        }
-
-        var relatedItems = descendantIds.ToArray();
+        var relatedItems = CollectDeletedItemIds(context, ids);
 
         // When batch-deleting, multiple items may have UserData for the same (UserId, CustomDataKey).
         // Moving all of them to PlaceholderId would violate the UNIQUE constraint.
@@ -155,6 +126,42 @@ public class ItemPersistenceService : IItemPersistenceService
         context.TrickplayInfos.WhereOneOrMany(relatedItems, e => e.ItemId).ExecuteDelete();
         context.SaveChanges();
         transaction.Commit();
+    }
+
+    private static Guid[] CollectDeletedItemIds(JellyfinDbContext context, IReadOnlyList<Guid> ids)
+    {
+        var descendantIds = DescendantQueryHelper.GetOwnedDescendantIdsBatch(context, ids);
+        foreach (var id in ids)
+        {
+            descendantIds.Add(id);
+        }
+
+        // Use WhereOneOrMany instead of a raw HashSet.Contains so large id sets are bound as a
+        // single parameter (json_each) rather than one SQL variable per id, which would otherwise
+        // overflow SQLite's variable limit when deleting many items at once (e.g. migrations).
+        var frontier = descendantIds.ToArray();
+        while (frontier.Length > 0)
+        {
+            var ownedIds = context.BaseItems
+                .Where(e => e.OwnerId.HasValue)
+                .WhereOneOrMany(frontier, e => e.OwnerId!.Value)
+                .Select(e => e.Id)
+                .ToArray();
+
+            var childIds = context.BaseItems
+                .Where(e => e.ParentId.HasValue)
+                .WhereOneOrMany(frontier, e => e.ParentId!.Value)
+                .Select(e => e.Id)
+                .ToArray();
+
+            // Only ids that were not already known become the next frontier, so ownership cycles
+            // terminate instead of looping forever.
+            frontier = [.. ownedIds.Concat(childIds).Where(e => descendantIds.Add(e))];
+        }
+
+        var relatedItems = descendantIds.ToArray();
+
+        return relatedItems;
     }
 
     /// <inheritdoc />
