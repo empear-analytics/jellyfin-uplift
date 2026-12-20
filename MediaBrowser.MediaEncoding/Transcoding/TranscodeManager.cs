@@ -423,19 +423,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
         _logger.LogInformation("{Filename} {Arguments}", process.StartInfo.FileName, process.StartInfo.Arguments);
 
-        var logFilePrefix = "FFmpeg.Transcode-";
-        if (state.VideoRequest is not null
-            && EncodingHelper.IsCopyCodec(state.OutputVideoCodec))
-        {
-            logFilePrefix = EncodingHelper.IsCopyCodec(state.OutputAudioCodec)
-                ? "FFmpeg.Remux-"
-                : "FFmpeg.DirectStream-";
-        }
-
-        if (state.VideoRequest is null && EncodingHelper.IsCopyCodec(state.OutputAudioCodec))
-        {
-            logFilePrefix = "FFmpeg.Remux-";
-        }
+        var logFilePrefix = GetLogFilePrefix(state);
 
         var logFilePath = Path.Combine(
             _serverConfigurationManager.ApplicationPaths.LogDirectoryPath,
@@ -548,6 +536,25 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
                 await _attachmentExtractor.ExtractAllAttachments(state.SubtitleStream.Path, state.MediaSource, cancellationTokenSource.Token).ConfigureAwait(false);
             }
         }
+    }
+
+    private static string GetLogFilePrefix(StreamState state)
+    {
+        var logFilePrefix = "FFmpeg.Transcode-";
+        if (state.VideoRequest is not null
+            && EncodingHelper.IsCopyCodec(state.OutputVideoCodec))
+        {
+            logFilePrefix = EncodingHelper.IsCopyCodec(state.OutputAudioCodec)
+                ? "FFmpeg.Remux-"
+                : "FFmpeg.DirectStream-";
+        }
+
+        if (state.VideoRequest is null && EncodingHelper.IsCopyCodec(state.OutputAudioCodec))
+        {
+            logFilePrefix = "FFmpeg.Remux-";
+        }
+
+        return logFilePrefix;
     }
 
     private void StartThrottler(StreamState state, TranscodingJob transcodingJob)
