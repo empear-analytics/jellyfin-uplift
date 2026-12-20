@@ -1042,14 +1042,7 @@ namespace Jellyfin.LiveTv.Channels
 
             if (IsMediaSourceSaveNeeded(info, isNew, forceUpdate))
             {
-                if (IsMediaProbedPathItem(item, info, enableMediaProbe))
-                {
-                    await SaveMediaSources(item, new List<MediaSourceInfo>()).ConfigureAwait(false);
-                }
-                else
-                {
-                    await SaveMediaSources(item, info.MediaSources).ConfigureAwait(false);
-                }
+                await SaveChannelMediaSources(item, info, enableMediaProbe).ConfigureAwait(false);
             }
 
             if (IsRefreshNeeded(item, isNew, forceUpdate))
@@ -1266,6 +1259,18 @@ namespace Jellyfin.LiveTv.Channels
             item.ParentId = parentFolderId;
 
             return forceUpdate;
+        }
+
+        private async Task SaveChannelMediaSources(BaseItem item, ChannelItemInfo info, bool enableMediaProbe)
+        {
+            if (IsMediaProbedPathItem(item, info, enableMediaProbe))
+            {
+                await SaveMediaSources(item, new List<MediaSourceInfo>()).ConfigureAwait(false);
+            }
+            else
+            {
+                await SaveMediaSources(item, info.MediaSources).ConfigureAwait(false);
+            }
         }
 
         private static bool IsMediaSourceSaveNeeded(ChannelItemInfo info, bool isNew, bool forceUpdate)
