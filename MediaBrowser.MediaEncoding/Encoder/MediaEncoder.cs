@@ -585,12 +585,17 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 ? "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_chapters -show_format"
                 : "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_format";
 
-            if (protocol == MediaProtocol.File && !isAudio && _proberSupportsFirstVideoFrame)
+            if (IsFirstVideoFrameProbeSupported(protocol, isAudio))
             {
                 args += " -show_frames -only_first_vframe";
             }
 
             return args;
+        }
+
+        private bool IsFirstVideoFrameProbeSupported(MediaProtocol protocol, bool isAudio)
+        {
+            return protocol == MediaProtocol.File && !isAudio && _proberSupportsFirstVideoFrame;
         }
 
         private Process CreateFfprobeProcess(string args)
