@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -85,17 +86,7 @@ public class UserLibraryController : BaseJellyfinApiController
         [FromQuery] Guid? userId,
         [FromRoute, Required] Guid itemId)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        var user = _userManager.GetUserById(userId.Value);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        var item = itemId.IsEmpty()
-            ? _libraryManager.GetUserRootFolder()
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
-        if (item is null)
+        if (!TryGetUserAndItem(userId, itemId, out var user, out var item))
         {
             return NotFound();
         }
@@ -172,17 +163,7 @@ public class UserLibraryController : BaseJellyfinApiController
         [FromQuery] Guid? userId,
         [FromRoute, Required] Guid itemId)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        var user = _userManager.GetUserById(userId.Value);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        var item = itemId.IsEmpty()
-            ? _libraryManager.GetUserRootFolder()
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
-        if (item is null)
+        if (!TryGetUserAndItem(userId, itemId, out var user, out var item))
         {
             return NotFound();
         }
@@ -224,22 +205,7 @@ public class UserLibraryController : BaseJellyfinApiController
         [FromQuery] Guid? userId,
         [FromRoute, Required] Guid itemId)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        var user = _userManager.GetUserById(userId.Value);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        var item = itemId.IsEmpty()
-            ? _libraryManager.GetUserRootFolder()
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
-        if (item is null)
-        {
-            return NotFound();
-        }
-
-        return MarkFavorite(user, item, true);
+        return SetFavorite(userId, itemId, true);
     }
 
     /// <summary>
@@ -272,22 +238,7 @@ public class UserLibraryController : BaseJellyfinApiController
         [FromQuery] Guid? userId,
         [FromRoute, Required] Guid itemId)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        var user = _userManager.GetUserById(userId.Value);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        var item = itemId.IsEmpty()
-            ? _libraryManager.GetUserRootFolder()
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
-        if (item is null)
-        {
-            return NotFound();
-        }
-
-        return MarkFavorite(user, item, false);
+        return SetFavorite(userId, itemId, false);
     }
 
     /// <summary>
@@ -320,22 +271,7 @@ public class UserLibraryController : BaseJellyfinApiController
         [FromQuery] Guid? userId,
         [FromRoute, Required] Guid itemId)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        var user = _userManager.GetUserById(userId.Value);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        var item = itemId.IsEmpty()
-            ? _libraryManager.GetUserRootFolder()
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
-        if (item is null)
-        {
-            return NotFound();
-        }
-
-        return UpdateUserItemRatingInternal(user, item, null);
+        return RateItem(userId, itemId, null);
     }
 
     /// <summary>
@@ -370,22 +306,7 @@ public class UserLibraryController : BaseJellyfinApiController
         [FromRoute, Required] Guid itemId,
         [FromQuery] bool? likes)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        var user = _userManager.GetUserById(userId.Value);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        var item = itemId.IsEmpty()
-            ? _libraryManager.GetUserRootFolder()
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
-        if (item is null)
-        {
-            return NotFound();
-        }
-
-        return UpdateUserItemRatingInternal(user, item, likes);
+        return RateItem(userId, itemId, likes);
     }
 
     /// <summary>
@@ -419,17 +340,7 @@ public class UserLibraryController : BaseJellyfinApiController
         [FromQuery] Guid? userId,
         [FromRoute, Required] Guid itemId)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        var user = _userManager.GetUserById(userId.Value);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        var item = itemId.IsEmpty()
-            ? _libraryManager.GetUserRootFolder()
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
-        if (item is null)
+        if (!TryGetUserAndItem(userId, itemId, out var user, out var item))
         {
             return NotFound();
         }
@@ -469,17 +380,7 @@ public class UserLibraryController : BaseJellyfinApiController
         [FromQuery] Guid? userId,
         [FromRoute, Required] Guid itemId)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        var user = _userManager.GetUserById(userId.Value);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        var item = itemId.IsEmpty()
-            ? _libraryManager.GetUserRootFolder()
-            : _libraryManager.GetItemById<BaseItem>(itemId, user);
-        if (item is null)
+        if (!TryGetUserAndItem(userId, itemId, out var user, out var item))
         {
             return NotFound();
         }
@@ -719,5 +620,41 @@ public class UserLibraryController : BaseJellyfinApiController
         }
 
         return _userDataRepository.GetUserDataDto(item, user);
+    }
+
+    private bool TryGetUserAndItem(Guid? userId, Guid itemId, [NotNullWhen(true)] out User? user, [NotNullWhen(true)] out BaseItem? item)
+    {
+        userId = RequestHelpers.GetUserId(User, userId);
+        user = _userManager.GetUserById(userId.Value);
+        item = null;
+        if (user is null)
+        {
+            return false;
+        }
+
+        item = itemId.IsEmpty()
+            ? _libraryManager.GetUserRootFolder()
+            : _libraryManager.GetItemById<BaseItem>(itemId, user);
+        return item is not null;
+    }
+
+    private ActionResult<UserItemDataDto> SetFavorite(Guid? userId, Guid itemId, bool isFavorite)
+    {
+        if (!TryGetUserAndItem(userId, itemId, out var user, out var item))
+        {
+            return NotFound();
+        }
+
+        return MarkFavorite(user, item, isFavorite);
+    }
+
+    private ActionResult<UserItemDataDto?> RateItem(Guid? userId, Guid itemId, bool? likes)
+    {
+        if (!TryGetUserAndItem(userId, itemId, out var user, out var item))
+        {
+            return NotFound();
+        }
+
+        return UpdateUserItemRatingInternal(user, item, likes);
     }
 }
