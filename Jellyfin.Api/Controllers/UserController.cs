@@ -295,7 +295,7 @@ public class UserController : BaseJellyfinApiController
         }
         else
         {
-            if (!User.IsInRole(UserRoles.Administrator) || (userId.HasValue && User.GetUserId().Equals(userId.Value)))
+            if (IsPasswordConfirmationRequired(userId))
             {
                 var success = await _userManager.AuthenticateUser(
                     user.Username,
@@ -603,6 +603,11 @@ public class UserController : BaseJellyfinApiController
         }
 
         return _userManager.GetUserDto(user);
+    }
+
+    private bool IsPasswordConfirmationRequired(Guid? userId)
+    {
+        return !User.IsInRole(UserRoles.Administrator) || (userId.HasValue && User.GetUserId().Equals(userId.Value));
     }
 
     private IEnumerable<UserDto> Get(bool? isHidden, bool? isDisabled, bool filterByDevice, bool filterByNetwork)
