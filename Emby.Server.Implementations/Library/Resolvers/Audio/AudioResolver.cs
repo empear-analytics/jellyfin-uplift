@@ -221,7 +221,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             }
 
             // Until multi-part books are handled letting files stack hides them from browsing in the client
-            if (resolvedItem.Files.Count == 0 || resolvedItem.Extras.Count > 0 || resolvedItem.AlternateVersions.Count > 0)
+            if (IsEmptyOrHasExtraVersions(resolvedItem))
             {
                 return true;
             }
@@ -243,6 +243,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             result.Items.Add(libraryItem);
 
             return false;
+        }
+
+        private static bool IsEmptyOrHasExtraVersions(AudioBookInfo resolvedItem)
+        {
+            return resolvedItem.Files.Count == 0 || resolvedItem.Extras.Count > 0 || resolvedItem.AlternateVersions.Count > 0;
         }
 
         private static bool ContainsFile(IEnumerable<AudioBookInfo> result, FileSystemMetadata file)
