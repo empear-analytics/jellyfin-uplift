@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Server.Implementations.Item;
 using Jellyfin.Server.ServerSetupApp;
 using Microsoft.EntityFrameworkCore;
@@ -101,28 +102,35 @@ public class HarmonizeConflictingUserData : IAsyncMigrationRoutine
                 .ThenByDescending(e => e.PlaybackPositionTicks)
                 .First();
 
-            foreach (var row in group)
-            {
-                if (ReferenceEquals(row, winner))
-                {
-                    continue;
-                }
-
-                row.AudioStreamIndex = winner.AudioStreamIndex;
-                row.IsFavorite = winner.IsFavorite;
-                row.LastPlayedDate = winner.LastPlayedDate;
-                row.Likes = winner.Likes;
-                row.PlaybackPositionTicks = winner.PlaybackPositionTicks;
-                row.PlayCount = winner.PlayCount;
-                row.Played = winner.Played;
-                row.Rating = winner.Rating;
-                row.SubtitleStreamIndex = winner.SubtitleStreamIndex;
-                updated++;
-            }
+            updated = CopyWinnerState(group, winner, updated);
         }
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         context.ChangeTracker.Clear();
+
+        return updated;
+    }
+
+    private static int CopyWinnerState(IGrouping<ConflictKey, UserData> group, UserData winner, int updated)
+    {
+        foreach (var row in group)
+        {
+            if (ReferenceEquals(row, winner))
+            {
+                continue;
+            }
+
+            row.AudioStreamIndex = winner.AudioStreamIndex;
+            row.IsFavorite = winner.IsFavorite;
+            row.LastPlayedDate = winner.LastPlayedDate;
+            row.Likes = winner.Likes;
+            row.PlaybackPositionTicks = winner.PlaybackPositionTicks;
+            row.PlayCount = winner.PlayCount;
+            row.Played = winner.Played;
+            row.Rating = winner.Rating;
+            row.SubtitleStreamIndex = winner.SubtitleStreamIndex;
+            updated++;
+        }
 
         return updated;
     }
