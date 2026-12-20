@@ -212,35 +212,9 @@ public partial class TrickplayManager : ITrickplayManager
             var maxThumbs = tiles.Length * thumbsPerTile;
             var minThumbs = tiles.Length > 1 ? ((tiles.Length - 1) * thumbsPerTile) + 1 : 1;
 
-            int interval;
-            int thumbnailCount;
-            if (video.RunTimeTicks is long ticks)
-            {
-                var runtimeMs = ticks / TimeSpan.TicksPerMillisecond;
-                var minInterval = Math.Max(1000L, (long)Math.Ceiling(runtimeMs / (double)maxThumbs));
-                var maxInterval = Math.Max(minInterval, (long)Math.Floor(runtimeMs / (double)minThumbs));
-
-                if (options.Interval >= minInterval && options.Interval <= maxInterval)
-                {
-                    interval = options.Interval;
-                }
-                else
-                {
-                    var midpoint = (minInterval + maxInterval) / 2.0;
-                    var snapped = (long)Math.Round(midpoint / 1000d) * 1000L;
-                    interval = (int)Math.Clamp(snapped, minInterval, maxInterval);
-                }
-
-                thumbnailCount = Math.Clamp(
-                    (int)Math.Round(runtimeMs / (double)interval),
-                    minThumbs,
-                    maxThumbs);
-            }
-            else
-            {
-                interval = Math.Max(1000, options.Interval);
-                thumbnailCount = maxThumbs;
-            }
+            var discovered = ComputeDiscoveredThumbnails(video, options, maxThumbs, minThumbs);
+            var interval = discovered.Interval;
+            var thumbnailCount = discovered.ThumbnailCount;
 
             var firstSize = _imageEncoder.GetImageSize(tiles[0].FullName);
             var thumbPxH = Math.Max(1, (int)Math.Ceiling((double)firstSize.Height / tileHeight));
@@ -273,6 +247,41 @@ public partial class TrickplayManager : ITrickplayManager
                 interval,
                 video.Path);
         }
+    }
+
+    private static DiscoveredThumbnails ComputeDiscoveredThumbnails(Video video, TrickplayOptions options, int maxThumbs, int minThumbs)
+    {
+        int interval;
+        int thumbnailCount;
+        if (video.RunTimeTicks is long ticks)
+        {
+            var runtimeMs = ticks / TimeSpan.TicksPerMillisecond;
+            var minInterval = Math.Max(1000L, (long)Math.Ceiling(runtimeMs / (double)maxThumbs));
+            var maxInterval = Math.Max(minInterval, (long)Math.Floor(runtimeMs / (double)minThumbs));
+
+            if (options.Interval >= minInterval && options.Interval <= maxInterval)
+            {
+                interval = options.Interval;
+            }
+            else
+            {
+                var midpoint = (minInterval + maxInterval) / 2.0;
+                var snapped = (long)Math.Round(midpoint / 1000d) * 1000L;
+                interval = (int)Math.Clamp(snapped, minInterval, maxInterval);
+            }
+
+            thumbnailCount = Math.Clamp(
+                (int)Math.Round(runtimeMs / (double)interval),
+                minThumbs,
+                maxThumbs);
+        }
+        else
+        {
+            interval = Math.Max(1000, options.Interval);
+            thumbnailCount = maxThumbs;
+        }
+
+        return new DiscoveredThumbnails(interval, thumbnailCount);
     }
 
     /// <inheritdoc />
@@ -890,4 +899,6 @@ public partial class TrickplayManager : ITrickplayManager
                 .ConfigureAwait(false);
         }
     }
+
+    private readonly record struct DiscoveredThumbnails(int Interval, int ThumbnailCount);
 }
