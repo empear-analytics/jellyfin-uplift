@@ -2233,6 +2233,86 @@ a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
 
+## Recipe DX - Deduplicate Copies Whose Differing Values Travel in a Struct
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Large Method* on a method that
+holds three or more copies of one block, each applied to another variable, with the copies differing in
+the values they read (four or more, so Recipe D stays out) and in the variable they work on.
+
+**Not covered by:** Recipe D, which allows at most three differing values and a helper of four
+parameters; Recipe CX, which moves one block and constructs its struct once for blocks that read the
+same values; Recipe PO, which changes the parameters of an existing method.
+
+**How:**
+
+1. Declare a `private readonly record struct` (`FooChange`), nested at the end of the class, with one
+   member for each value that differs or is shared by the copies (the shared variables too), named after
+   what the values are.
+2. Move the block that all copies have in common to a new `private` method placed after the current one,
+   taking the variable the copies work on (typed as the base type that declares every member the block
+   uses) and the struct. In the helper the block is the copy character for character, except that the
+   variable is replaced by the parameter's name and each differing or shared value by `change.X`.
+3. Each copy becomes one statement, `Helper(variable, new FooChange(v1, v2, ...));`, with the values
+   that copy used, written on one line and in the struct's order.
+4. When the copies contain `await`, the helper is `async Task`, every `.ConfigureAwait(false)` stays, and
+   the call is awaited with `.ConfigureAwait(false)` (as in Recipe LB).
+5. Statements of a copy that precede or follow the common block stay at the call site, in their place.
+
+**Only when:** the copies are identical character for character apart from the variable and the values;
+every value is read from a local or a property of a local or of `request`, with no side effect and no
+change between the construction and the point where the copy read it (a value the block itself assigns
+is not read from the struct after that; the struct is a copy); the variable's members are the same
+members on every type used (no `new` hiding, no overload that differs by type); the struct has at most
+eight members; the helper has two parameters; the helper is `static` when it uses no instance member.
+
+**Before** (`ItemUpdateController.UpdateItem`, four copies, here two of them):
+
+```csharp
+foreach (var ep in season.Children.OfType<Episode>())
+{
+    ep.SeasonName = season.Name;
+
+    if (!ep.LockedFields.Contains(MetadataField.OfficialRating))
+    {
+        ep.OfficialRating = GetPropagatedRating(ep.OfficialRating, previousOfficialRating, request.OfficialRating);
+    }
+
+    ep.CustomRating = GetPropagatedRating(ep.CustomRating, previousCustomRating, request.CustomRating);
+    // ... tags, OnMetadataChanged, UpdateToRepositoryAsync
+}
+// the same block again for a season (previousOfficialRating, request.OfficialRating, ...),
+// for an episode of a series (previousSeasonOfficialRating, season.OfficialRating, ...)
+// and for a track of an album
+```
+
+**After:**
+
+```csharp
+foreach (var ep in season.Children.OfType<Episode>())
+{
+    ep.SeasonName = season.Name;
+
+    await UpdateRatingsAndTagsAsync(ep, new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags)).ConfigureAwait(false);
+}
+
+private static async Task UpdateRatingsAndTagsAsync(BaseItem child, RatingTagChange change) { /* the common block */ }
+private readonly record struct RatingTagChange(string? PreviousOfficialRating, string? NewOfficialRating, string? PreviousCustomRating, string? NewCustomRating, List<string> AddedTags, List<string> RemovedTags);
+```
+
+**Careful:** the guard runs with `--dedup`. The common block starts after the statements that differ
+between copies (`ep.SeasonName = season.Name;`, `ep.SeriesName = rseries.Name;`); those stay where they
+are. A value that changes between the copy's start and its use (the parent's rating, assigned before the
+child loop) is read when the struct is built, inside the loop, as the copy read it.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random trees
+(null and mixed-case ratings, locked fields, tags, two nesting modes with the parent's values mutated before
+the children are processed; final state and the effect log of every change and update): 0 failures.
+
+**Provenance:** 2026-12-20, `ItemUpdateController.UpdateItem` (cc 47, four copies of the rating and tag
+propagation; 6.53 to 7.24). Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2446,3 +2526,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipes PA, D (Action<T> form, Try-helper prefix), XR amendment: preconditions tightened (chain is the method's tail, nested `if` has no `else`, `A` uses no condition variable, no `await` in a condition; `Action<T>` statement returns `void` and has no `await`/`ref`/`out`/mutable capture; Try-helper not `async`, `[NotNullWhen]` only where the original guarded; XR `break` rule targets an enclosing loop). | Independent review of the first uses (`SyncPlayAccessHandler`, `PluginsController`, `UserLibraryController`, `LibraryController`, `SplashscreenBuilder`): the uses all comply; the text left gaps. Wording only. |
 | 2026-12-20 | Recipe LB, step 6 (amendment): one leading call statement of the body (`cancellationToken.ThrowIfCancellationRequested();`) may stay in the loop, the rest of the body moving. Recipe XR, step 5 (amendment): locals declared inside the block, assigned on every path, need no current value passed in. | `TrickplayManager.DiscoverExistingTrickplayAsync` (the loop body needs five parameters with the cancellation token; the interval and count block declares and assigns both locals). Compiled under warnings as errors and compared with the original on 25,000 random inputs (a cancellation at a random step, an `async` body with three `continue` paths, an interval and count chosen on two paths; result log, exception type and message, count of checks), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
 | 2026-12-20 | Recipe EA (new): extract an exit helper whose block contains `await` (`async Task<bool>`, `return;` becomes `return true;`, the call site `if (await Helper(...).ConfigureAwait(false)) { return; }`). | `TrickplayManager.RefreshTrickplayDataInternal`: the import of existing tiles returns on two paths after two awaits (8.40 to 8.46); EH forbids `await`, XF needs a written local. Compiled under warnings as errors and compared with the original on 25,000 random inputs (two return paths and a fall-through, three awaits, an exception at a random await, `try` / `finally` around the call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe DX (new): merge three or more copies of a block that differ in the variable and in four or more values into one helper taking the variable and a `readonly record struct` of the values. | `ItemUpdateController.UpdateItem`: four copies (season, episode of a series, episode of a season, track) of the rating and tag propagation; Recipe D allows three differing values. Compiled under warnings as errors and compared with the original on 25,000 random trees (null and mixed-case ratings, locked fields, tags, two nesting modes, the parent mutated before its children): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
