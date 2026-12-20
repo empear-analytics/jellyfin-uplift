@@ -1659,6 +1659,99 @@ task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
 
+## Recipe LL - Lift a Lambda Body Into a Private Method
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on a
+method whose bumps stand inside one lambda with a block body (a `Select(i => { ... })` that returns on
+every path), because CodeScene counts the lambda's branches toward the method that contains it.
+
+**Not covered by:** Recipe ET, which moves the last statements of a method body, not the body of a
+lambda in the middle of an expression; Recipe E, which moves statements that fall through and cannot
+move a block that returns on every path from inside a lambda; Recipe P, which names a boolean
+expression.
+
+**How:**
+
+1. Take a lambda with a block body whose every path ends in `return` (or `throw`) and that has a single
+   parameter (`i => { ... }`).
+2. Move the statements of the block, in the same order and unchanged, to a new `private static` method
+   placed after the method that held the lambda, with the lambda's parameter as its first parameter.
+3. A local of the enclosing method that the lambda reads (and does not assign) becomes one more
+   parameter of the new method; an instance member it reads makes the new method non-`static`.
+4. The return type of the new method is the lambda's inferred return type: when the lambda returns
+   values of several derived types, the type that was inferred (the common base type, as the compiler
+   reported it), never a different one.
+5. The lambda becomes `i => Helper(i, ...)`, with the same parameter name; the arguments are the
+   parameter and the captured locals.
+
+**Only when:** the lambda assigns no local of the enclosing method and is not `async`; it contains no
+`yield`; it has no `ref` or `out` capture; the new method has at most four parameters; the lambda is not
+an `Expression<...>` (expression trees take no block body, so it cannot be one). The lambda is still
+called exactly once per element and at the same time as before: a lazy `Select` stays lazy, because
+only the body moved.
+
+**Before** (`BaseDynamicImageProvider.GetStripCollageImagePaths`):
+
+```csharp
+return items
+    .Select(i =>
+    {
+        // Use Backdrop instead of Primary image for Library images.
+        if (useBackdrop)
+        {
+            var backdrop = i.GetImageInfo(ImageType.Backdrop, 0);
+            if (backdrop is not null && backdrop.IsLocalFile)
+            {
+                return backdrop.Path;
+            }
+        }
+
+        var image = i.GetImageInfo(ImageType.Primary, 0);
+        // ... Thumb, then return null ...
+    })
+    .Where(i => !string.IsNullOrEmpty(i));
+```
+
+**After:**
+
+```csharp
+return items
+    .Select(i => GetStripCollageImagePath(i, useBackdrop))
+    .Where(i => !string.IsNullOrEmpty(i));
+
+private static string GetStripCollageImagePath(BaseItem i, bool useBackdrop)
+{
+    // Use Backdrop instead of Primary image for Library images.
+    if (useBackdrop)
+    {
+        var backdrop = i.GetImageInfo(ImageType.Backdrop, 0);
+        // ... unchanged ...
+    }
+
+    // ... unchanged ...
+    return null;
+}
+```
+
+**Careful:** after the lift, the helper can still be a *Bumpy Road* or *Complex Method* of its own; the
+step must score `UP`, and a further split of the helper is a Recipe ET or XL step. A lambda that
+captures an instance member needs a non-`static` helper (`CA1822` is not raised then). Exceptions thrown
+in the body surface from the same enumeration point as before.
+
+**Evidence:** build, tests, guard. Compiled under warnings as errors and compared with the original
+on 25,000 random inputs times three lambda shapes (a lambda that captures a local and returns `null` on
+some paths with a log of every call made on the element; a lambda returning four derived types of one
+base type, then `DistinctBy`; a lambda that throws at a random element, compared by exception type and
+message at the enumeration point): 75,000 comparisons, 0 failures. Measured on
+`BaseDynamicImageProvider.GetStripCollageImagePaths` (9.38 to 9.68) and
+`DynamicImageProvider.GetItemsWithImages` (9.16 to 9.53).
+
+**Provenance:** 2026-12-20, `BaseDynamicImageProvider.GetStripCollageImagePaths` and
+`DynamicImageProvider.GetItemsWithImages` (Complex Method and Bumpy Road inside a `Select` lambda that
+Recipes E and ET could not reach). Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -1851,3 +1944,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-18 | Wording from the round-7 second pass: Recipe D's context struct and merge may be one commit (D and CX trailers); a group of PO steps over several methods of one file may be one commit when the *Excess Number of Function Arguments* smell only clears after all of them (measured as a group, as rule 14 already allows for Primitive Obsession). | `AudioFileProber` (D + CX, 6.78 to 7.21), `BaseNfoSaver` (D + CX 8.81 to 9.09; PO over two methods FLAT alone, 8.81 together), `LocalImageProvider` (PO over four methods, 9.38 to 9.68, then 10.00). A struct with no user of its own would be pointless as a separate commit. Wording only, no new transformation shape. Made under the campaign owner's mandate, not individually reviewed. |
 | 2026-12-18 | Recipe XF (new): extract a block that writes locals read later and returns early from the method; result struct with a `Skipped` flag, `async` when the block awaits. | R7-026 `FFProbeVideoInfo.ProbeVideo`: Bumpy Road of 2 bumps that E, EH, XR, XL and P each left FLAT (the block assigns two locals and returns on two paths, with `await`). Compiled under warnings as errors and compared with the original on 30,000 random inputs (DVD, Blu-ray and plain branches, `await`, logged side effects, an exception at a random call): 0 failures. Measured 9.24 to 9.38. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-18 | Recipe D (amendment): copies that differ in a type and in the one method they call may merge into a generic helper that takes a `static` lambda for that call. | R7-142 `SqliteExtensions` (`TryGetBoolean`, `TryGetInt32`, `TryGetInt64`, `TryGetSingle`, `TryGetDouble`): 8.81 to 9.68 on a trial. Compared with the originals on 25,000 random database values (NULL, integers, reals, text, blobs) times the five methods, 125,000 comparisons of result, `out` value and exception type and message: 0 failures. Added by Claude Sonnet 5.5 (Claude Code task agent). |
+| 2026-12-20 | Recipe LL (new): lift the block body of a lambda that returns on every path into a private method, called as `i => Helper(i, ...)`. | `BaseDynamicImageProvider.GetStripCollageImagePaths` (9.38 to 9.68) and `DynamicImageProvider.GetItemsWithImages` (9.16 to 9.53): the branches sat inside a `Select` lambda, which E and ET do not reach. Compiled under warnings as errors and compared with the original on 25,000 random inputs times three shapes (captured local, derived return types with `DistinctBy`, exception at a random element): 75,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
