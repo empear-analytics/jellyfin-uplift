@@ -1057,31 +1057,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 throw new InvalidOperationException("Empty or invalid input argument.");
             }
 
-            // ffmpeg qscale is a value from 1-31, with 1 being best quality and 31 being worst
-            // jpeg quality is a value from 0-100, with 0 being worst quality and 100 being best
-            var encoderQuality = Math.Clamp(qualityScale ?? 4, 1, 31);
-            var encoderQualityOption = "-qscale:v ";
-
-            if (vidEncoder.Contains("vaapi", StringComparison.OrdinalIgnoreCase)
-                || vidEncoder.Contains("qsv", StringComparison.OrdinalIgnoreCase))
-            {
-                // vaapi and qsv's mjpeg encoder use jpeg quality as input, instead of ffmpeg defined qscale
-                encoderQuality = 100 - ((encoderQuality - 1) * (100 / 30));
-                encoderQualityOption = "-global_quality:v ";
-            }
-
-            if (vidEncoder.Contains("videotoolbox", StringComparison.OrdinalIgnoreCase))
-            {
-                // videotoolbox's mjpeg encoder uses jpeg quality scaled to QP2LAMBDA (118) instead of ffmpeg defined qscale
-                encoderQuality = 118 - ((encoderQuality - 1) * (118 / 30));
-            }
-
-            if (vidEncoder.Contains("rkmpp", StringComparison.OrdinalIgnoreCase))
-            {
-                // rkmpp's mjpeg encoder uses jpeg quality as input (max is 99, not 100), instead of ffmpeg defined qscale
-                encoderQuality = 99 - ((encoderQuality - 1) * (99 / 30));
-                encoderQualityOption = "-qp_init:v ";
-            }
+            var encoderQualityArgument = GetEncoderQualityArgument(vidEncoder, qualityScale);
 
             // Output arguments
             var targetDirectory = Path.Combine(_configurationManager.ApplicationPaths.TempDirectory, Guid.NewGuid().ToString("N"));
@@ -1096,7 +1072,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 filterParam,
                 outputThreads.GetValueOrDefault(_threads),
                 vidEncoder,
-                encoderQualityOption + encoderQuality + " ",
+                encoderQualityArgument,
                 vidEncoder.Contains("videotoolbox", StringComparison.InvariantCultureIgnoreCase) ? "-allow_sw 1 " : string.Empty, // allow_sw fallback for some intel macs
                 EncodingHelper.GetVideoSyncOption("0", EncoderVersion).Trim() + " ", // passthrough timestamp
                 "image2",
@@ -1159,6 +1135,37 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
                 return targetDirectory;
             }
+        }
+
+        private static string GetEncoderQualityArgument(string vidEncoder, int? qualityScale)
+        {
+            // ffmpeg qscale is a value from 1-31, with 1 being best quality and 31 being worst
+            // jpeg quality is a value from 0-100, with 0 being worst quality and 100 being best
+            var encoderQuality = Math.Clamp(qualityScale ?? 4, 1, 31);
+            var encoderQualityOption = "-qscale:v ";
+
+            if (vidEncoder.Contains("vaapi", StringComparison.OrdinalIgnoreCase)
+                || vidEncoder.Contains("qsv", StringComparison.OrdinalIgnoreCase))
+            {
+                // vaapi and qsv's mjpeg encoder use jpeg quality as input, instead of ffmpeg defined qscale
+                encoderQuality = 100 - ((encoderQuality - 1) * (100 / 30));
+                encoderQualityOption = "-global_quality:v ";
+            }
+
+            if (vidEncoder.Contains("videotoolbox", StringComparison.OrdinalIgnoreCase))
+            {
+                // videotoolbox's mjpeg encoder uses jpeg quality scaled to QP2LAMBDA (118) instead of ffmpeg defined qscale
+                encoderQuality = 118 - ((encoderQuality - 1) * (118 / 30));
+            }
+
+            if (vidEncoder.Contains("rkmpp", StringComparison.OrdinalIgnoreCase))
+            {
+                // rkmpp's mjpeg encoder uses jpeg quality as input (max is 99, not 100), instead of ffmpeg defined qscale
+                encoderQuality = 99 - ((encoderQuality - 1) * (99 / 30));
+                encoderQualityOption = "-qp_init:v ";
+            }
+
+            return encoderQualityOption + encoderQuality + " ";
         }
 
         private void SetTrickplayProcessPriority(ProcessWrapper processWrapper, ProcessPriorityClass? priority, string processDescription)
