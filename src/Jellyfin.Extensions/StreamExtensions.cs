@@ -96,8 +96,8 @@ namespace Jellyfin.Extensions
             }
 
             // MemoryStreams only unlock a fast path if their underlying buffer is exposed via TryGetBuffer.
-            var segmentA = a is MemoryStream streamA && streamA.TryGetBuffer(out var bufA) ? bufA : default;
-            var segmentB = b is MemoryStream streamB && streamB.TryGetBuffer(out var bufB) ? bufB : default;
+            var segmentA = GetExposedBuffer(a);
+            var segmentB = GetExposedBuffer(b);
 
             // Fast path A: both streams expose buffers, compare segments directly
             if (segmentA.Array is not null && segmentB.Array is not null)
@@ -124,6 +124,11 @@ namespace Jellyfin.Extensions
         private static bool AreSeekableWithDifferentLengths(bool aCanSeek, bool bCanSeek, Stream a, Stream b)
         {
             return aCanSeek && bCanSeek && b.Length != a.Length;
+        }
+
+        private static ArraySegment<byte> GetExposedBuffer(Stream stream)
+        {
+            return stream is MemoryStream memoryStream && memoryStream.TryGetBuffer(out var buffer) ? buffer : default;
         }
 
         private static async Task<bool> IsStreamIdenticalToBufferAsync(ArraySegment<byte> segmentA, Stream b, CancellationToken cancellationToken)
