@@ -659,6 +659,11 @@ public class GuideManager : IGuideManager
 
         forceUpdate |= UpdateImages(item, info);
 
+        return CompleteProgram(item, info, isNew, forceUpdate);
+    }
+
+    private (LiveTvProgram Item, bool IsNew, bool IsUpdated) CompleteProgram(LiveTvProgram item, ProgramInfo info, bool isNew, bool forceUpdate)
+    {
         // Restore the etag wiped by `item.ProviderIds = info.ProviderIds` above and
         // persist it on new items so they join the fast path on the next refresh
         // instead of taking an extra full processing cycle.
