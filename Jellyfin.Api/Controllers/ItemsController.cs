@@ -276,7 +276,7 @@ public class ItemsController : BaseJellyfinApiController
         fields = AddTagsFieldForAllowedTags(user, fields);
 
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, enableUserData, imageTypeLimit), enableImageTypes);
 
         var item = _libraryManager.GetParentItem(parentId, userId);
 
@@ -751,7 +751,7 @@ public class ItemsController : BaseJellyfinApiController
 
         var parentIdGuid = parentId ?? Guid.Empty;
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, enableUserData, imageTypeLimit), enableImageTypes);
 
         var ancestorIds = GetResumeAncestorIds(user, parentIdGuid);
 
@@ -1030,17 +1030,7 @@ public class ItemsController : BaseJellyfinApiController
     {
         if (artists.Length != 0)
         {
-            query.ArtistIds = artists.Select(i =>
-            {
-                try
-                {
-                    return _libraryManager.GetArtist(i, new DtoOptions(false));
-                }
-                catch
-                {
-                    return null;
-                }
-            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
+            query.ArtistIds = GetIdsOfNamedItems(artists, i => _libraryManager.GetArtist(i, new DtoOptions(false)));
         }
     }
 
@@ -1059,18 +1049,24 @@ public class ItemsController : BaseJellyfinApiController
     {
         if (studios.Length != 0)
         {
-            query.StudioIds = studios.Select(i =>
-            {
-                try
-                {
-                    return _libraryManager.GetStudio(i);
-                }
-                catch
-                {
-                    return null;
-                }
-            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
+            query.StudioIds = GetIdsOfNamedItems(studios, i => _libraryManager.GetStudio(i));
         }
+    }
+
+    private static Guid[] GetIdsOfNamedItems<T>(string[] names, Func<string, T> resolve)
+        where T : BaseItem
+    {
+        return names.Select(i =>
+        {
+            try
+            {
+                return resolve(i);
+            }
+            catch
+            {
+                return null;
+            }
+        }).Where(i => i is not null).Select(i => i!.Id).ToArray();
     }
 
     private ParentRedirect RedirectBoxSetOrPlaylistRequestToRoot(BaseItemKind[] includeItemTypes, ParentRedirect current)

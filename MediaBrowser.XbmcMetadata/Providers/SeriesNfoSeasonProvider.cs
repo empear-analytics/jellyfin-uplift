@@ -64,26 +64,34 @@ namespace MediaBrowser.XbmcMetadata.Providers
         protected override FileSystemMetadata? GetXmlFile(ItemInfo info, IDirectoryService directoryService)
         {
             var seasonPath = info.Path;
-            if (seasonPath is not null)
+            if (TryGetTvShowNfo(seasonPath, directoryService, out var seasonFile))
             {
-                var path = Path.Combine(seasonPath, "tvshow.nfo");
-                if (Path.Exists(path))
-                {
-                    return directoryService.GetFile(path);
-                }
+                return seasonFile;
             }
 
             var seriesPath = _libraryManager.GetItemById(info.ParentId)?.Path;
-            if (seriesPath is not null)
+            if (TryGetTvShowNfo(seriesPath, directoryService, out var seriesFile))
             {
-                var path = Path.Combine(seriesPath, "tvshow.nfo");
-                if (Path.Exists(path))
-                {
-                    return directoryService.GetFile(path);
-                }
+                return seriesFile;
             }
 
             return null;
+        }
+
+        private static bool TryGetTvShowNfo(string? directoryPath, IDirectoryService directoryService, out FileSystemMetadata? file)
+        {
+            file = default;
+            if (directoryPath is not null)
+            {
+                var path = Path.Combine(directoryPath, "tvshow.nfo");
+                if (Path.Exists(path))
+                {
+                    file = directoryService.GetFile(path);
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

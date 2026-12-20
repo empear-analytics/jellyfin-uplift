@@ -62,38 +62,38 @@ namespace Jellyfin.LiveTv.Listings
             var builder = new StringBuilder(1024);
 
             // Keep this list aligned with the ProgramInfo fields consumed by GuideManager.
-            AppendValue(new ValueField(builder, "schema"), "xmltv-programinfo-v1");
-            AppendValue(new ValueField(builder, nameof(programInfo.Id)), programInfo.Id);
-            AppendValue(new ValueField(builder, nameof(programInfo.ChannelId)), programInfo.ChannelId);
-            AppendValue(new ValueField(builder, nameof(programInfo.Name)), programInfo.Name);
-            AppendValue(new ValueField(builder, nameof(programInfo.OfficialRating)), programInfo.OfficialRating);
-            AppendValue(new ValueField(builder, nameof(programInfo.Overview)), programInfo.Overview);
-            AppendValue(new ValueField(builder, nameof(programInfo.StartDate)), programInfo.StartDate);
-            AppendValue(new ValueField(builder, nameof(programInfo.EndDate)), programInfo.EndDate);
+            AppendValue(builder, new NamedValue<string?>("schema", "xmltv-programinfo-v1"));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.Id), programInfo.Id));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.ChannelId), programInfo.ChannelId));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.Name), programInfo.Name));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.OfficialRating), programInfo.OfficialRating));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.Overview), programInfo.Overview));
+            AppendValue(builder, new NamedValue<DateTime>(nameof(programInfo.StartDate), programInfo.StartDate));
+            AppendValue(builder, new NamedValue<DateTime>(nameof(programInfo.EndDate), programInfo.EndDate));
             AppendList(builder, nameof(programInfo.Genres), programInfo.Genres);
-            AppendValue(new ValueField(builder, nameof(programInfo.OriginalAirDate)), programInfo.OriginalAirDate);
-            AppendValue(new ValueField(builder, nameof(programInfo.IsHD)), programInfo.IsHD);
-            AppendValue(new ValueField(builder, nameof(programInfo.Audio)), programInfo.Audio?.ToString());
-            AppendValue(new ValueField(builder, nameof(programInfo.CommunityRating)), programInfo.CommunityRating);
-            AppendValue(new ValueField(builder, nameof(programInfo.IsRepeat)), programInfo.IsRepeat);
-            AppendValue(new ValueField(builder, nameof(programInfo.EpisodeTitle)), programInfo.EpisodeTitle);
-            AppendValue(new ValueField(builder, nameof(programInfo.ImagePath)), programInfo.ImagePath);
-            AppendValue(new ValueField(builder, nameof(programInfo.ImageUrl)), programInfo.ImageUrl);
-            AppendValue(new ValueField(builder, nameof(programInfo.ThumbImageUrl)), programInfo.ThumbImageUrl);
-            AppendValue(new ValueField(builder, nameof(programInfo.LogoImageUrl)), programInfo.LogoImageUrl);
-            AppendValue(new ValueField(builder, nameof(programInfo.BackdropImageUrl)), programInfo.BackdropImageUrl);
-            AppendValue(new ValueField(builder, nameof(programInfo.IsMovie)), programInfo.IsMovie);
-            AppendValue(new ValueField(builder, nameof(programInfo.IsSports)), programInfo.IsSports);
-            AppendValue(new ValueField(builder, nameof(programInfo.IsSeries)), programInfo.IsSeries);
-            AppendValue(new ValueField(builder, nameof(programInfo.IsLive)), programInfo.IsLive);
-            AppendValue(new ValueField(builder, nameof(programInfo.IsNews)), programInfo.IsNews);
-            AppendValue(new ValueField(builder, nameof(programInfo.IsKids)), programInfo.IsKids);
-            AppendValue(new ValueField(builder, nameof(programInfo.IsPremiere)), programInfo.IsPremiere);
-            AppendValue(new ValueField(builder, nameof(programInfo.ProductionYear)), programInfo.ProductionYear);
-            AppendValue(new ValueField(builder, nameof(programInfo.SeriesId)), programInfo.SeriesId);
-            AppendValue(new ValueField(builder, nameof(programInfo.ShowId)), programInfo.ShowId);
-            AppendValue(new ValueField(builder, nameof(programInfo.SeasonNumber)), programInfo.SeasonNumber);
-            AppendValue(new ValueField(builder, nameof(programInfo.EpisodeNumber)), programInfo.EpisodeNumber);
+            AppendValue(builder, new NamedValue<DateTime?>(nameof(programInfo.OriginalAirDate), programInfo.OriginalAirDate));
+            AppendValue(builder, new NamedValue<bool?>(nameof(programInfo.IsHD), programInfo.IsHD));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.Audio), programInfo.Audio?.ToString()));
+            AppendValue(builder, new NamedValue<float?>(nameof(programInfo.CommunityRating), programInfo.CommunityRating));
+            AppendValue(builder, new NamedValue<bool>(nameof(programInfo.IsRepeat), programInfo.IsRepeat));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.EpisodeTitle), programInfo.EpisodeTitle));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.ImagePath), programInfo.ImagePath));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.ImageUrl), programInfo.ImageUrl));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.ThumbImageUrl), programInfo.ThumbImageUrl));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.LogoImageUrl), programInfo.LogoImageUrl));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.BackdropImageUrl), programInfo.BackdropImageUrl));
+            AppendValue(builder, new NamedValue<bool>(nameof(programInfo.IsMovie), programInfo.IsMovie));
+            AppendValue(builder, new NamedValue<bool>(nameof(programInfo.IsSports), programInfo.IsSports));
+            AppendValue(builder, new NamedValue<bool>(nameof(programInfo.IsSeries), programInfo.IsSeries));
+            AppendValue(builder, new NamedValue<bool>(nameof(programInfo.IsLive), programInfo.IsLive));
+            AppendValue(builder, new NamedValue<bool>(nameof(programInfo.IsNews), programInfo.IsNews));
+            AppendValue(builder, new NamedValue<bool>(nameof(programInfo.IsKids), programInfo.IsKids));
+            AppendValue(builder, new NamedValue<bool>(nameof(programInfo.IsPremiere), programInfo.IsPremiere));
+            AppendValue(builder, new NamedValue<int?>(nameof(programInfo.ProductionYear), programInfo.ProductionYear));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.SeriesId), programInfo.SeriesId));
+            AppendValue(builder, new NamedValue<string?>(nameof(programInfo.ShowId), programInfo.ShowId));
+            AppendValue(builder, new NamedValue<int?>(nameof(programInfo.SeasonNumber), programInfo.SeasonNumber));
+            AppendValue(builder, new NamedValue<int?>(nameof(programInfo.EpisodeNumber), programInfo.EpisodeNumber));
             AppendDictionary(builder, nameof(programInfo.ProviderIds), programInfo.ProviderIds);
             AppendDictionary(builder, nameof(programInfo.SeriesProviderIds), programInfo.SeriesProviderIds);
 
@@ -103,42 +103,42 @@ namespace Jellyfin.LiveTv.Listings
             return true;
         }
 
-        private static void AppendValue(ValueField field, string? value)
+        private static void AppendValue(StringBuilder builder, NamedValue<string?> named)
         {
-            field.Builder.Append(field.Name).Append('|');
-            if (value is null)
+            builder.Append(named.Name).Append('|');
+            if (named.Value is null)
             {
-                field.Builder.Append('N').Append("|0|");
+                builder.Append('N').Append("|0|");
             }
             else
             {
-                field.Builder.Append('S')
+                builder.Append('S')
                     .Append('|')
-                    .Append(value.Length.ToString(CultureInfo.InvariantCulture))
+                    .Append(named.Value.Length.ToString(CultureInfo.InvariantCulture))
                     .Append('|')
-                    .Append(value);
+                    .Append(named.Value);
             }
 
-            field.Builder.Append('\n');
+            builder.Append('\n');
         }
 
-        private static void AppendValue(ValueField field, DateTime value)
-            => AppendValue(field, FormatDateTime(value));
+        private static void AppendValue(StringBuilder builder, NamedValue<DateTime> named)
+            => AppendValue(builder, new NamedValue<string?>(named.Name, FormatDateTime(named.Value)));
 
-        private static void AppendValue(ValueField field, DateTime? value)
-            => AppendValue(field, value.HasValue ? FormatDateTime(value.Value) : null);
+        private static void AppendValue(StringBuilder builder, NamedValue<DateTime?> named)
+            => AppendValue(builder, new NamedValue<string?>(named.Name, named.Value.HasValue ? FormatDateTime(named.Value.Value) : null));
 
-        private static void AppendValue(ValueField field, bool value)
-            => AppendValue(field, value ? "true" : "false");
+        private static void AppendValue(StringBuilder builder, NamedValue<bool> named)
+            => AppendValue(builder, new NamedValue<string?>(named.Name, named.Value ? "true" : "false"));
 
-        private static void AppendValue(ValueField field, bool? value)
-            => AppendValue(field, value switch { true => "true", false => "false", null => null });
+        private static void AppendValue(StringBuilder builder, NamedValue<bool?> named)
+            => AppendValue(builder, new NamedValue<string?>(named.Name, named.Value switch { true => "true", false => "false", null => null }));
 
-        private static void AppendValue(ValueField field, int? value)
-            => AppendValue(field, value?.ToString(CultureInfo.InvariantCulture));
+        private static void AppendValue(StringBuilder builder, NamedValue<int?> named)
+            => AppendValue(builder, new NamedValue<string?>(named.Name, named.Value?.ToString(CultureInfo.InvariantCulture)));
 
-        private static void AppendValue(ValueField field, float? value)
-            => AppendValue(field, value?.ToString("R", CultureInfo.InvariantCulture));
+        private static void AppendValue(StringBuilder builder, NamedValue<float?> named)
+            => AppendValue(builder, new NamedValue<string?>(named.Name, named.Value?.ToString("R", CultureInfo.InvariantCulture)));
 
         // Treat Unspecified as UTC so the etag does not vary with the server's local timezone.
         private static string FormatDateTime(DateTime value)
@@ -155,16 +155,16 @@ namespace Jellyfin.LiveTv.Listings
 
         private static void AppendList(StringBuilder builder, string name, IReadOnlyList<string> values)
         {
-            AppendValue(new ValueField(builder, name + ".Count"), values.Count.ToString(CultureInfo.InvariantCulture));
+            AppendValue(builder, new NamedValue<string?>(name + ".Count", values.Count.ToString(CultureInfo.InvariantCulture)));
             for (var i = 0; i < values.Count; i++)
             {
-                AppendValue(new ValueField(builder, $"{name}[{i}]"), values[i]);
+                AppendValue(builder, new NamedValue<string?>($"{name}[{i}]", values[i]));
             }
         }
 
         private static void AppendDictionary(StringBuilder builder, string name, IReadOnlyDictionary<string, string?> values)
         {
-            AppendValue(new ValueField(builder, name + ".Count"), values.Count.ToString(CultureInfo.InvariantCulture));
+            AppendValue(builder, new NamedValue<string?>(name + ".Count", values.Count.ToString(CultureInfo.InvariantCulture)));
             if (values.Count == 0)
             {
                 return;
@@ -175,12 +175,12 @@ namespace Jellyfin.LiveTv.Listings
                 .OrderBy(i => i.Key, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(i => i.Key, StringComparer.Ordinal))
             {
-                AppendValue(new ValueField(builder, $"{name}[{index}].Key"), key);
-                AppendValue(new ValueField(builder, $"{name}[{index}].Value"), value);
+                AppendValue(builder, new NamedValue<string?>($"{name}[{index}].Key", key));
+                AppendValue(builder, new NamedValue<string?>($"{name}[{index}].Value", value));
                 index++;
             }
         }
 
-        private readonly record struct ValueField(StringBuilder Builder, string Name);
+        private readonly record struct NamedValue<T>(string Name, T Value);
     }
 }

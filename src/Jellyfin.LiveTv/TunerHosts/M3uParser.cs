@@ -73,70 +73,53 @@ namespace Jellyfin.LiveTv.TunerHosts
         {
             var channels = new List<ChannelInfo>();
             string extInf = string.Empty;
-            var context = new ChannelLineContext(channels, channelIdPrefix, tunerHostId);
+
+            var listing = new ChannelListing(channelIdPrefix, tunerHostId);
 
             await foreach (var line in reader.ReadAllLinesAsync().ConfigureAwait(false))
             {
-                var trimmedLine = line.Trim();
-                if (IsBlankOrHeaderLine(trimmedLine))
-                {
-                    continue;
-                }
-
-                var result = ProcessChannelLine(context, trimmedLine, new ChannelLineResult(extInf, false));
-                extInf = result.ExtInf;
-                if (result.Skipped)
-                {
-                    continue;
-                }
+                extInf = ReadChannelLine(line, extInf, channels, listing);
             }
 
             return channels;
         }
 
-        private ChannelLineResult ProcessChannelLine(ChannelLineContext context, string trimmedLine, ChannelLineResult current)
+        private string ReadChannelLine(string line, string extInf, List<ChannelInfo> channels, ChannelListing listing)
         {
-            var extInf = current.ExtInf;
+            var trimmedLine = line.Trim();
+            if (string.IsNullOrWhiteSpace(trimmedLine))
+            {
+                return extInf;
+            }
+
+            if (trimmedLine.StartsWith("#EXTM3U", StringComparison.OrdinalIgnoreCase))
+            {
+                return extInf;
+            }
+
             if (trimmedLine.StartsWith(ExtInfPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 extInf = trimmedLine.Substring(ExtInfPrefix.Length).Trim();
             }
-            else if (IsChannelUrlLine(extInf, trimmedLine))
+            else if (!string.IsNullOrWhiteSpace(extInf) && !trimmedLine.StartsWith('#'))
             {
                 if (!IsValidChannelUrl(trimmedLine))
                 {
                     _logger.LogWarning("Skipping M3U channel entry with non-HTTP path: {Path}", trimmedLine);
                     extInf = string.Empty;
-                    return new ChannelLineResult(extInf, true);
+                    return extInf;
                 }
 
-                context.Channels.Add(CreateChannel(extInf, context.TunerHostId, trimmedLine, context.ChannelIdPrefix));
+                var channel = GetChannelInfo(extInf, listing.TunerHostId, trimmedLine);
+                channel.Id = listing.ChannelIdPrefix + trimmedLine.GetMD5().ToString("N", CultureInfo.InvariantCulture);
+
+                channel.Path = trimmedLine;
+                channels.Add(channel);
+                _logger.LogInformation("Parsed channel: {ChannelName}", channel.Name);
                 extInf = string.Empty;
             }
 
-            return new ChannelLineResult(extInf, false);
-        }
-
-        private static bool IsBlankOrHeaderLine(string trimmedLine)
-        {
-            return string.IsNullOrWhiteSpace(trimmedLine)
-                || trimmedLine.StartsWith("#EXTM3U", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool IsChannelUrlLine(string extInf, string trimmedLine)
-        {
-            return !string.IsNullOrWhiteSpace(extInf) && !trimmedLine.StartsWith('#');
-        }
-
-        private ChannelInfo CreateChannel(string extInf, string tunerHostId, string mediaUrl, string channelIdPrefix)
-        {
-            var channel = GetChannelInfo(extInf, tunerHostId, mediaUrl);
-            channel.Id = channelIdPrefix + mediaUrl.GetMD5().ToString("N", CultureInfo.InvariantCulture);
-
-            channel.Path = mediaUrl;
-            _logger.LogInformation("Parsed channel: {ChannelName}", channel.Name);
-
-            return channel;
+            return extInf;
         }
 
         private ChannelInfo GetChannelInfo(string extInf, string tunerHostId, string mediaUrl)
@@ -193,107 +176,6 @@ namespace Jellyfin.LiveTv.TunerHosts
             return channel;
         }
 
-        private string GetChannelNumber(string extInf, Dictionary<string, string> attributes, string mediaUrl)
-        {
-            var nameParts = extInf.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            var nameInExtInf = nameParts.Length > 1 ? nameParts[^1].AsSpan().Trim() : ReadOnlySpan<char>.Empty;
-
-            string numberString = GetNumberFromChnoAttribute(attributes);
-
-            if (!IsValidChannelNumber(numberString))
-            {
-                numberString = GetNumberFromIdAttributes(attributes) ?? numberString;
-
-                if (string.IsNullOrWhiteSpace(numberString))
-                {
-                    numberString = GetNumberFromExtInfName(nameInExtInf);
-                }
-            }
-
-            if (!IsValidChannelNumber(numberString))
-            {
-                numberString = null;
-            }
-
-            if (!string.IsNullOrWhiteSpace(numberString))
-            {
-                return numberString.Trim();
-            }
-
-            return GetNumberFromMediaUrl(mediaUrl);
-        }
-
-        private static string GetNumberFromChnoAttribute(Dictionary<string, string> attributes)
-        {
-            return attributes.TryGetValue("tvg-chno", out var attributeValue)
-                && double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _)
-                    ? attributeValue
-                    : null;
-        }
-
-        private static string GetNumberFromIdAttributes(Dictionary<string, string> attributes)
-        {
-            if (!attributes.TryGetValue("tvg-id", out var attributeValue))
-            {
-                return null;
-            }
-
-            if (double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
-            {
-                return attributeValue;
-            }
-
-            if (attributes.TryGetValue("channel-id", out attributeValue)
-                && double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
-            {
-                return attributeValue;
-            }
-
-            return null;
-        }
-
-        private static string GetNumberFromExtInfName(ReadOnlySpan<char> nameInExtInf)
-        {
-            // Using this as a fallback now as this leads to Problems with channels like "5 USA"
-            // where 5 isn't meant to be the channel number
-            // Check for channel number with the format from SatIp
-            // #EXTINF:0,84. VOX Schweiz
-            // #EXTINF:0,84.0 - VOX Schweiz
-            if (nameInExtInf.IsEmpty || nameInExtInf.IsWhiteSpace())
-            {
-                return null;
-            }
-
-            var numberIndex = nameInExtInf.IndexOf(' ');
-            if (numberIndex <= 0)
-            {
-                return null;
-            }
-
-            var numberPart = nameInExtInf[..numberIndex].Trim(stackalloc[] { ' ', '.' });
-            return double.TryParse(numberPart, CultureInfo.InvariantCulture, out _) ? numberPart.ToString() : null;
-        }
-
-        private static string GetNumberFromMediaUrl(string mediaUrl)
-        {
-            if (string.IsNullOrWhiteSpace(mediaUrl))
-            {
-                return null;
-            }
-
-            try
-            {
-                var numberString = Path.GetFileNameWithoutExtension(mediaUrl.AsSpan().RightPart('/')).ToString();
-
-                return IsValidChannelNumber(numberString) ? numberString : null;
-            }
-            catch
-            {
-                // Seeing occasional argument exception here
-                return null;
-            }
-        }
-
         private static bool IsValidChannelUrl(string url)
         {
             return Uri.TryCreate(url, UriKind.Absolute, out var uri)
@@ -304,84 +186,6 @@ namespace Jellyfin.LiveTv.TunerHosts
                     || string.Equals(uri.Scheme, "udp", StringComparison.OrdinalIgnoreCase));
         }
 
-        private static bool IsValidChannelNumber(string numberString)
-        {
-            return !IsPlaceholderChannelNumber(numberString)
-                && double.TryParse(numberString, CultureInfo.InvariantCulture, out _);
-        }
-
-        private static bool IsPlaceholderChannelNumber(string numberString)
-        {
-            return string.IsNullOrWhiteSpace(numberString)
-                || string.Equals(numberString, "-1", StringComparison.Ordinal)
-                || string.Equals(numberString, "0", StringComparison.Ordinal);
-        }
-
-        private static string GetChannelName(string extInf, Dictionary<string, string> attributes)
-        {
-            var nameParts = extInf.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            var nameInExtInf = nameParts.Length > 1 ? nameParts[^1].Trim() : null;
-
-            // Check for channel number with the format from SatIp
-            // #EXTINF:0,84. VOX Schweiz
-            // #EXTINF:0,84.0 - VOX Schweiz
-            if (!string.IsNullOrWhiteSpace(nameInExtInf))
-            {
-                var numberIndex = nameInExtInf.IndexOf(' ', StringComparison.Ordinal);
-                if (numberIndex > 0)
-                {
-                    var numberPart = nameInExtInf.AsSpan(0, numberIndex).Trim(stackalloc[] { ' ', '.' });
-
-                    if (double.TryParse(numberPart, CultureInfo.InvariantCulture, out _))
-                    {
-                        // channel.Number = number.ToString();
-                        nameInExtInf = nameInExtInf.AsSpan(numberIndex + 1).Trim(stackalloc[] { ' ', '-' }).ToString();
-                    }
-                }
-            }
-
-            string name = nameInExtInf;
-
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                attributes.TryGetValue("tvg-name", out name);
-            }
-
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                attributes.TryGetValue("tvg-id", out name);
-            }
-
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                name = null;
-            }
-
-            return name;
-        }
-
-        private static Dictionary<string, string> ParseExtInf(string line, out string remaining)
-        {
-            var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-            var matches = KeyValueRegex().Matches(line);
-
-            remaining = line;
-
-            foreach (Match match in matches)
-            {
-                var key = match.Groups[1].Value;
-                var value = match.Groups[2].Value;
-
-                dict[key] = value;
-                remaining = remaining.Replace(key + "=\"" + value + "\"", string.Empty, StringComparison.OrdinalIgnoreCase);
-            }
-
-            return dict;
-        }
-
-        private readonly record struct ChannelLineContext(List<ChannelInfo> Channels, string ChannelIdPrefix, string TunerHostId);
-
-        private readonly record struct ChannelLineResult(string ExtInf, bool Skipped);
+        private readonly record struct ChannelListing(string ChannelIdPrefix, string TunerHostId);
     }
 }

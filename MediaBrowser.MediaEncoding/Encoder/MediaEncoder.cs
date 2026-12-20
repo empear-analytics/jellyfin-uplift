@@ -214,51 +214,51 @@ namespace MediaBrowser.MediaEncoding.Encoder
             options.EncoderAppPathDisplay = _ffmpegPath ?? string.Empty;
             _configurationManager.SaveConfiguration("encoding", options);
 
-            // Only if mpeg path is set, try and set path to probe
-            if (_ffmpegPath is not null)
-            {
-                ConfigureFromFfmpegPath(options);
-            }
+            ProbeFFmpegCapabilities(options);
 
             _logger.LogInformation("FFmpeg: {FfmpegPath}", _ffmpegPath ?? string.Empty);
             return !string.IsNullOrWhiteSpace(ffmpegPath);
         }
 
-        private void ConfigureFromFfmpegPath(EncodingOptions options)
+        private void ProbeFFmpegCapabilities(EncodingOptions options)
         {
-            // Determine a probe path from the mpeg path
-            _ffprobePath = FfprobePathRegex().Replace(_ffmpegPath, "ffprobe$1");
-
-            // Interrogate to understand what coders are supported
-            var validator = new EncoderValidator(_logger, _ffmpegPath);
-
-            SetAvailableDecoders(validator.GetDecoders());
-            SetAvailableEncoders(validator.GetEncoders());
-            SetAvailableFilters(validator.GetFilters());
-            SetAvailableFiltersWithOption(validator.GetFiltersWithOption());
-            SetAvailableBitStreamFiltersWithOption(validator.GetBitStreamFiltersWithOption());
-            SetAvailableHwaccels(validator.GetHwaccels());
-            SetMediaEncoderVersion(validator);
-
-            _threads = EncodingHelper.GetNumberOfThreads(null, options, null);
-
-            _isPkeyPauseSupported = validator.CheckSupportedRuntimeKey("p      pause transcoding", _ffmpegVersion);
-            _isLowPriorityHwDecodeSupported = validator.CheckSupportedHwaccelFlag("low_priority");
-            _proberSupportsFirstVideoFrame = validator.CheckSupportedProberOption("only_first_vframe", _ffprobePath);
-
-            DetectVaapiDevice(validator, options);
-
-            // Check if VideoToolbox supports AV1 decode
-            if (OperatingSystem.IsMacOS() && SupportsHwaccel("videotoolbox"))
+            // Only if mpeg path is set, try and set path to probe
+            if (_ffmpegPath is not null)
             {
-                _isVideoToolboxAv1DecodeAvailable = validator.CheckIsVideoToolboxAv1DecodeAvailable();
+                // Determine a probe path from the mpeg path
+                _ffprobePath = FfprobePathRegex().Replace(_ffmpegPath, "ffprobe$1");
+
+                // Interrogate to understand what coders are supported
+                var validator = new EncoderValidator(_logger, _ffmpegPath);
+
+                SetAvailableDecoders(validator.GetDecoders());
+                SetAvailableEncoders(validator.GetEncoders());
+                SetAvailableFilters(validator.GetFilters());
+                SetAvailableFiltersWithOption(validator.GetFiltersWithOption());
+                SetAvailableBitStreamFiltersWithOption(validator.GetBitStreamFiltersWithOption());
+                SetAvailableHwaccels(validator.GetHwaccels());
+                SetMediaEncoderVersion(validator);
+
+                _threads = EncodingHelper.GetNumberOfThreads(null, options, null);
+
+                _isPkeyPauseSupported = validator.CheckSupportedRuntimeKey("p      pause transcoding", _ffmpegVersion);
+                _isLowPriorityHwDecodeSupported = validator.CheckSupportedHwaccelFlag("low_priority");
+                _proberSupportsFirstVideoFrame = validator.CheckSupportedProberOption("only_first_vframe", _ffprobePath);
+
+                CheckVaapiDevice(validator, options);
+
+                // Check if VideoToolbox supports AV1 decode
+                if (OperatingSystem.IsMacOS() && SupportsHwaccel("videotoolbox"))
+                {
+                    _isVideoToolboxAv1DecodeAvailable = validator.CheckIsVideoToolboxAv1DecodeAvailable();
+                }
             }
         }
 
-        private void DetectVaapiDevice(EncoderValidator validator, EncodingOptions options)
+        private void CheckVaapiDevice(EncoderValidator validator, EncodingOptions options)
         {
             // Check the Vaapi device vendor
-            if (IsVaapiDeviceConfigured(options))
+            if (IsVaapiDeviceCheckRequired(options))
             {
                 _isVaapiDeviceAmd = validator.CheckVaapiDeviceByDriverName("Mesa Gallium driver", options.VaapiDevice);
                 _isVaapiDeviceInteliHD = validator.CheckVaapiDeviceByDriverName("Intel iHD driver", options.VaapiDevice);
@@ -266,37 +266,32 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 _isVaapiDeviceSupportVulkanDrmModifier = validator.CheckVulkanDrmDeviceByExtensionName(options.VaapiDevice, _vulkanImageDrmFmtModifierExts);
                 _isVaapiDeviceSupportVulkanDrmInterop = validator.CheckVulkanDrmDeviceByExtensionName(options.VaapiDevice, _vulkanExternalMemoryDmaBufExts);
 
-                LogVaapiDeviceInfo(options);
+                if (_isVaapiDeviceAmd)
+                {
+                    _logger.LogInformation("VAAPI device {RenderNodePath} is AMD GPU", options.VaapiDevice);
+                }
+                else if (_isVaapiDeviceInteliHD)
+                {
+                    _logger.LogInformation("VAAPI device {RenderNodePath} is Intel GPU (iHD)", options.VaapiDevice);
+                }
+                else if (_isVaapiDeviceInteli965)
+                {
+                    _logger.LogInformation("VAAPI device {RenderNodePath} is Intel GPU (i965)", options.VaapiDevice);
+                }
+
+                if (_isVaapiDeviceSupportVulkanDrmModifier)
+                {
+                    _logger.LogInformation("VAAPI device {RenderNodePath} supports Vulkan DRM modifier", options.VaapiDevice);
+                }
+
+                if (_isVaapiDeviceSupportVulkanDrmInterop)
+                {
+                    _logger.LogInformation("VAAPI device {RenderNodePath} supports Vulkan DRM interop", options.VaapiDevice);
+                }
             }
         }
 
-        private void LogVaapiDeviceInfo(EncodingOptions options)
-        {
-            if (_isVaapiDeviceAmd)
-            {
-                _logger.LogInformation("VAAPI device {RenderNodePath} is AMD GPU", options.VaapiDevice);
-            }
-            else if (_isVaapiDeviceInteliHD)
-            {
-                _logger.LogInformation("VAAPI device {RenderNodePath} is Intel GPU (iHD)", options.VaapiDevice);
-            }
-            else if (_isVaapiDeviceInteli965)
-            {
-                _logger.LogInformation("VAAPI device {RenderNodePath} is Intel GPU (i965)", options.VaapiDevice);
-            }
-
-            if (_isVaapiDeviceSupportVulkanDrmModifier)
-            {
-                _logger.LogInformation("VAAPI device {RenderNodePath} supports Vulkan DRM modifier", options.VaapiDevice);
-            }
-
-            if (_isVaapiDeviceSupportVulkanDrmInterop)
-            {
-                _logger.LogInformation("VAAPI device {RenderNodePath} supports Vulkan DRM interop", options.VaapiDevice);
-            }
-        }
-
-        private bool IsVaapiDeviceConfigured(EncodingOptions options)
+        private bool IsVaapiDeviceCheckRequired(EncodingOptions options)
         {
             return OperatingSystem.IsLinux()
                 && SupportsHwaccel("vaapi")
@@ -441,11 +436,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
             var extraArgs = GetExtraArguments(request);
 
             return GetMediaInfoInternal(
-                GetInputArgument(request.MediaSource.Path, request.MediaSource),
-                request.MediaSource.Path,
-                request.MediaSource.Protocol,
-                extractChapters,
-                extraArgs,
+                new ProbeSource(GetInputArgument(request.MediaSource.Path, request.MediaSource), request.MediaSource.Path, request.MediaSource.Protocol, extractChapters, extraArgs),
                 request.MediaType == DlnaProfileType.Audio,
                 request.MediaSource.VideoType,
                 cancellationToken);
@@ -528,45 +519,16 @@ namespace MediaBrowser.MediaEncoding.Encoder
         /// </summary>
         /// <returns>Task{MediaInfoResult}.</returns>
         private async Task<MediaInfo> GetMediaInfoInternal(
-            string inputPath,
-            string primaryPath,
-            MediaProtocol protocol,
-            bool extractChapters,
-            string probeSizeArgument,
+            ProbeSource source,
             bool isAudio,
             VideoType? videoType,
             CancellationToken cancellationToken)
         {
-            var args = extractChapters
-                ? "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_chapters -show_format"
-                : "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_format";
+            var args = GetProbeArgumentTemplate(source.ExtractChapters, source.Protocol, isAudio);
 
-            if (ShouldProbeFirstVideoFrame(protocol, isAudio))
-            {
-                args += " -show_frames -only_first_vframe";
-            }
+            args = string.Format(CultureInfo.InvariantCulture, args, source.ProbeSizeArgument, source.InputPath, _threads).Trim();
 
-            args = string.Format(CultureInfo.InvariantCulture, args, probeSizeArgument, inputPath, _threads).Trim();
-
-            var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-
-                    // Must consume both or ffmpeg may hang due to deadlocks.
-                    StandardOutputEncoding = Encoding.UTF8,
-                    RedirectStandardOutput = true,
-
-                    FileName = _ffprobePath,
-                    Arguments = args,
-
-                    WindowStyle = ProcessWindowStyle.Hidden,
-                    ErrorDialog = false,
-                },
-                EnableRaisingEvents = true
-            };
+            var process = CreateFfprobeProcess(args);
 
             _logger.LogDebug("Starting {ProcessFileName} with args {ProcessArgs}", _ffprobePath, args);
 
@@ -593,18 +555,67 @@ namespace MediaBrowser.MediaEncoding.Encoder
                     throw;
                 }
 
-                if (IsEmptyProbeResult(result))
+                if (IsProbeResultEmpty(result))
                 {
                     throw new FfmpegException("ffprobe failed - streams and format are both null.");
                 }
 
-                NormalizeAspectRatios(result);
+                NormalizeInvalidAspectRatios(result);
 
-                return new ProbeResultNormalizer(_logger, _localization).GetMediaInfo(result, videoType, isAudio, primaryPath, protocol);
+                return new ProbeResultNormalizer(_logger, _localization).GetMediaInfo(result, videoType, isAudio, source.PrimaryPath, source.Protocol);
             }
         }
 
-        private static void NormalizeAspectRatios(InternalMediaInfoResult result)
+        private static bool IsProbeResultEmpty(InternalMediaInfoResult result)
+        {
+            return result is null || (result.Streams is null && result.Format is null);
+        }
+
+        private string GetProbeArgumentTemplate(bool extractChapters, MediaProtocol protocol, bool isAudio)
+        {
+            var args = extractChapters
+                ? "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_chapters -show_format"
+                : "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_format";
+
+            if (IsFirstVideoFrameProbeSupported(protocol, isAudio))
+            {
+                args += " -show_frames -only_first_vframe";
+            }
+
+            return args;
+        }
+
+        private bool IsFirstVideoFrameProbeSupported(MediaProtocol protocol, bool isAudio)
+        {
+            return protocol == MediaProtocol.File && !isAudio && _proberSupportsFirstVideoFrame;
+        }
+
+        private Process CreateFfprobeProcess(string args)
+        {
+            var process = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+
+                    // Must consume both or ffmpeg may hang due to deadlocks.
+                    StandardOutputEncoding = Encoding.UTF8,
+                    RedirectStandardOutput = true,
+
+                    FileName = _ffprobePath,
+                    Arguments = args,
+
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    ErrorDialog = false,
+                },
+                EnableRaisingEvents = true
+            };
+
+            return process;
+        }
+
+        private static void NormalizeInvalidAspectRatios(InternalMediaInfoResult result)
         {
             if (result.Streams is not null)
             {
@@ -622,39 +633,6 @@ namespace MediaBrowser.MediaEncoding.Encoder
                     }
                 }
             }
-        }
-
-        private bool ShouldProbeFirstVideoFrame(MediaProtocol protocol, bool isAudio)
-        {
-            return protocol == MediaProtocol.File && !isAudio && _proberSupportsFirstVideoFrame;
-        }
-
-        private static bool IsEmptyProbeResult(InternalMediaInfoResult result)
-        {
-            return result is null || (result.Streams is null && result.Format is null);
-        }
-
-        /// <inheritdoc />
-        public Task<string> ExtractAudioImage(string path, int? imageStreamIndex, CancellationToken cancellationToken)
-        {
-            var mediaSource = new MediaSourceInfo
-            {
-                Protocol = MediaProtocol.File
-            };
-
-            return ExtractImage(path, null, null, imageStreamIndex, mediaSource, true, null, null, ImageFormat.Jpg, cancellationToken);
-        }
-
-        /// <inheritdoc />
-        public Task<string> ExtractVideoImage(string inputFile, string container, MediaSourceInfo mediaSource, MediaStream videoStream, Video3DFormat? threedFormat, TimeSpan? offset, CancellationToken cancellationToken)
-        {
-            return ExtractImage(inputFile, container, videoStream, null, mediaSource, false, threedFormat, offset, ImageFormat.Jpg, cancellationToken);
-        }
-
-        /// <inheritdoc />
-        public Task<string> ExtractVideoImage(string inputFile, string container, MediaSourceInfo mediaSource, MediaStream imageStream, int? imageStreamIndex, ImageFormat? targetFormat, CancellationToken cancellationToken)
-        {
-            return ExtractImage(inputFile, container, imageStream, imageStreamIndex, mediaSource, false, null, null, targetFormat, cancellationToken);
         }
 
         public string GetTimeParameter(long ticks)
@@ -892,6 +870,8 @@ namespace MediaBrowser.MediaEncoding.Encoder
         {
             return _configurationManager.GetEncodingOptions().EnableSubtitleExtraction;
         }
+
+        private readonly record struct ProbeSource(string InputPath, string PrimaryPath, MediaProtocol Protocol, bool ExtractChapters, string ProbeSizeArgument);
 
         internal sealed class ProcessWrapper : IDisposable
         {

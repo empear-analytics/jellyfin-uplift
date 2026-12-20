@@ -100,7 +100,7 @@ namespace MediaBrowser.Controller.MediaEncoding
                 requestedMaxWidth,
                 requestedMaxHeight);
 
-            if (HasMissingScaleInput(videoWidth, videoHeight, outWidth, outHeight, maxScaleRatio))
+            if (HasMissingScaleInput(new Dimensions(videoWidth, videoHeight), new Dimensions(outWidth, outHeight), maxScaleRatio))
             {
                 return false;
             }
@@ -117,12 +117,12 @@ namespace MediaBrowser.Controller.MediaEncoding
             return true;
         }
 
-        private static bool HasMissingScaleInput(int? videoWidth, int? videoHeight, int? outWidth, int? outHeight, double? maxScaleRatio)
+        private static bool HasMissingScaleInput(Dimensions video, Dimensions output, double? maxScaleRatio)
         {
-            return !videoWidth.HasValue
-                || !videoHeight.HasValue
-                || !outWidth.HasValue
-                || !outHeight.HasValue
+            return !video.Width.HasValue
+                || !video.Height.HasValue
+                || !output.Width.HasValue
+                || !output.Height.HasValue
                 || !maxScaleRatio.HasValue
                 || (maxScaleRatio.Value < 1.0f);
         }
@@ -156,7 +156,7 @@ namespace MediaBrowser.Controller.MediaEncoding
                 requestedMaxHeight);
 
             var isFormatFixed = !string.IsNullOrEmpty(videoFormat);
-            var isSizeFixed = IsOutputSizeChanged(videoWidth, videoHeight, outWidth, outHeight);
+            var isSizeFixed = IsOutputSizeChanged(new Dimensions(videoWidth, videoHeight), new Dimensions(outWidth, outHeight));
 
             var swpOutW = swapOutputWandH ? outHeight.Value : outWidth.Value;
             var swpOutH = swapOutputWandH ? outWidth.Value : outHeight.Value;
@@ -189,12 +189,12 @@ namespace MediaBrowser.Controller.MediaEncoding
             return arg2;
         }
 
-        private static bool IsOutputSizeChanged(int? videoWidth, int? videoHeight, int? outWidth, int? outHeight)
+        private static bool IsOutputSizeChanged(Dimensions video, Dimensions output)
         {
-            return !videoWidth.HasValue
-                || outWidth.Value != videoWidth.Value
-                || !videoHeight.HasValue
-                || outHeight.Value != videoHeight.Value;
+            return !video.Width.HasValue
+                || output.Width.Value != video.Width.Value
+                || !video.Height.HasValue
+                || output.Height.Value != video.Height.Value;
         }
 
         private static bool NeedsHwScaleFilter(string hwScaleSuffix, bool isSizeFixed, bool isFormatFixed)
@@ -220,7 +220,7 @@ namespace MediaBrowser.Controller.MediaEncoding
                 requestedMaxWidth,
                 requestedMaxHeight);
 
-            if (IsMissingOrNonPositiveSize(outWidth, outHeight))
+            if (IsMissingOrNonPositiveSize(new Dimensions(outWidth, outHeight)))
             {
                 return string.Empty;
             }
@@ -228,7 +228,7 @@ namespace MediaBrowser.Controller.MediaEncoding
             // Automatically add padding based on subtitle input
             var filters = @"scale,scale=-1:{1}:fast_bilinear,crop,pad=max({0}\,iw):max({1}\,ih):(ow-iw)/2:(oh-ih)/2:black@0,crop={0}:{1}";
 
-            if (HasPositiveSize(subtitleWidth, subtitleHeight))
+            if (HasPositiveSize(new Dimensions(subtitleWidth, subtitleHeight)))
             {
                 var videoDar = (double)outWidth.Value / outHeight.Value;
                 var subtitleDar = (double)subtitleWidth.Value / subtitleHeight.Value;
@@ -247,20 +247,20 @@ namespace MediaBrowser.Controller.MediaEncoding
                 outHeight.Value);
         }
 
-        private static bool IsMissingOrNonPositiveSize(int? width, int? height)
+        private static bool IsMissingOrNonPositiveSize(Dimensions size)
         {
-            return !width.HasValue
-                || !height.HasValue
-                || width.Value <= 0
-                || height.Value <= 0;
+            return !size.Width.HasValue
+                || !size.Height.HasValue
+                || size.Width.Value <= 0
+                || size.Height.Value <= 0;
         }
 
-        private static bool HasPositiveSize(int? width, int? height)
+        private static bool HasPositiveSize(Dimensions size)
         {
-            return width.HasValue
-                && height.HasValue
-                && width.Value > 0
-                && height.Value > 0;
+            return size.Width.HasValue
+                && size.Height.HasValue
+                && size.Width.Value > 0
+                && size.Height.Value > 0;
         }
 
         public static string GetAlphaSrcFilter(
@@ -315,14 +315,14 @@ namespace MediaBrowser.Controller.MediaEncoding
             var targetAr = isMjpeg ? "(a*sar)" : "a"; // manually calculate AR when using mjpeg encoder
 
             // If fixed dimensions were supplied
-            if (AreBothDimensionsRequested(requestedWidth, requestedHeight))
+            if (AreBothDimensionsRequested(new Dimensions(requestedWidth, requestedHeight)))
             {
                 return GetFixedDimensionsSwScaleFilter(threedFormat, requestedWidth, requestedHeight, isV4l2);
             }
 
             // If Max dimensions were supplied, for width selects lowest even number between input width and width req size and selects lowest even number from in width*display aspect and requested size
 
-            if (AreBothDimensionsRequested(requestedMaxWidth, requestedMaxHeight))
+            if (AreBothDimensionsRequested(new Dimensions(requestedMaxWidth, requestedMaxHeight)))
             {
                 var maxWidthParam = requestedMaxWidth.Value.ToString(CultureInfo.InvariantCulture);
                 var maxHeightParam = requestedMaxHeight.Value.ToString(CultureInfo.InvariantCulture);
@@ -358,9 +358,9 @@ namespace MediaBrowser.Controller.MediaEncoding
             return GetScaleFilterForMaxWidthOrHeight(requestedMaxWidth, requestedMaxHeight, scaleVal, targetAr);
         }
 
-        private static bool AreBothDimensionsRequested(int? requestedWidthOrMaxWidth, int? requestedHeightOrMaxHeight)
+        private static bool AreBothDimensionsRequested(Dimensions requested)
         {
-            return requestedWidthOrMaxWidth.HasValue && requestedHeightOrMaxHeight.HasValue;
+            return requested.Width.HasValue && requested.Height.HasValue;
         }
 
         private static bool IsMjpegVideoEncoder(string videoEncoder)
@@ -494,5 +494,7 @@ namespace MediaBrowser.Controller.MediaEncoding
 
             return filter;
         }
+
+        private readonly record struct Dimensions(int? Width, int? Height);
     }
 }

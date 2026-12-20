@@ -255,11 +255,7 @@ namespace MediaBrowser.Controller.Entities
         private QueryResult<BaseItem> GetMovieLatest(Folder parent, User user, InternalItemsQuery query)
         {
             query.OrderBy = [(ItemSortBy.DateCreated, SortOrder.Descending), (ItemSortBy.SortName, SortOrder.Descending)];
-            query.Recursive = true;
-            query.Parent = parent;
-            query.SetUser(user);
-            query.Limit = GetSpecialItemsLimit();
-            query.IncludeItemTypes = [BaseItemKind.Movie];
+            ApplySpecialItemsScope(parent, user, query, BaseItemKind.Movie);
 
             return ConvertToResult(_libraryManager.GetItemList(query));
         }
@@ -268,13 +264,18 @@ namespace MediaBrowser.Controller.Entities
         {
             query.OrderBy = [(ItemSortBy.DatePlayed, SortOrder.Descending), (ItemSortBy.SortName, SortOrder.Descending)];
             query.IsResumable = true;
+            ApplySpecialItemsScope(parent, user, query, BaseItemKind.Movie);
+
+            return ConvertToResult(_libraryManager.GetItemList(query));
+        }
+
+        private void ApplySpecialItemsScope(Folder parent, User user, InternalItemsQuery query, BaseItemKind itemType)
+        {
             query.Recursive = true;
             query.Parent = parent;
             query.SetUser(user);
             query.Limit = GetSpecialItemsLimit();
-            query.IncludeItemTypes = [BaseItemKind.Movie];
-
-            return ConvertToResult(_libraryManager.GetItemList(query));
+            query.IncludeItemTypes = [itemType];
         }
 
         private QueryResult<BaseItem> ConvertToResult(IReadOnlyList<BaseItem> items)
@@ -364,11 +365,7 @@ namespace MediaBrowser.Controller.Entities
         private QueryResult<BaseItem> GetTvLatest(Folder parent, User user, InternalItemsQuery query)
         {
             query.OrderBy = [(ItemSortBy.DateCreated, SortOrder.Descending), (ItemSortBy.SortName, SortOrder.Descending)];
-            query.Recursive = true;
-            query.Parent = parent;
-            query.SetUser(user);
-            query.Limit = GetSpecialItemsLimit();
-            query.IncludeItemTypes = [BaseItemKind.Episode];
+            ApplySpecialItemsScope(parent, user, query, BaseItemKind.Episode);
             query.IsVirtualItem = false;
 
             return ConvertToResult(_libraryManager.GetItemList(query));
@@ -395,11 +392,7 @@ namespace MediaBrowser.Controller.Entities
         {
             query.OrderBy = [(ItemSortBy.DatePlayed, SortOrder.Descending), (ItemSortBy.SortName, SortOrder.Descending)];
             query.IsResumable = true;
-            query.Recursive = true;
-            query.Parent = parent;
-            query.SetUser(user);
-            query.Limit = GetSpecialItemsLimit();
-            query.IncludeItemTypes = [BaseItemKind.Episode];
+            ApplySpecialItemsScope(parent, user, query, BaseItemKind.Episode);
 
             return ConvertToResult(_libraryManager.GetItemList(query));
         }

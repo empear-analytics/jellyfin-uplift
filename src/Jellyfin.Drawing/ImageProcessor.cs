@@ -122,11 +122,7 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
 
         string originalImagePath = originalImage.Path;
         DateTime dateModified = originalImage.DateModified;
-        ImageDimensions? originalImageSize = null;
-        if (originalImage.Width > 0 && originalImage.Height > 0)
-        {
-            originalImageSize = new ImageDimensions(originalImage.Width, originalImage.Height);
-        }
+        ImageDimensions? originalImageSize = GetOriginalImageSize(originalImage);
 
         var mimeType = MimeTypes.GetMimeType(originalImagePath);
         if (!_imageEncoder.SupportsImageEncoding)
@@ -160,21 +156,8 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
 
         ImageFormat outputFormat = GetOutputFormat(options.SupportedOutputFormats, requiresTransparency);
         string cacheFilePath = GetCacheFilePath(
-            originalImagePath,
-            options.Width,
-            options.Height,
-            options.MaxWidth,
-            options.MaxHeight,
-            options.FillWidth,
-            options.FillHeight,
-            quality,
-            dateModified,
-            outputFormat,
-            options.PercentPlayed,
-            options.UnplayedCount,
-            options.Blur,
-            options.BackgroundColor,
-            options.ForegroundLayer);
+            new CacheFileKey(originalImagePath, options.Width, options.Height, options.MaxWidth, options.MaxHeight, options.FillWidth, options.FillHeight, quality, dateModified, outputFormat),
+            new CacheFileOverlay(options.PercentPlayed, options.UnplayedCount, options.Blur, options.BackgroundColor, options.ForegroundLayer));
 
         try
         {
@@ -202,6 +185,17 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
             _logger.LogError(ex, "Error encoding image");
             return (originalImagePath, MimeTypes.GetMimeType(originalImagePath), dateModified);
         }
+    }
+
+    private static ImageDimensions? GetOriginalImageSize(ItemImageInfo originalImage)
+    {
+        ImageDimensions? originalImageSize = null;
+        if (originalImage.Width > 0 && originalImage.Height > 0)
+        {
+            originalImageSize = new ImageDimensions(originalImage.Width, originalImage.Height);
+        }
+
+        return originalImageSize;
     }
 
     private static bool IsOriginalSufficient(ImageProcessingOptions options, string originalImagePath, ImageDimensions? originalImageSize, bool autoOrient)
@@ -276,81 +270,53 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
         ImageFormat format,
         ImageProcessingOptions options)
         => GetCacheFilePath(
-            originalPath,
-            options.Width,
-            options.Height,
-            options.MaxWidth,
-            options.MaxHeight,
-            options.FillWidth,
-            options.FillHeight,
-            options.Quality,
-            dateModified,
-            format,
-            options.PercentPlayed,
-            options.UnplayedCount,
-            options.Blur,
-            options.BackgroundColor,
-            options.ForegroundLayer);
+            new CacheFileKey(originalPath, options.Width, options.Height, options.MaxWidth, options.MaxHeight, options.FillWidth, options.FillHeight, options.Quality, dateModified, format),
+            new CacheFileOverlay(options.PercentPlayed, options.UnplayedCount, options.Blur, options.BackgroundColor, options.ForegroundLayer));
 
-    private string GetCacheFilePath(
-        string originalPath,
-        int? width,
-        int? height,
-        int? maxWidth,
-        int? maxHeight,
-        int? fillWidth,
-        int? fillHeight,
-        int quality,
-        DateTime dateModified,
-        ImageFormat format,
-        double percentPlayed,
-        int? unwatchedCount,
-        int? blur,
-        string backgroundColor,
-        string foregroundLayer)
+    private string GetCacheFilePath(CacheFileKey key, CacheFileOverlay overlay)
     {
         var filename = new StringBuilder(256);
-        filename.Append(originalPath);
+        filename.Append(key.OriginalPath);
 
         filename.Append(",quality=");
-        filename.Append(quality);
+        filename.Append(key.Quality);
 
         filename.Append(",datemodified=");
-        filename.Append(dateModified.Ticks);
+        filename.Append(key.DateModified.Ticks);
 
         filename.Append(",f=");
-        filename.Append(format);
+        filename.Append(key.Format);
 
-        AppendIfHasValue(filename, ",width=", width);
+        AppendIfHasValue(filename, ",width=", key.Width);
 
-        AppendIfHasValue(filename, ",height=", height);
+        AppendIfHasValue(filename, ",height=", key.Height);
 
-        AppendIfHasValue(filename, ",maxwidth=", maxWidth);
+        AppendIfHasValue(filename, ",maxwidth=", key.MaxWidth);
 
-        AppendIfHasValue(filename, ",maxheight=", maxHeight);
+        AppendIfHasValue(filename, ",maxheight=", key.MaxHeight);
 
-        AppendIfHasValue(filename, ",fillwidth=", fillWidth);
+        AppendIfHasValue(filename, ",fillwidth=", key.FillWidth);
 
-        AppendIfHasValue(filename, ",fillheight=", fillHeight);
+        AppendIfHasValue(filename, ",fillheight=", key.FillHeight);
 
-        if (percentPlayed > 0)
+        if (overlay.PercentPlayed > 0)
         {
             filename.Append(",pp=");
-            filename.Append(percentPlayed.ToString(CultureInfo.InvariantCulture));
+            filename.Append(overlay.PercentPlayed.ToString(CultureInfo.InvariantCulture));
         }
 
-        AppendIfHasValue(filename, ",uc=", unwatchedCount);
+        AppendIfHasValue(filename, ",uc=", overlay.UnwatchedCount);
 
-        AppendIfHasValue(filename, ",blur=", blur);
+        AppendIfHasValue(filename, ",blur=", overlay.Blur);
 
-        AppendIfNotEmpty(filename, ",b=", backgroundColor);
+        AppendIfNotEmpty(filename, ",b=", overlay.BackgroundColor);
 
-        AppendIfNotEmpty(filename, ",fl=", foregroundLayer);
+        AppendIfNotEmpty(filename, ",fl=", overlay.ForegroundLayer);
 
         filename.Append(",v=");
         filename.Append(Version);
 
-        return GetCachePath(ResizedImageCachePath, filename.ToString(), format.GetExtension());
+        return GetCachePath(ResizedImageCachePath, filename.ToString(), key.Format.GetExtension());
     }
 
     private static void AppendIfHasValue(StringBuilder filename, string key, int? value)
@@ -566,6 +532,10 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
 
         _disposed = true;
     }
+
+    private readonly record struct CacheFileKey(string OriginalPath, int? Width, int? Height, int? MaxWidth, int? MaxHeight, int? FillWidth, int? FillHeight, int Quality, DateTime DateModified, ImageFormat Format);
+
+    private readonly record struct CacheFileOverlay(double PercentPlayed, int? UnwatchedCount, int? Blur, string BackgroundColor, string ForegroundLayer);
 
     private readonly record struct AutoOrientation(bool AutoOrient, ImageOrientation? Orientation);
 }

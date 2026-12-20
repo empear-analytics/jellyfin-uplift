@@ -176,13 +176,18 @@ internal partial class MigrateLibraryDb : IDatabaseMigrationRoutine
         // for Unix epoch values. Handle them explicitly.
         var rawValue = reader.GetValue(index);
         if (rawValue is long unixTimestamp
-            && unixTimestamp > 0
-            && unixTimestamp <= DateTimeOffset.MaxValue.ToUnixTimeSeconds())
+            && IsValidUnixTimestamp(unixTimestamp))
         {
             return DateTimeOffset.FromUnixTimeSeconds(unixTimestamp).UtcDateTime;
         }
 
         return null;
+    }
+
+    private static bool IsValidUnixTimestamp(long unixTimestamp)
+    {
+        return unixTimestamp > 0
+            && unixTimestamp <= DateTimeOffset.MaxValue.ToUnixTimeSeconds();
     }
 
     private AncestorId GetAncestorId(SqliteDataReader reader)

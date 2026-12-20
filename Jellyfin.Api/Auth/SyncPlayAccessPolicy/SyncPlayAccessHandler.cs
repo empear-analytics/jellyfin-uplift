@@ -67,27 +67,30 @@ namespace Jellyfin.Api.Auth.SyncPlayAccessPolicy
 
         private void HandleGroupRequirement(AuthorizationHandlerContext context, SyncPlayAccessRequirement requirement, User user, Guid userId)
         {
+            if (IsGroupRequirementMet(requirement, user, userId))
+            {
+                context.Succeed(requirement);
+            }
+        }
+
+        private bool IsGroupRequirementMet(SyncPlayAccessRequirement requirement, User user, Guid userId)
+        {
             if (requirement.RequiredAccess == SyncPlayAccessRequirementType.CreateGroup)
             {
-                if (user.SyncPlayAccess == SyncPlayUserAccessType.CreateAndJoinGroups)
-                {
-                    context.Succeed(requirement);
-                }
+                return user.SyncPlayAccess == SyncPlayUserAccessType.CreateAndJoinGroups;
             }
-            else if (requirement.RequiredAccess == SyncPlayAccessRequirementType.JoinGroup)
+
+            if (requirement.RequiredAccess == SyncPlayAccessRequirementType.JoinGroup)
             {
-                if (CanJoinGroups(user))
-                {
-                    context.Succeed(requirement);
-                }
+                return CanJoinGroups(user);
             }
-            else if (requirement.RequiredAccess == SyncPlayAccessRequirementType.IsInGroup)
+
+            if (requirement.RequiredAccess == SyncPlayAccessRequirementType.IsInGroup)
             {
-                if (_syncPlayManager.IsUserActive(userId))
-                {
-                    context.Succeed(requirement);
-                }
+                return _syncPlayManager.IsUserActive(userId);
             }
+
+            return false;
         }
 
         private static bool CanJoinGroups(User user)

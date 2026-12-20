@@ -22,7 +22,7 @@ namespace Jellyfin.Networking.Manager;
 /// <summary>
 /// Class to take care of network interface management.
 /// </summary>
-public class NetworkManager : INetworkManager, IDisposable
+public partial class NetworkManager : INetworkManager, IDisposable
 {
     /// <summary>
     /// Threading lock for network properties.
@@ -219,95 +219,6 @@ public class NetworkManager : INetworkManager, IDisposable
     }
 
     /// <summary>
-    /// Generate a list of all the interface ip addresses and submasks where that are in the active/unknown state.
-    /// </summary>
-    /// <param name="logger">The logger.</param>
-    /// <param name="isIPv4Enabled">If true evaluates IPV4 type ip addresses.</param>
-    /// <param name="isIPv6Enabled">If true evaluates IPV6 type ip addresses.</param>
-    /// <returns>A list of all locally known up addresses and submasks that are to be considered usable.</returns>
-    public static IReadOnlyList<IPData> GetInterfacesCore(ILogger logger, bool isIPv4Enabled, bool isIPv6Enabled)
-    {
-        logger.LogDebug("Refreshing interfaces.");
-
-        var interfaces = new List<IPData>();
-
-        try
-        {
-            var nics = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(i => i.OperationalStatus == OperationalStatus.Up);
-
-            foreach (NetworkInterface adapter in nics)
-            {
-                try
-                {
-                    var ipProperties = adapter.GetIPProperties();
-
-                    // Populate interface list
-                    foreach (var info in ipProperties.UnicastAddresses)
-                    {
-                        if (isIPv4Enabled && info.Address.AddressFamily == AddressFamily.InterNetwork)
-                        {
-                            var interfaceObject = new IPData(info.Address, new IPNetwork(info.Address, info.PrefixLength), adapter.Name)
-                            {
-                                Index = ipProperties.GetIPv4Properties().Index,
-                                Name = adapter.Name,
-                                SupportsMulticast = adapter.SupportsMulticast
-                            };
-
-                            interfaces.Add(interfaceObject);
-                        }
-                        else if (isIPv6Enabled && info.Address.AddressFamily == AddressFamily.InterNetworkV6)
-                        {
-                            var interfaceObject = new IPData(info.Address, new IPNetwork(info.Address, info.PrefixLength), adapter.Name)
-                            {
-                                Index = ipProperties.GetIPv6Properties().Index,
-                                Name = adapter.Name,
-                                SupportsMulticast = adapter.SupportsMulticast
-                            };
-
-                            interfaces.Add(interfaceObject);
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Ignore error, and attempt to continue.
-                    logger.LogError(ex, "Error encountered parsing interfaces.");
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error obtaining interfaces.");
-        }
-
-        AddLoopbackFallbackIfEmpty(logger, interfaces, isIPv4Enabled, isIPv6Enabled);
-
-        logger.LogDebug("Discovered {NumberOfInterfaces} interfaces.", interfaces.Count);
-        logger.LogDebug("Interfaces addresses: {Addresses}", interfaces.OrderByDescending(s => s.AddressFamily == AddressFamily.InterNetwork).Select(s => s.Address.ToString()));
-        return interfaces;
-    }
-
-    private static void AddLoopbackFallbackIfEmpty(ILogger logger, List<IPData> interfaces, bool isIPv4Enabled, bool isIPv6Enabled)
-    {
-        // If no interfaces are found, fallback to loopback interfaces.
-        if (interfaces.Count == 0)
-        {
-            logger.LogWarning("No interface information available. Using loopback interface(s).");
-
-            if (isIPv4Enabled)
-            {
-                interfaces.Add(new IPData(IPAddress.Loopback, NetworkConstants.IPv4RFC5735Loopback, "lo"));
-            }
-
-            if (isIPv6Enabled)
-            {
-                interfaces.Add(new IPData(IPAddress.IPv6Loopback, NetworkConstants.IPv6RFC4291Loopback, "lo"));
-            }
-        }
-    }
-
-    /// <summary>
     /// Initializes internal LAN cache.
     /// </summary>
     [MemberNotNull(nameof(_lanSubnets), nameof(_excludedSubnets))]
@@ -366,86 +277,6 @@ public class NetworkManager : INetworkManager, IDisposable
     }
 
     /// <summary>
-    /// Filters a list of bind addresses and exclusions on available interfaces.
-    /// </summary>
-    /// <param name="config">The network config to be filtered by.</param>
-    /// <param name="interfaces">A list of possible interfaces to be filtered.</param>
-    /// <param name="isIPv4Enabled">If true evaluates IPV4 type ip addresses.</param>
-    /// <param name="isIPv6Enabled">If true evaluates IPV6 type ip addresses.</param>
-    /// <returns>A list of all locally known up addresses and submasks that are to be considered usable.</returns>
-    public static IReadOnlyList<IPData> FilterBindSettings(NetworkConfiguration config, IList<IPData> interfaces, bool isIPv4Enabled, bool isIPv6Enabled)
-    {
-        interfaces = ApplyExplicitBindAddresses(config, interfaces);
-
-        RemoveVirtualInterfaces(config, interfaces);
-
-        // Remove all IPv4 interfaces if IPv4 is disabled
-        if (!isIPv4Enabled)
-        {
-            interfaces.RemoveAll(x => x.AddressFamily == AddressFamily.InterNetwork);
-        }
-
-        // Remove all IPv6 interfaces if IPv6 is disabled
-        if (!isIPv6Enabled)
-        {
-            interfaces.RemoveAll(x => x.AddressFamily == AddressFamily.InterNetworkV6);
-        }
-
-        // Users may have complex networking configuration that multiple interfaces sharing the same IP address
-        // Only return one IP for binding, and let the OS handle the rest
-        return interfaces.DistinctBy(iface => iface.Address).ToList();
-    }
-
-    private static IList<IPData> ApplyExplicitBindAddresses(NetworkConfiguration config, IList<IPData> interfaces)
-    {
-        // Respect explicit bind addresses
-        var localNetworkAddresses = config.LocalNetworkAddresses;
-        if (localNetworkAddresses.Length > 0 && !string.IsNullOrWhiteSpace(localNetworkAddresses[0]))
-        {
-            var bindAddresses = localNetworkAddresses.Select(p => NetworkUtils.TryParseToSubnet(p, out var network)
-                    ? network.Address
-                    : (interfaces.Where(x => x.Name.Equals(p, StringComparison.OrdinalIgnoreCase))
-                        .Select(x => x.Address)
-                        .FirstOrDefault() ?? IPAddress.None))
-                .Where(x => x != IPAddress.None)
-                .ToHashSet();
-            interfaces = interfaces.Where(x => bindAddresses.Contains(x.Address)).ToList();
-
-            if (bindAddresses.Contains(IPAddress.Loopback) && !interfaces.Any(i => i.Address.Equals(IPAddress.Loopback)))
-            {
-                interfaces.Add(new IPData(IPAddress.Loopback, NetworkConstants.IPv4RFC5735Loopback, "lo"));
-            }
-
-            if (bindAddresses.Contains(IPAddress.IPv6Loopback) && !interfaces.Any(i => i.Address.Equals(IPAddress.IPv6Loopback)))
-            {
-                interfaces.Add(new IPData(IPAddress.IPv6Loopback, NetworkConstants.IPv6RFC4291Loopback, "lo"));
-            }
-        }
-
-        return interfaces;
-    }
-
-    private static void RemoveVirtualInterfaces(NetworkConfiguration config, IList<IPData> interfaces)
-    {
-        // Remove all interfaces matching any virtual machine interface prefix
-        if (config.IgnoreVirtualInterfaces)
-        {
-            // Remove potentially existing * and split config string into prefixes
-            var virtualInterfacePrefixes = config.VirtualInterfaceNames
-                .Select(i => i.Replace("*", string.Empty, StringComparison.OrdinalIgnoreCase));
-
-            // Check all interfaces for matches against the prefixes and remove them
-            if (interfaces.Count > 0)
-            {
-                foreach (var virtualInterfacePrefix in virtualInterfacePrefixes)
-                {
-                    interfaces.RemoveAll(x => x.Name.StartsWith(virtualInterfacePrefix, StringComparison.OrdinalIgnoreCase));
-                }
-            }
-        }
-    }
-
-    /// <summary>
     /// Initializes the remote address values.
     /// </summary>
     private void InitializeRemote(NetworkConfiguration config)
@@ -466,13 +297,7 @@ public class NetworkManager : INetworkManager, IDisposable
 
                 // Parse everything else as an IP and construct subnet with a single IP
                 var remoteFilteredIPs = remoteIPFilter.Where(x => !x.Contains('/', StringComparison.OrdinalIgnoreCase));
-                foreach (var ip in remoteFilteredIPs)
-                {
-                    if (IPAddress.TryParse(ip, out var ipp))
-                    {
-                        remoteAddressFilter.Add(new IPNetwork(ipp, ipp.AddressFamily == AddressFamily.InterNetwork ? NetworkConstants.MinimumIPv4PrefixSize : NetworkConstants.MinimumIPv6PrefixSize));
-                    }
-                }
+                AddSingleAddressFilters(remoteAddressFilter, remoteFilteredIPs);
 
                 _remoteAddressFilter = remoteAddressFilter;
             }
@@ -527,41 +352,11 @@ public class NetworkManager : INetworkManager, IDisposable
                 }
                 else if (string.Equals(identifier, "internal", StringComparison.OrdinalIgnoreCase))
                 {
-                    foreach (var lan in _lanSubnets)
-                    {
-                        var lanPrefix = lan.BaseAddress;
-                        publishedServerUrls.Add(
-                            new PublishedServerUriOverride(
-                                new IPData(lanPrefix, new IPNetwork(lanPrefix, lan.PrefixLength)),
-                                replacement,
-                                true,
-                                false));
-                    }
-                }
-                else if (NetworkUtils.TryParseToSubnet(identifier, out var result))
-                {
-                    publishedServerUrls.Add(
-                        new PublishedServerUriOverride(
-                            result,
-                            replacement,
-                            true,
-                            true));
-                }
-                else if (TryParseInterface(identifier, out var ifaces))
-                {
-                    foreach (var iface in ifaces)
-                    {
-                        publishedServerUrls.Add(
-                            new PublishedServerUriOverride(
-                                iface,
-                                replacement,
-                                true,
-                                true));
-                    }
+                    AddInternalLanOverrides(publishedServerUrls, replacement);
                 }
                 else
                 {
-                    _logger.LogError("Unable to parse bind override: {Entry}", entry);
+                    AddSubnetOrInterfaceOverrides(publishedServerUrls, identifier, replacement, entry);
                 }
             }
 
@@ -570,20 +365,39 @@ public class NetworkManager : INetworkManager, IDisposable
         }
     }
 
-    private static void AddAnyAddressOverrides(List<PublishedServerUriOverride> publishedServerUrls, string uri, bool isInternalOverride, bool isExternalOverride)
+    private void AddSubnetOrInterfaceOverrides(List<PublishedServerUriOverride> publishedServerUrls, string identifier, string replacement, string entry)
     {
-        publishedServerUrls.Add(
-            new PublishedServerUriOverride(
-                new IPData(IPAddress.Any, NetworkConstants.IPv4Any),
-                uri,
-                isInternalOverride,
-                isExternalOverride));
-        publishedServerUrls.Add(
-            new PublishedServerUriOverride(
-                new IPData(IPAddress.IPv6Any, NetworkConstants.IPv6Any),
-                uri,
-                isInternalOverride,
-                isExternalOverride));
+        if (NetworkUtils.TryParseToSubnet(identifier, out var result))
+        {
+            publishedServerUrls.Add(
+                new PublishedServerUriOverride(
+                    result,
+                    replacement,
+                    true,
+                    true));
+        }
+        else if (TryParseInterface(identifier, out var ifaces))
+        {
+            AddInterfaceOverrides(publishedServerUrls, ifaces, replacement);
+        }
+        else
+        {
+            _logger.LogError("Unable to parse bind override: {Entry}", entry);
+        }
+    }
+
+    private void AddInternalLanOverrides(List<PublishedServerUriOverride> publishedServerUrls, string replacement)
+    {
+        foreach (var lan in _lanSubnets)
+        {
+            var lanPrefix = lan.BaseAddress;
+            publishedServerUrls.Add(
+                new PublishedServerUriOverride(
+                    new IPData(lanPrefix, new IPNetwork(lanPrefix, lan.PrefixLength)),
+                    replacement,
+                    true,
+                    false));
+        }
     }
 
     /// <summary>
@@ -603,29 +417,34 @@ public class NetworkManager : INetworkManager, IDisposable
 
         foreach (var overrideUri in publishedServerUrls.Select(x => x.OverrideUri).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (!overrideUri.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-                && !overrideUri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (!Uri.TryCreate(overrideUri, UriKind.Absolute, out var uri))
-            {
-                continue;
-            }
-
-            var path = Uri.UnescapeDataString(uri.AbsolutePath).TrimEnd('/');
-            if (path.EndsWith(baseUrl, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            var publishedServerHost = uri.GetComponents(UriComponents.HostAndPort, UriFormat.Unescaped);
-            _logger.LogWarning(
-                "The published server URL for host '{PublishedServerHost}' does not end with the configured base URL '{BaseUrl}'. Jellyfin will append this base URL when generating Live TV client URLs. If your reverse proxy translates public paths, this may cause Live TV playback to fail. Update the Published Server URIs setting on the Networking page of the admin dashboard, the JELLYFIN_PublishedServerUrl environment variable / --published-server-url option, or the reverse proxy path mapping accordingly.",
-                publishedServerHost,
-                baseUrl);
+            WarnIfOverrideBasePathDiffers(overrideUri, baseUrl);
         }
+    }
+
+    private void WarnIfOverrideBasePathDiffers(string overrideUri, string baseUrl)
+    {
+        if (!overrideUri.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            && !overrideUri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (!Uri.TryCreate(overrideUri, UriKind.Absolute, out var uri))
+        {
+            return;
+        }
+
+        var path = Uri.UnescapeDataString(uri.AbsolutePath).TrimEnd('/');
+        if (path.EndsWith(baseUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var publishedServerHost = uri.GetComponents(UriComponents.HostAndPort, UriFormat.Unescaped);
+        _logger.LogWarning(
+            "The published server URL for host '{PublishedServerHost}' does not end with the configured base URL '{BaseUrl}'. Jellyfin will append this base URL when generating Live TV client URLs. If your reverse proxy translates public paths, this may cause Live TV playback to fail. Update the Published Server URIs setting on the Networking page of the admin dashboard, the JELLYFIN_PublishedServerUrl environment variable / --published-server-url option, or the reverse proxy path mapping accordingly.",
+            publishedServerHost,
+            baseUrl);
     }
 
     private void ConfigurationUpdated(object? sender, ConfigurationUpdateEventArgs evt)
@@ -714,9 +533,7 @@ public class NetworkManager : INetworkManager, IDisposable
     /// <inheritdoc/>
     public bool TryParseInterface(string intf, [NotNullWhen(true)] out IReadOnlyList<IPData>? result)
     {
-        if (string.IsNullOrEmpty(intf)
-            || _interfaces is null
-            || _interfaces.Count == 0)
+        if (HasNoInterfaceToMatch(intf, _interfaces))
         {
             result = null;
             return false;
@@ -730,6 +547,13 @@ public class NetworkManager : INetworkManager, IDisposable
             .OrderBy(x => x.Index)
             .ToArray();
         return result.Count > 0;
+    }
+
+    private static bool HasNoInterfaceToMatch(string intf, [NotNullWhen(false)] List<IPData>? interfaces)
+    {
+        return string.IsNullOrEmpty(intf)
+            || interfaces is null
+            || interfaces.Count == 0;
     }
 
     /// <inheritdoc/>
@@ -819,42 +643,14 @@ public class NetworkManager : INetworkManager, IDisposable
     {
         var config = configurationManager.GetNetworkConfiguration();
         var localNetworkAddresses = config.LocalNetworkAddresses;
-        if ((localNetworkAddresses.Length > 0 && !string.IsNullOrWhiteSpace(localNetworkAddresses[0]) && knownInterfaces.Count > 0) || individualInterfaces)
+        if (IsBindingKnownInterfaces(localNetworkAddresses, knownInterfaces, individualInterfaces))
         {
             return knownInterfaces;
         }
 
-        // TODO: remove when upgrade to dotnet 11 is done
-        if (readIpv6 && !Socket.OSSupportsIPv6)
-        {
-            logger.LogWarning("IPv6 Unsupported by OS, not listening on IPv6");
-            readIpv6 = false;
-        }
+        readIpv6 = DisableIpv6IfUnsupported(logger, readIpv6);
 
-        // No bind address and no exclusions, so listen on all interfaces.
-        var result = new List<IPData>();
-        if (readIpv4 && readIpv6)
-        {
-            // Kestrel source code shows it uses Sockets.DualMode - so this also covers IPAddress.Any by default
-            result.Add(new IPData(IPAddress.IPv6Any, NetworkConstants.IPv6Any));
-        }
-        else if (readIpv4)
-        {
-            result.Add(new IPData(IPAddress.Any, NetworkConstants.IPv4Any));
-        }
-        else if (readIpv6)
-        {
-            // Cannot use IPv6Any as Kestrel will bind to IPv4 addresses too.
-            foreach (var iface in knownInterfaces)
-            {
-                if (iface.AddressFamily == AddressFamily.InterNetworkV6)
-                {
-                    result.Add(iface);
-                }
-            }
-        }
-
-        return result;
+        return GetListenAllInterfaces(knownInterfaces, readIpv4, readIpv6);
     }
 
     /// <inheritdoc/>
@@ -887,15 +683,7 @@ public class NetworkManager : INetworkManager, IDisposable
 
         if (source is not null)
         {
-            if (IsIPv4Enabled && !IsIPv6Enabled && source.AddressFamily == AddressFamily.InterNetworkV6)
-            {
-                _logger.LogWarning("IPv6 is disabled in Jellyfin, but enabled in the OS. This may affect how the interface is selected.");
-            }
-
-            if (!IsIPv4Enabled && IsIPv6Enabled && source.AddressFamily == AddressFamily.InterNetwork)
-            {
-                _logger.LogWarning("IPv4 is disabled in Jellyfin, but enabled in the OS. This may affect how the interface is selected.");
-            }
+            WarnIfAddressFamilyDisabled(source);
 
             bool isExternal = !IsInLocalNetwork(source);
             _logger.LogDebug("Trying to get bind address for source {Source} - External: {IsExternal}", source, isExternal);
@@ -920,6 +708,29 @@ public class NetworkManager : INetworkManager, IDisposable
         return GetFallbackBindAddress(source);
     }
 
+    private void WarnIfAddressFamilyDisabled(IPAddress source)
+    {
+        if (IsIPv6SourceWithIPv6Disabled(source))
+        {
+            _logger.LogWarning("IPv6 is disabled in Jellyfin, but enabled in the OS. This may affect how the interface is selected.");
+        }
+
+        if (IsIPv4SourceWithIPv4Disabled(source))
+        {
+            _logger.LogWarning("IPv4 is disabled in Jellyfin, but enabled in the OS. This may affect how the interface is selected.");
+        }
+    }
+
+    private bool IsIPv6SourceWithIPv6Disabled(IPAddress source)
+    {
+        return IsIPv4Enabled && !IsIPv6Enabled && source.AddressFamily == AddressFamily.InterNetworkV6;
+    }
+
+    private bool IsIPv4SourceWithIPv4Disabled(IPAddress source)
+    {
+        return !IsIPv4Enabled && IsIPv6Enabled && source.AddressFamily == AddressFamily.InterNetwork;
+    }
+
     private string GetFallbackBindAddress(IPAddress? source)
     {
         string result;
@@ -935,11 +746,11 @@ public class NetworkManager : INetworkManager, IDisposable
         {
             // There isn't any others, so we'll use the loopback.
             // Prefer loopback address matching the source's address family
-            if (source is not null && source.AddressFamily == AddressFamily.InterNetwork && IsIPv4Enabled)
+            if (IsIPv4Source(source))
             {
                 result = "127.0.0.1";
             }
-            else if (source is not null && source.AddressFamily == AddressFamily.InterNetworkV6 && IsIPv6Enabled)
+            else if (IsIPv6Source(source))
             {
                 result = "::1";
             }
@@ -961,6 +772,16 @@ public class NetworkManager : INetworkManager, IDisposable
         }
 
         return GetMatchingInterfaceBindAddress(source, availableInterfaces);
+    }
+
+    private bool IsIPv4Source(IPAddress? source)
+    {
+        return source is not null && source.AddressFamily == AddressFamily.InterNetwork && IsIPv4Enabled;
+    }
+
+    private bool IsIPv6Source(IPAddress? source)
+    {
+        return source is not null && source.AddressFamily == AddressFamily.InterNetworkV6 && IsIPv6Enabled;
     }
 
     private string GetMatchingInterfaceBindAddress(IPAddress source, List<IPData> availableInterfaces)
@@ -1038,14 +859,19 @@ public class NetworkManager : INetworkManager, IDisposable
             address = address.MapToIPv4();
         }
 
-        if ((TrustAllIPv6Interfaces && address.AddressFamily == AddressFamily.InterNetworkV6)
-            || IPAddress.IsLoopback(address))
+        if (IsTrustedIPv6OrLoopback(address))
         {
             return true;
         }
 
         // As private addresses can be redefined by Configuration.LocalNetworkAddresses
         return CheckIfLanAndNotExcluded(address);
+    }
+
+    private bool IsTrustedIPv6OrLoopback(IPAddress address)
+    {
+        return (TrustAllIPv6Interfaces && address.AddressFamily == AddressFamily.InterNetworkV6)
+            || IPAddress.IsLoopback(address);
     }
 
     /// <summary>
@@ -1062,15 +888,25 @@ public class NetworkManager : INetworkManager, IDisposable
                 continue;
             }
 
-            foreach (var excludedSubnet in _excludedSubnets)
+            if (IsInExcludedSubnet(address))
             {
-                if (excludedSubnet.Contains(address))
-                {
-                    return false;
-                }
+                return false;
             }
 
             return true;
+        }
+
+        return false;
+    }
+
+    private bool IsInExcludedSubnet(IPAddress address)
+    {
+        foreach (var excludedSubnet in _excludedSubnets)
+        {
+            if (excludedSubnet.Contains(address))
+            {
+                return true;
+            }
         }
 
         return false;
@@ -1150,13 +986,6 @@ public class NetworkManager : INetworkManager, IDisposable
         return bindPreference;
     }
 
-    private static bool IsUsableOverride(IPData? intf, PublishedServerUriOverride data)
-    {
-        return intf?.Address is not null
-            || (data.Data.AddressFamily == AddressFamily.InterNetwork && data.Data.Address.Equals(IPAddress.Any))
-            || (data.Data.AddressFamily == AddressFamily.InterNetworkV6 && data.Data.Address.Equals(IPAddress.IPv6Any));
-    }
-
     /// <summary>
     /// Splits a published server URL override into its host and explicit port, if any.
     /// Full URLs (containing "://") are returned whole, with any port left embedded.
@@ -1178,6 +1007,11 @@ public class NetworkManager : INetworkManager, IDisposable
         return (value, null);
     }
 
+    private bool IsSingleAnyAddressInterface(int count)
+    {
+        return count == 1 && (_interfaces[0].Address.Equals(IPAddress.Any) || _interfaces[0].Address.Equals(IPAddress.IPv6Any));
+    }
+
     /// <summary>
     /// Attempts to match the source against the user defined bind interfaces.
     /// </summary>
@@ -1190,7 +1024,7 @@ public class NetworkManager : INetworkManager, IDisposable
         result = string.Empty;
 
         int count = _interfaces.Count;
-        if (count == 1 && (_interfaces[0].Address.Equals(IPAddress.Any) || _interfaces[0].Address.Equals(IPAddress.IPv6Any)))
+        if (IsSingleAnyAddressInterface(count))
         {
             // Ignore IPAny addresses.
             count = 0;

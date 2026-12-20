@@ -115,10 +115,10 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
     {
         var includeItemTypes = GetIncludeItemTypes();
 
-        var limit = query.Limit ?? 50;
+        var limit = GetLimit(query);
         var dtoOptions = query.DtoOptions ?? new DtoOptions();
 
-        sourceItems = LimitSourceItems(sourceItems);
+        sourceItems = CapSourceItems(sourceItems);
 
         var context = await _dbProvider.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (context.ConfigureAwait(false))
@@ -136,7 +136,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             }
 
             // Phase 2: One access filter for all candidates
-            var filter = BuildAccessFilter(query, includeItemTypes, dtoOptions);
+            var filter = CreateAccessFilter(query, includeItemTypes, dtoOptions);
 
             _queryHelpers.PrepareFilterQuery(filter);
             var baseQuery = _queryHelpers.PrepareItemQuery(context, filter);
@@ -183,21 +183,13 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             }
 
             // Phase 4: One entity load for all results
-            var entitiesById = await LoadEntitiesByIdAsync(allOrderedIds, context, filter, cancellationToken).ConfigureAwait(false);
+            var entitiesById = await LoadEntitiesByIdAsync(context, allOrderedIds, filter, cancellationToken).ConfigureAwait(false);
 
             // Phase 5: Split by source, preserving score order
-            return SplitBySource(perSourceOrderedIds, entitiesById, result);
-        }
-    }
+            SplitBySource(perSourceOrderedIds, entitiesById, result);
 
-    private static IReadOnlyList<BaseItemDto> LimitSourceItems(IReadOnlyList<BaseItemDto> sourceItems)
-    {
-        if (sourceItems.Count > MaxBatchSourceItems)
-        {
-            sourceItems = sourceItems.Take(MaxBatchSourceItems).ToList();
+            return result;
         }
-
-        return sourceItems;
     }
 
     private List<BaseItemKind> GetIncludeItemTypes()
@@ -212,11 +204,43 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
         return includeItemTypes;
     }
 
-    private async Task<Dictionary<Guid, BaseItemDto?>> LoadEntitiesByIdAsync(
-        HashSet<Guid> allOrderedIds,
-        JellyfinDbContext context,
-        InternalItemsQuery filter,
-        CancellationToken cancellationToken)
+    private static IReadOnlyList<BaseItemDto> CapSourceItems(IReadOnlyList<BaseItemDto> sourceItems)
+    {
+        if (sourceItems.Count > MaxBatchSourceItems)
+        {
+            sourceItems = sourceItems.Take(MaxBatchSourceItems).ToList();
+        }
+
+        return sourceItems;
+    }
+
+    private static int GetLimit(SimilarItemsQuery query)
+    {
+        return query.Limit ?? 50;
+    }
+
+    private InternalItemsQuery CreateAccessFilter(SimilarItemsQuery query, List<BaseItemKind> includeItemTypes, DtoOptions dtoOptions)
+    {
+        var filter = new InternalItemsQuery(query.User)
+        {
+            IncludeItemTypes = [.. includeItemTypes],
+            ExcludeItemIds = [.. query.ExcludeItemIds],
+            DtoOptions = dtoOptions,
+            EnableGroupByMetadataKey = true,
+            EnableTotalRecordCount = false,
+            IsMovie = true,
+            IsPlayed = false
+        };
+
+        if (query.User is not null)
+        {
+            _libraryManager.ConfigureUserAccess(filter, query.User);
+        }
+
+        return filter;
+    }
+
+    private async Task<Dictionary<Guid, BaseItemDto?>> LoadEntitiesByIdAsync(JellyfinDbContext context, HashSet<Guid> allOrderedIds, InternalItemsQuery filter, CancellationToken cancellationToken)
     {
         var allOrderedIdsList = allOrderedIds.ToList();
         var entities = await _queryHelpers.ApplyNavigations(
@@ -245,31 +269,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
         return allCandidateIds;
     }
 
-    private InternalItemsQuery BuildAccessFilter(SimilarItemsQuery query, List<BaseItemKind> includeItemTypes, DtoOptions dtoOptions)
-    {
-        var filter = new InternalItemsQuery(query.User)
-        {
-            IncludeItemTypes = [.. includeItemTypes],
-            ExcludeItemIds = [.. query.ExcludeItemIds],
-            DtoOptions = dtoOptions,
-            EnableGroupByMetadataKey = true,
-            EnableTotalRecordCount = false,
-            IsMovie = true,
-            IsPlayed = false
-        };
-
-        if (query.User is not null)
-        {
-            _libraryManager.ConfigureUserAccess(filter, query.User);
-        }
-
-        return filter;
-    }
-
-    private static Dictionary<Guid, IReadOnlyList<BaseItemDto>> SplitBySource(
-        Dictionary<Guid, List<Guid>> perSourceOrderedIds,
-        Dictionary<Guid, BaseItemDto?> entitiesById,
-        Dictionary<Guid, IReadOnlyList<BaseItemDto>> result)
+    private static void SplitBySource(Dictionary<Guid, List<Guid>> perSourceOrderedIds, Dictionary<Guid, BaseItemDto?> entitiesById, Dictionary<Guid, IReadOnlyList<BaseItemDto>> result)
     {
         foreach (var (sourceId, orderedIds) in perSourceOrderedIds)
         {
@@ -283,63 +283,67 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 result[sourceId] = items;
             }
         }
-
-        return result;
     }
 
     private static async Task<Dictionary<Guid, Dictionary<Guid, int>>> ComputeBatchScoresAsync(List<Guid> sourceIds, JellyfinDbContext context, CancellationToken cancellationToken)
     {
-        var result = CreateEmptyScoreMaps(sourceIds);
+        var result = new Dictionary<Guid, Dictionary<Guid, int>>();
+        foreach (var id in sourceIds)
+        {
+            result[id] = [];
+        }
 
         var hiddenVersionIds = context.BaseItems.AsNoTracking()
             .Where(e => e.PrimaryVersionId != null
                 && context.BaseItems.Any(p => p.Id == e.PrimaryVersionId && p.TopParentId == e.TopParentId))
             .Select(e => e.Id);
 
-        var scoring = new ScoringInputs(sourceIds, hiddenVersionIds, result);
-        await ApplyItemValueScoresAsync(scoring, context, cancellationToken).ConfigureAwait(false);
-        await ApplyPersonScoresAsync(scoring, context, cancellationToken).ConfigureAwait(false);
+        var scoreQuery = new ScoreQuery(sourceIds, context, hiddenVersionIds, result);
+        foreach (var (valueType, weight) in _itemValueDimensions)
+        {
+            await ScoreItemValueDimensionAsync(scoreQuery, valueType, weight, cancellationToken).ConfigureAwait(false);
+        }
 
-        RemoveSelfScoresAndEmptyMaps(sourceIds, result);
+        await ScorePeopleAsync(scoreQuery, cancellationToken).ConfigureAwait(false);
+
+        RemoveSelfMatchesAndEmptyScores(sourceIds, result);
 
         return result;
     }
 
-    private static async Task ApplyItemValueScoresAsync(ScoringInputs scoring, JellyfinDbContext context, CancellationToken cancellationToken)
+    private static async Task ScoreItemValueDimensionAsync(ScoreQuery scoreQuery, ItemValueType valueType, int weight, CancellationToken cancellationToken)
     {
-        var sourceIds = scoring.SourceIds;
-        var hiddenVersionIds = scoring.HiddenVersionIds;
-        var result = scoring.Result;
+        var sourceIds = scoreQuery.SourceIds;
+        var context = scoreQuery.Context;
+        var hiddenVersionIds = scoreQuery.HiddenVersionIds;
+        var result = scoreQuery.Result;
+        var sourceRows = await context.ItemValuesMap.AsNoTracking()
+            .Where(m => sourceIds.Contains(m.ItemId) && m.ItemValue.Type == valueType)
+            .Select(m => new { m.ItemId, Key = m.ItemValue.CleanValue })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-        foreach (var (valueType, weight) in _itemValueDimensions)
+        var sourceMap = sourceRows.GroupBy(r => r.ItemId).ToDictionary(g => g.Key, g => g.Select(x => x.Key).ToHashSet());
+        var allKeys = sourceMap.Values.SelectMany(v => v).Distinct().ToList();
+        if (allKeys.Count == 0)
         {
-            var sourceRows = await context.ItemValuesMap.AsNoTracking()
-                .Where(m => sourceIds.Contains(m.ItemId) && m.ItemValue.Type == valueType)
-                .Select(m => new { m.ItemId, Key = m.ItemValue.CleanValue })
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-            var sourceMap = sourceRows.GroupBy(r => r.ItemId).ToDictionary(g => g.Key, g => g.Select(x => x.Key).ToHashSet());
-            var allKeys = sourceMap.Values.SelectMany(v => v).Distinct().ToList();
-            if (allKeys.Count == 0)
-            {
-                continue;
-            }
-
-            var candidateRows = await context.ItemValuesMap.AsNoTracking()
-                .Where(m => !hiddenVersionIds.Contains(m.ItemId) && m.ItemValue.Type == valueType && allKeys.Contains(m.ItemValue.CleanValue))
-                .Select(m => new { m.ItemId, Key = m.ItemValue.CleanValue })
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-            var keyToCandidates = candidateRows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Select(x => x.ItemId).ToList());
-            ApplyDimensionScores(sourceIds, new DimensionInputs<string>(sourceMap, keyToCandidates, weight), result);
+            return;
         }
+
+        var candidateRows = await context.ItemValuesMap.AsNoTracking()
+            .Where(m => !hiddenVersionIds.Contains(m.ItemId) && m.ItemValue.Type == valueType && allKeys.Contains(m.ItemValue.CleanValue))
+            .Select(m => new { m.ItemId, Key = m.ItemValue.CleanValue })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var keyToCandidates = candidateRows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Select(x => x.ItemId).ToList());
+        ApplyDimensionScores(sourceIds, sourceMap, keyToCandidates, new DimensionScoring(weight, result));
     }
 
-    private static async Task ApplyPersonScoresAsync(ScoringInputs scoring, JellyfinDbContext context, CancellationToken cancellationToken)
+    private static async Task ScorePeopleAsync(ScoreQuery scoreQuery, CancellationToken cancellationToken)
     {
-        var sourceIds = scoring.SourceIds;
-        var hiddenVersionIds = scoring.HiddenVersionIds;
-        var result = scoring.Result;
+        var sourceIds = scoreQuery.SourceIds;
+        var context = scoreQuery.Context;
+        var hiddenVersionIds = scoreQuery.HiddenVersionIds;
+        var result = scoreQuery.Result;
 
         var personSourceRows = await context.PeopleBaseItemMap.AsNoTracking()
             .Where(m => sourceIds.Contains(m.ItemId) && _scoredPersonTypes.Contains(m.People.PersonType))
@@ -366,23 +370,12 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 var sourceMap = weightGroup
                     .GroupBy(r => r.ItemId)
                     .ToDictionary(g => g.Key, g => g.Select(x => x.PeopleId).ToHashSet());
-                ApplyDimensionScores(sourceIds, new DimensionInputs<Guid>(sourceMap, personToCandidates, weightGroup.Key), result);
+                ApplyDimensionScores(sourceIds, sourceMap, personToCandidates, new DimensionScoring(weightGroup.Key, result));
             }
         }
     }
 
-    private static Dictionary<Guid, Dictionary<Guid, int>> CreateEmptyScoreMaps(List<Guid> sourceIds)
-    {
-        var result = new Dictionary<Guid, Dictionary<Guid, int>>();
-        foreach (var id in sourceIds)
-        {
-            result[id] = [];
-        }
-
-        return result;
-    }
-
-    private static void RemoveSelfScoresAndEmptyMaps(List<Guid> sourceIds, Dictionary<Guid, Dictionary<Guid, int>> result)
+    private static void RemoveSelfMatchesAndEmptyScores(List<Guid> sourceIds, Dictionary<Guid, Dictionary<Guid, int>> result)
     {
         foreach (var sourceId in sourceIds)
         {
@@ -397,44 +390,41 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
 
     private static void ApplyDimensionScores<TKey>(
         List<Guid> sourceIds,
-        DimensionInputs<TKey> dimension,
-        Dictionary<Guid, Dictionary<Guid, int>> result)
+        Dictionary<Guid, HashSet<TKey>> sourceMap,
+        Dictionary<TKey, List<Guid>> keyToCandidates,
+        DimensionScoring scoring)
         where TKey : notnull
     {
         foreach (var sourceId in sourceIds)
         {
-            if (!dimension.SourceMap.TryGetValue(sourceId, out var sourceKeys))
+            if (!sourceMap.TryGetValue(sourceId, out var sourceKeys))
             {
                 continue;
             }
 
-            AddKeyScores(sourceKeys, dimension.KeyToCandidates, dimension.Weight, result[sourceId]);
+            var scoreMap = scoring.Result[sourceId];
+            foreach (var key in sourceKeys)
+            {
+                AddCandidateScores(keyToCandidates, key, scoring.Weight, scoreMap);
+            }
         }
     }
 
-    private static void AddKeyScores<TKey>(
-        HashSet<TKey> sourceKeys,
-        Dictionary<TKey, List<Guid>> keyToCandidates,
-        int weight,
-        Dictionary<Guid, int> scoreMap)
+    private static void AddCandidateScores<TKey>(Dictionary<TKey, List<Guid>> keyToCandidates, TKey key, int weight, Dictionary<Guid, int> scoreMap)
         where TKey : notnull
     {
-        foreach (var key in sourceKeys)
+        if (!keyToCandidates.TryGetValue(key, out var candidates))
         {
-            if (!keyToCandidates.TryGetValue(key, out var candidates))
-            {
-                continue;
-            }
+            return;
+        }
 
-            foreach (var candidateId in candidates)
-            {
-                scoreMap[candidateId] = scoreMap.GetValueOrDefault(candidateId) + weight;
-            }
+        foreach (var candidateId in candidates)
+        {
+            scoreMap[candidateId] = scoreMap.GetValueOrDefault(candidateId) + weight;
         }
     }
 
-    private readonly record struct ScoringInputs(List<Guid> SourceIds, IQueryable<Guid> HiddenVersionIds, Dictionary<Guid, Dictionary<Guid, int>> Result);
+    private readonly record struct ScoreQuery(List<Guid> SourceIds, JellyfinDbContext Context, IQueryable<Guid> HiddenVersionIds, Dictionary<Guid, Dictionary<Guid, int>> Result);
 
-    private readonly record struct DimensionInputs<TKey>(Dictionary<Guid, HashSet<TKey>> SourceMap, Dictionary<TKey, List<Guid>> KeyToCandidates, int Weight)
-        where TKey : notnull;
+    private readonly record struct DimensionScoring(int Weight, Dictionary<Guid, Dictionary<Guid, int>> Result);
 }
