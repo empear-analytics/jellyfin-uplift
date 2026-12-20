@@ -185,14 +185,19 @@ namespace Emby.Server.Implementations.Dto
                 return;
             }
 
+            var imageTags = dto.ImageTags;
+
+            var parentImageContext = new ParentImageContext(imageTags, logoLimit, artLimit, thumbLimit, backdropLimit);
+
+            AddInheritedParentImages(dto, item, sources, parentImageContext);
+        }
+
+        private void AddInheritedParentImages(BaseItemDto dto, BaseItem item, ParentImageSources sources, ParentImageContext context)
+        {
             BaseItem? parent = null;
             var isFirst = true;
 
-            var imageTags = dto.ImageTags;
-
-            var parentImageContext = new ParentImageContext(imageTags, logoLimit, artLimit, thumbLimit);
-
-            while (NeedsParentLogoArtOrThumb(imageTags, logoLimit, artLimit, thumbLimit)
+            while (NeedsParentLogoArtOrThumb(context.ImageTags, context.LogoLimit, context.ArtLimit, context.ThumbLimit)
                 || parent is Series)
             {
                 parent ??= isFirst ? GetImageDisplayParent(item, item, sources.ArtistsBatch) ?? sources.Owner : parent;
@@ -203,9 +208,9 @@ namespace Emby.Server.Implementations.Dto
 
                 var allImages = parent.ImageInfos;
 
-                AddParentLogoArtAndThumbImages(dto, parent, allImages, parentImageContext);
+                AddParentLogoArtAndThumbImages(dto, parent, allImages, context);
 
-                AddParentBackdropImages(dto, parent, allImages, backdropLimit);
+                AddParentBackdropImages(dto, parent, allImages, context.BackdropLimit);
 
                 isFirst = false;
 
@@ -364,6 +369,6 @@ namespace Emby.Server.Implementations.Dto
 
         private readonly record struct ParentImageSources(BaseItem? Owner, IReadOnlyDictionary<string, MusicArtist[]>? ArtistsBatch);
 
-        private readonly record struct ParentImageContext(Dictionary<ImageType, string>? ImageTags, int LogoLimit, int ArtLimit, int ThumbLimit);
+        private readonly record struct ParentImageContext(Dictionary<ImageType, string>? ImageTags, int LogoLimit, int ArtLimit, int ThumbLimit, int BackdropLimit);
     }
 }
