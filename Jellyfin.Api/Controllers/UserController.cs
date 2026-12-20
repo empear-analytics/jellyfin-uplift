@@ -8,6 +8,7 @@ using Jellyfin.Api.Extensions;
 using Jellyfin.Api.Helpers;
 using Jellyfin.Api.Models.UserDtos;
 using Jellyfin.Data;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Extensions;
 using MediaBrowser.Common.Api;
@@ -433,6 +434,11 @@ public class UserController : BaseJellyfinApiController
             }
         }
 
+        return await UpdatePolicyUnlessLastEnabledUserDisabled(user, userId, newPolicy).ConfigureAwait(false);
+    }
+
+    private async Task<ActionResult> UpdatePolicyUnlessLastEnabledUserDisabled(User user, Guid userId, UserPolicy newPolicy)
+    {
         // If disabling
         if (newPolicy.IsDisabled && user.HasPermission(PermissionKind.IsAdministrator))
         {
