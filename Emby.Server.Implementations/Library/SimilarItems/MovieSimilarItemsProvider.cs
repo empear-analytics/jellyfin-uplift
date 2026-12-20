@@ -307,6 +307,13 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             }
         }
 
+        RemoveSelfMatchesAndEmptyScores(sourceIds, result);
+
+        return result;
+    }
+
+    private static void RemoveSelfMatchesAndEmptyScores(List<Guid> sourceIds, Dictionary<Guid, Dictionary<Guid, int>> result)
+    {
         foreach (var sourceId in sourceIds)
         {
             var scoreMap = result[sourceId];
@@ -316,8 +323,6 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 result.Remove(sourceId);
             }
         }
-
-        return result;
     }
 
     private static void ApplyDimensionScores<TKey>(
