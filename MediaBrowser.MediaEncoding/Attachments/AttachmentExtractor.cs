@@ -189,15 +189,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 failed = true;
             }
 
-            if (failed)
-            {
-                _logger.LogError("ffmpeg attachment extraction failed for {InputPath} to {OutputPath}", inputPath, outputPath);
-
-                throw new InvalidOperationException(
-                    string.Format(CultureInfo.InvariantCulture, "ffmpeg attachment extraction failed for {0} to {1}", inputPath, outputPath));
-            }
-
-            _logger.LogInformation("ffmpeg attachment extraction completed for {InputPath} to {OutputPath}", inputPath, outputPath);
+            ThrowIfExtractionFailed(failed, inputPath, outputPath);
         }
 
         /// <inheritdoc />

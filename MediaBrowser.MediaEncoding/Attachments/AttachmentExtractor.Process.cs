@@ -120,5 +120,18 @@ namespace MediaBrowser.MediaEncoding.Attachments
         {
             return exitCode != 0 && (hasVideoOrAudioStream || exitCode != 1);
         }
+
+        private void ThrowIfExtractionFailed(bool failed, string inputPath, string outputPath)
+        {
+            if (failed)
+            {
+                _logger.LogError("ffmpeg attachment extraction failed for {InputPath} to {OutputPath}", inputPath, outputPath);
+
+                throw new InvalidOperationException(
+                    string.Format(CultureInfo.InvariantCulture, "ffmpeg attachment extraction failed for {0} to {1}", inputPath, outputPath));
+            }
+
+            _logger.LogInformation("ffmpeg attachment extraction completed for {InputPath} to {OutputPath}", inputPath, outputPath);
+        }
     }
 }
