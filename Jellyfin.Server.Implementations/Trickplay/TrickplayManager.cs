@@ -495,28 +495,7 @@ public partial class TrickplayManager : ITrickplayManager
                 var trickplayInfo = CreateTiles(images, actualWidth, options, outputDir.FullName);
 
                 // Save tiles info
-                try
-                {
-                    if (trickplayInfo is not null)
-                    {
-                        trickplayInfo.ItemId = video.Id;
-                        await SaveTrickplayInfo(trickplayInfo).ConfigureAwait(false);
-
-                        _logger.LogInformation("Finished creation of trickplay files for {0}", mediaPath);
-                    }
-                    else
-                    {
-                        throw new InvalidOperationException("Null trickplay tiles info from CreateTiles.");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error while saving trickplay tiles info.");
-
-                    // Make sure no files stay in metadata folders on failure
-                    // if tiles info wasn't saved.
-                    outputDir.Delete(true);
-                }
+                await SaveGeneratedTrickplayInfoAsync(video, trickplayInfo, mediaPath, outputDir).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -555,6 +534,32 @@ public partial class TrickplayManager : ITrickplayManager
         }
 
         await SaveTrickplayInfo(localTrickplayInfo).ConfigureAwait(false);
+    }
+
+    private async Task SaveGeneratedTrickplayInfoAsync(Video video, TrickplayInfo trickplayInfo, string mediaPath, DirectoryInfo outputDir)
+    {
+        try
+        {
+            if (trickplayInfo is not null)
+            {
+                trickplayInfo.ItemId = video.Id;
+                await SaveTrickplayInfo(trickplayInfo).ConfigureAwait(false);
+
+                _logger.LogInformation("Finished creation of trickplay files for {0}", mediaPath);
+            }
+            else
+            {
+                throw new InvalidOperationException("Null trickplay tiles info from CreateTiles.");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error while saving trickplay tiles info.");
+
+            // Make sure no files stay in metadata folders on failure
+            // if tiles info wasn't saved.
+            outputDir.Delete(true);
+        }
     }
 
     /// <inheritdoc />
