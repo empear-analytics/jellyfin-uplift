@@ -444,38 +444,7 @@ internal class JellyfinMigrationService
 
         if (backupInstruction.LegacyLibraryDb)
         {
-            logger.LogInformation("A migration will attempt to modify the library.db, will attempt to backup the file now.");
-            // for legacy migrations that still operates on the library.db
-            var libraryDbPath = Path.Combine(_applicationPaths.DataPath, DbFilename);
-            if (File.Exists(libraryDbPath))
-            {
-                for (int i = 1; ; i++)
-                {
-                    var bakPath = string.Format(CultureInfo.InvariantCulture, "{0}.bak{1}", libraryDbPath, i);
-                    if (!File.Exists(bakPath))
-                    {
-                        try
-                        {
-                            logger.LogInformation("Backing up {Library} to {BackupPath}", DbFilename, bakPath);
-                            File.Copy(libraryDbPath, bakPath);
-                            _backupKey = (bakPath, _backupKey.JellyfinDb, _backupKey.FullBackup);
-                            logger.LogInformation("{Library} backed up to {BackupPath}", DbFilename, bakPath);
-                            break;
-                        }
-                        catch (Exception ex)
-                        {
-                            logger.LogError(ex, "Cannot make a backup of {Library} at path {BackupPath}", DbFilename, bakPath);
-                            throw;
-                        }
-                    }
-                }
-
-                logger.LogInformation("{Library} has been backed up as {BackupPath}", DbFilename, _backupKey.LibraryDb);
-            }
-            else
-            {
-                logger.LogError("Cannot make a backup of {Library} at path {BackupPath} because file could not be found at {LibraryPath}", DbFilename, libraryDbPath, _applicationPaths.DataPath);
-            }
+            BackupLegacyLibraryDb(logger);
         }
 
         if (backupInstruction.JellyfinDb && _jellyfinDatabaseProvider is not null)
@@ -496,6 +465,42 @@ internal class JellyfinMigrationService
                 Database = false // database backups are explicitly handled by the provider itself as the backup service requires parity with the current model
             }).ConfigureAwait(false));
             logger.LogInformation("Pre-Migration backup successfully created as {BackupKey}", _backupKey.FullBackup.Path);
+        }
+    }
+
+    private void BackupLegacyLibraryDb(ILogger logger)
+    {
+        logger.LogInformation("A migration will attempt to modify the library.db, will attempt to backup the file now.");
+        // for legacy migrations that still operates on the library.db
+        var libraryDbPath = Path.Combine(_applicationPaths.DataPath, DbFilename);
+        if (File.Exists(libraryDbPath))
+        {
+            for (int i = 1; ; i++)
+            {
+                var bakPath = string.Format(CultureInfo.InvariantCulture, "{0}.bak{1}", libraryDbPath, i);
+                if (!File.Exists(bakPath))
+                {
+                    try
+                    {
+                        logger.LogInformation("Backing up {Library} to {BackupPath}", DbFilename, bakPath);
+                        File.Copy(libraryDbPath, bakPath);
+                        _backupKey = (bakPath, _backupKey.JellyfinDb, _backupKey.FullBackup);
+                        logger.LogInformation("{Library} backed up to {BackupPath}", DbFilename, bakPath);
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogError(ex, "Cannot make a backup of {Library} at path {BackupPath}", DbFilename, bakPath);
+                        throw;
+                    }
+                }
+            }
+
+            logger.LogInformation("{Library} has been backed up as {BackupPath}", DbFilename, _backupKey.LibraryDb);
+        }
+        else
+        {
+            logger.LogError("Cannot make a backup of {Library} at path {BackupPath} because file could not be found at {LibraryPath}", DbFilename, libraryDbPath, _applicationPaths.DataPath);
         }
     }
 
