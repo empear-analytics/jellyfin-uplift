@@ -127,9 +127,7 @@ public class ExceptionMiddleware
             ArgumentException => StatusCodes.Status400BadRequest,
             AuthenticationException => StatusCodes.Status401Unauthorized,
             SecurityException => StatusCodes.Status403Forbidden,
-            DirectoryNotFoundException => StatusCodes.Status404NotFound,
-            FileNotFoundException => StatusCodes.Status404NotFound,
-            ResourceNotFoundException => StatusCodes.Status404NotFound,
+            DirectoryNotFoundException or FileNotFoundException or ResourceNotFoundException => StatusCodes.Status404NotFound,
             MethodNotAllowedException => StatusCodes.Status405MethodNotAllowed,
             _ => StatusCodes.Status500InternalServerError
         };
