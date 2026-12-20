@@ -1576,9 +1576,18 @@ returns one value and moves no `return` out of the method.
 6. A statement of the block that must run after it on the fall-through path only (a
    `ThrowIfCancellationRequested()` after the chain) stays at the call site, after the `Skipped`
    check, in its original position.
+7. **Value form.** When the paths that leave the original method return different expressions (a
+   freshly built object, say), the struct gets a member `Value` of the method's return type and the flag is
+   named `Returned`: each `return e;` becomes `return new FooResult(...the locals..., e, true);`, the end
+   returns `new FooResult(..., null or default, false)`, and the call site is
+   `var scan = Foo(...); if (scan.Returned) { return scan.Value; }` followed by the locals assigned from the
+   result. The struct has at most four members (two locals, `Value`, `Returned`). The locals the block only
+   writes may be passed in with their initial values and returned, as in step 4.
+8. A loop that stands wholly inside the block keeps its own `break` and `continue`.
 
 **Only when:** every path that leaves the original method returns the same constant (or the method
-is void); the block contains no `break`, `continue`, `goto` or `yield`; each written local is
+is void), or the value form of step 7 applies; the block contains no `break`, `continue`, `goto` or `yield`
+that leaves the block (a loop inside it may use its own); each written local is
 definitely assigned before the block, and none is captured by a lambda or local function, or passed
 as `ref` or `out`; the struct has at most three members.
 
@@ -2192,3 +2201,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe OL: independent confirmation, and Recipe D: an identical lookup-and-guard prefix of blocks whose tails differ may be extracted as a Try-helper with a `[NotNullWhen(true)] out` value. | A second lane found the same OL shape independently (`EpisodeNfoParser`, `BaseItemXmlParser.Fields`; scratch project, warnings as errors, 30,000 random inputs over 4 switches, 120,000 comparisons, 0 failures); its duplicate playbook commit was dropped at merge. The D extension was used once (`ComicInfoReader.ReadStringInto`/`ReadIntInto`) and found behaviour-preserving by independent review; first use, reported for review. |
 | 2026-12-20 | Recipe LB (new): move the whole body of a loop that continues on some paths into a void method, each `continue;` becoming `return;`; `async Task` when the body awaits. | `MovieSimilarItemsProvider` (`ApplyDimensionScores`, `ComputeBatchScoresAsync`) and `AudioResolver.ResolveMultipleAudio`: Recipe CI leaves a no-op `if (Helper(...)) { continue; }` for a whole body, Recipe XR only covers bodies that write locals. Compiled under warnings as errors and compared with the original on 25,000 random inputs times two models (sync with an inner loop's own `continue`; async with an exception at a random step): 50,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
 | 2026-12-20 | Recipe CX, step 9: a value read inside an EF-translated lambda is copied into a local of the same name at the top of the helper, instead of being read as `context.X`. | `MovieSimilarItemsProvider.ComputeBatchScoresAsync` (a struct of the id list, the database context and the hidden-version subquery; the EF lambdas stay textually unchanged, which a unit test cannot verify, so the closure shape is kept). Wording and plumbing only: no statement changes and nothing new moves; a struct field copied into a local is the same reference. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe XF (amendment): the value form (paths that return different expressions carry them in a `Value` member, flag `Returned`, four members at most), and a loop standing wholly inside the block may keep its own `break`/`continue`. | `BaseVideoResolver.ResolveVideo`: the loop over the children writes `videoInfo` and `videoType` and returns a freshly built disc video on two paths; Recipes E, EH, XR and XF (constants only) each refused it. Compiled under warnings as errors and compared with the original on 30,000 random inputs (children lists of files and directories, three return paths, a logged resolver call, a null result): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
