@@ -706,24 +706,7 @@ namespace Emby.Server.Implementations.Dto
                     AttachSeriesPrimaryImage(dto, episodeSeries);
                 }
 
-                if (options.GetImageLimit(ImageType.Primary) > 0)
-                {
-                    var episodeSeason = episode.Season;
-                    var seasonPrimaryTag = episodeSeason is not null
-                        ? GetTagAndFillBlurhash(dto, episodeSeason, ImageType.Primary)
-                        : null;
-
-                    if (seasonPrimaryTag is not null)
-                    {
-                        dto.ParentPrimaryImageItemId = episodeSeason!.Id;
-                        dto.ParentPrimaryImageTag = seasonPrimaryTag;
-                    }
-                    else if (episodeSeries is not null && dto.SeriesPrimaryImageTag is not null)
-                    {
-                        dto.ParentPrimaryImageItemId = episodeSeries.Id;
-                        dto.ParentPrimaryImageTag = dto.SeriesPrimaryImageTag;
-                    }
-                }
+                AttachEpisodeParentPrimaryImage(dto, episode, episodeSeries, options);
 
                 if (options.ContainsField(ItemFields.SeriesStudio))
                 {
@@ -732,6 +715,28 @@ namespace Emby.Server.Implementations.Dto
                     {
                         dto.SeriesStudio = episodeSeries.Studios.FirstOrDefault();
                     }
+                }
+            }
+        }
+
+        private void AttachEpisodeParentPrimaryImage(BaseItemDto dto, Episode episode, Series? episodeSeries, DtoOptions options)
+        {
+            if (options.GetImageLimit(ImageType.Primary) > 0)
+            {
+                var episodeSeason = episode.Season;
+                var seasonPrimaryTag = episodeSeason is not null
+                    ? GetTagAndFillBlurhash(dto, episodeSeason, ImageType.Primary)
+                    : null;
+
+                if (seasonPrimaryTag is not null)
+                {
+                    dto.ParentPrimaryImageItemId = episodeSeason!.Id;
+                    dto.ParentPrimaryImageTag = seasonPrimaryTag;
+                }
+                else if (episodeSeries is not null && dto.SeriesPrimaryImageTag is not null)
+                {
+                    dto.ParentPrimaryImageItemId = episodeSeries.Id;
+                    dto.ParentPrimaryImageTag = dto.SeriesPrimaryImageTag;
                 }
             }
         }
