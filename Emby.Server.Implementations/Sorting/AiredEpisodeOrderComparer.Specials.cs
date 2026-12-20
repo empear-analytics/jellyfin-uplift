@@ -24,6 +24,11 @@ namespace Emby.Server.Implementations.Sorting
                 return -1;
             }
 
+            return CompareEpisodeToSpecialByNumber(x, y);
+        }
+
+        private static int CompareEpisodeToSpecialByNumber(Episode x, Episode y)
+        {
             var yEpisode = y.AirsBeforeEpisodeNumber;
 
             // Special comes before the season
