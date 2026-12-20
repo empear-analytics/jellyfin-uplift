@@ -85,6 +85,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
                 return null;
             }
 
+            return ResolveFromSubfolders(args);
+        }
+
+        private MusicArtist ResolveFromSubfolders(ItemResolveArgs args)
+        {
             var albumResolver = new MusicAlbumResolver(_logger, _namingOptions, _directoryService);
             var albumParser = new AlbumParser(_namingOptions);
 
