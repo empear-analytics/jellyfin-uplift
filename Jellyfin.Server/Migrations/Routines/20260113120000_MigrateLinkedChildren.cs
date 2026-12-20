@@ -778,6 +778,42 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         HashSet<Guid> allItemIds,
         List<LinkedChildEntity> linkedChildrenToAdd)
     {
+        var sortOrder = AddLocalAlternateVersions(root, parentId, pathToIdMap, linkedChildrenToAdd);
+
+        if (root.TryGetProperty("LinkedAlternateVersions", out var linkedAlternateVersionsElement)
+            && linkedAlternateVersionsElement.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var linkedChildElement in linkedAlternateVersionsElement.EnumerateArray())
+            {
+                var childId = ResolveChildId(linkedChildElement, null, pathToIdMap, allItemIds);
+                if (!childId.HasValue)
+                {
+                    _logger.LogWarning("Could not resolve LinkedAlternateVersion child ID for parent {ParentId}", parentId);
+                    continue;
+                }
+
+                linkedChildrenToAdd.Add(new LinkedChildEntity
+                {
+                    ParentId = parentId,
+                    ChildId = childId.Value,
+                    ChildType = LinkedChildType.LinkedAlternateVersion,
+                    SortOrder = sortOrder++
+                });
+
+                _logger.LogDebug(
+                    "Migrating LinkedAlternateVersion: Parent={ParentId}, Child={ChildId}",
+                    parentId,
+                    childId.Value);
+            }
+        }
+    }
+
+    private int AddLocalAlternateVersions(
+        JsonElement root,
+        Guid parentId,
+        Dictionary<string, Guid> pathToIdMap,
+        List<LinkedChildEntity> linkedChildrenToAdd)
+    {
         int sortOrder = 0;
 
         if (root.TryGetProperty("LocalAlternateVersions", out var localAlternateVersionsElement)
@@ -823,31 +859,6 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             }
         }
 
-        if (root.TryGetProperty("LinkedAlternateVersions", out var linkedAlternateVersionsElement)
-            && linkedAlternateVersionsElement.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var linkedChildElement in linkedAlternateVersionsElement.EnumerateArray())
-            {
-                var childId = ResolveChildId(linkedChildElement, null, pathToIdMap, allItemIds);
-                if (!childId.HasValue)
-                {
-                    _logger.LogWarning("Could not resolve LinkedAlternateVersion child ID for parent {ParentId}", parentId);
-                    continue;
-                }
-
-                linkedChildrenToAdd.Add(new LinkedChildEntity
-                {
-                    ParentId = parentId,
-                    ChildId = childId.Value,
-                    ChildType = LinkedChildType.LinkedAlternateVersion,
-                    SortOrder = sortOrder++
-                });
-
-                _logger.LogDebug(
-                    "Migrating LinkedAlternateVersion: Parent={ParentId}, Child={ChildId}",
-                    parentId,
-                    childId.Value);
-            }
-        }
+        return sortOrder;
     }
 }
