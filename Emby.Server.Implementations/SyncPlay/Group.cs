@@ -559,7 +559,7 @@ namespace Emby.Server.Implementations.SyncPlay
         public bool SetPlayQueue(IReadOnlyList<Guid> playQueue, int playingItemPosition, long startPositionTicks)
         {
             // Ignore on empty queue or invalid item position.
-            if (playQueue.Count == 0 || playingItemPosition >= playQueue.Count || playingItemPosition < 0)
+            if (IsInvalidPlayingPosition(playQueue, playingItemPosition))
             {
                 return false;
             }
@@ -579,6 +579,11 @@ namespace Emby.Server.Implementations.SyncPlay
             LastActivity = DateTime.UtcNow;
 
             return true;
+        }
+
+        private static bool IsInvalidPlayingPosition(IReadOnlyList<Guid> playQueue, int playingItemPosition)
+        {
+            return playQueue.Count == 0 || playingItemPosition >= playQueue.Count || playingItemPosition < 0;
         }
 
         /// <inheritdoc />
