@@ -554,6 +554,32 @@ namespace MediaBrowser.Controller.Entities
             static void ThrowConflictingFilters()
                 => throw new ArgumentException("Conflicting filters", nameof(filters));
 
+            void ApplyPlayedFilter(ItemFilter filter)
+            {
+                switch (filter)
+                {
+                    case ItemFilter.IsUnplayed:
+                        if (filters.Contains(ItemFilter.IsPlayed))
+                        {
+                            ThrowConflictingFilters();
+                        }
+
+                        IsPlayed = false;
+                        break;
+                    case ItemFilter.IsPlayed:
+                        if (filters.Contains(ItemFilter.IsUnplayed))
+                        {
+                            ThrowConflictingFilters();
+                        }
+
+                        IsPlayed = true;
+                        break;
+                    default:
+                        ApplyPreferenceFilter(filter);
+                        break;
+                }
+            }
+
             void ApplyPreferenceFilter(ItemFilter filter)
             {
                 switch (filter)
@@ -606,24 +632,8 @@ namespace MediaBrowser.Controller.Entities
 
                         IsFolder = false;
                         break;
-                    case ItemFilter.IsUnplayed:
-                        if (filters.Contains(ItemFilter.IsPlayed))
-                        {
-                            ThrowConflictingFilters();
-                        }
-
-                        IsPlayed = false;
-                        break;
-                    case ItemFilter.IsPlayed:
-                        if (filters.Contains(ItemFilter.IsUnplayed))
-                        {
-                            ThrowConflictingFilters();
-                        }
-
-                        IsPlayed = true;
-                        break;
                     default:
-                        ApplyPreferenceFilter(filter);
+                        ApplyPlayedFilter(filter);
                         break;
                 }
             }
