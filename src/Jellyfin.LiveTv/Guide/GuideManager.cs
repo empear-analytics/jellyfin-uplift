@@ -813,6 +813,24 @@ public class GuideManager : IGuideManager
                 img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase));
     }
 
+    private async Task CacheImageLocally(BaseItem program, int i, ItemImageInfo imageInfo)
+    {
+        _logger.LogDebug("Caching image locally: {Url}", imageInfo.Path);
+        try
+        {
+            program.ImageInfos[i] = await _libraryManager.ConvertImageToLocal(
+                    program,
+                    imageInfo,
+                    imageIndex: 0,
+                    removeOnFailure: false)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Unable to pre-cache {Url}", imageInfo.Path);
+        }
+    }
+
     private async Task PreCacheProgramImages(BaseItem program, CancellationToken cancellationToken)
     {
         // Re-check: limit may have been set by a parallel task since the LINQ filter ran.
@@ -841,20 +859,7 @@ public class GuideManager : IGuideManager
                 continue;
             }
 
-            _logger.LogDebug("Caching image locally: {Url}", imageInfo.Path);
-            try
-            {
-                program.ImageInfos[i] = await _libraryManager.ConvertImageToLocal(
-                        program,
-                        imageInfo,
-                        imageIndex: 0,
-                        removeOnFailure: false)
-                    .ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Unable to pre-cache {Url}", imageInfo.Path);
-            }
+            await CacheImageLocally(program, i, imageInfo).ConfigureAwait(false);
         }
     }
 
