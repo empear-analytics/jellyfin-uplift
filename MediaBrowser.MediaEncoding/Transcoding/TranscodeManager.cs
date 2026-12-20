@@ -382,16 +382,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
         await AcquireResources(state, cancellationTokenSource).ConfigureAwait(false);
 
-        if (state.VideoRequest is not null && !EncodingHelper.IsCopyCodec(state.OutputVideoCodec))
-        {
-            var user = userId.IsEmpty() ? null : _userManager.GetUserById(userId);
-            if (user is not null && !user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding))
-            {
-                OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
-
-                throw new ArgumentException("User does not have access to video transcoding.");
-            }
-        }
+        ThrowIfVideoTranscodingDenied(state, userId, outputPath, transcodingJobType);
 
         ArgumentException.ThrowIfNullOrEmpty(_mediaEncoder.EncoderPath);
 
@@ -538,6 +529,20 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
         _logger.LogDebug("StartFfMpeg() finished successfully");
 
         return transcodingJob;
+    }
+
+    private void ThrowIfVideoTranscodingDenied(StreamState state, Guid userId, string outputPath, TranscodingJobType transcodingJobType)
+    {
+        if (state.VideoRequest is not null && !EncodingHelper.IsCopyCodec(state.OutputVideoCodec))
+        {
+            var user = userId.IsEmpty() ? null : _userManager.GetUserById(userId);
+            if (user is not null && !user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding))
+            {
+                OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
+
+                throw new ArgumentException("User does not have access to video transcoding.");
+            }
+        }
     }
 
     private void StartThrottler(StreamState state, TranscodingJob transcodingJob)
