@@ -128,7 +128,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             return new LinkedChildrenCounts(processedCount, droppedChildren);
         }
 
-        if (processedCount > 0 && processedCount % ParseProgressLogStep == 0)
+        if (IsProgressLogDue(processedCount, ParseProgressLogStep))
         {
             _logger.LogInformation("Processing LinkedChildren: {Processed}/{Total} items", processedCount, context.TotalItems);
         }
@@ -162,6 +162,16 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         }
 
         return new LinkedChildrenCounts(processedCount, droppedChildren);
+    }
+
+    private static bool AreAllLocationsReadable(List<string> inaccessiblePaths, List<string> allLibraryPaths)
+    {
+        return inaccessiblePaths.Count == 0 && allLibraryPaths.Count > 0;
+    }
+
+    private static bool IsProgressLogDue(int count, int step)
+    {
+        return count > 0 && count % step == 0;
     }
 
     private int AddLinkedChildren(LinkedChildSource source, LinkedChildrenContext lookup, int droppedChildren)
@@ -445,7 +455,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         // Resolving no locations at all is the same hazard with none of the evidence: it cannot be
         // told apart from an install that has libraries the server has not read yet, and acting on it
         // means every file-backed item in the database is outside every location.
-        var canRemoveUnrootedItems = inaccessiblePaths.Count == 0 && allLibraryPaths.Count > 0;
+        var canRemoveUnrootedItems = AreAllLocationsReadable(inaccessiblePaths, allLibraryPaths);
         var skippedUnrootedItems = 0;
         var removedUnrootedItems = 0;
 
@@ -464,7 +474,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         foreach (var item in itemsWithPaths)
         {
             // A miss on offline storage can block for the mount timeout, so report while scanning.
-            if (checkedCount > 0 && checkedCount % FileCheckProgressLogStep == 0)
+            if (IsProgressLogDue(checkedCount, FileCheckProgressLogStep))
             {
                 _logger.LogInformation(
                     "Checking for missing files: {Checked}/{Total} items, {Stale} stale so far.",
@@ -656,7 +666,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var processed = 0;
         foreach (var id in ids)
         {
-            if (processed > 0 && processed % ResolveProgressLogStep == 0)
+            if (IsProgressLogDue(processed, ResolveProgressLogStep))
             {
                 _logger.LogInformation("Loading {Description}: {Processed}/{Total} items", description, processed, ids.Count);
             }
@@ -685,7 +695,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var processed = 0;
         foreach (var item in items)
         {
-            if (processed > 0 && processed % DeleteProgressLogStep == 0)
+            if (IsProgressLogDue(processed, DeleteProgressLogStep))
             {
                 _logger.LogInformation("Removing {Description}: {Processed}/{Total} items", description, processed, items.Count);
             }
