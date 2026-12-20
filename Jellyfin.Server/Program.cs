@@ -175,22 +175,7 @@ namespace Jellyfin.Server
             var configurationCompleted = false;
             try
             {
-                _jellyfinHost = Host.CreateDefaultBuilder()
-                    .UseConsoleLifetime()
-                    .ConfigureServices(services => appHost.Init(services))
-                    .ConfigureWebHostDefaults(webHostBuilder =>
-                    {
-                        webHostBuilder.ConfigureWebHostBuilder(appHost, startupConfig, appPaths, _logger);
-                        if (bool.TryParse(Environment.GetEnvironmentVariable("JELLYFIN_ENABLE_IIS"), out var iisEnabled) && iisEnabled)
-                        {
-                            _logger.LogCritical("UNSUPPORTED HOSTING ENVIRONMENT Microsoft Internet Information Services. The option to run Jellyfin on IIS is an unsupported and untested feature. Only use at your own discretion.");
-                            webHostBuilder.UseIIS();
-                        }
-                    })
-                    .ConfigureAppConfiguration(config => config.ConfigureAppConfiguration(options, appPaths, startupConfig))
-                    .UseSerilog()
-                    .ConfigureServices(e => e.RegisterStartupLogger())
-                    .Build();
+                _jellyfinHost = BuildJellyfinHost(appHost, options, appPaths, startupConfig);
 
                 /*
                  * Initialize the transcode path marker so we avoid starting Jellyfin in a broken state.
@@ -297,6 +282,26 @@ namespace Jellyfin.Server
                 _jellyfinHost?.Dispose();
                 _jellyfinHost = null;
             }
+        }
+
+        private static IHost BuildJellyfinHost(CoreAppHost appHost, StartupOptions options, IServerApplicationPaths appPaths, IConfiguration startupConfig)
+        {
+            return Host.CreateDefaultBuilder()
+                .UseConsoleLifetime()
+                .ConfigureServices(services => appHost.Init(services))
+                .ConfigureWebHostDefaults(webHostBuilder =>
+                {
+                    webHostBuilder.ConfigureWebHostBuilder(appHost, startupConfig, appPaths, _logger);
+                    if (bool.TryParse(Environment.GetEnvironmentVariable("JELLYFIN_ENABLE_IIS"), out var iisEnabled) && iisEnabled)
+                    {
+                        _logger.LogCritical("UNSUPPORTED HOSTING ENVIRONMENT Microsoft Internet Information Services. The option to run Jellyfin on IIS is an unsupported and untested feature. Only use at your own discretion.");
+                        webHostBuilder.UseIIS();
+                    }
+                })
+                .ConfigureAppConfiguration(config => config.ConfigureAppConfiguration(options, appPaths, startupConfig))
+                .UseSerilog()
+                .ConfigureServices(e => e.RegisterStartupLogger())
+                .Build();
         }
 
         /// <summary>
