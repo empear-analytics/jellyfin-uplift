@@ -218,22 +218,30 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 {
                     video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
                 }
-                else if (string.Equals(format3D, "sbs", StringComparison.OrdinalIgnoreCase))
+                else
                 {
-                    video.Video3DFormat = Video3DFormat.HalfSideBySide;
+                    SetRemaining3DFormats(video, format3D);
                 }
-                else if (string.Equals(format3D, "sbs3d", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.HalfSideBySide;
-                }
-                else if (string.Equals(format3D, "tab", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
-                }
-                else if (string.Equals(format3D, "mvc", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.MVC;
-                }
+            }
+        }
+
+        private static void SetRemaining3DFormats(Video video, string format3D)
+        {
+            if (string.Equals(format3D, "sbs", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfSideBySide;
+            }
+            else if (string.Equals(format3D, "sbs3d", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfSideBySide;
+            }
+            else if (string.Equals(format3D, "tab", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
+            }
+            else if (string.Equals(format3D, "mvc", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.MVC;
             }
         }
 
