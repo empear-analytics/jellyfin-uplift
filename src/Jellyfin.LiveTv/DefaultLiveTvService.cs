@@ -694,26 +694,31 @@ namespace Jellyfin.LiveTv
 
             foreach (var group in groups)
             {
-                if (string.IsNullOrWhiteSpace(group.Key))
-                {
-                    continue;
-                }
-
-                var groupTimers = group.ToList();
-
-                if (groupTimers.Count < 2)
-                {
-                    continue;
-                }
-
-                // Skip ShowId without SubKey from duplicate removal actions - https://github.com/jellyfin/jellyfin/issues/5856
-                if (group.Key.EndsWith("0000", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                HandleDuplicateShowIds(groupTimers);
+                RemoveDuplicateShowIds(group);
             }
+        }
+
+        private void RemoveDuplicateShowIds(IGrouping<string, TimerInfo> group)
+        {
+            if (string.IsNullOrWhiteSpace(group.Key))
+            {
+                return;
+            }
+
+            var groupTimers = group.ToList();
+
+            if (groupTimers.Count < 2)
+            {
+                return;
+            }
+
+            // Skip ShowId without SubKey from duplicate removal actions - https://github.com/jellyfin/jellyfin/issues/5856
+            if (group.Key.EndsWith("0000", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            HandleDuplicateShowIds(groupTimers);
         }
 
         private void UpdateTimersForSeriesTimer(SeriesTimerInfo seriesTimer, bool updateTimerSettings, bool deleteInvalidTimers)
