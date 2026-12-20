@@ -675,15 +675,7 @@ public partial class NetworkManager : INetworkManager, IDisposable
 
         if (source is not null)
         {
-            if (IsIPv6SourceWithIPv6Disabled(source))
-            {
-                _logger.LogWarning("IPv6 is disabled in Jellyfin, but enabled in the OS. This may affect how the interface is selected.");
-            }
-
-            if (IsIPv4SourceWithIPv4Disabled(source))
-            {
-                _logger.LogWarning("IPv4 is disabled in Jellyfin, but enabled in the OS. This may affect how the interface is selected.");
-            }
+            WarnIfAddressFamilyDisabled(source);
 
             bool isExternal = !IsInLocalNetwork(source);
             _logger.LogDebug("Trying to get bind address for source {Source} - External: {IsExternal}", source, isExternal);
@@ -706,6 +698,19 @@ public partial class NetworkManager : INetworkManager, IDisposable
         }
 
         return GetFallbackBindAddress(source);
+    }
+
+    private void WarnIfAddressFamilyDisabled(IPAddress source)
+    {
+        if (IsIPv6SourceWithIPv6Disabled(source))
+        {
+            _logger.LogWarning("IPv6 is disabled in Jellyfin, but enabled in the OS. This may affect how the interface is selected.");
+        }
+
+        if (IsIPv4SourceWithIPv4Disabled(source))
+        {
+            _logger.LogWarning("IPv4 is disabled in Jellyfin, but enabled in the OS. This may affect how the interface is selected.");
+        }
     }
 
     private bool IsIPv6SourceWithIPv6Disabled(IPAddress source)
