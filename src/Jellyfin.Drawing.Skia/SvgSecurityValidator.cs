@@ -197,6 +197,11 @@ internal static class SvgSecurityValidator
         var isBase64 = IsBase64Marker(header, lastSeparator);
 
         var payload = dataUri[(comma + 1)..].Trim();
+        return ValidateDataUriPayload(payload, isBase64, depth, context);
+    }
+
+    private static string? ValidateDataUriPayload(ReadOnlySpan<char> payload, bool isBase64, int depth, string context)
+    {
         byte[]? buffer = null;
         try
         {
