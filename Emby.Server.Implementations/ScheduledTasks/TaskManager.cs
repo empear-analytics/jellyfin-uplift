@@ -77,16 +77,7 @@ public class TaskManager : ITaskManager
     public void QueueScheduledTask<T>(TaskOptions options)
         where T : IScheduledTask
     {
-        var scheduledTask = ScheduledTasks.FirstOrDefault(t => t.ScheduledTask.GetType() == typeof(T));
-
-        if (scheduledTask is null)
-        {
-            _logger.LogError("Unable to find scheduled task of type {Type} in QueueScheduledTask.", typeof(T).Name);
-        }
-        else
-        {
-            QueueScheduledTask(scheduledTask, options);
-        }
+        QueueScheduledTaskOfType(typeof(T), options);
     }
 
     /// <inheritdoc />
@@ -137,11 +128,16 @@ public class TaskManager : ITaskManager
     /// <inheritdoc />
     public void QueueScheduledTask(IScheduledTask task, TaskOptions options)
     {
-        var scheduledTask = ScheduledTasks.FirstOrDefault(t => t.ScheduledTask.GetType() == task.GetType());
+        QueueScheduledTaskOfType(task.GetType(), options);
+    }
+
+    private void QueueScheduledTaskOfType(Type type, TaskOptions options)
+    {
+        var scheduledTask = ScheduledTasks.FirstOrDefault(t => t.ScheduledTask.GetType() == type);
 
         if (scheduledTask is null)
         {
-            _logger.LogError("Unable to find scheduled task of type {Type} in QueueScheduledTask.", task.GetType().Name);
+            _logger.LogError("Unable to find scheduled task of type {Type} in QueueScheduledTask.", type.Name);
         }
         else
         {
