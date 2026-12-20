@@ -92,6 +92,11 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
                 return FindAudioBook(args, false);
             }
 
+            return ResolveAudioFile(args, collectionType, isBooksCollectionType);
+        }
+
+        private MediaBrowser.Controller.Entities.Audio.Audio ResolveAudioFile(ItemResolveArgs args, CollectionType? collectionType, bool isBooksCollectionType)
+        {
             if (AudioFileParser.IsAudioFile(args.Path, _namingOptions))
             {
                 var extension = Path.GetExtension(args.Path.AsSpan());
