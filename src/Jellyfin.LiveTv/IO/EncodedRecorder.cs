@@ -131,21 +131,7 @@ namespace Jellyfin.LiveTv.IO
         {
             string videoArgs = "-codec:v:0 copy -fflags +genpts";
 
-            var flags = new List<string>();
-            if (mediaSource.IgnoreDts)
-            {
-                flags.Add("+igndts");
-            }
-
-            if (mediaSource.IgnoreIndex)
-            {
-                flags.Add("+ignidx");
-            }
-
-            if (mediaSource.GenPtsInput)
-            {
-                flags.Add("+genpts");
-            }
+            var flags = GetInputFlags(mediaSource);
 
             var inputModifier = "-async 1";
 
@@ -197,6 +183,27 @@ namespace Jellyfin.LiveTv.IO
                 threads);
 
             return inputModifier + " " + commandLineArgs;
+        }
+
+        private static List<string> GetInputFlags(MediaSourceInfo mediaSource)
+        {
+            var flags = new List<string>();
+            if (mediaSource.IgnoreDts)
+            {
+                flags.Add("+igndts");
+            }
+
+            if (mediaSource.IgnoreIndex)
+            {
+                flags.Add("+ignidx");
+            }
+
+            if (mediaSource.GenPtsInput)
+            {
+                flags.Add("+genpts");
+            }
+
+            return flags;
         }
 
         private static string GetAudioArgs(MediaSourceInfo mediaSource)
