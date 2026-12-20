@@ -689,29 +689,34 @@ namespace Jellyfin.LiveTv.Channels
                         cancellationToken).ConfigureAwait(false)).Id;
                 }
 
-                var existingIds = _libraryManager.GetItemIds(query);
-                var deadIds = existingIds.Except(internalItems)
-                    .ToArray();
-
-                foreach (var deadId in deadIds)
-                {
-                    var deadItem = _libraryManager.GetItemById(deadId);
-                    if (deadItem is not null)
-                    {
-                        _libraryManager.DeleteItem(
-                            deadItem,
-                            new DeleteOptions
-                            {
-                                DeleteFileLocation = false,
-                                DeleteFromExternalProvider = false
-                            },
-                            parentItem,
-                            false);
-                    }
-                }
+                DeleteDeadChannelItems(query, internalItems, parentItem);
             }
 
             return _libraryManager.GetItemsResult(query);
+        }
+
+        private void DeleteDeadChannelItems(InternalItemsQuery query, Guid[] internalItems, BaseItem parentItem)
+        {
+            var existingIds = _libraryManager.GetItemIds(query);
+            var deadIds = existingIds.Except(internalItems)
+                .ToArray();
+
+            foreach (var deadId in deadIds)
+            {
+                var deadItem = _libraryManager.GetItemById(deadId);
+                if (deadItem is not null)
+                {
+                    _libraryManager.DeleteItem(
+                        deadItem,
+                        new DeleteOptions
+                        {
+                            DeleteFileLocation = false,
+                            DeleteFromExternalProvider = false
+                        },
+                        parentItem,
+                        false);
+                }
+            }
         }
 
         /// <inheritdoc />
