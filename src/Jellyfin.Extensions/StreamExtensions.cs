@@ -90,7 +90,7 @@ namespace Jellyfin.Extensions
                 b.Position = 0;
             }
 
-            if (aCanSeek && bCanSeek && b.Length != a.Length)
+            if (AreSeekableWithDifferentLengths(aCanSeek, bCanSeek, a, b))
             {
                 return false;
             }
@@ -119,6 +119,11 @@ namespace Jellyfin.Extensions
             {
                 return await IsStreamIdenticalByChunksAsync(a, b, cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        private static bool AreSeekableWithDifferentLengths(bool aCanSeek, bool bCanSeek, Stream a, Stream b)
+        {
+            return aCanSeek && bCanSeek && b.Length != a.Length;
         }
 
         private static async Task<bool> IsStreamIdenticalToBufferAsync(ArraySegment<byte> segmentA, Stream b, CancellationToken cancellationToken)
