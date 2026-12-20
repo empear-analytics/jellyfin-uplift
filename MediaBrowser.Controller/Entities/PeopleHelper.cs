@@ -63,21 +63,21 @@ namespace MediaBrowser.Controller.Entities
 
         private static PersonInfo? FindExistingWithoutExactRole(ICollection<PersonInfo> people, PersonInfo person, PersonInfo? existing)
         {
-            if (existing is null)
+            if (existing is not null)
             {
-                if (string.IsNullOrEmpty(person.Role))
-                {
-                    existing = people.FirstOrDefault(p => IsSameCredit(p, person));
-                }
-                else
-                {
-                    // If the person already exists without a role and we have one, fill it in
-                    existing = people.FirstOrDefault(p => IsSameCredit(p, person) && string.IsNullOrEmpty(p.Role));
-                    if (existing is not null)
-                    {
-                        existing.Role = person.Role;
-                    }
-                }
+                return existing;
+            }
+
+            if (string.IsNullOrEmpty(person.Role))
+            {
+                return people.FirstOrDefault(p => IsSameCredit(p, person));
+            }
+
+            // If the person already exists without a role and we have one, fill it in
+            existing = people.FirstOrDefault(p => IsSameCredit(p, person) && string.IsNullOrEmpty(p.Role));
+            if (existing is not null)
+            {
+                existing.Role = person.Role;
             }
 
             return existing;
