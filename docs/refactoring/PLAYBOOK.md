@@ -1902,6 +1902,91 @@ Recipes E and ET could not reach). Added by a task agent (Claude Code, Claude So
 
 ---
 
+## Recipe LB - Extract a Whole Loop Body That Continues on Some Paths
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Deep, Nested Complexity* or *Complex Method* on a
+method whose bumps stand in the body of a loop, and the body (the whole of it) ends some paths in
+`continue` and falls out at its end on the others, and assigns no local that is read later.
+
+**Not covered by:** Recipe E, which cannot move a `continue`; Recipe CI, which moves a block of the loop
+body and leaves `if (Helper(...)) { continue; }` at the call site (when the block is the whole body that
+`if` is a no-op that still counts as a branch); Recipe XR (step 6), for a whole body that writes locals
+read later.
+
+**How:**
+
+1. Move the whole body of the loop to a new `private` method that returns nothing (`private static` when
+   it uses no instance member), placed after the current method as in Recipe E step 2.
+2. The loop variable and every local the body reads become parameters (at most four, or a Recipe CX
+   context). The body's own locals stay declared inside.
+3. Each `continue;` that targets this loop becomes `return;`. A `continue;` inside a loop of the body's
+   own is untouched. The end of the body is the end of the method.
+4. The loop body becomes the single call `Helper(...);`.
+5. When the body contains `await`, the method is `async Task` and the call is awaited, with every
+   `.ConfigureAwait(false)` kept (Recipe E step 5).
+
+**Only when:** the body contains no `break` that targets the loop, no `return`, `yield` or `goto`, and
+assigns no local declared outside the loop (it may change objects it is passed, such as a list or a
+dictionary, as Recipe E step 8 allows); a `foreach` loop variable is read only.
+
+**Before** (`AudioResolver.ResolveMultipleAudio`, the loop body that Recipe CI moved with a call-site
+`continue`; `MovieSimilarItemsProvider.ApplyDimensionScores`, a nested loop body):
+
+```csharp
+foreach (var key in sourceKeys)
+{
+    if (!keyToCandidates.TryGetValue(key, out var candidates))
+    {
+        continue;
+    }
+
+    foreach (var candidateId in candidates)
+    {
+        scoreMap[candidateId] = scoreMap.GetValueOrDefault(candidateId) + weight;
+    }
+}
+```
+
+**After:**
+
+```csharp
+foreach (var key in sourceKeys)
+{
+    AddCandidateScores(keyToCandidates, key, weight, scoreMap);
+}
+
+private static void AddCandidateScores<TKey>(Dictionary<TKey, List<Guid>> keyToCandidates, TKey key, int weight, Dictionary<Guid, int> scoreMap)
+    where TKey : notnull
+{
+    if (!keyToCandidates.TryGetValue(key, out var candidates))
+    {
+        return;
+    }
+
+    foreach (var candidateId in candidates)
+    {
+        scoreMap[candidateId] = scoreMap.GetValueOrDefault(candidateId) + weight;
+    }
+}
+```
+
+**Careful:** a `continue` and a `return;` at the end of the body both end the iteration, and the loop
+header (the condition, the increment, the enumerator) runs exactly as before. The helper is a bump of its
+own only if the body still holds several nested blocks; the step must score `UP`. A body that is itself
+only one `if` should use Recipe E.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs
+times two models (a body with two `continue` paths, an inner loop with its own `continue`, and an
+order-of-effects log; an `async` body with `ConfigureAwait(false)` and an exception thrown at a random
+step, compared by exception type, message and log): 50,000 comparisons, 0 failures.
+
+**Provenance:** 2026-12-20, `MovieSimilarItemsProvider.ApplyDimensionScores` and `ComputeBatchScoresAsync`
+(loop bodies with `continue`, one with `await`), and `AudioResolver.ResolveMultipleAudio` (done first with
+Recipe CI, leaving a redundant `if (...) { continue; }` as the last statement of the loop). Added by a task
+agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2100,3 +2185,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe LL (new): lift the block body of a lambda that returns on every path into a private method, called as `i => Helper(i, ...)`. | `BaseDynamicImageProvider.GetStripCollageImagePaths` (9.38 to 9.68) and `DynamicImageProvider.GetItemsWithImages` (9.16 to 9.53): the branches sat inside a `Select` lambda, which E and ET do not reach. Compiled under warnings as errors and compared with the original on 25,000 random inputs times three shapes (captured local, derived return types with `DistinctBy`, exception at a random element): 75,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
 | 2026-12-20 | Recipe LL: *Only when* names the one-parameter limit, captured structs, `IQueryable`/`Expression` overloads, nullable return and the inferred element type. | Independent review of the first uses (`BaseDynamicImageProvider`, `DynamicImageProvider`): five gaps in the text, none in the commits. Wording only. |
 | 2026-12-20 | Recipe OL: independent confirmation, and Recipe D: an identical lookup-and-guard prefix of blocks whose tails differ may be extracted as a Try-helper with a `[NotNullWhen(true)] out` value. | A second lane found the same OL shape independently (`EpisodeNfoParser`, `BaseItemXmlParser.Fields`; scratch project, warnings as errors, 30,000 random inputs over 4 switches, 120,000 comparisons, 0 failures); its duplicate playbook commit was dropped at merge. The D extension was used once (`ComicInfoReader.ReadStringInto`/`ReadIntInto`) and found behaviour-preserving by independent review; first use, reported for review. |
+| 2026-12-20 | Recipe LB (new): move the whole body of a loop that continues on some paths into a void method, each `continue;` becoming `return;`; `async Task` when the body awaits. | `MovieSimilarItemsProvider` (`ApplyDimensionScores`, `ComputeBatchScoresAsync`) and `AudioResolver.ResolveMultipleAudio`: Recipe CI leaves a no-op `if (Helper(...)) { continue; }` for a whole body, Recipe XR only covers bodies that write locals. Compiled under warnings as errors and compared with the original on 25,000 random inputs times two models (sync with an inner loop's own `continue`; async with an exception at a random step): 50,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
