@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -923,7 +924,7 @@ namespace Jellyfin.Server.Implementations.Users
 
         private async Task UpdateAuthenticationProviderIdAsync(JellyfinDbContext dbContext, bool success, User? user, IAuthenticationProvider? authenticationProvider)
         {
-            if (success && user is not null && authenticationProvider is not null)
+            if (IsAuthenticatedWithProvider(success, user, authenticationProvider))
             {
                 var providerId = authenticationProvider.GetType().FullName;
 
@@ -1172,6 +1173,11 @@ namespace Jellyfin.Server.Implementations.Users
             }
 
             return user;
+        }
+
+        private static bool IsAuthenticatedWithProvider(bool success, [NotNullWhen(true)] User? user, [NotNullWhen(true)] IAuthenticationProvider? authenticationProvider)
+        {
+            return success && user is not null && authenticationProvider is not null;
         }
 
         private readonly record struct ProviderCreatedUser(User? User, string Username);
