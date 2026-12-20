@@ -13,19 +13,7 @@ internal partial class RepairAlternateVersionLinks
 
         foreach (var start in primaryByChild.Keys.ToList())
         {
-            if (resolvedPrimaries.ContainsKey(start))
-            {
-                continue;
-            }
-
-            var walk = WalkPrimaryChain(start, resolvedPrimaries, primaryByChild);
-            var chain = walk.Chain;
-            var primary = walk.Primary;
-
-            foreach (var version in chain)
-            {
-                resolvedPrimaries[version] = primary;
-            }
+            ResolvePrimaryOf(start, resolvedPrimaries, primaryByChild);
         }
 
         foreach (var (version, primary) in resolvedPrimaries)
@@ -37,6 +25,23 @@ internal partial class RepairAlternateVersionLinks
             }
 
             primaryByChild[version] = primary;
+        }
+    }
+
+    private void ResolvePrimaryOf(Guid start, Dictionary<Guid, Guid> resolvedPrimaries, Dictionary<Guid, Guid> primaryByChild)
+    {
+        if (resolvedPrimaries.ContainsKey(start))
+        {
+            return;
+        }
+
+        var walk = WalkPrimaryChain(start, resolvedPrimaries, primaryByChild);
+        var chain = walk.Chain;
+        var primary = walk.Primary;
+
+        foreach (var version in chain)
+        {
+            resolvedPrimaries[version] = primary;
         }
     }
 
