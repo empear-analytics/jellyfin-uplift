@@ -458,6 +458,31 @@ public partial class TrickplayManager : ITrickplayManager
         }
     }
 
+    private async Task<bool> ImportExistingTrickplayAsync(Video video, TrickplayRefreshSettings refresh, int actualWidth, DirectoryInfo outputDir)
+    {
+        if (!refresh.Replace && outputDir.Exists)
+        {
+            var existingFiles = outputDir.GetFiles();
+            if (existingFiles.Length > 0)
+            {
+                var hasTrickplayResolution = await HasTrickplayResolutionAsync(video.Id, actualWidth).ConfigureAwait(false);
+                if (hasTrickplayResolution)
+                {
+                    _logger.LogDebug("Found existing trickplay files for {ItemId}.", video.Id);
+                    return true;
+                }
+
+                // Import tiles
+                await ImportExistingTrickplayTilesAsync(video, refresh.Width, refresh.Options, existingFiles).ConfigureAwait(false);
+
+                _logger.LogDebug("Imported existing trickplay files for {ItemId}.", video.Id);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private async Task RefreshTrickplayDataInternal(
         Video video,
         TrickplayRefreshSettings refresh,
@@ -501,24 +526,9 @@ public partial class TrickplayManager : ITrickplayManager
                 var outputDir = new DirectoryInfo(GetTrickplayDirectory(video, tileWidth, tileHeight, actualWidth, refresh.SaveWithMedia));
 
                 // Import existing trickplay tiles
-                if (!refresh.Replace && outputDir.Exists)
+                if (await ImportExistingTrickplayAsync(video, refresh, actualWidth, outputDir).ConfigureAwait(false))
                 {
-                    var existingFiles = outputDir.GetFiles();
-                    if (existingFiles.Length > 0)
-                    {
-                        var hasTrickplayResolution = await HasTrickplayResolutionAsync(video.Id, actualWidth).ConfigureAwait(false);
-                        if (hasTrickplayResolution)
-                        {
-                            _logger.LogDebug("Found existing trickplay files for {ItemId}.", video.Id);
-                            return;
-                        }
-
-                        // Import tiles
-                        await ImportExistingTrickplayTilesAsync(video, refresh.Width, refresh.Options, existingFiles).ConfigureAwait(false);
-
-                        _logger.LogDebug("Imported existing trickplay files for {ItemId}.", video.Id);
-                        return;
-                    }
+                    return;
                 }
 
                 // Generate trickplay tiles
