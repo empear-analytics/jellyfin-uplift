@@ -79,6 +79,11 @@ namespace MediaBrowser.Model.Cryptography
                 nextSegment = hashString.IndexOf('$');
             }
 
+            return ParseSaltAndHash(id, hashString, nextSegment, parameters);
+        }
+
+        private static PasswordHash ParseSaltAndHash(ReadOnlySpan<char> id, ReadOnlySpan<char> hashString, int nextSegment, Dictionary<string, string>? parameters)
+        {
             if (nextSegment == 0)
             {
                 throw new FormatException("Hash string contains an empty segment");
