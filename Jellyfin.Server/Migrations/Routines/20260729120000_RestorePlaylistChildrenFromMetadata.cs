@@ -49,17 +49,9 @@ internal class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationRoutine
             return;
         }
 
-        var childCountByPlaylist = context.LinkedChildren
-            .Where(lc => context.BaseItems.Any(b => b.Id.Equals(lc.ParentId) && b.Type == PlaylistTypeName))
-            .GroupBy(lc => lc.ParentId)
-            .Select(g => new { ParentId = g.Key, Count = g.Count() })
-            .ToDictionary(g => g.ParentId, g => g.Count);
+        var childCountByPlaylist = ReadChildCountByPlaylist(context);
 
-        var pathToIdMap = context.BaseItems
-            .Where(b => b.Path != null)
-            .Select(b => new { b.Id, b.Path })
-            .GroupBy(b => b.Path!)
-            .ToDictionary(g => g.Key, g => g.First().Id);
+        var pathToIdMap = ReadPathToIdMap(context);
 
         var restoredPlaylists = 0;
         var restoredEntries = 0;
@@ -142,6 +134,24 @@ internal class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationRoutine
             context.SaveChanges();
             _logger.LogInformation("Restored {EntryCount} entries across {PlaylistCount} playlists.", restoredEntries, restoredPlaylists);
         }
+    }
+
+    private static Dictionary<Guid, int> ReadChildCountByPlaylist(JellyfinDbContext context)
+    {
+        return context.LinkedChildren
+            .Where(lc => context.BaseItems.Any(b => b.Id.Equals(lc.ParentId) && b.Type == PlaylistTypeName))
+            .GroupBy(lc => lc.ParentId)
+            .Select(g => new { ParentId = g.Key, Count = g.Count() })
+            .ToDictionary(g => g.ParentId, g => g.Count);
+    }
+
+    private static Dictionary<string, Guid> ReadPathToIdMap(JellyfinDbContext context)
+    {
+        return context.BaseItems
+            .Where(b => b.Path != null)
+            .Select(b => new { b.Id, b.Path })
+            .GroupBy(b => b.Path!)
+            .ToDictionary(g => g.Key, g => g.First().Id);
     }
 
     private List<string> ReadEntryPaths(string metadataPath, Guid playlistId)
