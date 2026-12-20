@@ -214,6 +214,14 @@ namespace MediaBrowser.MediaEncoding.Encoder
             options.EncoderAppPathDisplay = _ffmpegPath ?? string.Empty;
             _configurationManager.SaveConfiguration("encoding", options);
 
+            ProbeFFmpegCapabilities(options);
+
+            _logger.LogInformation("FFmpeg: {FfmpegPath}", _ffmpegPath ?? string.Empty);
+            return !string.IsNullOrWhiteSpace(ffmpegPath);
+        }
+
+        private void ProbeFFmpegCapabilities(EncodingOptions options)
+        {
             // Only if mpeg path is set, try and set path to probe
             if (_ffmpegPath is not null)
             {
@@ -245,9 +253,6 @@ namespace MediaBrowser.MediaEncoding.Encoder
                     _isVideoToolboxAv1DecodeAvailable = validator.CheckIsVideoToolboxAv1DecodeAvailable();
                 }
             }
-
-            _logger.LogInformation("FFmpeg: {FfmpegPath}", _ffmpegPath ?? string.Empty);
-            return !string.IsNullOrWhiteSpace(ffmpegPath);
         }
 
         private void CheckVaapiDevice(EncoderValidator validator, EncodingOptions options)
