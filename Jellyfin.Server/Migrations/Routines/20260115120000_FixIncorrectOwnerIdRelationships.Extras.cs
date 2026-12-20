@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations;
+using Jellyfin.Database.Implementations.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -27,7 +28,6 @@ public partial class FixIncorrectOwnerIdRelationships
         }
 
         _logger.LogInformation("Found {Count} orphaned extras to reassign", orphanedExtras.Count);
-        const int extraProgressLogStep = 500;
 
         // Build a lookup of directory -> first video/movie item for parent resolution
         var extraDirectories = orphanedExtras
@@ -67,31 +67,46 @@ public partial class FixIncorrectOwnerIdRelationships
         var processedExtras = 0;
         foreach (var extra in orphanedExtras)
         {
-            if (processedExtras > 0 && processedExtras % extraProgressLogStep == 0)
-            {
-                _logger.LogInformation("Reassigning orphaned extras: {Processed}/{Total}", processedExtras, orphanedExtras.Count);
-            }
-
-            processedExtras++;
-
-            if (string.IsNullOrEmpty(extra.Path))
-            {
-                continue;
-            }
-
-            var extraDirectory = System.IO.Path.GetDirectoryName(extra.Path);
-            if (!string.IsNullOrEmpty(extraDirectory) && dirToParent.TryGetValue(extraDirectory, out var parentId))
-            {
-                extra.OwnerId = parentId;
-                reassignedCount++;
-            }
-            else
-            {
-                extra.OwnerId = null;
-            }
+            var counts = ReassignExtra(extra, dirToParent, orphanedExtras.Count, new ExtraCounts(processedExtras, reassignedCount));
+            processedExtras = counts.Processed;
+            reassignedCount = counts.Reassigned;
         }
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         _logger.LogInformation("Successfully reassigned {Count} orphaned extras", reassignedCount);
     }
+
+    private ExtraCounts ReassignExtra(BaseItemEntity extra, Dictionary<string, Guid> dirToParent, int total, ExtraCounts current)
+    {
+        const int extraProgressLogStep = 500;
+        var processedExtras = current.Processed;
+        var reassignedCount = current.Reassigned;
+
+        if (processedExtras > 0 && processedExtras % extraProgressLogStep == 0)
+        {
+            _logger.LogInformation("Reassigning orphaned extras: {Processed}/{Total}", processedExtras, total);
+        }
+
+        processedExtras++;
+
+        if (string.IsNullOrEmpty(extra.Path))
+        {
+            return new ExtraCounts(processedExtras, reassignedCount);
+        }
+
+        var extraDirectory = System.IO.Path.GetDirectoryName(extra.Path);
+        if (!string.IsNullOrEmpty(extraDirectory) && dirToParent.TryGetValue(extraDirectory, out var parentId))
+        {
+            extra.OwnerId = parentId;
+            reassignedCount++;
+        }
+        else
+        {
+            extra.OwnerId = null;
+        }
+
+        return new ExtraCounts(processedExtras, reassignedCount);
+    }
+
+    private readonly record struct ExtraCounts(int Processed, int Reassigned);
 }
