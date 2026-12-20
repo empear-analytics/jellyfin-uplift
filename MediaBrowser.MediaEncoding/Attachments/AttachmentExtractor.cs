@@ -182,6 +182,26 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
             var exitCode = await RunFfmpegAsync(processArgs, cancellationToken).ConfigureAwait(false);
 
+            var failed = DeleteOutputOnFailure(outputPath, exitCode, hasVideoOrAudioStream);
+
+            if (!failed && !File.Exists(outputPath))
+            {
+                failed = true;
+            }
+
+            if (failed)
+            {
+                _logger.LogError("ffmpeg attachment extraction failed for {InputPath} to {OutputPath}", inputPath, outputPath);
+
+                throw new InvalidOperationException(
+                    string.Format(CultureInfo.InvariantCulture, "ffmpeg attachment extraction failed for {0} to {1}", inputPath, outputPath));
+            }
+
+            _logger.LogInformation("ffmpeg attachment extraction completed for {InputPath} to {OutputPath}", inputPath, outputPath);
+        }
+
+        private bool DeleteOutputOnFailure(string outputPath, int exitCode, bool hasVideoOrAudioStream)
+        {
             var failed = false;
 
             if (exitCode != 0)
@@ -205,20 +225,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 }
             }
 
-            if (!failed && !File.Exists(outputPath))
-            {
-                failed = true;
-            }
-
-            if (failed)
-            {
-                _logger.LogError("ffmpeg attachment extraction failed for {InputPath} to {OutputPath}", inputPath, outputPath);
-
-                throw new InvalidOperationException(
-                    string.Format(CultureInfo.InvariantCulture, "ffmpeg attachment extraction failed for {0} to {1}", inputPath, outputPath));
-            }
-
-            _logger.LogInformation("ffmpeg attachment extraction completed for {InputPath} to {OutputPath}", inputPath, outputPath);
+            return failed;
         }
 
         private async Task<int> RunFfmpegAsync(string processArgs, CancellationToken cancellationToken)
