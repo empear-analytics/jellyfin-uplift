@@ -1425,25 +1425,30 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             if (nextSegment < value.Length - 1)
             {
                 value = value[(nextSegment + 1)..];
-                var length = value.Length;
-
-                Span<char> blurHashSpan = stackalloc char[length];
-                for (int i = 0; i < length; i++)
-                {
-                    var c = value[i];
-                    blurHashSpan[i] = c switch
-                    {
-                        '/' => Delimiter,
-                        '\\' => '|',
-                        _ => c
-                    };
-                }
-
-                image.BlurHash = new string(blurHashSpan);
+                image.BlurHash = ReadBlurHash(value, Delimiter);
             }
         }
 
         return image;
+    }
+
+    private static string ReadBlurHash(ReadOnlySpan<char> value, char delimiter)
+    {
+        var length = value.Length;
+
+        Span<char> blurHashSpan = stackalloc char[length];
+        for (int i = 0; i < length; i++)
+        {
+            var c = value[i];
+            blurHashSpan[i] = c switch
+            {
+                '/' => delimiter,
+                '\\' => '|',
+                _ => c
+            };
+        }
+
+        return new string(blurHashSpan);
     }
 
     private class TrackedMigrationStep : IDisposable
