@@ -551,31 +551,7 @@ public class GuideManager : IGuideManager
             return (item, false, false);
         }
 
-        if (!string.Equals(info.ShowId, item.ShowId, StringComparison.OrdinalIgnoreCase))
-        {
-            item.ShowId = info.ShowId;
-            forceUpdate = true;
-        }
-
-        var channelId = channel.Id;
-        if (!item.ParentId.Equals(channelId))
-        {
-            item.ParentId = channel.Id;
-            forceUpdate = true;
-        }
-
-        item.Audio = info.Audio;
-        item.ChannelId = channelId;
-        item.CommunityRating = info.CommunityRating;
-        item.EpisodeTitle = info.EpisodeTitle;
-        item.ExternalId = info.Id;
-
-        var seriesId = info.SeriesId;
-        if (!string.IsNullOrWhiteSpace(seriesId) && !string.Equals(item.ExternalSeriesId, seriesId, StringComparison.OrdinalIgnoreCase))
-        {
-            item.ExternalSeriesId = seriesId;
-            forceUpdate = true;
-        }
+        forceUpdate = ApplyProgramIdentity(item, info, channel, forceUpdate);
 
         var isSeries = info.IsSeries || !string.IsNullOrEmpty(info.EpisodeTitle);
         if (isSeries || !string.IsNullOrEmpty(info.EpisodeTitle))
@@ -719,6 +695,37 @@ public class GuideManager : IGuideManager
         {
             tags.Add("Series");
         }
+    }
+
+    private static bool ApplyProgramIdentity(LiveTvProgram item, ProgramInfo info, LiveTvChannel channel, bool forceUpdate)
+    {
+        if (!string.Equals(info.ShowId, item.ShowId, StringComparison.OrdinalIgnoreCase))
+        {
+            item.ShowId = info.ShowId;
+            forceUpdate = true;
+        }
+
+        var channelId = channel.Id;
+        if (!item.ParentId.Equals(channelId))
+        {
+            item.ParentId = channel.Id;
+            forceUpdate = true;
+        }
+
+        item.Audio = info.Audio;
+        item.ChannelId = channelId;
+        item.CommunityRating = info.CommunityRating;
+        item.EpisodeTitle = info.EpisodeTitle;
+        item.ExternalId = info.Id;
+
+        var seriesId = info.SeriesId;
+        if (!string.IsNullOrWhiteSpace(seriesId) && !string.Equals(item.ExternalSeriesId, seriesId, StringComparison.OrdinalIgnoreCase))
+        {
+            item.ExternalSeriesId = seriesId;
+            forceUpdate = true;
+        }
+
+        return forceUpdate;
     }
 
     private static bool UpdateImages(BaseItem item, ProgramInfo info)
