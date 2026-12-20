@@ -2239,6 +2239,116 @@ a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
 
+## Recipe EA - Extract an Async Exit Helper
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Deep, Nested Complexity* or *Complex Method*, and
+the block that would fix it (an `if`, or a `try` / `catch`) either leaves the method with a `return` or
+falls through to the statement after it, **and contains `await`**, so Recipe EH (which refuses `await`) and
+Recipe E (which cannot move a `return`) both refuse it.
+
+**Not covered by:** Recipe EH, whose forms are the same but whose *Only when* excludes `await`; Recipe XF,
+for a block that also writes locals read after it; Recipe ETO and Recipe ET, whose every path returns;
+Recipe D's Try-helper form, which is not `async` (an `async` method cannot have an `out` parameter).
+
+**How:**
+
+1. Move the block to a new `private` method (`private static` when it uses no instance member), placed
+   after the current method as in Recipe E step 2. The statements, their order, every `await` and every
+   `.ConfigureAwait(false)` stay as they were, as do `using` declarations, `try` / `catch` blocks and
+   `throw` statements inside the block.
+2. **One constant:** every `return` in the block returns the same constant (`null`, a literal or a
+   `const`). The helper is `async Task<bool>`: each `return c;` becomes `return true;`, the end of the helper
+   is `return false;`, and the call site is `if (await Helper(...).ConfigureAwait(false)) { return c; }`.
+   Two or more identical blocks of one method each become the same call (Recipe D's rule for identical
+   copies: the helper's body is the copy, character for character, apart from the names of the variables
+   passed in).
+3. **Fresh object:** every `return e;` in the block returns a freshly constructed object that cannot be
+   null (`new T(...)`, never a call of an overridable method). The helper is `async Task<T?>` (the common
+   type of the returned objects, or the method's return type): each `return e;` stays, the end of the helper
+   is `return null;`, and the call site is `var found = await Helper(...).ConfigureAwait(false);
+   if (found is not null) { return found; }`. Only when the method's return type is a reference type.
+4. The call site takes the `ConfigureAwait` value of the block's awaits (`false` when all of them are
+   `false`) and never introduces a `true` or default hop.
+5. Every variable the block reads becomes a parameter (at most four, or a Recipe CX context). A local
+   declared before the block that only the block reads may move with it (Recipe EH step 6).
+
+**Only when:** the block contains no `break`, `continue`, `goto` or `yield` that leaves it, assigns no
+local that is read after it (then Recipe XF or nothing applies), and reads no `ref` struct, `Span` or
+`in`/`ref` local (an `async` method cannot hold one); the block is the whole of an `if` or `try` statement,
+so that the call site's `if` replaces it; `Value` of a `return` is evaluated once, at the point where the
+`return` stood, inside the helper.
+
+**Before** (`M3UTunerHost.GetChannelStream`, the stream-sharing block, fresh-object form):
+
+```csharp
+if (tunerHost.AllowStreamSharing && mediaSource.Protocol == MediaProtocol.Http && !mediaSource.RequiresLooping)
+{
+    var extension = Path.GetExtension(new UriBuilder(mediaSource.Path).Path);
+
+    if (string.IsNullOrEmpty(extension))
+    {
+        try
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Head, mediaSource.Path);
+            using var response = await _httpClientFactory.CreateClient(NamedClient.Default)
+                .SendAsync(message, cancellationToken)
+                .ConfigureAwait(false);
+            // ... a status check, then return new SharedHttpStream(...) ...
+        }
+        catch (Exception)
+        {
+            Logger.LogWarning("HEAD request to check MIME type failed, shared stream disabled");
+        }
+    }
+    else if (_extensionsCanShareHttpStream.Contains(extension, StringComparison.OrdinalIgnoreCase))
+    {
+        return new SharedHttpStream(mediaSource, tunerHost, streamId, FileSystem, _httpClientFactory, Logger, Config, _appHost, _streamHelper);
+    }
+}
+
+return new LiveStream(mediaSource, tunerHost, FileSystem, Logger, Config, _streamHelper);
+```
+
+**After:**
+
+```csharp
+var sharedStream = await GetSharedHttpStream(tunerHost, mediaSource, streamId, cancellationToken).ConfigureAwait(false);
+if (sharedStream is not null)
+{
+    return sharedStream;
+}
+
+return new LiveStream(mediaSource, tunerHost, FileSystem, Logger, Config, _streamHelper);
+
+private async Task<ILiveStream?> GetSharedHttpStream(TunerHostInfo tunerHost, MediaSourceInfo mediaSource, string streamId, CancellationToken cancellationToken)
+{
+    if (tunerHost.AllowStreamSharing && mediaSource.Protocol == MediaProtocol.Http && !mediaSource.RequiresLooping)
+    {
+        // ... unchanged, each return e; kept ...
+    }
+
+    return null;
+}
+```
+
+**Careful:** the helper's `using` disposals and the `catch` run where they ran before, because the block
+moved whole; the caller's `return` happens after them, as the original `return` did. An exception thrown in
+the block surfaces from the same `await` as before (the awaited helper rethrows it). The one-constant form
+may leave the helper at the same complexity as the block: measure it, as for Recipe EH.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs times
+two models (a fresh-object form with a `using`, a `try` / `catch` that awaits, a nested `if` and an
+`else if`; a one-constant form with two identical blocks, a `catch` of two exception types and an
+`await`ed lock-like scope), each compared on the result, the exception type and message, and a log of every
+step, open and close in order: 50,000 comparisons, 0 failures.
+
+**Provenance:** 2026-12-20, `M3UTunerHost.GetChannelStream` (the sharing block, which returns a
+`SharedHttpStream` on two paths and awaits) and `ChannelManager.GetChannelItems` (two identical cache-check
+blocks that `return null`, each with an `await using` and a `try` / `catch`): Recipe EH refused both because
+of the `await`. Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2451,3 +2561,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe PA (new): a chain of branches that each hold one nested `if (c) { A }` with the same action becomes a predicate returning the inner conditions, and the original runs `A` once. | `SyncPlayAccessHandler.HandleGroupRequirement`: Bumpy Road Ahead (3 bumps), 9.84 to 10.00. Compiled under warnings as errors and compared with the original on 20,000 random inputs (non-exclusive outer conditions, effect log of every evaluation and action), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipes PA, D (Action<T> form, Try-helper prefix), XR amendment: preconditions tightened (chain is the method's tail, nested `if` has no `else`, `A` uses no condition variable, no `await` in a condition; `Action<T>` statement returns `void` and has no `await`/`ref`/`out`/mutable capture; Try-helper not `async`, `[NotNullWhen]` only where the original guarded; XR `break` rule targets an enclosing loop). | Independent review of the first uses (`SyncPlayAccessHandler`, `PluginsController`, `UserLibraryController`, `LibraryController`, `SplashscreenBuilder`): the uses all comply; the text left gaps. Wording only. |
 | 2026-12-20 | Recipe LV (new): move the whole body of a loop that continues on some paths and updates one local into a method that takes the local's current value and returns it; each `continue;` becomes `return x;`. | `MoveExtractedFiles.MoveSubtitleAndAttachmentFiles` (a subtitle loop and an attachment loop, each with `continue` paths and a `modified` flag): Recipe LB refuses a body that assigns a local read later, Recipe XR is for two or three locals, Recipe CI cannot carry a value. Compiled under warnings as errors and compared with the original on 25,000 random inputs times three models (sync, async with `ConfigureAwait(false)`, exception at a random call; 75,000 comparisons, 0 failures). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe EA (new): extract a block that contains `await` and either returns or falls through into an `async` helper (`Task<bool>` for one constant, `Task<T?>` with a `null` end for fresh objects); the call site awaits it and returns. | `M3UTunerHost.GetChannelStream` (the stream-sharing block returns `new SharedHttpStream(...)` on two paths and awaits) and `ChannelManager.GetChannelItems` (two identical cache-check blocks returning `null`): Recipe EH refuses `await`, Recipe D's Try-helper cannot be `async`. Compiled under warnings as errors and compared with the original on 25,000 random inputs times two models (50,000 comparisons of result, exception and an effect log of steps, opens and closes; 0 failures). Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
