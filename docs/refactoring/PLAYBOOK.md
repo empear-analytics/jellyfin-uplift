@@ -1659,6 +1659,75 @@ task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
 
+## Recipe OL - Merge Stacked Case Labels That Share a Body into One `or` Pattern
+
+**Use when:** CodeScene reports *Complex Method* on a method whose `switch` statement holds sections
+with several stacked `case` labels that share one body that does work (`name = ...; break;`), so every
+label counts toward the cyclomatic complexity and no extraction lowers it.
+
+**Not covered by:** Recipe OR, whose labels do nothing (only `break;` or one returned constant) and
+which moves them into a predicate before the switch; Recipe SS, which moves whole sections to a helper
+but keeps the label count; Recipe P, which names a boolean expression and cannot rewrite a label.
+
+**How:**
+
+1. For each section of the switch whose labels are stacked (`case "a":` directly followed by
+   `case "b":`, and so on, with nothing between them but whitespace), write the labels as one label
+   `case "a" or "b":`, in their original order.
+2. The body of the section, and the order of the sections, stay exactly as they were.
+3. One commit may rewrite every such section of one method (and of several methods of one file).
+
+**Only when:** every label of the section is a constant (a string, a character, a number or an enum
+member), none is `default`, none has a `when` clause or a pattern other than a constant, and the
+section has no comment between its labels (a comment moves above the merged label). A section whose
+labels are not stacked is left as it is.
+
+**Before** (`XmlReaderExtensions`, `GetPersonFromXmlNode`):
+
+```csharp
+case "name":
+case "Name":
+    name = subtree.ReadNormalizedString();
+    break;
+// ...
+case "order":
+case "sortorder":
+case "SortOrder":
+    sortOrder = ReadSortOrder(subtree, sortOrder);
+    break;
+```
+
+**After:**
+
+```csharp
+case "name" or "Name":
+    name = subtree.ReadNormalizedString();
+    break;
+// ...
+case "order" or "sortorder" or "SortOrder":
+    sortOrder = ReadSortOrder(subtree, sortOrder);
+    break;
+```
+
+**Careful:** CodeScene does not count `or` pattern alternatives toward cyclomatic complexity (see Recipe
+OR), so the method's number falls by the number of merged labels. For constant labels the compiler
+matches `case a or b:` exactly when it matched `case a:` or `case b:`, in the same order of sections,
+so the first matching section is the same; a label listed twice in one switch is a compile error before
+and after.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 30,000 random inputs
+(four switches over strings, enum members including undefined values, integers and characters, with
+`break`, `return` and side effects in the bodies; 120,000 comparisons of result, `ref` value and an
+order-of-effects log): 0 failures. Measured on `XmlReaderExtensions.GetPersonFromXmlNode`: cc 17 to 12,
+8.94 to 9.07.
+
+**Provenance:** 2026-12-20, `XmlReaderExtensions.GetPersonFromXmlNode` (four sections with stacked labels
+that do work, so Recipe OR did not apply). A search of the server scope found 30 such sections in 19
+files (`BaseItemXmlParser.Fields`, `EpisodeNfoParser`, `OpfReader`, `ProbeProvider`, `BaseNfoParser`,
+`Photo` and others), so the shape recurs. Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -1851,3 +1920,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-18 | Wording from the round-7 second pass: Recipe D's context struct and merge may be one commit (D and CX trailers); a group of PO steps over several methods of one file may be one commit when the *Excess Number of Function Arguments* smell only clears after all of them (measured as a group, as rule 14 already allows for Primitive Obsession). | `AudioFileProber` (D + CX, 6.78 to 7.21), `BaseNfoSaver` (D + CX 8.81 to 9.09; PO over two methods FLAT alone, 8.81 together), `LocalImageProvider` (PO over four methods, 9.38 to 9.68, then 10.00). A struct with no user of its own would be pointless as a separate commit. Wording only, no new transformation shape. Made under the campaign owner's mandate, not individually reviewed. |
 | 2026-12-18 | Recipe XF (new): extract a block that writes locals read later and returns early from the method; result struct with a `Skipped` flag, `async` when the block awaits. | R7-026 `FFProbeVideoInfo.ProbeVideo`: Bumpy Road of 2 bumps that E, EH, XR, XL and P each left FLAT (the block assigns two locals and returns on two paths, with `await`). Compiled under warnings as errors and compared with the original on 30,000 random inputs (DVD, Blu-ray and plain branches, `await`, logged side effects, an exception at a random call): 0 failures. Measured 9.24 to 9.38. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-18 | Recipe D (amendment): copies that differ in a type and in the one method they call may merge into a generic helper that takes a `static` lambda for that call. | R7-142 `SqliteExtensions` (`TryGetBoolean`, `TryGetInt32`, `TryGetInt64`, `TryGetSingle`, `TryGetDouble`): 8.81 to 9.68 on a trial. Compared with the originals on 25,000 random database values (NULL, integers, reals, text, blobs) times the five methods, 125,000 comparisons of result, `out` value and exception type and message: 0 failures. Added by Claude Sonnet 5.5 (Claude Code task agent). |
+| 2026-12-20 | Recipe OL (new): stacked constant case labels that share a body become one `case a or b:` label. | `XmlReaderExtensions.GetPersonFromXmlNode` (four sections, cc 17 to 12, 8.94 to 9.07); a scan of the server scope found 30 sections in 19 files. Compiled under warnings as errors and compared with the original on 30,000 random inputs (120,000 comparisons over string, enum, int and char switches, with side effects): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); the first uses are reported for review. |
