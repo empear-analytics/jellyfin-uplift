@@ -154,19 +154,19 @@ public sealed class SetupServer : IDisposable
 
     private void ConfigureStartupKestrel(NetworkConfiguration config, WebHostBuilderContext builderContext, KestrelServerOptions options)
     {
-                var knownBindInterfaces = NetworkManager.GetInterfacesCore(_loggerFactory.CreateLogger<SetupServer>(), config.EnableIPv4, config.EnableIPv6);
-                knownBindInterfaces = NetworkManager.FilterBindSettings(config, knownBindInterfaces.ToList(), config.EnableIPv4, config.EnableIPv6);
-                var bindInterfaces = NetworkManager.GetAllBindInterfaces(_loggerFactory.CreateLogger<NetworkManager>(), false, _configurationManager, knownBindInterfaces, config.EnableIPv4, config.EnableIPv6);
-                Extensions.WebHostBuilderExtensions.SetupJellyfinWebServer(
-                    bindInterfaces,
-                    config.InternalHttpPort,
-                    null,
-                    null,
-                    _startupConfiguration,
-                    _applicationPaths,
-                    _loggerFactory.CreateLogger<SetupServer>(),
-                    builderContext,
-                    options);
+        var knownBindInterfaces = NetworkManager.GetInterfacesCore(_loggerFactory.CreateLogger<SetupServer>(), config.EnableIPv4, config.EnableIPv6);
+        knownBindInterfaces = NetworkManager.FilterBindSettings(config, knownBindInterfaces.ToList(), config.EnableIPv4, config.EnableIPv6);
+        var bindInterfaces = NetworkManager.GetAllBindInterfaces(_loggerFactory.CreateLogger<NetworkManager>(), false, _configurationManager, knownBindInterfaces, config.EnableIPv4, config.EnableIPv6);
+        Extensions.WebHostBuilderExtensions.SetupJellyfinWebServer(
+            bindInterfaces,
+            config.InternalHttpPort,
+            null,
+            null,
+            _startupConfiguration,
+            _applicationPaths,
+            _loggerFactory.CreateLogger<SetupServer>(),
+            builderContext,
+            options);
     }
 
     private async Task ServeStartupLogAsync(HttpContext context)
