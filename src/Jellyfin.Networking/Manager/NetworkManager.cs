@@ -865,15 +865,25 @@ public partial class NetworkManager : INetworkManager, IDisposable
                 continue;
             }
 
-            foreach (var excludedSubnet in _excludedSubnets)
+            if (IsInExcludedSubnet(address))
             {
-                if (excludedSubnet.Contains(address))
-                {
-                    return false;
-                }
+                return false;
             }
 
             return true;
+        }
+
+        return false;
+    }
+
+    private bool IsInExcludedSubnet(IPAddress address)
+    {
+        foreach (var excludedSubnet in _excludedSubnets)
+        {
+            if (excludedSubnet.Contains(address))
+            {
+                return true;
+            }
         }
 
         return false;
