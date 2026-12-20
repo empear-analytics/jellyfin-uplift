@@ -525,9 +525,7 @@ public partial class NetworkManager : INetworkManager, IDisposable
     /// <inheritdoc/>
     public bool TryParseInterface(string intf, [NotNullWhen(true)] out IReadOnlyList<IPData>? result)
     {
-        if (string.IsNullOrEmpty(intf)
-            || _interfaces is null
-            || _interfaces.Count == 0)
+        if (HasNoInterfaceToMatch(intf, _interfaces))
         {
             result = null;
             return false;
@@ -541,6 +539,13 @@ public partial class NetworkManager : INetworkManager, IDisposable
             .OrderBy(x => x.Index)
             .ToArray();
         return result.Count > 0;
+    }
+
+    private static bool HasNoInterfaceToMatch(string intf, [NotNullWhen(false)] List<IPData>? interfaces)
+    {
+        return string.IsNullOrEmpty(intf)
+            || interfaces is null
+            || interfaces.Count == 0;
     }
 
     /// <inheritdoc/>
