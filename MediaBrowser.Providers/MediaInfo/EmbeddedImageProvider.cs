@@ -151,9 +151,7 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             // Extract first stream containing an element of imageFileNames
-            var imageStream = imageStreams
-                .FirstOrDefault(stream => !string.IsNullOrEmpty(stream.Comment)
-                    && imageFileNames.Any(name => stream.Comment.Contains(name, StringComparison.OrdinalIgnoreCase)));
+            var imageStream = FindImageStreamByComment(imageStreams, imageFileNames);
 
             // Primary type only: default to first image if none found by label
             if (imageStream is null)

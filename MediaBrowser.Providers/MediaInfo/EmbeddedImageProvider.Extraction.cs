@@ -1,7 +1,9 @@
 #nullable disable
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MediaBrowser.Controller.Entities;
@@ -66,6 +68,13 @@ namespace MediaBrowser.Providers.MediaInfo
                 ImageType.Logo => _logoImageFileNames,
                 _ => Array.Empty<string>()
             };
+        }
+
+        private static MediaStream FindImageStreamByComment(IReadOnlyList<MediaStream> imageStreams, string[] imageFileNames)
+        {
+            return imageStreams
+                .FirstOrDefault(stream => !string.IsNullOrEmpty(stream.Comment)
+                    && imageFileNames.Any(name => stream.Comment.Contains(name, StringComparison.OrdinalIgnoreCase)));
         }
     }
 }
