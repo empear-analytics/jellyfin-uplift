@@ -573,23 +573,7 @@ namespace Emby.Server.Implementations.Updates
             var buffer = new MemoryStream();
             await using (buffer.ConfigureAwait(false))
             {
-                try
-                {
-                    using var response = await _httpClientFactory.CreateClient(NamedClient.Default)
-                        .GetAsync(new Uri(package.SourceUrl), HttpCompletionOption.ResponseHeadersRead, downloadToken).ConfigureAwait(false);
-                    response.EnsureSuccessStatusCode();
-
-                    // The package is read twice, for the checksum and for the extraction, so it has
-                    // to be buffered: the response stream is not seekable.
-                    await response.Content.CopyToAsync(buffer, downloadToken).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
-                {
-                    // Either our budget above or the HttpClient timeout ran out.
-                    throw new TimeoutException(
-                        $"Downloading the package {package.Name} {package.Version} from {package.SourceUrl} timed out.",
-                        ex);
-                }
+                await DownloadPackageAsync(package, buffer, downloadToken, cancellationToken).ConfigureAwait(false);
 
                 buffer.Position = 0;
                 Stream stream = buffer;
@@ -612,19 +596,7 @@ namespace Emby.Server.Implementations.Updates
                 // Version folder as they cannot be overwritten in Windows.
                 targetDir += "_" + package.Version;
 
-                if (Directory.Exists(targetDir))
-                {
-                    try
-                    {
-                        Directory.Delete(targetDir, true);
-                    }
-#pragma warning disable CA1031 // Do not catch general exception types
-                    catch
-#pragma warning restore CA1031 // Do not catch general exception types
-                    {
-                        // Ignore any exceptions.
-                    }
-                }
+                TryDeleteDirectory(targetDir);
 
                 stream.Position = 0;
                 await ZipFile.ExtractToDirectoryAsync(stream, targetDir, true, cancellationToken).ConfigureAwait(false);
@@ -634,6 +606,44 @@ namespace Emby.Server.Implementations.Updates
             await _pluginManager.PopulateManifest(package.PackageInfo, package.Version, targetDir, status).ConfigureAwait(false);
 
             _pluginManager.ImportPluginFrom(targetDir);
+        }
+
+        private async Task DownloadPackageAsync(InstallationInfo package, MemoryStream buffer, CancellationToken downloadToken, CancellationToken cancellationToken)
+        {
+            try
+            {
+                using var response = await _httpClientFactory.CreateClient(NamedClient.Default)
+                    .GetAsync(new Uri(package.SourceUrl), HttpCompletionOption.ResponseHeadersRead, downloadToken).ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+
+                // The package is read twice, for the checksum and for the extraction, so it has
+                // to be buffered: the response stream is not seekable.
+                await response.Content.CopyToAsync(buffer, downloadToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Either our budget above or the HttpClient timeout ran out.
+                throw new TimeoutException(
+                    $"Downloading the package {package.Name} {package.Version} from {package.SourceUrl} timed out.",
+                    ex);
+            }
+        }
+
+        private static void TryDeleteDirectory(string targetDir)
+        {
+            if (Directory.Exists(targetDir))
+            {
+                try
+                {
+                    Directory.Delete(targetDir, true);
+                }
+#pragma warning disable CA1031 // Do not catch general exception types
+                catch
+#pragma warning restore CA1031 // Do not catch general exception types
+                {
+                    // Ignore any exceptions.
+                }
+            }
         }
 
         private static bool IsValidPackageDirectoryName(string? name)
