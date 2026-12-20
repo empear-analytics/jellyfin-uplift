@@ -140,13 +140,10 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlaySetNewQueue(
         [FromBody, Required] PlayRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new PlayGroupRequest(
+        return await HandleGroupRequest(new PlayGroupRequest(
             requestData.PlayingQueue,
             requestData.PlayingItemPosition,
-            requestData.StartPositionTicks);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+            requestData.StartPositionTicks)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -161,10 +158,7 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlaySetPlaylistItem(
         [FromBody, Required] SetPlaylistItemRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new SetPlaylistItemGroupRequest(requestData.PlaylistItemId);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new SetPlaylistItemGroupRequest(requestData.PlaylistItemId)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -179,10 +173,7 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlayRemoveFromPlaylist(
         [FromBody, Required] RemoveFromPlaylistRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new RemoveFromPlaylistGroupRequest(requestData.PlaylistItemIds, requestData.ClearPlaylist, requestData.ClearPlayingItem);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new RemoveFromPlaylistGroupRequest(requestData.PlaylistItemIds, requestData.ClearPlaylist, requestData.ClearPlayingItem)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -197,10 +188,7 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlayMovePlaylistItem(
         [FromBody, Required] MovePlaylistItemRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new MovePlaylistItemGroupRequest(requestData.PlaylistItemId, requestData.NewIndex);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new MovePlaylistItemGroupRequest(requestData.PlaylistItemId, requestData.NewIndex)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -215,10 +203,7 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlayQueue(
         [FromBody, Required] QueueRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new QueueGroupRequest(requestData.ItemIds, requestData.Mode);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new QueueGroupRequest(requestData.ItemIds, requestData.Mode)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -231,10 +216,7 @@ public class SyncPlayController : BaseJellyfinApiController
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
     public async Task<ActionResult> SyncPlayUnpause()
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new UnpauseGroupRequest();
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new UnpauseGroupRequest()).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -247,10 +229,7 @@ public class SyncPlayController : BaseJellyfinApiController
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
     public async Task<ActionResult> SyncPlayPause()
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new PauseGroupRequest();
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new PauseGroupRequest()).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -263,10 +242,7 @@ public class SyncPlayController : BaseJellyfinApiController
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
     public async Task<ActionResult> SyncPlayStop()
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new StopGroupRequest();
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new StopGroupRequest()).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -281,10 +257,7 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlaySeek(
         [FromBody, Required] SeekRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new SeekGroupRequest(requestData.PositionTicks);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new SeekGroupRequest(requestData.PositionTicks)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -299,14 +272,11 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlayBuffering(
         [FromBody, Required] BufferRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new BufferGroupRequest(
+        return await HandleGroupRequest(new BufferGroupRequest(
             requestData.When,
             requestData.PositionTicks,
             requestData.IsPlaying,
-            requestData.PlaylistItemId);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+            requestData.PlaylistItemId)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -321,14 +291,11 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlayReady(
         [FromBody, Required] ReadyRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new ReadyGroupRequest(
+        return await HandleGroupRequest(new ReadyGroupRequest(
             requestData.When,
             requestData.PositionTicks,
             requestData.IsPlaying,
-            requestData.PlaylistItemId);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+            requestData.PlaylistItemId)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -343,10 +310,7 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlaySetIgnoreWait(
         [FromBody, Required] IgnoreWaitRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new IgnoreWaitGroupRequest(requestData.IgnoreWait);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new IgnoreWaitGroupRequest(requestData.IgnoreWait)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -361,10 +325,7 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlayNextItem(
         [FromBody, Required] NextItemRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new NextItemGroupRequest(requestData.PlaylistItemId);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new NextItemGroupRequest(requestData.PlaylistItemId)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -379,10 +340,7 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlayPreviousItem(
         [FromBody, Required] PreviousItemRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new PreviousItemGroupRequest(requestData.PlaylistItemId);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new PreviousItemGroupRequest(requestData.PlaylistItemId)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -397,10 +355,7 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlaySetRepeatMode(
         [FromBody, Required] SetRepeatModeRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new SetRepeatModeGroupRequest(requestData.Mode);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new SetRepeatModeGroupRequest(requestData.Mode)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -415,10 +370,7 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlaySetShuffleMode(
         [FromBody, Required] SetShuffleModeRequestDto requestData)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new SetShuffleModeGroupRequest(requestData.Mode);
-        _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
-        return NoContent();
+        return await HandleGroupRequest(new SetShuffleModeGroupRequest(requestData.Mode)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -432,8 +384,12 @@ public class SyncPlayController : BaseJellyfinApiController
     public async Task<ActionResult> SyncPlayPing(
         [FromBody, Required] PingRequestDto requestData)
     {
+        return await HandleGroupRequest(new PingGroupRequest(requestData.Ping)).ConfigureAwait(false);
+    }
+
+    private async Task<ActionResult> HandleGroupRequest(IGroupPlaybackRequest syncPlayRequest)
+    {
         var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var syncPlayRequest = new PingGroupRequest(requestData.Ping);
         _syncPlayManager.HandleRequest(currentSession, syncPlayRequest, CancellationToken.None);
         return NoContent();
     }
