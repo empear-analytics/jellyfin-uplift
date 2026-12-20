@@ -119,13 +119,7 @@ public class MediaSegmentManager : IMediaSegmentManager
                         continue;
                     }
 
-                    _logger.LogInformation("Media Segment provider {ProviderName} found {CountSegments} for {MediaPath}", provider.Name, segments.Count, baseItem.Path);
-                    var providerId = GetProviderId(provider.Name);
-                    foreach (var segment in segments)
-                    {
-                        segment.ItemId = baseItem.Id;
-                        await CreateSegmentAsync(segment, providerId).ConfigureAwait(false);
-                    }
+                    await CreateProviderSegmentsAsync(segments, provider, baseItem).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -141,6 +135,17 @@ public class MediaSegmentManager : IMediaSegmentManager
                     _logger.LogError(ex, "Provider {ProviderName} failed to extract segments from {MediaPath}", provider.Name, baseItem.Path);
                 }
             }
+        }
+    }
+
+    private async Task CreateProviderSegmentsAsync(IReadOnlyList<MediaSegmentDto> segments, IMediaSegmentProvider provider, BaseItem baseItem)
+    {
+        _logger.LogInformation("Media Segment provider {ProviderName} found {CountSegments} for {MediaPath}", provider.Name, segments.Count, baseItem.Path);
+        var providerId = GetProviderId(provider.Name);
+        foreach (var segment in segments)
+        {
+            segment.ItemId = baseItem.Id;
+            await CreateSegmentAsync(segment, providerId).ConfigureAwait(false);
         }
     }
 
