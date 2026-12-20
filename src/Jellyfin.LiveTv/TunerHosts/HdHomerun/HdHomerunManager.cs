@@ -110,18 +110,8 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
                         continue;
                     }
 
-                    foreach (var command in commands.GetCommands())
-                    {
-                        var channelMsgLen = WriteSetMessage(buffer, i, command.CommandName, command.CommandValue, lockKeyValue);
-                        await stream.WriteAsync(buffer.AsMemory(0, channelMsgLen), cancellationToken).ConfigureAwait(false);
-                        receivedBytes = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
-
-                        // parse response to make sure it worked
-                        if (!TryGetReturnValueOfGetSet(buffer.AsSpan(0, receivedBytes), out _))
-                        {
-                            await ReleaseLockkey(_tcpClient, lockKeyValue).ConfigureAwait(false);
-                        }
-                    }
+                    var channel = new TunerChannel(stream, buffer, i, lockKeyValue);
+                    await SendChannelCommands(channel, commands, cancellationToken).ConfigureAwait(false);
 
                     var targetValue = string.Format(CultureInfo.InvariantCulture, "rtp://{0}:{1}", localIP, localPort);
                     var targetMsgLen = WriteSetMessage(buffer, i, "target", targetValue, lockKeyValue);
@@ -192,6 +182,23 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             }
 
             return ReleaseLockkey(client, lockKey.Value);
+        }
+
+        private async Task SendChannelCommands(TunerChannel channel, IHdHomerunChannelCommands commands, CancellationToken cancellationToken)
+        {
+            int receivedBytes;
+            foreach (var command in commands.GetCommands())
+            {
+                var channelMsgLen = WriteSetMessage(channel.Buffer, channel.Tuner, command.CommandName, command.CommandValue, channel.LockKeyValue);
+                await channel.Stream.WriteAsync(channel.Buffer.AsMemory(0, channelMsgLen), cancellationToken).ConfigureAwait(false);
+                receivedBytes = await channel.Stream.ReadAsync(channel.Buffer, cancellationToken).ConfigureAwait(false);
+
+                // parse response to make sure it worked
+                if (!TryGetReturnValueOfGetSet(channel.Buffer.AsSpan(0, receivedBytes), out _))
+                {
+                    await ReleaseLockkey(_tcpClient, channel.LockKeyValue).ConfigureAwait(false);
+                }
+            }
         }
 
         private async Task ReleaseLockkey(TcpClient client, uint lockKeyValue)
@@ -357,5 +364,7 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
 
             return false;
         }
+
+        private readonly record struct TunerChannel(NetworkStream Stream, byte[] Buffer, int Tuner, uint LockKeyValue);
     }
 }
