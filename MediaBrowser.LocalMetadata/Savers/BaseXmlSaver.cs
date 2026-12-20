@@ -175,10 +175,7 @@ namespace MediaBrowser.LocalMetadata.Savers
         /// <returns>The task object representing the asynchronous operation.</returns>
         private async Task AddCommonNodesAsync(BaseItem item, XmlWriter writer)
         {
-            if (!string.IsNullOrEmpty(item.OfficialRating))
-            {
-                await writer.WriteElementStringAsync(null, "ContentRating", null, item.OfficialRating).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "ContentRating", item.OfficialRating).ConfigureAwait(false);
 
             await writer.WriteElementStringAsync(null, "Added", null, item.DateCreated.ToLocalTime().ToString("G", CultureInfo.InvariantCulture)).ConfigureAwait(false);
 
@@ -194,20 +191,11 @@ namespace MediaBrowser.LocalMetadata.Savers
                 await writer.WriteElementStringAsync(null, "CriticRating", null, item.CriticRating.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
             }
 
-            if (!string.IsNullOrEmpty(item.Overview))
-            {
-                await writer.WriteElementStringAsync(null, "Overview", null, item.Overview).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "Overview", item.Overview).ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(item.OriginalTitle))
-            {
-                await writer.WriteElementStringAsync(null, "OriginalTitle", null, item.OriginalTitle).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "OriginalTitle", item.OriginalTitle).ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(item.CustomRating))
-            {
-                await writer.WriteElementStringAsync(null, "CustomRating", null, item.CustomRating).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "CustomRating", item.CustomRating).ConfigureAwait(false);
 
             if (!string.IsNullOrEmpty(item.Name) && item is not Episode)
             {
@@ -215,10 +203,7 @@ namespace MediaBrowser.LocalMetadata.Savers
             }
 
             var forcedSortName = item.ForcedSortName;
-            if (!string.IsNullOrEmpty(forcedSortName))
-            {
-                await writer.WriteElementStringAsync(null, "SortTitle", null, forcedSortName).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "SortTitle", forcedSortName).ConfigureAwait(false);
 
             await WriteDateNodesAsync(item, writer).ConfigureAwait(false);
 
@@ -259,15 +244,9 @@ namespace MediaBrowser.LocalMetadata.Savers
                 }
             }
 
-            if (!string.IsNullOrEmpty(item.PreferredMetadataLanguage))
-            {
-                await writer.WriteElementStringAsync(null, "Language", null, item.PreferredMetadataLanguage).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "Language", item.PreferredMetadataLanguage).ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(item.PreferredMetadataCountryCode))
-            {
-                await writer.WriteElementStringAsync(null, "CountryCode", null, item.PreferredMetadataCountryCode).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "CountryCode", item.PreferredMetadataCountryCode).ConfigureAwait(false);
 
             // Use original runtime here, actual file runtime later in MediaInfo
             var runTimeTicks = item.RunTimeTicks;
@@ -381,6 +360,14 @@ namespace MediaBrowser.LocalMetadata.Savers
                 }
 
                 await writer.WriteEndElementAsync().ConfigureAwait(false);
+            }
+        }
+
+        private static async Task WriteElementIfNotEmptyAsync(XmlWriter writer, string elementName, string? value)
+        {
+            if (!string.IsNullOrEmpty(value))
+            {
+                await writer.WriteElementStringAsync(null, elementName, null, value).ConfigureAwait(false);
             }
         }
 
