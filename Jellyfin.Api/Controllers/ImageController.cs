@@ -487,38 +487,8 @@ public class ImageController : BaseJellyfinApiController
 
         await _libraryManager.UpdateImagesAsync(item).ConfigureAwait(false); // this makes sure dimensions and hashes are correct
 
-        foreach (var image in itemImages)
-        {
-            if (!item.AllowsMultipleImages(image.Type))
-            {
-                var info = GetImageInfo(item, image, null);
-
-                if (info is not null)
-                {
-                    list.Add(info);
-                }
-            }
-        }
-
-        foreach (var imageType in itemImages.Select(i => i.Type).Distinct().Where(item.AllowsMultipleImages))
-        {
-            var index = 0;
-
-            // Prevent implicitly captured closure
-            var currentImageType = imageType;
-
-            foreach (var image in itemImages.Where(i => i.Type == currentImageType))
-            {
-                var info = GetImageInfo(item, image, index);
-
-                if (info is not null)
-                {
-                    list.Add(info);
-                }
-
-                index++;
-            }
-        }
+        AddSingleImageInfos(item, itemImages, list);
+        AddMultipleImageInfos(item, itemImages, list);
 
         return list;
     }
@@ -1770,6 +1740,45 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return NoContent();
+    }
+
+    private void AddSingleImageInfos(BaseItem item, ItemImageInfo[] itemImages, List<ImageInfo> list)
+    {
+        foreach (var image in itemImages)
+        {
+            if (!item.AllowsMultipleImages(image.Type))
+            {
+                var info = GetImageInfo(item, image, null);
+
+                if (info is not null)
+                {
+                    list.Add(info);
+                }
+            }
+        }
+    }
+
+    private void AddMultipleImageInfos(BaseItem item, ItemImageInfo[] itemImages, List<ImageInfo> list)
+    {
+        foreach (var imageType in itemImages.Select(i => i.Type).Distinct().Where(item.AllowsMultipleImages))
+        {
+            var index = 0;
+
+            // Prevent implicitly captured closure
+            var currentImageType = imageType;
+
+            foreach (var image in itemImages.Where(i => i.Type == currentImageType))
+            {
+                var info = GetImageInfo(item, image, index);
+
+                if (info is not null)
+                {
+                    list.Add(info);
+                }
+
+                index++;
+            }
+        }
     }
 
     private ImageInfo? GetImageInfo(BaseItem item, ItemImageInfo info, int? imageIndex)
