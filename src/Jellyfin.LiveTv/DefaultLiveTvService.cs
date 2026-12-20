@@ -648,8 +648,7 @@ namespace Jellyfin.LiveTv
                 return false;
             }
 
-            if (!seriesTimer.RecordAnyTime
-                && Math.Abs(seriesTimer.StartDate.TimeOfDay.Ticks - timer.StartDate.TimeOfDay.Ticks) >= TimeSpan.FromMinutes(10).Ticks)
+            if (IsOutsideRecordingWindow(seriesTimer, timer))
             {
                 return true;
             }
@@ -659,13 +658,24 @@ namespace Jellyfin.LiveTv
                 return true;
             }
 
-            if (!seriesTimer.RecordAnyChannel
-                && !string.Equals(timer.ChannelId, seriesTimer.ChannelId, StringComparison.OrdinalIgnoreCase))
+            if (IsOtherChannel(seriesTimer, timer))
             {
                 return true;
             }
 
             return seriesTimer.SkipEpisodesInLibrary && IsProgramAlreadyInLibrary(timer);
+        }
+
+        private static bool IsOutsideRecordingWindow(SeriesTimerInfo seriesTimer, TimerInfo timer)
+        {
+            return !seriesTimer.RecordAnyTime
+                && Math.Abs(seriesTimer.StartDate.TimeOfDay.Ticks - timer.StartDate.TimeOfDay.Ticks) >= TimeSpan.FromMinutes(10).Ticks;
+        }
+
+        private static bool IsOtherChannel(SeriesTimerInfo seriesTimer, TimerInfo timer)
+        {
+            return !seriesTimer.RecordAnyChannel
+                && !string.Equals(timer.ChannelId, seriesTimer.ChannelId, StringComparison.OrdinalIgnoreCase);
         }
 
         private void HandleDuplicateShowIds(List<TimerInfo> timers)
