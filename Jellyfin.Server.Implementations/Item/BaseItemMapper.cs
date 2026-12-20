@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -274,7 +275,7 @@ public static partial class BaseItemMapper
         }
 
         BaseItemDto? dto = null;
-        if (TypeRequiresDeserialization(type) && baseItemEntity.Data is not null && !skipDeserialization)
+        if (IsDeserializable(type, baseItemEntity.Data, skipDeserialization))
         {
             try
             {
@@ -292,6 +293,11 @@ public static partial class BaseItemMapper
         }
 
         return Map(baseItemEntity, dto, appHost);
+    }
+
+    private static bool IsDeserializable(Type type, [NotNullWhen(true)] string? data, bool skipDeserialization)
+    {
+        return TypeRequiresDeserialization(type) && data is not null && !skipDeserialization;
     }
 
     private static string? GetPathToSave(string path, IServerApplicationHost appHost)
