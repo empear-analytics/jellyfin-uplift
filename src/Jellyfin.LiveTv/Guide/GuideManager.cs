@@ -285,23 +285,9 @@ public class GuideManager : IGuideManager
                     newPrograms.Count,
                     updatedPrograms.Count);
 
-                if (newPrograms.Count > 0)
-                {
-                    _libraryManager.CreateItems(newPrograms, currentChannel, cancellationToken);
+                await CreatePrograms(newPrograms, currentChannel, maxCacheDate, cancellationToken).ConfigureAwait(false);
 
-                    await PreCacheImages(newPrograms, maxCacheDate).ConfigureAwait(false);
-                }
-
-                if (updatedPrograms.Count > 0)
-                {
-                    await _libraryManager.UpdateItemsAsync(
-                        updatedPrograms,
-                        currentChannel,
-                        ItemUpdateType.MetadataImport,
-                        cancellationToken).ConfigureAwait(false);
-
-                    await PreCacheImages(updatedPrograms, maxCacheDate).ConfigureAwait(false);
-                }
+                await UpdatePrograms(updatedPrograms, currentChannel, maxCacheDate, cancellationToken).ConfigureAwait(false);
 
                 currentChannel.IsMovie = isMovie;
                 currentChannel.IsNews = isNews;
@@ -339,6 +325,30 @@ public class GuideManager : IGuideManager
 
         progress.Report(100);
         return (channels, programIds, hasErrors);
+    }
+
+    private async Task CreatePrograms(List<LiveTvProgram> newPrograms, LiveTvChannel currentChannel, DateTime maxCacheDate, CancellationToken cancellationToken)
+    {
+        if (newPrograms.Count > 0)
+        {
+            _libraryManager.CreateItems(newPrograms, currentChannel, cancellationToken);
+
+            await PreCacheImages(newPrograms, maxCacheDate).ConfigureAwait(false);
+        }
+    }
+
+    private async Task UpdatePrograms(List<LiveTvProgram> updatedPrograms, LiveTvChannel currentChannel, DateTime maxCacheDate, CancellationToken cancellationToken)
+    {
+        if (updatedPrograms.Count > 0)
+        {
+            await _libraryManager.UpdateItemsAsync(
+                updatedPrograms,
+                currentChannel,
+                ItemUpdateType.MetadataImport,
+                cancellationToken).ConfigureAwait(false);
+
+            await PreCacheImages(updatedPrograms, maxCacheDate).ConfigureAwait(false);
+        }
     }
 
     private void CleanDatabase(Guid[] currentIdList, BaseItemKind[] validTypes, IProgress<double> progress, CancellationToken cancellationToken)
