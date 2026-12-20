@@ -1058,31 +1058,7 @@ namespace Jellyfin.LiveTv.Channels
                 item.Path = mediaSource?.Path;
             }
 
-            if (!string.IsNullOrEmpty(info.ImageUrl) && !item.HasImage(ImageType.Primary))
-            {
-                item.SetImagePath(ImageType.Primary, info.ImageUrl);
-                _logger.LogDebug("Forcing update due to ImageUrl {0}", item.Name);
-                forceUpdate = true;
-            }
-
-            if (!info.IsLiveStream)
-            {
-                if (item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
-                {
-                    item.Tags = item.Tags.Except(new[] { "livestream" }, StringComparer.OrdinalIgnoreCase).ToArray();
-                    _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
-                    forceUpdate = true;
-                }
-            }
-            else
-            {
-                if (!item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
-                {
-                    item.Tags = [.. item.Tags, "livestream"];
-                    _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
-                    forceUpdate = true;
-                }
-            }
+            forceUpdate = ApplyImageAndLiveStreamTag(item, info, forceUpdate);
 
             item.OnMetadataChanged();
 
@@ -1235,6 +1211,37 @@ namespace Jellyfin.LiveTv.Channels
                 }
 
                 trailer.TrailerTypes = info.TrailerTypes.ToArray();
+            }
+
+            return forceUpdate;
+        }
+
+        private bool ApplyImageAndLiveStreamTag(BaseItem item, ChannelItemInfo info, bool forceUpdate)
+        {
+            if (!string.IsNullOrEmpty(info.ImageUrl) && !item.HasImage(ImageType.Primary))
+            {
+                item.SetImagePath(ImageType.Primary, info.ImageUrl);
+                _logger.LogDebug("Forcing update due to ImageUrl {0}", item.Name);
+                forceUpdate = true;
+            }
+
+            if (!info.IsLiveStream)
+            {
+                if (item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
+                {
+                    item.Tags = item.Tags.Except(new[] { "livestream" }, StringComparer.OrdinalIgnoreCase).ToArray();
+                    _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
+                    forceUpdate = true;
+                }
+            }
+            else
+            {
+                if (!item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
+                {
+                    item.Tags = [.. item.Tags, "livestream"];
+                    _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
+                    forceUpdate = true;
+                }
             }
 
             return forceUpdate;
