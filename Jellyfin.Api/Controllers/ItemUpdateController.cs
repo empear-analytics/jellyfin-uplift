@@ -310,27 +310,7 @@ public class ItemUpdateController : BaseJellyfinApiController
             }
         }
 
-        switch (item)
-        {
-            case Audio song:
-                song.Album = request.Album;
-                break;
-            case MusicVideo musicVideo:
-                musicVideo.Album = request.Album;
-                break;
-            case Series series:
-                {
-                    series.Status = GetSeriesStatus(request);
-
-                    if (request.AirDays is not null)
-                    {
-                        series.AirDays = request.AirDays;
-                        series.AirTime = request.AirTime;
-                    }
-
-                    break;
-                }
-        }
+        ApplyAlbumAndSeriesFields(item, request);
     }
 
     private static TagChanges ComputeTagChanges(BaseItem item, BaseItemDto request)
@@ -470,6 +450,31 @@ public class ItemUpdateController : BaseJellyfinApiController
         item.EndDate = request.EndDate.HasValue ? NormalizeDateTime(request.EndDate.Value) : null;
         item.PremiereDate = request.PremiereDate.HasValue ? NormalizeDateTime(request.PremiereDate.Value) : null;
         item.ProductionYear = request.ProductionYear;
+    }
+
+    private void ApplyAlbumAndSeriesFields(BaseItem item, BaseItemDto request)
+    {
+        switch (item)
+        {
+            case Audio song:
+                song.Album = request.Album;
+                break;
+            case MusicVideo musicVideo:
+                musicVideo.Album = request.Album;
+                break;
+            case Series series:
+                {
+                    series.Status = GetSeriesStatus(request);
+
+                    if (request.AirDays is not null)
+                    {
+                        series.AirDays = request.AirDays;
+                        series.AirTime = request.AirTime;
+                    }
+
+                    break;
+                }
+        }
     }
 
     private static bool IsContentTypeEditable(BaseItem item)
