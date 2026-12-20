@@ -306,8 +306,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
                     bool isResponsive = true;
                     int lastCount = 0;
-                    var timeoutMs = _configurationManager.Configuration.ImageExtractionTimeoutMs;
-                    timeoutMs = timeoutMs <= 0 ? DefaultHdrImageExtractionTimeout : timeoutMs;
+                    var timeoutMs = GetTrickplayTimeoutMs();
 
                     while (isResponsive && !cancellationToken.IsCancellationRequested)
                     {
@@ -372,6 +371,14 @@ namespace MediaBrowser.MediaEncoding.Encoder
             }
 
             return encoderQualityOption + encoderQuality + " ";
+        }
+
+        private int GetTrickplayTimeoutMs()
+        {
+            var timeoutMs = _configurationManager.Configuration.ImageExtractionTimeoutMs;
+            timeoutMs = timeoutMs <= 0 ? DefaultHdrImageExtractionTimeout : timeoutMs;
+
+            return timeoutMs;
         }
 
         private void SetTrickplayProcessPriority(ProcessWrapper processWrapper, ProcessPriorityClass? priority, string processDescription)
