@@ -2313,6 +2313,63 @@ propagation; 6.53 to 7.24). Added by a task agent (Claude Code, Claude Sonnet 5.
 
 ---
 
+## Recipe MN - Merge Nested Ifs
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* or *Deep, Nested Complexity*, and the nesting comes
+from an `if` whose block holds nothing but another `if`: `if (A) { if (B) { S } }`.
+
+**Not covered by:** Recipe G, which inverts a condition and returns early (no return is possible where
+other statements follow); Recipe P, which names a condition without removing a nesting level; Recipe PA,
+for branches that repeat the same action.
+
+**How:**
+
+1. Replace the two `if` statements by one, `if (A && B) { S }`, with `S` unchanged and the braces and
+   indentation of a single `if`.
+2. `A` and `B` are copied character for character. A top-level `||` (or `?:`, or an assignment) in one of
+   them is parenthesised: `(A1 || A2) && B`, `A && (B1 || B2)`. Nothing else is parenthesised, and no
+   term is reordered, so each term is evaluated in the same cases, in the same order, as before.
+3. A pattern variable or an `out var` declared in `B` stays declared in the merged condition and is
+   definitely assigned in `S`, as it was.
+4. A comment between the two statements moves above the merged `if`.
+
+**Only when:** neither `if` has an `else` branch, the outer block holds no statement besides the inner
+`if` (nothing before or after it), and no variable declared in `A` shares its name with one in `B`.
+
+**Before** (`ItemUpdateController.UpdateItem`, the private part that sets the artists):
+
+```csharp
+if (request.AlbumArtists is not null)
+{
+    if (item is IHasAlbumArtist hasAlbumArtists)
+    {
+        hasAlbumArtists.AlbumArtists = Array.ConvertAll(request.AlbumArtists, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+}
+```
+
+**After:**
+
+```csharp
+if (request.AlbumArtists is not null && item is IHasAlbumArtist hasAlbumArtists)
+{
+    hasAlbumArtists.AlbumArtists = Array.ConvertAll(request.AlbumArtists, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+}
+```
+
+**Careful:** the merged condition counts as one conditional with `&&`; where `A` or `B` is already long,
+the step can bring *Complex Conditional* (three or more operators in one expression); measure it, and
+use Recipe P on the merged condition's terms if that smell appears.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs
+(pattern variables, a logged evaluation of every term, `||` terms in both conditions, three shapes
+per run; effect log and final state): 0 failures.
+
+**Provenance:** 2026-12-20, `ItemUpdateController.UpdateItem`, the artist blocks (8.81 to 8.95). Added by
+a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2527,3 +2584,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe LB, step 6 (amendment): one leading call statement of the body (`cancellationToken.ThrowIfCancellationRequested();`) may stay in the loop, the rest of the body moving. Recipe XR, step 5 (amendment): locals declared inside the block, assigned on every path, need no current value passed in. | `TrickplayManager.DiscoverExistingTrickplayAsync` (the loop body needs five parameters with the cancellation token; the interval and count block declares and assigns both locals). Compiled under warnings as errors and compared with the original on 25,000 random inputs (a cancellation at a random step, an `async` body with three `continue` paths, an interval and count chosen on two paths; result log, exception type and message, count of checks), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
 | 2026-12-20 | Recipe EA (new): extract an exit helper whose block contains `await` (`async Task<bool>`, `return;` becomes `return true;`, the call site `if (await Helper(...).ConfigureAwait(false)) { return; }`). | `TrickplayManager.RefreshTrickplayDataInternal`: the import of existing tiles returns on two paths after two awaits (8.40 to 8.46); EH forbids `await`, XF needs a written local. Compiled under warnings as errors and compared with the original on 25,000 random inputs (two return paths and a fall-through, three awaits, an exception at a random await, `try` / `finally` around the call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe DX (new): merge three or more copies of a block that differ in the variable and in four or more values into one helper taking the variable and a `readonly record struct` of the values. | `ItemUpdateController.UpdateItem`: four copies (season, episode of a series, episode of a season, track) of the rating and tag propagation; Recipe D allows three differing values. Compiled under warnings as errors and compared with the original on 25,000 random trees (null and mixed-case ratings, locked fields, tags, two nesting modes, the parent mutated before its children): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe MN (new): `if (A) { if (B) { S } }` with no else and nothing else in the outer block becomes `if (A && B) { S }`. | `ItemUpdateController.UpdateItem` (the album-artist and artist blocks, 8.81 to 8.95): the nesting made two bumps that Recipe G cannot remove (statements follow). Compiled under warnings as errors and compared with the original on 25,000 random inputs (pattern variables, a log of every term evaluated, `||` terms parenthesised): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
