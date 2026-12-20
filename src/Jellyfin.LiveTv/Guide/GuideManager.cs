@@ -406,6 +406,39 @@ public class GuideManager : IGuideManager
             || (!imageUrlIsNull && !string.Equals(currentPrimary.Path, channelInfo.ImageUrl, StringComparison.Ordinal));
     }
 
+    private static bool UpdateChannelIdentity(LiveTvChannel item, ChannelInfo channelInfo, string serviceName, bool forceUpdate)
+    {
+        if (!string.Equals(item.GetProviderId(ExternalServiceTag), serviceName, StringComparison.OrdinalIgnoreCase))
+        {
+            forceUpdate = true;
+        }
+
+        item.SetProviderId(ExternalServiceTag, serviceName);
+
+        if (!string.Equals(channelInfo.Id, item.ExternalId, StringComparison.Ordinal))
+        {
+            forceUpdate = true;
+        }
+
+        item.ExternalId = channelInfo.Id;
+
+        if (!string.Equals(channelInfo.Number, item.Number, StringComparison.Ordinal))
+        {
+            forceUpdate = true;
+        }
+
+        item.Number = channelInfo.Number;
+
+        if (!string.Equals(channelInfo.Name, item.Name, StringComparison.Ordinal))
+        {
+            forceUpdate = true;
+        }
+
+        item.Name = channelInfo.Name;
+
+        return forceUpdate;
+    }
+
     private static bool UpdateChannelImage(LiveTvChannel item, ChannelInfo channelInfo, bool forceUpdate)
     {
         var currentPrimary = item.GetImageInfo(ImageType.Primary, 0);
@@ -480,33 +513,7 @@ public class GuideManager : IGuideManager
         item.ChannelType = channelInfo.ChannelType;
         item.ServiceName = serviceName;
 
-        if (!string.Equals(item.GetProviderId(ExternalServiceTag), serviceName, StringComparison.OrdinalIgnoreCase))
-        {
-            forceUpdate = true;
-        }
-
-        item.SetProviderId(ExternalServiceTag, serviceName);
-
-        if (!string.Equals(channelInfo.Id, item.ExternalId, StringComparison.Ordinal))
-        {
-            forceUpdate = true;
-        }
-
-        item.ExternalId = channelInfo.Id;
-
-        if (!string.Equals(channelInfo.Number, item.Number, StringComparison.Ordinal))
-        {
-            forceUpdate = true;
-        }
-
-        item.Number = channelInfo.Number;
-
-        if (!string.Equals(channelInfo.Name, item.Name, StringComparison.Ordinal))
-        {
-            forceUpdate = true;
-        }
-
-        item.Name = channelInfo.Name;
+        forceUpdate = UpdateChannelIdentity(item, channelInfo, serviceName, forceUpdate);
 
         forceUpdate = UpdateChannelImage(item, channelInfo, forceUpdate);
 
