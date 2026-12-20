@@ -77,6 +77,11 @@ namespace MediaBrowser.Controller.Drawing
 
             var sizeValue = size.Value;
 
+            return IsSizeWithinDefaultOptions(sizeValue);
+        }
+
+        private bool IsSizeWithinDefaultOptions(ImageDimensions sizeValue)
+        {
             if (Width.HasValue && !sizeValue.Width.Equals(Width.Value))
             {
                 return false;
