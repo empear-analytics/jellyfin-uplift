@@ -20,6 +20,7 @@ using MediaBrowser.Controller.IO;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Trickplay;
 using MediaBrowser.Model.Configuration;
+using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.IO;
 using Microsoft.EntityFrameworkCore;
@@ -398,6 +399,21 @@ public partial class TrickplayManager : ITrickplayManager
         }
     }
 
+    private int GetActualTrickplayWidth(MediaSourceInfo mediaSource, int width)
+    {
+        // The width has to be even, otherwise a lot of filters will not be able to sample it
+        var actualWidth = 2 * (width / 2);
+
+        // Force using the video width when the trickplay setting has a too large width
+        if (mediaSource.VideoStream.Width is not null && mediaSource.VideoStream.Width < width)
+        {
+            _logger.LogWarning("Video width {VideoWidth} is smaller than trickplay setting {TrickPlayWidth}, using video width for thumbnails", mediaSource.VideoStream.Width, width);
+            actualWidth = 2 * ((int)mediaSource.VideoStream.Width / 2);
+        }
+
+        return actualWidth;
+    }
+
     private void RemoveTrickplayFolders(Video video, IEnumerable<string> foldersToRemove)
     {
         foreach (var folder in foldersToRemove)
@@ -453,15 +469,7 @@ public partial class TrickplayManager : ITrickplayManager
                     return;
                 }
 
-                // The width has to be even, otherwise a lot of filters will not be able to sample it
-                var actualWidth = 2 * (width / 2);
-
-                // Force using the video width when the trickplay setting has a too large width
-                if (mediaSource.VideoStream.Width is not null && mediaSource.VideoStream.Width < width)
-                {
-                    _logger.LogWarning("Video width {VideoWidth} is smaller than trickplay setting {TrickPlayWidth}, using video width for thumbnails", mediaSource.VideoStream.Width, width);
-                    actualWidth = 2 * ((int)mediaSource.VideoStream.Width / 2);
-                }
+                var actualWidth = GetActualTrickplayWidth(mediaSource, width);
 
                 var tileWidth = options.TileWidth;
                 var tileHeight = options.TileHeight;
