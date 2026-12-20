@@ -127,6 +127,13 @@ public class ArtistsValidator
             return;
         }
 
+        DeleteDeadArtists(liveIds);
+
+        progress.Report(100);
+    }
+
+    private void DeleteDeadArtists(HashSet<Guid> liveIds)
+    {
         var deadEntities = _libraryManager.GetItemList(new InternalItemsQuery
         {
             IncludeItemTypes = [BaseItemKind.MusicArtist],
@@ -141,7 +148,5 @@ public class ArtistsValidator
         }
 
         _libraryManager.DeleteItemsUnsafeFast(deadEntities, deleteSourceFiles: true);
-
-        progress.Report(100);
     }
 }
