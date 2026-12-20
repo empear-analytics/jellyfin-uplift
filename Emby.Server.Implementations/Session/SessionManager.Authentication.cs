@@ -45,66 +45,6 @@ namespace Emby.Server.Implementations.Session
 {
     public sealed partial class SessionManager : ISessionManager, IAsyncDisposable
     {
-        /// <summary>
-        /// Logs the user activity.
-        /// </summary>
-        /// <param name="appName">Type of the client.</param>
-        /// <param name="appVersion">The app version.</param>
-        /// <param name="deviceId">The device id.</param>
-        /// <param name="deviceName">Name of the device.</param>
-        /// <param name="remoteEndPoint">The remote end point.</param>
-        /// <param name="user">The user.</param>
-        /// <returns>SessionInfo.</returns>
-        public async Task<SessionInfo> LogSessionActivity(
-            string appName,
-            string appVersion,
-            string deviceId,
-            string deviceName,
-            string remoteEndPoint,
-            User user)
-        {
-            CheckDisposed();
-
-            ArgumentException.ThrowIfNullOrEmpty(appName);
-            ArgumentException.ThrowIfNullOrEmpty(appVersion);
-            ArgumentException.ThrowIfNullOrEmpty(deviceId);
-
-            var activityDate = DateTime.UtcNow;
-            var session = GetSessionInfo(appName, appVersion, deviceId, deviceName, remoteEndPoint, user);
-            var lastActivityDate = session.LastActivityDate;
-            session.LastActivityDate = activityDate;
-
-            if (user is not null)
-            {
-                var userLastActivityDate = user.LastActivityDate ?? DateTime.MinValue;
-
-                if ((activityDate - userLastActivityDate).TotalSeconds > 60)
-                {
-                    try
-                    {
-                        user.LastActivityDate = activityDate;
-                        await _userManager.UpdateUserAsync(user).ConfigureAwait(false);
-                    }
-                    catch (DbUpdateConcurrencyException)
-                    {
-                        _logger.LogDebug("Error updating user's last activity date due to concurrency conflict. This is an expected event.");
-                    }
-                }
-            }
-
-            if ((activityDate - lastActivityDate).TotalSeconds > 10)
-            {
-                SessionActivity?.Invoke(
-                    this,
-                    new SessionEventArgs
-                    {
-                        SessionInfo = session
-                    });
-            }
-
-            return session;
-        }
-
         // The user is part of the key because the client name and the device id are taken from the
         // request headers and are not bound to the access token. Without it, any authenticated user
         // could claim another user's client/device pair and take over their session.
@@ -114,27 +54,19 @@ namespace Emby.Server.Implementations.Session
         /// <summary>
         /// Gets the connection.
         /// </summary>
-        /// <param name="appName">Type of the client.</param>
-        /// <param name="appVersion">The app version.</param>
-        /// <param name="deviceId">The device id.</param>
-        /// <param name="deviceName">Name of the device.</param>
-        /// <param name="remoteEndPoint">The remote end point.</param>
+        /// <param name="client">The type, version, device id, device name and remote end point of the client.</param>
         /// <param name="user">The user.</param>
         /// <returns>SessionInfo.</returns>
         private SessionInfo GetSessionInfo(
-            string appName,
-            string appVersion,
-            string deviceId,
-            string deviceName,
-            string remoteEndPoint,
+            SessionClient client,
             User user)
         {
             CheckDisposed();
 
-            ArgumentException.ThrowIfNullOrEmpty(deviceId);
+            ArgumentException.ThrowIfNullOrEmpty(client.DeviceId);
 
-            var key = GetSessionKey(appName, deviceId, user?.Id ?? Guid.Empty);
-            SessionInfo newSession = CreateSessionInfo(key, appName, appVersion, deviceId, deviceName, remoteEndPoint, user);
+            var key = GetSessionKey(client.AppName, client.DeviceId, user?.Id ?? Guid.Empty);
+            SessionInfo newSession = CreateSessionInfo(key, client, user);
             SessionInfo sessionInfo = _activeConnections.GetOrAdd(key, newSession);
             if (ReferenceEquals(newSession, sessionInfo))
             {
@@ -144,15 +76,15 @@ namespace Emby.Server.Implementations.Session
             sessionInfo.UserId = user?.Id ?? Guid.Empty;
             sessionInfo.UserName = user?.Username;
             sessionInfo.UserPrimaryImageTag = user?.ProfileImage is null ? null : GetImageCacheTag(user);
-            sessionInfo.RemoteEndPoint = remoteEndPoint;
-            sessionInfo.Client = appName;
+            sessionInfo.RemoteEndPoint = client.RemoteEndPoint;
+            sessionInfo.Client = client.AppName;
 
             if (!sessionInfo.HasCustomDeviceName || string.IsNullOrEmpty(sessionInfo.DeviceName))
             {
-                sessionInfo.DeviceName = deviceName;
+                sessionInfo.DeviceName = client.DeviceName;
             }
 
-            sessionInfo.ApplicationVersion = appVersion;
+            sessionInfo.ApplicationVersion = client.AppVersion;
 
             if (user is null)
             {
@@ -164,18 +96,15 @@ namespace Emby.Server.Implementations.Session
 
         private SessionInfo CreateSessionInfo(
             string key,
-            string appName,
-            string appVersion,
-            string deviceId,
-            string deviceName,
-            string remoteEndPoint,
+            SessionClient client,
             User user)
         {
+            var deviceName = client.DeviceName;
             var sessionInfo = new SessionInfo(this, _logger)
             {
-                Client = appName,
-                DeviceId = deviceId,
-                ApplicationVersion = appVersion,
+                Client = client.AppName,
+                DeviceId = client.DeviceId,
+                ApplicationVersion = client.AppVersion,
                 Id = key.GetMD5().ToString("N", CultureInfo.InvariantCulture),
                 ServerId = _appHost.SystemId
             };
@@ -185,16 +114,16 @@ namespace Emby.Server.Implementations.Session
             sessionInfo.UserId = user?.Id ?? Guid.Empty;
             sessionInfo.UserName = username;
             sessionInfo.UserPrimaryImageTag = user?.ProfileImage is null ? null : GetImageCacheTag(user);
-            sessionInfo.RemoteEndPoint = remoteEndPoint;
+            sessionInfo.RemoteEndPoint = client.RemoteEndPoint;
 
             if (string.IsNullOrEmpty(deviceName))
             {
                 deviceName = "Network Device";
             }
 
-            var deviceOptions = _deviceManager.GetDeviceOptions(deviceId) ?? new()
+            var deviceOptions = _deviceManager.GetDeviceOptions(client.DeviceId) ?? new()
             {
-                DeviceId = deviceId
+                DeviceId = client.DeviceId
             };
             if (string.IsNullOrEmpty(deviceOptions.CustomName))
             {
@@ -303,37 +232,6 @@ namespace Emby.Server.Implementations.Session
             return user;
         }
 
-        internal async Task<string> GetAuthorizationToken(User user, string deviceId, string app, string appVersion, string deviceName)
-        {
-            // This should be validated above, but if it isn't don't delete all tokens.
-            ArgumentException.ThrowIfNullOrEmpty(deviceId);
-
-            var existing = _deviceManager.GetDevices(
-                new DeviceQuery
-                {
-                    DeviceId = deviceId,
-                    UserId = user.Id
-                }).Items;
-
-            foreach (var auth in existing)
-            {
-                try
-                {
-                    // Logout any existing sessions for the user on this device
-                    await Logout(auth).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error while logging out existing session.");
-                }
-            }
-
-            _logger.LogInformation("Creating new access token for user {0}", user.Id);
-            var device = await _deviceManager.CreateDevice(new Device(user.Id, app, appVersion, deviceName, deviceId)).ConfigureAwait(false);
-
-            return device.AccessToken;
-        }
-
         /// <inheritdoc />
         public async Task Logout(string accessToken)
         {
@@ -398,5 +296,7 @@ namespace Emby.Server.Implementations.Session
                 }
             }
         }
+
+        private readonly record struct SessionClient(string AppName, string AppVersion, string DeviceId, string DeviceName, string RemoteEndPoint);
     }
 }

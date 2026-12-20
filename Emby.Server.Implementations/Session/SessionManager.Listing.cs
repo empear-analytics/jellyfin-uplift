@@ -408,5 +408,96 @@ namespace Emby.Server.Implementations.Session
 
             return SendMessageToSessions(sessions, name, data, cancellationToken);
         }
+
+        /// <summary>
+        /// Logs the user activity.
+        /// </summary>
+        /// <param name="appName">Type of the client.</param>
+        /// <param name="appVersion">The app version.</param>
+        /// <param name="deviceId">The device id.</param>
+        /// <param name="deviceName">Name of the device.</param>
+        /// <param name="remoteEndPoint">The remote end point.</param>
+        /// <param name="user">The user.</param>
+        /// <returns>SessionInfo.</returns>
+        public async Task<SessionInfo> LogSessionActivity(
+            string appName,
+            string appVersion,
+            string deviceId,
+            string deviceName,
+            string remoteEndPoint,
+            User user)
+        {
+            CheckDisposed();
+
+            ArgumentException.ThrowIfNullOrEmpty(appName);
+            ArgumentException.ThrowIfNullOrEmpty(appVersion);
+            ArgumentException.ThrowIfNullOrEmpty(deviceId);
+
+            var activityDate = DateTime.UtcNow;
+            var session = GetSessionInfo(new SessionClient(appName, appVersion, deviceId, deviceName, remoteEndPoint), user);
+            var lastActivityDate = session.LastActivityDate;
+            session.LastActivityDate = activityDate;
+
+            if (user is not null)
+            {
+                var userLastActivityDate = user.LastActivityDate ?? DateTime.MinValue;
+
+                if ((activityDate - userLastActivityDate).TotalSeconds > 60)
+                {
+                    try
+                    {
+                        user.LastActivityDate = activityDate;
+                        await _userManager.UpdateUserAsync(user).ConfigureAwait(false);
+                    }
+                    catch (DbUpdateConcurrencyException)
+                    {
+                        _logger.LogDebug("Error updating user's last activity date due to concurrency conflict. This is an expected event.");
+                    }
+                }
+            }
+
+            if ((activityDate - lastActivityDate).TotalSeconds > 10)
+            {
+                SessionActivity?.Invoke(
+                    this,
+                    new SessionEventArgs
+                    {
+                        SessionInfo = session
+                    });
+            }
+
+            return session;
+        }
+
+        internal async Task<string> GetAuthorizationToken(User user, string deviceId, string app, string appVersion, string deviceName)
+        {
+            // This should be validated above, but if it isn't don't delete all tokens.
+            ArgumentException.ThrowIfNullOrEmpty(deviceId);
+
+            var existing = _deviceManager.GetDevices(
+                new DeviceQuery
+                {
+                    DeviceId = deviceId,
+                    UserId = user.Id
+                }).Items;
+
+            foreach (var auth in existing)
+            {
+                try
+                {
+                    // Logout any existing sessions for the user on this device
+                    await Logout(auth).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error while logging out existing session.");
+                }
+            }
+
+            _logger.LogInformation("Creating new access token for user {0}", user.Id);
+            var device = await _deviceManager.CreateDevice(new Device(user.Id, app, appVersion, deviceName, deviceId)).ConfigureAwait(false);
+
+            return device.AccessToken;
+        }
     }
 }
