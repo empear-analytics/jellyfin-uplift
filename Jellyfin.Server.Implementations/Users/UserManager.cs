@@ -576,9 +576,7 @@ namespace Jellyfin.Server.Implementations.Users
                 {
                     string updatedUsername = authResult.Username;
 
-                    if (success
-                        && authenticationProvider is not null
-                        && authenticationProvider is not DefaultAuthenticationProvider)
+                    if (IsExternalProviderLogin(success, authenticationProvider))
                     {
                         // Trust the username returned by the authentication provider
                         username = updatedUsername;
@@ -1134,6 +1132,13 @@ namespace Jellyfin.Server.Implementations.Users
                 "Authentication request for {UserName} has been denied (IP: {IP}).",
                 user.Username,
                 remoteEndPoint);
+        }
+
+        private static bool IsExternalProviderLogin(bool success, IAuthenticationProvider? authenticationProvider)
+        {
+            return success
+                && authenticationProvider is not null
+                && authenticationProvider is not DefaultAuthenticationProvider;
         }
 
         internal sealed class LockHelper : IDisposable
