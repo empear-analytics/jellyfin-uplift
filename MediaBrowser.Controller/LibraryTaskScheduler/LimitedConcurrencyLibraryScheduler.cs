@@ -320,20 +320,7 @@ public sealed class LimitedConcurrencyLibraryScheduler : ILimitedConcurrencyLibr
 
         if (ShouldForceSequentialOperation() || _deadlockDetector.Value is not null)
         {
-            _logger.LogDebug("Process sequentially.");
-            try
-            {
-                foreach (var item in workItems)
-                {
-                    await ProcessItem(item).ConfigureAwait(false);
-                }
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                // operation is cancelled. Do nothing.
-            }
-
-            _logger.LogDebug("Process sequentially done.");
+            await ProcessSequentially(workItems, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -348,6 +335,24 @@ public sealed class LimitedConcurrencyLibraryScheduler : ILimitedConcurrencyLibr
         await Task.WhenAll([.. workItems.Select(f => f.Done.Task)]).ConfigureAwait(false);
         _logger.LogDebug("{NoWorkers} completed.", workItems.Length);
         ScheduleTaskCleanup();
+    }
+
+    private async Task ProcessSequentially(TaskQueueItem[] workItems, CancellationToken cancellationToken)
+    {
+        _logger.LogDebug("Process sequentially.");
+        try
+        {
+            foreach (var item in workItems)
+            {
+                await ProcessItem(item).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // operation is cancelled. Do nothing.
+        }
+
+        _logger.LogDebug("Process sequentially done.");
     }
 
     /// <inheritdoc/>
