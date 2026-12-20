@@ -112,6 +112,11 @@ public partial class MergeDuplicatePeople
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.ParentItemId, keeperId), cancellationToken)
             .ConfigureAwait(false);
 
+        await RepointLinkedAndUserDataReferencesAsync(context, keeperId, dupId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task RepointLinkedAndUserDataReferencesAsync(JellyfinDbContext context, Guid keeperId, Guid dupId, CancellationToken cancellationToken)
+    {
         await context.LinkedChildren
             .Where(l => l.ParentId == dupId
                 && context.LinkedChildren.Any(k => k.ParentId == keeperId && k.ChildId == l.ChildId))
