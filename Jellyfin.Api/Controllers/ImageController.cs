@@ -2006,30 +2006,13 @@ public class ImageController : BaseJellyfinApiController
     private ImageFormat[] GetClientSupportedFormats()
     {
         var supportedFormats = Request.Headers.GetCommaSeparatedValues(HeaderNames.Accept);
-        for (var i = 0; i < supportedFormats.Length; i++)
-        {
-            // Remove charsets etc. (anything after semi-colon)
-            var type = supportedFormats[i];
-            int index = type.IndexOf(';', StringComparison.Ordinal);
-            if (index != -1)
-            {
-                supportedFormats[i] = type.Substring(0, index);
-            }
-        }
+        RemoveMediaTypeParameters(supportedFormats);
 
         var acceptParam = Request.Query[HeaderNames.Accept];
 
         var supportsWebP = SupportsFormat(supportedFormats, acceptParam, ImageFormat.Webp, false);
 
-        if (!supportsWebP)
-        {
-            var userAgent = Request.Headers[HeaderNames.UserAgent].ToString();
-            if (userAgent.Contains("crosswalk", StringComparison.OrdinalIgnoreCase)
-                && userAgent.Contains("android", StringComparison.OrdinalIgnoreCase))
-            {
-                supportsWebP = true;
-            }
-        }
+        supportsWebP = IsCrosswalkWebPClient(supportsWebP);
 
         var formats = new List<ImageFormat>(4);
 
@@ -2047,6 +2030,35 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return formats.ToArray();
+    }
+
+    private static void RemoveMediaTypeParameters(string[] supportedFormats)
+    {
+        for (var i = 0; i < supportedFormats.Length; i++)
+        {
+            // Remove charsets etc. (anything after semi-colon)
+            var type = supportedFormats[i];
+            int index = type.IndexOf(';', StringComparison.Ordinal);
+            if (index != -1)
+            {
+                supportedFormats[i] = type.Substring(0, index);
+            }
+        }
+    }
+
+    private bool IsCrosswalkWebPClient(bool supportsWebP)
+    {
+        if (!supportsWebP)
+        {
+            var userAgent = Request.Headers[HeaderNames.UserAgent].ToString();
+            if (userAgent.Contains("crosswalk", StringComparison.OrdinalIgnoreCase)
+                && userAgent.Contains("android", StringComparison.OrdinalIgnoreCase))
+            {
+                supportsWebP = true;
+            }
+        }
+
+        return supportsWebP;
     }
 
     private bool SupportsFormat(IReadOnlyCollection<string> requestAcceptTypes, string? acceptParam, ImageFormat format, bool acceptAll)
