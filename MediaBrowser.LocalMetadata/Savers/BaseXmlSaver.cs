@@ -500,7 +500,7 @@ namespace MediaBrowser.LocalMetadata.Savers
             foreach (var link in linkedChildren)
             {
                 string? path = null;
-                if (pathById is not null && link.ItemId.HasValue && pathById.TryGetValue(link.ItemId.Value, out var resolvedPath))
+                if (TryGetResolvedPath(pathById, link, out var resolvedPath))
                 {
                     path = resolvedPath;
                 }
@@ -514,6 +514,12 @@ namespace MediaBrowser.LocalMetadata.Savers
             }
 
             await writer.WriteEndElementAsync().ConfigureAwait(false);
+        }
+
+        private static bool TryGetResolvedPath(Dictionary<Guid, string?>? pathById, LinkedChild link, out string? resolvedPath)
+        {
+            resolvedPath = default;
+            return pathById is not null && link.ItemId.HasValue && pathById.TryGetValue(link.ItemId.Value, out resolvedPath);
         }
 
         private Dictionary<Guid, string?>? ResolveLinkedChildPaths(List<LinkedChild> linkedChildren)
