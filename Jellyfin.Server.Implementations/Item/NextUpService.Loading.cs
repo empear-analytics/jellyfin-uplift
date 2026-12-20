@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations;
@@ -61,8 +62,7 @@ public partial class NextUpService
         var positionLookup = new Dictionary<string, (int Season, int Episode)>();
         foreach (var kvp in lastWatchedInfo)
         {
-            if (kvp.Value != Guid.Empty
-                && lastWatchedEpisodes.TryGetValue(kvp.Value, out var lw)
+            if (TryGetKnownEpisode(lastWatchedEpisodes, kvp.Value, out var lw)
                 && lw.ParentIndexNumber.HasValue
                 && lw.IndexNumber.HasValue)
             {
@@ -71,6 +71,13 @@ public partial class NextUpService
         }
 
         return positionLookup;
+    }
+
+    private static bool TryGetKnownEpisode(Dictionary<Guid, BaseItemEntity> lastWatchedEpisodes, Guid id, [NotNullWhen(true)] out BaseItemEntity? lw)
+    {
+        lw = default;
+        return id != Guid.Empty
+            && lastWatchedEpisodes.TryGetValue(id, out lw);
     }
 
     private Dictionary<Guid, BaseItemEntity> LoadNextEpisodes(NextUpQuery query, HashSet<Guid> nextEpisodeIds)
