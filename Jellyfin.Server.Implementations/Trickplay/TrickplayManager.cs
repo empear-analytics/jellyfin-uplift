@@ -505,17 +505,8 @@ public partial class TrickplayManager : ITrickplayManager
                 }
 
                 var mediaPath = mediaSource.Path;
-                if (!File.Exists(mediaPath))
+                if (IsUnusableTrickplayMedia(video, mediaPath))
                 {
-                    _logger.LogWarning("Media not found at {Path} for item {ItemID}", mediaPath, video.Id);
-                    return;
-                }
-
-                // We support video backdrops, but we should not generate trickplay images for them
-                var parentDirectory = Directory.GetParent(video.Path);
-                if (parentDirectory is not null && string.Equals(parentDirectory.Name, "backdrops", StringComparison.OrdinalIgnoreCase))
-                {
-                    _logger.LogDebug("Ignoring backdrop media found at {Path} for item {ItemID}", video.Path, video.Id);
                     return;
                 }
 
@@ -587,6 +578,25 @@ public partial class TrickplayManager : ITrickplayManager
             .Select(i => i.FullName)
             .OrderBy(i => i)
             .ToList();
+    }
+
+    private bool IsUnusableTrickplayMedia(Video video, string mediaPath)
+    {
+        if (!File.Exists(mediaPath))
+        {
+            _logger.LogWarning("Media not found at {Path} for item {ItemID}", mediaPath, video.Id);
+            return true;
+        }
+
+        // We support video backdrops, but we should not generate trickplay images for them
+        var parentDirectory = Directory.GetParent(video.Path);
+        if (parentDirectory is not null && string.Equals(parentDirectory.Name, "backdrops", StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.LogDebug("Ignoring backdrop media found at {Path} for item {ItemID}", video.Path, video.Id);
+            return true;
+        }
+
+        return false;
     }
 
     private async Task ImportExistingTrickplayTilesAsync(Video video, int width, TrickplayOptions options, FileInfo[] existingFiles)
