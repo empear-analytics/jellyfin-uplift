@@ -258,10 +258,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
         private void CheckVaapiDevice(EncoderValidator validator, EncodingOptions options)
         {
             // Check the Vaapi device vendor
-            if (OperatingSystem.IsLinux()
-                && SupportsHwaccel("vaapi")
-                && !string.IsNullOrEmpty(options.VaapiDevice)
-                && options.HardwareAccelerationType == HardwareAccelerationType.vaapi)
+            if (IsVaapiDeviceCheckRequired(options))
             {
                 _isVaapiDeviceAmd = validator.CheckVaapiDeviceByDriverName("Mesa Gallium driver", options.VaapiDevice);
                 _isVaapiDeviceInteliHD = validator.CheckVaapiDeviceByDriverName("Intel iHD driver", options.VaapiDevice);
@@ -292,6 +289,14 @@ namespace MediaBrowser.MediaEncoding.Encoder
                     _logger.LogInformation("VAAPI device {RenderNodePath} supports Vulkan DRM interop", options.VaapiDevice);
                 }
             }
+        }
+
+        private bool IsVaapiDeviceCheckRequired(EncodingOptions options)
+        {
+            return OperatingSystem.IsLinux()
+                && SupportsHwaccel("vaapi")
+                && !string.IsNullOrEmpty(options.VaapiDevice)
+                && options.HardwareAccelerationType == HardwareAccelerationType.vaapi;
         }
 
         /// <summary>
