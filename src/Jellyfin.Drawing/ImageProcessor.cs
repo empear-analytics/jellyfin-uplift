@@ -122,11 +122,7 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
 
         string originalImagePath = originalImage.Path;
         DateTime dateModified = originalImage.DateModified;
-        ImageDimensions? originalImageSize = null;
-        if (originalImage.Width > 0 && originalImage.Height > 0)
-        {
-            originalImageSize = new ImageDimensions(originalImage.Width, originalImage.Height);
-        }
+        ImageDimensions? originalImageSize = GetOriginalImageSize(originalImage);
 
         var mimeType = MimeTypes.GetMimeType(originalImagePath);
         if (!_imageEncoder.SupportsImageEncoding)
@@ -202,6 +198,17 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
             _logger.LogError(ex, "Error encoding image");
             return (originalImagePath, MimeTypes.GetMimeType(originalImagePath), dateModified);
         }
+    }
+
+    private static ImageDimensions? GetOriginalImageSize(ItemImageInfo originalImage)
+    {
+        ImageDimensions? originalImageSize = null;
+        if (originalImage.Width > 0 && originalImage.Height > 0)
+        {
+            originalImageSize = new ImageDimensions(originalImage.Width, originalImage.Height);
+        }
+
+        return originalImageSize;
     }
 
     private static bool IsOriginalSufficient(ImageProcessingOptions options, string originalImagePath, ImageDimensions? originalImageSize, bool autoOrient)
