@@ -675,11 +675,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 ImageResolution.P240 => "426x240",
                 ImageResolution.P360 => "640x360",
                 ImageResolution.P480 => "854x480",
-                ImageResolution.P720 => "1280x720",
-                ImageResolution.P1080 => "1920x1080",
-                ImageResolution.P1440 => "2560x1440",
-                ImageResolution.P2160 => "3840x2160",
-                _ => string.Empty
+                _ => GetHighImageResolution(_serverConfig.Configuration.ChapterImageResolution)
             };
 
             if (!string.IsNullOrEmpty(imageResolutionParameter))
@@ -688,6 +684,18 @@ namespace MediaBrowser.MediaEncoding.Encoder
             }
 
             return imageResolutionParameter;
+        }
+
+        private static string GetHighImageResolution(ImageResolution resolution)
+        {
+            return resolution switch
+            {
+                ImageResolution.P720 => "1280x720",
+                ImageResolution.P1080 => "1920x1080",
+                ImageResolution.P1440 => "2560x1440",
+                ImageResolution.P2160 => "3840x2160",
+                _ => string.Empty
+            };
         }
 
         private async Task<string> ExtractImageInternal(
