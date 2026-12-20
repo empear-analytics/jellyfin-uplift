@@ -59,20 +59,9 @@ namespace MediaBrowser.MediaEncoding.Encoder
             var options = allowHwAccel ? _configurationManager.GetEncodingOptions() : new EncodingOptions();
             threads ??= _threads;
 
-            if (allowHwAccel && enableKeyFrameOnlyExtraction)
-            {
-                var hardwareAccelerationType = options.HardwareAccelerationType;
-                var supportsKeyFrameOnly = IsVendorKeyFrameOnlyDecoder(hardwareAccelerationType, options)
-                                           || hardwareAccelerationType == HardwareAccelerationType.vaapi
-                                           || hardwareAccelerationType == HardwareAccelerationType.videotoolbox
-                                           || hardwareAccelerationType == HardwareAccelerationType.rkmpp;
-                if (!supportsKeyFrameOnly)
-                {
-                    // Disable hardware acceleration when the hardware decoder does not support keyframe only mode.
-                    allowHwAccel = false;
-                    options = new EncodingOptions();
-                }
-            }
+            var hwAccelChoice = ChooseKeyFrameHwAccel(new HwAccelChoice(allowHwAccel, options), enableKeyFrameOnlyExtraction);
+            allowHwAccel = hwAccelChoice.AllowHwAccel;
+            options = hwAccelChoice.Options;
 
             ApplySoftwareOnlyOptions(allowHwAccel, options);
 
@@ -180,6 +169,29 @@ namespace MediaBrowser.MediaEncoding.Encoder
             }
 
             return inputArg;
+        }
+
+        private static HwAccelChoice ChooseKeyFrameHwAccel(HwAccelChoice current, bool enableKeyFrameOnlyExtraction)
+        {
+            var allowHwAccel = current.AllowHwAccel;
+            var options = current.Options;
+
+            if (allowHwAccel && enableKeyFrameOnlyExtraction)
+            {
+                var hardwareAccelerationType = options.HardwareAccelerationType;
+                var supportsKeyFrameOnly = IsVendorKeyFrameOnlyDecoder(hardwareAccelerationType, options)
+                                           || hardwareAccelerationType == HardwareAccelerationType.vaapi
+                                           || hardwareAccelerationType == HardwareAccelerationType.videotoolbox
+                                           || hardwareAccelerationType == HardwareAccelerationType.rkmpp;
+                if (!supportsKeyFrameOnly)
+                {
+                    // Disable hardware acceleration when the hardware decoder does not support keyframe only mode.
+                    allowHwAccel = false;
+                    options = new EncodingOptions();
+                }
+            }
+
+            return new HwAccelChoice(allowHwAccel, options);
         }
 
         private static bool IsVendorKeyFrameOnlyDecoder(HardwareAccelerationType hardwareAccelerationType, EncodingOptions options)
@@ -405,5 +417,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 _logger.LogError(e, "Failed to delete ffmpeg temp directory {TargetDirectory}", targetDirectory);
             }
         }
+
+        private readonly record struct HwAccelChoice(bool AllowHwAccel, EncodingOptions Options);
     }
 }
