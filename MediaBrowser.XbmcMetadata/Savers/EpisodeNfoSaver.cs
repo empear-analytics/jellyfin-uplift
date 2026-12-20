@@ -80,31 +80,24 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             if (!episode.ParentIndexNumber.HasValue || episode.ParentIndexNumber.Value == 0)
             {
-                if (episode.AirsAfterSeasonNumber.HasValue && episode.AirsAfterSeasonNumber.Value != -1)
-                {
-                    writer.WriteElementString("airsafter_season", episode.AirsAfterSeasonNumber.Value.ToString(CultureInfo.InvariantCulture));
-                }
+                WriteIfSet(writer, "airsafter_season", episode.AirsAfterSeasonNumber);
 
-                if (episode.AirsBeforeEpisodeNumber.HasValue && episode.AirsBeforeEpisodeNumber.Value != -1)
-                {
-                    writer.WriteElementString("airsbefore_episode", episode.AirsBeforeEpisodeNumber.Value.ToString(CultureInfo.InvariantCulture));
-                }
+                WriteIfSet(writer, "airsbefore_episode", episode.AirsBeforeEpisodeNumber);
 
-                if (episode.AirsBeforeSeasonNumber.HasValue && episode.AirsBeforeSeasonNumber.Value != -1)
-                {
-                    writer.WriteElementString("airsbefore_season", episode.AirsBeforeSeasonNumber.Value.ToString(CultureInfo.InvariantCulture));
-                }
+                WriteIfSet(writer, "airsbefore_season", episode.AirsBeforeSeasonNumber);
 
-                if (episode.AirsBeforeEpisodeNumber.HasValue && episode.AirsBeforeEpisodeNumber.Value != -1)
-                {
-                    writer.WriteElementString("displayepisode", episode.AirsBeforeEpisodeNumber.Value.ToString(CultureInfo.InvariantCulture));
-                }
+                WriteIfSet(writer, "displayepisode", episode.AirsBeforeEpisodeNumber);
 
                 var specialSeason = episode.AiredSeasonNumber;
-                if (specialSeason.HasValue && specialSeason.Value != -1)
-                {
-                    writer.WriteElementString("displayseason", specialSeason.Value.ToString(CultureInfo.InvariantCulture));
-                }
+                WriteIfSet(writer, "displayseason", specialSeason);
+            }
+        }
+
+        private static void WriteIfSet(XmlWriter writer, string elementName, int? value)
+        {
+            if (value.HasValue && value.Value != -1)
+            {
+                writer.WriteElementString(elementName, value.Value.ToString(CultureInfo.InvariantCulture));
             }
         }
 
