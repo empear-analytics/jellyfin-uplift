@@ -184,6 +184,11 @@ public static class BaseItemMapper
             trailer.TrailerTypes = entity.TrailerTypes?.Select(e => (TrailerType)e.Id).ToArray() ?? [];
         }
 
+        MapVideoAndSeriesFields(entity, dto);
+    }
+
+    private static void MapVideoAndSeriesFields(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (dto is Video video)
         {
             video.PrimaryVersionId = entity.PrimaryVersionId;
