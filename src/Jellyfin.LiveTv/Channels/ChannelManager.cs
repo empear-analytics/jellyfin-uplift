@@ -1006,21 +1006,7 @@ namespace Jellyfin.LiveTv.Channels
 
             forceUpdate = ApplySeriesNameAndExternalId(item, info, forceUpdate);
 
-            if (item is Audio channelAudioItem)
-            {
-                channelAudioItem.ExtraType = info.ExtraType;
-
-                var mediaSource = info.MediaSources.FirstOrDefault();
-                item.Path = mediaSource?.Path;
-            }
-
-            if (item is Video channelVideoItem)
-            {
-                channelVideoItem.ExtraType = info.ExtraType;
-
-                var mediaSource = info.MediaSources.FirstOrDefault();
-                item.Path = mediaSource?.Path;
-            }
+            ApplyAudioVideoFields(item, info);
 
             forceUpdate = ApplyImageAndLiveStreamTag(item, info, forceUpdate);
 
@@ -1270,6 +1256,25 @@ namespace Jellyfin.LiveTv.Channels
             else
             {
                 await SaveMediaSources(item, info.MediaSources).ConfigureAwait(false);
+            }
+        }
+
+        private static void ApplyAudioVideoFields(BaseItem item, ChannelItemInfo info)
+        {
+            if (item is Audio channelAudioItem)
+            {
+                channelAudioItem.ExtraType = info.ExtraType;
+
+                var mediaSource = info.MediaSources.FirstOrDefault();
+                item.Path = mediaSource?.Path;
+            }
+
+            if (item is Video channelVideoItem)
+            {
+                channelVideoItem.ExtraType = info.ExtraType;
+
+                var mediaSource = info.MediaSources.FirstOrDefault();
+                item.Path = mediaSource?.Path;
             }
         }
 
