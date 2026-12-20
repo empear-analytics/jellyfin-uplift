@@ -65,14 +65,9 @@ namespace Jellyfin.Server.Migrations.Routines
             using (var connection = new SqliteConnection($"Filename={activityLogPath}"))
             {
                 connection.Open();
-                var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='ActivityLog';");
-                foreach (var row in tableQuery)
+                if (IsActivityLogTableMissing(connection, activityLogPath))
                 {
-                    if (row.GetInt32(0) == 0)
-                    {
-                        _logger.LogWarning("Table 'ActivityLog' doesn't exist in {ActivityLogPath}, nothing to migrate", activityLogPath);
-                        return;
-                    }
+                    return;
                 }
 
                 using var userDbConnection = new SqliteConnection($"Filename={Path.Combine(dataPath, "users.db")}");
@@ -132,6 +127,21 @@ namespace Jellyfin.Server.Migrations.Routines
             }
 
             RenameLegacyDatabase(dataPath);
+        }
+
+        private bool IsActivityLogTableMissing(SqliteConnection connection, string activityLogPath)
+        {
+            var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='ActivityLog';");
+            foreach (var row in tableQuery)
+            {
+                if (row.GetInt32(0) == 0)
+                {
+                    _logger.LogWarning("Table 'ActivityLog' doesn't exist in {ActivityLogPath}, nothing to migrate", activityLogPath);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void ApplyOverviews(ActivityLog newEntry, SqliteDataReader entry)
