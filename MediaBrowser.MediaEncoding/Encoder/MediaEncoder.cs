@@ -617,22 +617,22 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
         private static void NormalizeInvalidAspectRatios(InternalMediaInfoResult result)
         {
-        if (result.Streams is not null)
-        {
-            // Normalize aspect ratio if invalid
-            foreach (var stream in result.Streams)
+            if (result.Streams is not null)
             {
-                if (string.Equals(stream.DisplayAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
+                // Normalize aspect ratio if invalid
+                foreach (var stream in result.Streams)
                 {
-                    stream.DisplayAspectRatio = string.Empty;
-                }
+                    if (string.Equals(stream.DisplayAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
+                    {
+                        stream.DisplayAspectRatio = string.Empty;
+                    }
 
-                if (string.Equals(stream.SampleAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
-                {
-                    stream.SampleAspectRatio = string.Empty;
+                    if (string.Equals(stream.SampleAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
+                    {
+                        stream.SampleAspectRatio = string.Empty;
+                    }
                 }
             }
-        }
         }
 
         public string GetTimeParameter(long ticks)
