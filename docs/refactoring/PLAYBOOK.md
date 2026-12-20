@@ -1301,6 +1301,12 @@ method.
    (the bitmap a `switch` picks) may be a member too, as in step 7, in a block with no `continue` or
    `break` as well. The current value passed in for it is `default` (`null`), never read; the call site
    declares it from the result (`var currentImage = next.Image;`) after the assignments of the others.
+   **Locals declared inside the block need no current value.** When the block is `T a; U b; <if or switch
+   that assigns both on every path>` (the declarations directly before it move with it), the method
+   takes only the block's inputs, declares `a` and `b` itself, and returns `new FooResult(a, b)`; the call
+   site is `var result = Foo(...); var a = result.A; var b = result.B;`, with the declarations gone from the
+   call site. Only when each of them is assigned on every path of the block (the compiler's definite
+   assignment says so), and the block has no `continue`, `break` or `return`.
 6. **In a loop, the whole body.** When the block is the **whole body** of the loop, each `continue;`
    becomes `return new FooResult(...current values...);`, the end of the body returns the same, and
    the call site is the assignment of each local from the result, with nothing after it in the body.
@@ -1996,6 +2002,12 @@ read later.
 4. The loop body becomes the single call `Helper(...);`.
 5. When the body contains `await`, the method is `async Task` and the call is awaited, with every
    `.ConfigureAwait(false)` kept (Recipe E step 5).
+6. **A leading check stays in the loop.** When the body starts with one statement that only calls a
+   method and uses no result (`cancellationToken.ThrowIfCancellationRequested();`), that statement
+   stays as the first statement of the loop body and the rest of the body moves, so the loop is
+   `<the statement> Helper(...);`. Steps 1 to 5 apply to the part that moves; the staying statement is
+   not a parameter of the helper unless the moved part reads the same value. Only when the staying
+   statement declares nothing and assigns no local, and nothing else precedes the moved part.
 
 **Only when:** the body contains no `break` that targets the loop, no `return`, `yield` or `goto`, and
 assigns no local declared outside the loop body (it may change objects it is passed, such as a list or a
@@ -2349,3 +2361,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe EH (amendment): step 3 also admits a block whose every `return` returns the same result-building expression (`NotFound()`, `new ContentResult()`), evaluated at the call site. | `ImageController.GetImageResult` (the not-modified checks, `return new ContentResult();` twice) and `EnvironmentController.ValidatePath`. Compared with the originals on 20,000 random inputs (branch flags and counters, effect log including the evaluation of the returned expression), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe PA (new): a chain of branches that each hold one nested `if (c) { A }` with the same action becomes a predicate returning the inner conditions, and the original runs `A` once. | `SyncPlayAccessHandler.HandleGroupRequirement`: Bumpy Road Ahead (3 bumps), 9.84 to 10.00. Compiled under warnings as errors and compared with the original on 20,000 random inputs (non-exclusive outer conditions, effect log of every evaluation and action), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipes PA, D (Action<T> form, Try-helper prefix), XR amendment: preconditions tightened (chain is the method's tail, nested `if` has no `else`, `A` uses no condition variable, no `await` in a condition; `Action<T>` statement returns `void` and has no `await`/`ref`/`out`/mutable capture; Try-helper not `async`, `[NotNullWhen]` only where the original guarded; XR `break` rule targets an enclosing loop). | Independent review of the first uses (`SyncPlayAccessHandler`, `PluginsController`, `UserLibraryController`, `LibraryController`, `SplashscreenBuilder`): the uses all comply; the text left gaps. Wording only. |
+| 2026-12-20 | Recipe LB, step 6 (amendment): one leading call statement of the body (`cancellationToken.ThrowIfCancellationRequested();`) may stay in the loop, the rest of the body moving. Recipe XR, step 5 (amendment): locals declared inside the block, assigned on every path, need no current value passed in. | `TrickplayManager.DiscoverExistingTrickplayAsync` (the loop body needs five parameters with the cancellation token; the interval and count block declares and assigns both locals). Compiled under warnings as errors and compared with the original on 25,000 random inputs (a cancellation at a random step, an `async` body with three `continue` paths, an interval and count chosen on two paths; result log, exception type and message, count of checks), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
