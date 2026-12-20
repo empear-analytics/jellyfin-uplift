@@ -79,61 +79,91 @@ namespace Emby.Naming.AudioBook
                 {
                     if (group.Count() > 1 || haveChaptersOrPages)
                     {
-                        List<AudioBookFileInfo>? ex = null;
-                        List<AudioBookFileInfo>? alt = null;
+                        var classified = ClassifyUnnumberedFiles(group, nameParserResult.Name, nameWithReplacedDots);
+                        var ex = classified.Extras;
+                        var alt = classified.Alternatives;
 
-                        foreach (var audioFile in group)
-                        {
-                            var name = Path.GetFileNameWithoutExtension(audioFile.Path.AsSpan());
-                            if (name.Equals("audiobook", StringComparison.OrdinalIgnoreCase)
-                                || name.Contains(nameParserResult.Name, StringComparison.OrdinalIgnoreCase)
-                                || name.Contains(nameWithReplacedDots, StringComparison.OrdinalIgnoreCase))
-                            {
-                                (alt ??= new()).Add(audioFile);
-                            }
-                            else
-                            {
-                                (ex ??= new()).Add(audioFile);
-                            }
-                        }
+                        stackFiles = MoveExtras(ex, stackFiles, extras);
 
-                        if (ex is not null)
-                        {
-                            var extra = ex
-                                .OrderBy(x => x.Container)
-                                .ThenBy(x => x.Path)
-                                .ToList();
-
-                            stackFiles = stackFiles.Except(extra).ToList();
-                            extras.AddRange(extra);
-                        }
-
-                        if (alt is not null)
-                        {
-                            var alternatives = alt
-                                .OrderBy(x => x.Container)
-                                .ThenBy(x => x.Path)
-                                .ToList();
-
-                            var main = FindMainAudioBookFile(alternatives, nameParserResult.Name);
-                            alternatives.Remove(main);
-                            stackFiles = stackFiles.Except(alternatives).ToList();
-                            alternativeVersions.AddRange(alternatives);
-                        }
+                        stackFiles = MoveAlternatives(alt, stackFiles, alternativeVersions, nameParserResult.Name);
                     }
                 }
                 else if (group.Count() > 1)
                 {
-                    var alternatives = group
-                        .OrderBy(x => x.Container)
-                        .ThenBy(x => x.Path)
-                        .Skip(1)
-                        .ToList();
-
-                    stackFiles = stackFiles.Except(alternatives).ToList();
-                    alternativeVersions.AddRange(alternatives);
+                    stackFiles = RemoveSurplusVersions(group, stackFiles, alternativeVersions);
                 }
             }
+        }
+
+        private static ClassifiedFiles ClassifyUnnumberedFiles(IEnumerable<AudioBookFileInfo> group, string parsedName, string nameWithReplacedDots)
+        {
+            List<AudioBookFileInfo>? ex = null;
+            List<AudioBookFileInfo>? alt = null;
+
+            foreach (var audioFile in group)
+            {
+                var name = Path.GetFileNameWithoutExtension(audioFile.Path.AsSpan());
+                if (name.Equals("audiobook", StringComparison.OrdinalIgnoreCase)
+                    || name.Contains(parsedName, StringComparison.OrdinalIgnoreCase)
+                    || name.Contains(nameWithReplacedDots, StringComparison.OrdinalIgnoreCase))
+                {
+                    (alt ??= new()).Add(audioFile);
+                }
+                else
+                {
+                    (ex ??= new()).Add(audioFile);
+                }
+            }
+
+            return new ClassifiedFiles(ex, alt);
+        }
+
+        private static List<AudioBookFileInfo> MoveExtras(List<AudioBookFileInfo>? ex, List<AudioBookFileInfo> stackFiles, List<AudioBookFileInfo> extras)
+        {
+            if (ex is not null)
+            {
+                var extra = ex
+                    .OrderBy(x => x.Container)
+                    .ThenBy(x => x.Path)
+                    .ToList();
+
+                stackFiles = stackFiles.Except(extra).ToList();
+                extras.AddRange(extra);
+            }
+
+            return stackFiles;
+        }
+
+        private List<AudioBookFileInfo> MoveAlternatives(List<AudioBookFileInfo>? alt, List<AudioBookFileInfo> stackFiles, List<AudioBookFileInfo> alternativeVersions, string name)
+        {
+            if (alt is not null)
+            {
+                var alternatives = alt
+                    .OrderBy(x => x.Container)
+                    .ThenBy(x => x.Path)
+                    .ToList();
+
+                var main = FindMainAudioBookFile(alternatives, name);
+                alternatives.Remove(main);
+                stackFiles = stackFiles.Except(alternatives).ToList();
+                alternativeVersions.AddRange(alternatives);
+            }
+
+            return stackFiles;
+        }
+
+        private static List<AudioBookFileInfo> RemoveSurplusVersions(IEnumerable<AudioBookFileInfo> group, List<AudioBookFileInfo> stackFiles, List<AudioBookFileInfo> alternativeVersions)
+        {
+            var alternatives = group
+                .OrderBy(x => x.Container)
+                .ThenBy(x => x.Path)
+                .Skip(1)
+                .ToList();
+
+            stackFiles = stackFiles.Except(alternatives).ToList();
+            alternativeVersions.AddRange(alternatives);
+
+            return stackFiles;
         }
 
         private AudioBookFileInfo FindMainAudioBookFile(List<AudioBookFileInfo> files, string name)
@@ -146,5 +176,7 @@ namespace Emby.Naming.AudioBook
 
             return main;
         }
+
+        private readonly record struct ClassifiedFiles(List<AudioBookFileInfo>? Extras, List<AudioBookFileInfo>? Alternatives);
     }
 }
