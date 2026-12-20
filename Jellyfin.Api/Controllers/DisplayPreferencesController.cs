@@ -176,19 +176,7 @@ public class DisplayPreferencesController : BaseJellyfinApiController
             : string.Empty;
         displayPreferences.CustomPrefs.Remove("tvhome");
 
-        existingDisplayPreferences.HomeSections.Clear();
-
-        foreach (var key in displayPreferences.CustomPrefs.Keys.Where(key => key.StartsWith("homesection", StringComparison.OrdinalIgnoreCase)))
-        {
-            var order = int.Parse(key.AsSpan().Slice("homesection".Length), CultureInfo.InvariantCulture);
-            if (!Enum.TryParse<HomeSectionType>(displayPreferences.CustomPrefs[key], true, out var type))
-            {
-                type = order < 8 ? defaults[order] : HomeSectionType.None;
-            }
-
-            displayPreferences.CustomPrefs.Remove(key);
-            existingDisplayPreferences.HomeSections.Add(new HomeSection { Order = order, Type = type });
-        }
+        ReplaceHomeSections(existingDisplayPreferences, displayPreferences, defaults);
 
         RemoveInvalidLandingPreferences(displayPreferences);
 
@@ -204,6 +192,23 @@ public class DisplayPreferencesController : BaseJellyfinApiController
         _displayPreferencesManager.UpdateItemDisplayPreferences(itemPrefs);
         _displayPreferencesManager.UpdateDisplayPreferences(existingDisplayPreferences);
         return NoContent();
+    }
+
+    private static void ReplaceHomeSections(DisplayPreferences existingDisplayPreferences, DisplayPreferencesDto displayPreferences, HomeSectionType[] defaults)
+    {
+        existingDisplayPreferences.HomeSections.Clear();
+
+        foreach (var key in displayPreferences.CustomPrefs.Keys.Where(key => key.StartsWith("homesection", StringComparison.OrdinalIgnoreCase)))
+        {
+            var order = int.Parse(key.AsSpan().Slice("homesection".Length), CultureInfo.InvariantCulture);
+            if (!Enum.TryParse<HomeSectionType>(displayPreferences.CustomPrefs[key], true, out var type))
+            {
+                type = order < 8 ? defaults[order] : HomeSectionType.None;
+            }
+
+            displayPreferences.CustomPrefs.Remove(key);
+            existingDisplayPreferences.HomeSections.Add(new HomeSection { Order = order, Type = type });
+        }
     }
 
     private void RemoveInvalidLandingPreferences(DisplayPreferencesDto displayPreferences)
