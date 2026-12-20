@@ -193,72 +193,77 @@ public partial class TrickplayManager : ITrickplayManager
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var match = TrickplaySubdirRegex().Match(subdir.Name);
-            if (!match.Success)
-            {
-                continue;
-            }
-
-            var width = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
-            var tileWidth = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
-            var tileHeight = int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture);
-
-            if (existing.ContainsKey(width))
-            {
-                continue;
-            }
-
-            var tiles = subdir.GetFiles("*.jpg")
-                .OrderBy(t => t.Name, StringComparer.Ordinal)
-                .ToArray();
-            if (tiles.Length == 0)
-            {
-                continue;
-            }
-
-            // The encoder pads the last tile to a full TileWidth*TileHeight grid, so the real
-            // thumbnail count cannot be read from tile dimensions. Instead, bound the count from
-            // the tile count and per-tile capacity, then pick an interval consistent with the
-            // video runtime - snapping to the server's configured interval when it fits.
-            var thumbsPerTile = tileWidth * tileHeight;
-            var maxThumbs = tiles.Length * thumbsPerTile;
-            var minThumbs = tiles.Length > 1 ? ((tiles.Length - 1) * thumbsPerTile) + 1 : 1;
-
-            var discovered = ComputeDiscoveredThumbnails(video, options, maxThumbs, minThumbs);
-            var interval = discovered.Interval;
-            var thumbnailCount = discovered.ThumbnailCount;
-
-            var firstSize = _imageEncoder.GetImageSize(tiles[0].FullName);
-            var thumbPxH = Math.Max(1, (int)Math.Ceiling((double)firstSize.Height / tileHeight));
-
-            var info = new TrickplayInfo
-            {
-                ItemId = video.Id,
-                Width = width,
-                Interval = interval,
-                TileWidth = tileWidth,
-                TileHeight = tileHeight,
-                ThumbnailCount = thumbnailCount,
-                Height = thumbPxH,
-                Bandwidth = 0,
-            };
-
-            foreach (var tile in tiles)
-            {
-                var bitrate = (int)Math.Ceiling((decimal)tile.Length * 8 / tileWidth / tileHeight / (interval / 1000m));
-                info.Bandwidth = Math.Max(info.Bandwidth, bitrate);
-            }
-
-            await SaveTrickplayInfo(info).ConfigureAwait(false);
-            _logger.LogInformation(
-                "Discovered existing trickplay {Width} - {TileWidth}x{TileHeight} ({ThumbnailCount} thumbnails, {Interval}ms interval) for {Path}",
-                width,
-                tileWidth,
-                tileHeight,
-                thumbnailCount,
-                interval,
-                video.Path);
+            await DiscoverTrickplaySubdirectoryAsync(subdir, video, options, existing).ConfigureAwait(false);
         }
+    }
+
+    private async Task DiscoverTrickplaySubdirectoryAsync(DirectoryInfo subdir, Video video, TrickplayOptions options, Dictionary<int, TrickplayInfo> existing)
+    {
+        var match = TrickplaySubdirRegex().Match(subdir.Name);
+        if (!match.Success)
+        {
+            return;
+        }
+
+        var width = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+        var tileWidth = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
+        var tileHeight = int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture);
+
+        if (existing.ContainsKey(width))
+        {
+            return;
+        }
+
+        var tiles = subdir.GetFiles("*.jpg")
+            .OrderBy(t => t.Name, StringComparer.Ordinal)
+            .ToArray();
+        if (tiles.Length == 0)
+        {
+            return;
+        }
+
+        // The encoder pads the last tile to a full TileWidth*TileHeight grid, so the real
+        // thumbnail count cannot be read from tile dimensions. Instead, bound the count from
+        // the tile count and per-tile capacity, then pick an interval consistent with the
+        // video runtime - snapping to the server's configured interval when it fits.
+        var thumbsPerTile = tileWidth * tileHeight;
+        var maxThumbs = tiles.Length * thumbsPerTile;
+        var minThumbs = tiles.Length > 1 ? ((tiles.Length - 1) * thumbsPerTile) + 1 : 1;
+
+        var discovered = ComputeDiscoveredThumbnails(video, options, maxThumbs, minThumbs);
+        var interval = discovered.Interval;
+        var thumbnailCount = discovered.ThumbnailCount;
+
+        var firstSize = _imageEncoder.GetImageSize(tiles[0].FullName);
+        var thumbPxH = Math.Max(1, (int)Math.Ceiling((double)firstSize.Height / tileHeight));
+
+        var info = new TrickplayInfo
+        {
+            ItemId = video.Id,
+            Width = width,
+            Interval = interval,
+            TileWidth = tileWidth,
+            TileHeight = tileHeight,
+            ThumbnailCount = thumbnailCount,
+            Height = thumbPxH,
+            Bandwidth = 0,
+        };
+
+        foreach (var tile in tiles)
+        {
+            var bitrate = (int)Math.Ceiling((decimal)tile.Length * 8 / tileWidth / tileHeight / (interval / 1000m));
+            info.Bandwidth = Math.Max(info.Bandwidth, bitrate);
+        }
+
+        await SaveTrickplayInfo(info).ConfigureAwait(false);
+        _logger.LogInformation(
+            "Discovered existing trickplay {Width} - {TileWidth}x{TileHeight} ({ThumbnailCount} thumbnails, {Interval}ms interval) for {Path}",
+            width,
+            tileWidth,
+            tileHeight,
+            thumbnailCount,
+            interval,
+            video.Path);
     }
 
     private static DiscoveredThumbnails ComputeDiscoveredThumbnails(Video video, TrickplayOptions options, int maxThumbs, int minThumbs)
