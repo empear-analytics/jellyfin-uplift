@@ -468,15 +468,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
         _logger.LogDebug("File {0} created or transcoding has finished", ffmpegTargetFile);
 
-        if (state.IsInputVideo && transcodingJob.Type == TranscodingJobType.Progressive && !transcodingJob.HasExited)
-        {
-            await Task.Delay(1000, cancellationTokenSource.Token).ConfigureAwait(false);
-
-            if (state.ReadInputAtNativeFramerate && !transcodingJob.HasExited)
-            {
-                await Task.Delay(1500, cancellationTokenSource.Token).ConfigureAwait(false);
-            }
-        }
+        await DelayForNativeFramerateInputAsync(state, transcodingJob, cancellationTokenSource).ConfigureAwait(false);
 
         if (!transcodingJob.HasExited)
         {
@@ -559,6 +551,19 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
             OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
 
             throw;
+        }
+    }
+
+    private async Task DelayForNativeFramerateInputAsync(StreamState state, TranscodingJob transcodingJob, CancellationTokenSource cancellationTokenSource)
+    {
+        if (state.IsInputVideo && transcodingJob.Type == TranscodingJobType.Progressive && !transcodingJob.HasExited)
+        {
+            await Task.Delay(1000, cancellationTokenSource.Token).ConfigureAwait(false);
+
+            if (state.ReadInputAtNativeFramerate && !transcodingJob.HasExited)
+            {
+                await Task.Delay(1500, cancellationTokenSource.Token).ConfigureAwait(false);
+            }
         }
     }
 
