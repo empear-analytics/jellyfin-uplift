@@ -302,14 +302,19 @@ namespace Jellyfin.LiveTv.TunerHosts
 
         private static bool IsValidChannelNumber(string numberString)
         {
-            if (string.IsNullOrWhiteSpace(numberString)
-                || string.Equals(numberString, "-1", StringComparison.Ordinal)
-                || string.Equals(numberString, "0", StringComparison.Ordinal))
+            if (IsPlaceholderChannelNumber(numberString))
             {
                 return false;
             }
 
             return double.TryParse(numberString, CultureInfo.InvariantCulture, out _);
+        }
+
+        private static bool IsPlaceholderChannelNumber(string numberString)
+        {
+            return string.IsNullOrWhiteSpace(numberString)
+                || string.Equals(numberString, "-1", StringComparison.Ordinal)
+                || string.Equals(numberString, "0", StringComparison.Ordinal);
         }
 
         private static string GetChannelName(string extInf, Dictionary<string, string> attributes)
