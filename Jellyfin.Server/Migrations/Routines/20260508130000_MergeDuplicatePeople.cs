@@ -118,54 +118,7 @@ public class MergeDuplicatePeople : IAsyncMigrationRoutine
                 var keeperId = keeper.Id;
                 var dupId = dup.Id;
 
-                await context.BaseItems
-                    .Where(b => b.ParentId == dupId)
-                    .ExecuteUpdateAsync(s => s.SetProperty(b => b.ParentId, keeperId), cancellationToken)
-                    .ConfigureAwait(false);
-
-                await context.BaseItems
-                    .Where(b => b.OwnerId == dupId)
-                    .ExecuteUpdateAsync(s => s.SetProperty(b => b.OwnerId, keeperId), cancellationToken)
-                    .ConfigureAwait(false);
-
-                await context.AncestorIds
-                    .Where(a => a.ParentItemId == dupId
-                        && context.AncestorIds.Any(k => k.ParentItemId == keeperId && k.ItemId == a.ItemId))
-                    .ExecuteDeleteAsync(cancellationToken)
-                    .ConfigureAwait(false);
-                await context.AncestorIds
-                    .Where(a => a.ParentItemId == dupId)
-                    .ExecuteUpdateAsync(s => s.SetProperty(a => a.ParentItemId, keeperId), cancellationToken)
-                    .ConfigureAwait(false);
-
-                await context.LinkedChildren
-                    .Where(l => l.ParentId == dupId
-                        && context.LinkedChildren.Any(k => k.ParentId == keeperId && k.ChildId == l.ChildId))
-                    .ExecuteDeleteAsync(cancellationToken)
-                    .ConfigureAwait(false);
-                await context.LinkedChildren
-                    .Where(l => l.ParentId == dupId)
-                    .ExecuteUpdateAsync(s => s.SetProperty(l => l.ParentId, keeperId), cancellationToken)
-                    .ConfigureAwait(false);
-                await context.LinkedChildren
-                    .Where(l => l.ChildId == dupId
-                        && context.LinkedChildren.Any(k => k.ChildId == keeperId && k.ParentId == l.ParentId))
-                    .ExecuteDeleteAsync(cancellationToken)
-                    .ConfigureAwait(false);
-                await context.LinkedChildren
-                    .Where(l => l.ChildId == dupId)
-                    .ExecuteUpdateAsync(s => s.SetProperty(l => l.ChildId, keeperId), cancellationToken)
-                    .ConfigureAwait(false);
-
-                await context.UserData
-                    .Where(u => u.ItemId == dupId
-                        && context.UserData.Any(k => k.ItemId == keeperId && k.UserId == u.UserId && k.CustomDataKey == u.CustomDataKey))
-                    .ExecuteDeleteAsync(cancellationToken)
-                    .ConfigureAwait(false);
-                await context.UserData
-                    .Where(u => u.ItemId == dupId)
-                    .ExecuteUpdateAsync(s => s.SetProperty(u => u.ItemId, keeperId), cancellationToken)
-                    .ConfigureAwait(false);
+                await RepointDuplicateReferencesAsync(context, keeperId, dupId, cancellationToken).ConfigureAwait(false);
 
                 idsToDelete.Add(dupId);
             }
@@ -183,6 +136,58 @@ public class MergeDuplicatePeople : IAsyncMigrationRoutine
         }
 
         DeleteMergedPersons(idsToDelete, cancellationToken);
+    }
+
+    private static async Task RepointDuplicateReferencesAsync(JellyfinDbContext context, Guid keeperId, Guid dupId, CancellationToken cancellationToken)
+    {
+        await context.BaseItems
+            .Where(b => b.ParentId == dupId)
+            .ExecuteUpdateAsync(s => s.SetProperty(b => b.ParentId, keeperId), cancellationToken)
+            .ConfigureAwait(false);
+
+        await context.BaseItems
+            .Where(b => b.OwnerId == dupId)
+            .ExecuteUpdateAsync(s => s.SetProperty(b => b.OwnerId, keeperId), cancellationToken)
+            .ConfigureAwait(false);
+
+        await context.AncestorIds
+            .Where(a => a.ParentItemId == dupId
+                && context.AncestorIds.Any(k => k.ParentItemId == keeperId && k.ItemId == a.ItemId))
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await context.AncestorIds
+            .Where(a => a.ParentItemId == dupId)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.ParentItemId, keeperId), cancellationToken)
+            .ConfigureAwait(false);
+
+        await context.LinkedChildren
+            .Where(l => l.ParentId == dupId
+                && context.LinkedChildren.Any(k => k.ParentId == keeperId && k.ChildId == l.ChildId))
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await context.LinkedChildren
+            .Where(l => l.ParentId == dupId)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.ParentId, keeperId), cancellationToken)
+            .ConfigureAwait(false);
+        await context.LinkedChildren
+            .Where(l => l.ChildId == dupId
+                && context.LinkedChildren.Any(k => k.ChildId == keeperId && k.ParentId == l.ParentId))
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await context.LinkedChildren
+            .Where(l => l.ChildId == dupId)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.ChildId, keeperId), cancellationToken)
+            .ConfigureAwait(false);
+
+        await context.UserData
+            .Where(u => u.ItemId == dupId
+                && context.UserData.Any(k => k.ItemId == keeperId && k.UserId == u.UserId && k.CustomDataKey == u.CustomDataKey))
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await context.UserData
+            .Where(u => u.ItemId == dupId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.ItemId, keeperId), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private void DeleteMergedPersons(List<Guid> idsToDelete, CancellationToken cancellationToken)
