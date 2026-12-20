@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -723,7 +724,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             }
 
             // 10.x resolved entries relative to the container that holds them.
-            if (!Path.IsPathRooted(path) && !string.IsNullOrEmpty(containingFolderPath))
+            if (IsRelativeToContainer(path, containingFolderPath))
             {
                 string? absolutePath = null;
                 try
@@ -761,6 +762,11 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var raw = GetStringProperty(element, propertyName);
 
         return !string.IsNullOrEmpty(raw) && Guid.TryParse(raw, out value) && !value.IsEmpty();
+    }
+
+    private static bool IsRelativeToContainer(string path, [NotNullWhen(true)] string? containingFolderPath)
+    {
+        return !Path.IsPathRooted(path) && !string.IsNullOrEmpty(containingFolderPath);
     }
 
     private void ProcessVideoAlternateVersions(
