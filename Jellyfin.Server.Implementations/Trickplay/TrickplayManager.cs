@@ -414,6 +414,17 @@ public partial class TrickplayManager : ITrickplayManager
         return actualWidth;
     }
 
+    private void VerifyTrickplayDirectoryWritable(bool saveWithMedia, DirectoryInfo outputDir)
+    {
+        // Checks for write permission before generating images
+        if (saveWithMedia)
+        {
+            _logger.LogDebug("Verifying write permission in media directory {OutputDir}", outputDir);
+            Directory.CreateDirectory(outputDir.FullName);
+            FileHelper.CreateEmpty(Path.Combine(outputDir.FullName, ".jellyfin-trickplay"));
+        }
+    }
+
     private void RemoveTrickplayFolders(Video video, IEnumerable<string> foldersToRemove)
     {
         foreach (var folder in foldersToRemove)
@@ -500,13 +511,7 @@ public partial class TrickplayManager : ITrickplayManager
                 var mediaStream = mediaSource.VideoStream;
                 var container = mediaSource.Container;
 
-                // Checks for write permission before generating images
-                if (saveWithMedia)
-                {
-                    _logger.LogDebug("Verifying write permission in media directory {OutputDir}", outputDir);
-                    Directory.CreateDirectory(outputDir.FullName);
-                    FileHelper.CreateEmpty(Path.Combine(outputDir.FullName, ".jellyfin-trickplay"));
-                }
+                VerifyTrickplayDirectoryWritable(saveWithMedia, outputDir);
 
                 _logger.LogInformation("Creating trickplay files at {Width} width, for {Path} [ID: {ItemId}]", actualWidth, mediaPath, video.Id);
                 imgTempDir = await _mediaEncoder.ExtractVideoImagesOnIntervalAccelerated(
