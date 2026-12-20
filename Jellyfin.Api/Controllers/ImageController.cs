@@ -1972,6 +1972,11 @@ public class ImageController : BaseJellyfinApiController
             }
         }
 
+        return IsNotModifiedSince(dateImageModified);
+    }
+
+    private bool IsNotModifiedSince(DateTime dateImageModified)
+    {
         // Check If-Modified-Since header for time-based validation
         if (DateTime.TryParse(Request.Headers[HeaderNames.IfModifiedSince], CultureInfo.InvariantCulture, out var ifModifiedSinceHeader))
         {
