@@ -47,40 +47,34 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 Protocol = MediaProtocol.File
             };
 
-            return ExtractImage(path, null, null, imageStreamIndex, mediaSource, true, null, null, ImageFormat.Jpg, cancellationToken);
+            return ExtractImage(path, new ImageStreamSelection(null, null, imageStreamIndex), new ImageExtractionRequest(mediaSource, true, null, null, ImageFormat.Jpg), cancellationToken);
         }
 
         /// <inheritdoc />
         public Task<string> ExtractVideoImage(string inputFile, string container, MediaSourceInfo mediaSource, MediaStream videoStream, Video3DFormat? threedFormat, TimeSpan? offset, CancellationToken cancellationToken)
         {
-            return ExtractImage(inputFile, container, videoStream, null, mediaSource, false, threedFormat, offset, ImageFormat.Jpg, cancellationToken);
+            return ExtractImage(inputFile, new ImageStreamSelection(container, videoStream, null), new ImageExtractionRequest(mediaSource, false, threedFormat, offset, ImageFormat.Jpg), cancellationToken);
         }
 
         /// <inheritdoc />
         public Task<string> ExtractVideoImage(string inputFile, string container, MediaSourceInfo mediaSource, MediaStream imageStream, int? imageStreamIndex, ImageFormat? targetFormat, CancellationToken cancellationToken)
         {
-            return ExtractImage(inputFile, container, imageStream, imageStreamIndex, mediaSource, false, null, null, targetFormat, cancellationToken);
+            return ExtractImage(inputFile, new ImageStreamSelection(container, imageStream, imageStreamIndex), new ImageExtractionRequest(mediaSource, false, null, null, targetFormat), cancellationToken);
         }
 
         private async Task<string> ExtractImage(
             string inputFile,
-            string container,
-            MediaStream videoStream,
-            int? imageStreamIndex,
-            MediaSourceInfo mediaSource,
-            bool isAudio,
-            Video3DFormat? threedFormat,
-            TimeSpan? offset,
-            ImageFormat? targetFormat,
+            ImageStreamSelection selection,
+            ImageExtractionRequest request,
             CancellationToken cancellationToken)
         {
-            var inputArgument = GetInputPathArgument(inputFile, mediaSource);
+            var inputArgument = GetInputPathArgument(inputFile, request.MediaSource);
 
-            if (!isAudio)
+            if (!request.IsAudio)
             {
                 try
                 {
-                    return await ExtractImageInternal(inputArgument, container, videoStream, imageStreamIndex, threedFormat, offset, true, targetFormat, false, cancellationToken).ConfigureAwait(false);
+                    return await ExtractImageInternal(inputArgument, selection, new ImageFrameOptions(request.ThreedFormat, request.Offset, true, request.TargetFormat, false), cancellationToken).ConfigureAwait(false);
                 }
                 catch (ArgumentException)
                 {
@@ -92,7 +86,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 }
             }
 
-            return await ExtractImageInternal(inputArgument, container, videoStream, imageStreamIndex, threedFormat, offset, false, targetFormat, isAudio, cancellationToken).ConfigureAwait(false);
+            return await ExtractImageInternal(inputArgument, selection, new ImageFrameOptions(request.ThreedFormat, request.Offset, false, request.TargetFormat, request.IsAudio), cancellationToken).ConfigureAwait(false);
         }
 
         private Process CreateFfmpegProcess(string args)
@@ -147,21 +141,15 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
         private async Task<string> ExtractImageInternal(
             string inputPath,
-            string container,
-            MediaStream videoStream,
-            int? imageStreamIndex,
-            Video3DFormat? threedFormat,
-            TimeSpan? offset,
-            bool useIFrame,
-            ImageFormat? targetFormat,
-            bool isAudio,
+            ImageStreamSelection selection,
+            ImageFrameOptions frame,
             CancellationToken cancellationToken)
         {
             ArgumentException.ThrowIfNullOrEmpty(inputPath);
 
             var useTradeoff = _config.GetFFmpegImgExtractPerfTradeoff();
 
-            var outputExtension = targetFormat?.GetExtension() ?? ".jpg";
+            var outputExtension = frame.TargetFormat?.GetExtension() ?? ".jpg";
 
             var tempExtractPath = Path.Combine(_configurationManager.ApplicationPaths.TempDirectory, Guid.NewGuid() + outputExtension);
             Directory.CreateDirectory(Path.GetDirectoryName(tempExtractPath));
@@ -171,28 +159,28 @@ namespace MediaBrowser.MediaEncoding.Encoder
             var filters = new List<string>();
 
             // deinterlace using bwdif algorithm for video stream.
-            if (videoStream is not null && videoStream.IsInterlaced)
+            if (selection.VideoStream is not null && selection.VideoStream.IsInterlaced)
             {
                 filters.Add("bwdif=0:-1:0");
             }
 
             // apply some filters to thumbnail extracted below (below) crop any black lines that we made and get the correct ar.
             // This filter chain may have adverse effects on recorded tv thumbnails if ar changes during presentation ex. commercials @ diff ar
-            var scaler = GetThumbnailScaler(threedFormat);
+            var scaler = GetThumbnailScaler(frame.ThreedFormat);
 
             filters.Add(scaler);
 
             // Use ffmpeg to sample N frames and pick the best thumbnail. Have a fall back just in case.
-            var enableThumbnail = !useTradeoff && useIFrame && !string.Equals("wtv", container, StringComparison.OrdinalIgnoreCase);
+            var enableThumbnail = !useTradeoff && frame.UseIFrame && !string.Equals("wtv", selection.Container, StringComparison.OrdinalIgnoreCase);
             if (enableThumbnail)
             {
                 filters.Add("thumbnail=n=24");
             }
 
-            var enableHdrExtraction = AddHdrTonemapFilter(videoStream, filters);
+            var enableHdrExtraction = AddHdrTonemapFilter(selection.VideoStream, filters);
 
             var vf = string.Join(',', filters);
-            var mapArg = imageStreamIndex.HasValue ? (" -map 0:" + imageStreamIndex.Value.ToString(CultureInfo.InvariantCulture)) : string.Empty;
+            var mapArg = selection.ImageStreamIndex.HasValue ? (" -map 0:" + selection.ImageStreamIndex.Value.ToString(CultureInfo.InvariantCulture)) : string.Empty;
             var args = string.Format(
                 CultureInfo.InvariantCulture,
                 "-i {0}{1} -threads {2} -v quiet -vframes 1 -vf {3}{4}{5} -f image2 \"{6}\"",
@@ -200,24 +188,24 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 mapArg,
                 _threads,
                 vf,
-                isAudio ? string.Empty : GetImageResolutionParameter(),
+                frame.IsAudio ? string.Empty : GetImageResolutionParameter(),
                 EncodingHelper.GetVideoSyncOption("-1", EncoderVersion), // auto decide fps mode
                 tempExtractPath);
 
-            if (offset.HasValue)
+            if (frame.Offset.HasValue)
             {
-                args = string.Format(CultureInfo.InvariantCulture, "-ss {0} ", GetTimeParameter(offset.Value)) + args;
+                args = string.Format(CultureInfo.InvariantCulture, "-ss {0} ", GetTimeParameter(frame.Offset.Value)) + args;
             }
 
             // The mpegts demuxer cannot seek to keyframes, so we have to let the
             // decoder discard non-keyframes, which may contain corrupted images.
-            var seekMpegTs = offset.HasValue && string.Equals("mpegts", container, StringComparison.OrdinalIgnoreCase);
-            if (useIFrame && (useTradeoff || seekMpegTs))
+            var seekMpegTs = frame.Offset.HasValue && string.Equals("mpegts", selection.Container, StringComparison.OrdinalIgnoreCase);
+            if (frame.UseIFrame && (useTradeoff || seekMpegTs))
             {
                 args = "-skip_frame nokey " + args;
             }
 
-            args = PrependInputFormat(args, container);
+            args = PrependInputFormat(args, selection.Container);
 
             var process = CreateFfmpegProcess(args);
 
@@ -684,5 +672,11 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 _logger.LogError(e, "Failed to delete ffmpeg temp directory {TargetDirectory}", targetDirectory);
             }
         }
+
+        private readonly record struct ImageStreamSelection(string Container, MediaStream VideoStream, int? ImageStreamIndex);
+
+        private readonly record struct ImageExtractionRequest(MediaSourceInfo MediaSource, bool IsAudio, Video3DFormat? ThreedFormat, TimeSpan? Offset, ImageFormat? TargetFormat);
+
+        private readonly record struct ImageFrameOptions(Video3DFormat? ThreedFormat, TimeSpan? Offset, bool UseIFrame, ImageFormat? TargetFormat, bool IsAudio);
     }
 }
