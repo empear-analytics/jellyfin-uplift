@@ -59,23 +59,7 @@ namespace Emby.Naming.Video
             var remainingFiles = new List<VideoFileInfo>();
             var standaloneMedia = new List<VideoFileInfo>();
 
-            for (var i = 0; i < videoInfos.Count; i++)
-            {
-                var current = videoInfos[i];
-                if (stackResult.Any(s => s.ContainsFile(current.Path, current.IsDirectory)))
-                {
-                    continue;
-                }
-
-                if (current.ExtraType is null)
-                {
-                    standaloneMedia.Add(current);
-                }
-                else
-                {
-                    remainingFiles.Add(current);
-                }
-            }
+            SplitStandaloneAndRemaining(videoInfos, stackResult, standaloneMedia, remainingFiles);
 
             var list = new List<VideoInfo>();
 
@@ -116,6 +100,27 @@ namespace Emby.Naming.Video
             }));
 
             return list;
+        }
+
+        private static void SplitStandaloneAndRemaining(IReadOnlyList<VideoFileInfo> videoInfos, List<FileStack> stackResult, List<VideoFileInfo> standaloneMedia, List<VideoFileInfo> remainingFiles)
+        {
+            for (var i = 0; i < videoInfos.Count; i++)
+            {
+                var current = videoInfos[i];
+                if (stackResult.Any(s => s.ContainsFile(current.Path, current.IsDirectory)))
+                {
+                    continue;
+                }
+
+                if (current.ExtraType is null)
+                {
+                    standaloneMedia.Add(current);
+                }
+                else
+                {
+                    remainingFiles.Add(current);
+                }
+            }
         }
 
         private List<VideoInfo> GetVideosGroupedByVersion(List<VideoInfo> videos)
