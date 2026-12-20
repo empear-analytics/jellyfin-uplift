@@ -229,6 +229,25 @@ namespace MediaBrowser.Providers.Manager
 
         private static void MergeStudiosTagsAndProductionLocations(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
         {
+            MergeStudios(source, target, lockedFields, replaceData);
+
+            MergeTags(source, target, lockedFields, replaceData);
+
+            if (!lockedFields.Contains(MetadataField.ProductionLocations))
+            {
+                if (replaceData || target.ProductionLocations.Length == 0)
+                {
+                    target.ProductionLocations = source.ProductionLocations;
+                }
+                else
+                {
+                    target.ProductionLocations = target.ProductionLocations.Concat(source.ProductionLocations).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                }
+            }
+        }
+
+        private static void MergeStudios(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
+        {
             if (!lockedFields.Contains(MetadataField.Studios))
             {
                 if (replaceData || target.Studios.Length == 0)
@@ -240,7 +259,10 @@ namespace MediaBrowser.Providers.Manager
                     target.Studios = target.Studios.Concat(source.Studios).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                 }
             }
+        }
 
+        private static void MergeTags(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
+        {
             if (!lockedFields.Contains(MetadataField.Tags))
             {
                 if (replaceData || target.Tags.Length == 0)
@@ -250,18 +272,6 @@ namespace MediaBrowser.Providers.Manager
                 else
                 {
                     target.Tags = target.Tags.Concat(source.Tags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-            }
-
-            if (!lockedFields.Contains(MetadataField.ProductionLocations))
-            {
-                if (replaceData || target.ProductionLocations.Length == 0)
-                {
-                    target.ProductionLocations = source.ProductionLocations;
-                }
-                else
-                {
-                    target.ProductionLocations = target.ProductionLocations.Concat(source.ProductionLocations).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                 }
             }
         }
@@ -281,9 +291,7 @@ namespace MediaBrowser.Providers.Manager
 
                 // Don't replace existing Id's, unless the stored one is unusable - that one is the bad
                 // match the refresh is meant to repair.
-                if (replaceData
-                    || !target.ProviderIds.TryGetValue(key, out var existingId)
-                    || !ProviderIdsExtensions.IsValidProviderId(key, existingId))
+                if (ShouldStoreProviderId(target, key, replaceData))
                 {
                     target.ProviderIds[key] = id.Value;
                 }
@@ -298,6 +306,13 @@ namespace MediaBrowser.Providers.Manager
             {
                 target.ProviderIds.Remove(key);
             }
+        }
+
+        private static bool ShouldStoreProviderId(TItemType target, string key, bool replaceData)
+        {
+            return replaceData
+                || !target.ProviderIds.TryGetValue(key, out var existingId)
+                || !ProviderIdsExtensions.IsValidProviderId(key, existingId);
         }
 
         private static void MergeCriticRatingTrailersAndSortName(TItemType source, TItemType target, bool replaceData)

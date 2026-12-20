@@ -430,28 +430,6 @@ private static bool IsLevelAbove150([NotNullWhen(true)] int? level)
 The step is kept only if it still scores `UP`: a smaller conditional that leaves the guard
 terms behind may not lower the method's complexity enough.
 
-**4. A predicate on the instance's own fields (instance method).** When the expression null-checks
-fields of the same object (`_backupService is not null && _provider is not null`) and the code
-after the condition uses those fields as non-null, the predicate is a private instance method
-marked `[MemberNotNullWhen(true, nameof(_a), nameof(_b))]` (or `false`, as in rule 1), naming exactly
-the fields the expression null-checks on the path that makes it `true` (`false`). The expression
-stays character for character. Only for fields or properties of `this` that the expression reads
-without side effects; the attribute is read only by the compiler.
-
-```csharp
-// Before
-if (_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null)
-
-// After
-if (HasRollbackTargets())
-
-[MemberNotNullWhen(true, nameof(_backupService), nameof(_jellyfinDatabaseProvider))]
-private bool HasRollbackTargets()
-{
-    return _backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null;
-}
-```
-
 Still not covered, so still reported: an `out` argument that writes to an existing variable, and a
 pattern variable (`is Video video`) that the code after the condition uses. (An `out` variable the
 expression assigns only on some paths is covered by Recipe P, `x = default;`.)
@@ -2723,7 +2701,6 @@ seven near-identical overloads). Added by a task agent (Claude Code, Claude Sonn
 reported for review.
 
 ---
-
 ## Recipe TB - Split the Branches of a Try Method Into Try Helpers
 
 **Use when:** CodeScene reports *Bumpy Road Ahead* on a `bool` method with an `out` parameter, whose last
@@ -2829,7 +2806,6 @@ effect log): 0 failures.
 branch). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review.
 
 ---
-
 ## Recipe TG - Move a Lookup-and-Guard Prefix Into a Try Helper
 
 **Use when:** CodeScene reports *Complex Method* (or *Bumpy Road Ahead*) on a method, usually a loop body,
@@ -2925,6 +2901,77 @@ Measured on `NextUpService.CollectNextPlayed`: 9.63 to 9.68.
 the loop body out of Recipes LB and LV). Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
+## Recipe MD - Merge a Nested If Through a Lookup Declaration
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* or *Deep, Nested Complexity*, and the nesting comes from
+an `if` whose block holds one declaration of a reference-type value and an `if` that only tests it for
+null: `if (A) { var x = E; if (x is not null) { S } }`.
+
+**Not covered by:** Recipe MN, whose outer block holds nothing but the inner `if` (here the declaration
+stands between them); Recipe G, which returns early where statements follow; Recipe P, which names a
+condition without removing a nesting level. A comparison instead of the null test
+(`var w = item.Width; if (w > 0)`, merged as `item.Width is var w && w > 0`) is not covered: it measured
+*Complex Conditional* (three terms) and a lower score.
+
+**How:**
+
+1. Replace the outer `if`, the declaration and the inner `if` by one `if (A && E is { } x) { S }`, with `S`
+   unchanged and the braces and indentation of a single `if`.
+2. `A` and `E` are copied character for character, and no term is reordered: `E` is evaluated once, only when
+   `A` is true, as before. A top-level `||`, `?:`, `??` or assignment in `A` is parenthesised (`(A1 || A2) &&
+   E is { } x`); the same in `E` (`(E1 ?? E2) is { } x`). A call or member chain needs nothing.
+3. **The pattern variable keeps the scope of the enclosing block, not of the `if`.** Two merged statements
+   in one block that both declared `image` in their own braces cannot both declare it in a condition
+   (CS0128), and a later use of that name would see the wrong one. Give each merged variable a name that
+   occurs nowhere else in the method (`logoImage`, `artImage`) and use it in `S`; nothing else is renamed.
+4. A comment between the two statements moves above the merged `if`.
+
+**Only when:** neither `if` has an `else` branch; the outer block holds exactly the declaration and the
+inner `if`; the declaration is `var x = E;` (or `T x = E;`) with `T` a reference type, or a nullable
+reference type; the inner condition is exactly `x is not null`; `x` is read only in `S`; `E` has no `ref`
+or `out` argument and no `await`; and no other variable of the method has the new name. Never for a
+nullable value type (`int?`): there `is { } x` would declare an `int`, a different type.
+
+**Before** (`DtoService.AddParentLogoArtAndThumbImages`, the logo block; the art and thumb blocks have the same shape):
+
+```csharp
+if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto))
+{
+    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
+
+    if (image is not null)
+    {
+        dto.ParentLogoItemId = parent.Id;
+        dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, image);
+    }
+}
+```
+
+**After:**
+
+```csharp
+if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto) && allImages.FirstOrDefault(i => i.Type == ImageType.Logo) is { } logoImage)
+{
+    dto.ParentLogoItemId = parent.Id;
+    dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, logoImage);
+}
+```
+
+**Careful:** the merged condition has two `&&` terms; where `A` is itself long the step can bring *Complex
+Conditional*: measure it, and use Recipe P on `A` if that smell appears. The lambda in `E` is unchanged and
+captures what it captured before.
+
+**Evidence:** compiled under warnings as errors in a scratch project and compared with the original on
+25,000 random inputs times two shapes (two sibling blocks over an array lookup with a lambda; a single
+block with a logged lookup; both values of `A`, a missing, a present and a repeated element; effect log of
+every evaluation, the written members): 50,000 comparisons, 0 failures. A first scratch build also showed the
+CS0128 of step 3.
+
+**Provenance:** 2026-12-21, `DtoService.AddParentLogoArtAndThumbImages` (three such blocks: 3 bumps, file 8.95
+to 9.09). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review.
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -3151,3 +3198,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-21 | Recipe EH (amendment, step 8): a value-type sentinel form for a block of a `T?` method whose every `return e;` returns a `T`. | `MigrateLinkedChildren.ResolveChildIdFromPathOrLibraryItem` (`Guid?`; the relative-path block returns `idByAbsolutePath` on one path and falls through otherwise). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (null and rooted paths, null folders, random path maps, a `\0` path that throws, an effect log; result, exception type and log), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-21 | Nullable flow analysis, case 4 (amendment): a private instance predicate that null-checks fields of its own object carries `[MemberNotNullWhen(true, nameof(...))]` for exactly those fields. | `JellyfinMigrationService.RollbackMigrationAsync` (`_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null`, 8.15 to 8.41; the file is not `#nullable disable`). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (default and non-default tuples, null and non-null fields; result of the guarded body), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-21 | Recipe TG (new): a prefix of lookups and guards that leave the method or the iteration becomes a `Try` helper with a `[NotNullWhen(true)] out` value, called as `if (!TryX(..., out var x)) { continue; }`. | `NextUpService.CollectNextPlayed` (9.63 to 9.68): the loop body cannot move whole because its candidates are an anonymous-type list; Recipe D's Try prefix needs two copies. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (missing keys, missing and null entities; an effect log): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Recipe MD (new): `if (A) { var x = E; if (x is not null) { S } }` with a reference-type `E` becomes `if (A && E is { } x) { S }`, the merged variable named uniquely in the method. | `DtoService.AddParentLogoArtAndThumbImages`: three blocks of the shape, Bumpy Road Ahead (8.95 to 9.09); Recipe MN needs nothing between the two `if`s. Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs times two shapes (50,000 comparisons of effect log and written members), 0 failures; the scratch build showed that a pattern variable of an `if` condition leaks into the enclosing block, hence the unique names. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |

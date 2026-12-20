@@ -185,14 +185,19 @@ namespace Emby.Server.Implementations.Dto
                 return;
             }
 
+            var imageTags = dto.ImageTags;
+
+            var parentImageContext = new ParentImageContext(imageTags, logoLimit, artLimit, thumbLimit, backdropLimit);
+
+            AddInheritedParentImages(dto, item, sources, parentImageContext);
+        }
+
+        private void AddInheritedParentImages(BaseItemDto dto, BaseItem item, ParentImageSources sources, ParentImageContext context)
+        {
             BaseItem? parent = null;
             var isFirst = true;
 
-            var imageTags = dto.ImageTags;
-
-            var parentImageContext = new ParentImageContext(imageTags, logoLimit, artLimit, thumbLimit);
-
-            while (NeedsParentLogoArtOrThumb(imageTags, logoLimit, artLimit, thumbLimit)
+            while (NeedsParentLogoArtOrThumb(context.ImageTags, context.LogoLimit, context.ArtLimit, context.ThumbLimit)
                 || parent is Series)
             {
                 parent ??= isFirst ? GetImageDisplayParent(item, item, sources.ArtistsBatch) ?? sources.Owner : parent;
@@ -203,9 +208,9 @@ namespace Emby.Server.Implementations.Dto
 
                 var allImages = parent.ImageInfos;
 
-                AddParentLogoArtAndThumbImages(dto, parent, allImages, parentImageContext);
+                AddParentLogoArtAndThumbImages(dto, parent, allImages, context);
 
-                AddParentBackdropImages(dto, parent, allImages, backdropLimit);
+                AddParentBackdropImages(dto, parent, allImages, context.BackdropLimit);
 
                 isFirst = false;
 
@@ -220,37 +225,22 @@ namespace Emby.Server.Implementations.Dto
 
         private void AddParentLogoArtAndThumbImages(BaseItemDto dto, BaseItem parent, ItemImageInfo[] allImages, ParentImageContext context)
         {
-            if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto))
+            if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto) && allImages.FirstOrDefault(i => i.Type == ImageType.Logo) is { } logoImage)
             {
-                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
-
-                if (image is not null)
-                {
-                    dto.ParentLogoItemId = parent.Id;
-                    dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                }
+                dto.ParentLogoItemId = parent.Id;
+                dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, logoImage);
             }
 
-            if (NeedsParentArt(context.ImageTags, context.ArtLimit, dto))
+            if (NeedsParentArt(context.ImageTags, context.ArtLimit, dto) && allImages.FirstOrDefault(i => i.Type == ImageType.Art) is { } artImage)
             {
-                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Art);
-
-                if (image is not null)
-                {
-                    dto.ParentArtItemId = parent.Id;
-                    dto.ParentArtImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                }
+                dto.ParentArtItemId = parent.Id;
+                dto.ParentArtImageTag = GetTagAndFillBlurhash(dto, parent, artImage);
             }
 
-            if (NeedsParentThumb(context.ImageTags, context.ThumbLimit, dto, parent))
+            if (NeedsParentThumb(context.ImageTags, context.ThumbLimit, dto, parent) && allImages.FirstOrDefault(i => i.Type == ImageType.Thumb) is { } thumbImage)
             {
-                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Thumb);
-
-                if (image is not null)
-                {
-                    dto.ParentThumbItemId = parent.Id;
-                    dto.ParentThumbImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                }
+                dto.ParentThumbItemId = parent.Id;
+                dto.ParentThumbImageTag = GetTagAndFillBlurhash(dto, parent, thumbImage);
             }
         }
 
@@ -379,6 +369,6 @@ namespace Emby.Server.Implementations.Dto
 
         private readonly record struct ParentImageSources(BaseItem? Owner, IReadOnlyDictionary<string, MusicArtist[]>? ArtistsBatch);
 
-        private readonly record struct ParentImageContext(Dictionary<ImageType, string>? ImageTags, int LogoLimit, int ArtLimit, int ThumbLimit);
+        private readonly record struct ParentImageContext(Dictionary<ImageType, string>? ImageTags, int LogoLimit, int ArtLimit, int ThumbLimit, int BackdropLimit);
     }
 }

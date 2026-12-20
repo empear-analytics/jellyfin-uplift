@@ -93,22 +93,11 @@ namespace Jellyfin.Server.Migrations.Routines
                         severity = LogLevel.Trace;
                     }
 
-                    var guid = Guid.Empty;
-                    if (!entry.IsDBNull(6) && !entry.TryGetGuid(6, out guid))
+                    var lookup = ResolveUserGuid(entry, userDbConnection);
+                    var guid = lookup.Guid;
+                    if (lookup.Stopped)
                     {
-                        var id = entry.GetString(6);
-                        // This is not a valid Guid, see if it is an internal ID from an old Emby schema
-                        _logger.LogWarning("Invalid Guid in UserId column: {Guid}", id);
-
-                        using var statement = userDbConnection.PrepareStatement("SELECT guid FROM LocalUsersv2 WHERE Id=@Id");
-                        statement.TryBind("@Id", id);
-
-                        using var reader = statement.ExecuteReader();
-                        if (reader.HasRows && reader.Read() && reader.TryGetGuid(0, out guid))
-                        {
-                            // Successfully parsed a Guid from the user table.
-                            break;
-                        }
+                        break;
                     }
 
                     var newEntry = new ActivityLog(entry.GetString(1), entry.GetString(4), guid)
@@ -127,6 +116,29 @@ namespace Jellyfin.Server.Migrations.Routines
             }
 
             RenameLegacyDatabase(dataPath);
+        }
+
+        private UserGuidLookup ResolveUserGuid(SqliteDataReader entry, SqliteConnection userDbConnection)
+        {
+            var guid = Guid.Empty;
+            if (!entry.IsDBNull(6) && !entry.TryGetGuid(6, out guid))
+            {
+                var id = entry.GetString(6);
+                // This is not a valid Guid, see if it is an internal ID from an old Emby schema
+                _logger.LogWarning("Invalid Guid in UserId column: {Guid}", id);
+
+                using var statement = userDbConnection.PrepareStatement("SELECT guid FROM LocalUsersv2 WHERE Id=@Id");
+                statement.TryBind("@Id", id);
+
+                using var reader = statement.ExecuteReader();
+                if (reader.HasRows && reader.Read() && reader.TryGetGuid(0, out guid))
+                {
+                    // Successfully parsed a Guid from the user table.
+                    return new UserGuidLookup(guid, true);
+                }
+            }
+
+            return new UserGuidLookup(guid, false);
         }
 
         private bool IsActivityLogTableMissing(SqliteConnection connection, string activityLogPath)
@@ -179,5 +191,7 @@ namespace Jellyfin.Server.Migrations.Routines
                 _logger.LogError(e, "Error renaming legacy activity log database to 'activitylog.db.old'");
             }
         }
+
+        private readonly record struct UserGuidLookup(Guid Guid, bool Stopped);
     }
 }
