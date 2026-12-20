@@ -39,23 +39,28 @@ internal class SecuritySchemeReferenceFixupFilter : IDocumentFilter
 
         foreach (var operation in pathItem.Operations.Values)
         {
-            if (operation.Security is null)
+            FixOperationSecurity(operation, swaggerDoc);
+        }
+    }
+
+    private static void FixOperationSecurity(OpenApiOperation operation, OpenApiDocument swaggerDoc)
+    {
+        if (operation.Security is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < operation.Security.Count; i++)
+        {
+            var oldReq = operation.Security[i];
+            var newReq = new OpenApiSecurityRequirement();
+            foreach (var kvp in oldReq)
             {
-                continue;
+                var fixedRef = new OpenApiSecuritySchemeReference(kvp.Key.Reference.Id!, swaggerDoc);
+                newReq[fixedRef] = kvp.Value;
             }
 
-            for (int i = 0; i < operation.Security.Count; i++)
-            {
-                var oldReq = operation.Security[i];
-                var newReq = new OpenApiSecurityRequirement();
-                foreach (var kvp in oldReq)
-                {
-                    var fixedRef = new OpenApiSecuritySchemeReference(kvp.Key.Reference.Id!, swaggerDoc);
-                    newReq[fixedRef] = kvp.Value;
-                }
-
-                operation.Security[i] = newReq;
-            }
+            operation.Security[i] = newReq;
         }
     }
 }
