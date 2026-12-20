@@ -2370,6 +2370,87 @@ a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
 
+## Recipe LA - Lift an Async Lambda Body Into a Private Method
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on a
+method whose branches stand inside one `async` lambda (a callback of `Parallel.ForEachAsync`, a
+`Task.Run`, an event handler), which Recipe LL refuses (it is `async` and may have two parameters).
+
+**Not covered by:** Recipe LL, whose lambda is not `async` and has one parameter and whose every path
+returns a value; Recipe E, which cannot move a block that `return`s out of a lambda; Recipe LB, whose body
+is the body of a loop.
+
+**How:**
+
+1. Take an `async` lambda with a block body (`async (item, cancellationToken) => { ... }`) whose paths end
+   in `return;`, a throw or the end of the block (the lambda returns `Task` or `ValueTask`, no value).
+2. Move the statements of the block, in the same order and unchanged, to a new `private async Task`
+   method placed before or after the method that held the lambda, with the lambda's parameters first,
+   in order, and then every local of the enclosing method the body reads and does not assign. An instance
+   member it reads makes the method an instance method; otherwise it is `private static`.
+3. The lambda keeps its signature and `async`, and its body becomes the single statement
+   `await Helper(item, cancellationToken, ...).ConfigureAwait(false);`, with the same parameter names.
+4. `return;` statements stay as they are in the helper; an `await` in the body keeps its
+   `.ConfigureAwait(false)`.
+
+**Only when:** the lambda assigns no local of the enclosing method and has no `ref`, `out` or `in`
+capture; the helper has at most four parameters; the lambda returns no value (`Task` / `ValueTask` only);
+the call-site `await` takes the `ConfigureAwait` value of the body's awaits (`false` when all are `false`)
+and never introduces a `true` or default hop. The lambda stays `async`, so a delegate type that needs
+`ValueTask` still binds.
+
+**Before** (`GuideManager.PreCacheImages`):
+
+```csharp
+await Parallel.ForEachAsync(
+    programs.Where(...).DistinctBy(p => p.Id),
+    _cacheParallelOptions,
+    async (program, cancellationToken) =>
+    {
+        // Re-check: limit may have been set by a parallel task since the LINQ filter ran.
+        if (_schedulesDirectService.IsImageDailyLimitActive() && program.ImageInfos.All(...))
+        {
+            return;
+        }
+
+        for (var i = 0; i < program.ImageInfos.Length; i++)
+        {
+            // ... continue, return, await ConvertImageToLocal ...
+        }
+    }).ConfigureAwait(false);
+```
+
+**After:**
+
+```csharp
+await Parallel.ForEachAsync(
+    programs.Where(...).DistinctBy(p => p.Id),
+    _cacheParallelOptions,
+    async (program, cancellationToken) =>
+    {
+        await PreCacheProgramImages(program, cancellationToken).ConfigureAwait(false);
+    }).ConfigureAwait(false);
+
+private async Task PreCacheProgramImages(BaseItem program, CancellationToken cancellationToken)
+{
+    // the body, unchanged
+}
+```
+
+**Careful:** the helper can still be a *Bumpy Road* of its own (the loop inside); the step must score `UP`
+and a further split of the helper is a Recipe LB or E step. Exceptions thrown in the body surface from the
+same await as before, and the cancellation token is the one the lambda received.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs
+(`Parallel.ForEachAsync` over programs with local and remote images, two `return` paths, a `continue`, an
+`await` that throws at a random call, a token cancelled before the start, a service whose answer changes
+with the number of calls; final state and effect log): 0 failures.
+
+**Provenance:** 2026-12-20, `GuideManager.PreCacheImages` (7.31 to 7.37). Added by a task agent (Claude
+Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2585,3 +2666,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe EA (new): extract an exit helper whose block contains `await` (`async Task<bool>`, `return;` becomes `return true;`, the call site `if (await Helper(...).ConfigureAwait(false)) { return; }`). | `TrickplayManager.RefreshTrickplayDataInternal`: the import of existing tiles returns on two paths after two awaits (8.40 to 8.46); EH forbids `await`, XF needs a written local. Compiled under warnings as errors and compared with the original on 25,000 random inputs (two return paths and a fall-through, three awaits, an exception at a random await, `try` / `finally` around the call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe DX (new): merge three or more copies of a block that differ in the variable and in four or more values into one helper taking the variable and a `readonly record struct` of the values. | `ItemUpdateController.UpdateItem`: four copies (season, episode of a series, episode of a season, track) of the rating and tag propagation; Recipe D allows three differing values. Compiled under warnings as errors and compared with the original on 25,000 random trees (null and mixed-case ratings, locked fields, tags, two nesting modes, the parent mutated before its children): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe MN (new): `if (A) { if (B) { S } }` with no else and nothing else in the outer block becomes `if (A && B) { S }`. | `ItemUpdateController.UpdateItem` (the album-artist and artist blocks, 8.81 to 8.95): the nesting made two bumps that Recipe G cannot remove (statements follow). Compiled under warnings as errors and compared with the original on 25,000 random inputs (pattern variables, a log of every term evaluated, `||` terms parenthesised): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe LA (new): lift the body of an `async` lambda (any number of parameters, no returned value) into a private `async Task` method; the lambda keeps `async` and awaits the helper. | `GuideManager.PreCacheImages`: a `Parallel.ForEachAsync` callback of 42 lines; Recipe LL refuses `async` lambdas and more than one parameter (7.31 to 7.37). Compiled under warnings as errors and compared with the original on 25,000 random inputs (two returns, a `continue`, an exception at a random await, a token cancelled at the start, a service whose answer depends on the call count): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
