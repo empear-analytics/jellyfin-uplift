@@ -214,12 +214,17 @@ namespace MediaBrowser.Providers.Manager
             {
                 if (replaceData || !target.RunTimeTicks.HasValue)
                 {
-                    if (target is not Audio && target is not Video && target is not Book)
+                    if (IsNotAudioVideoOrBook(target))
                     {
                         target.RunTimeTicks = source.RunTimeTicks;
                     }
                 }
             }
+        }
+
+        private static bool IsNotAudioVideoOrBook(BaseItem target)
+        {
+            return target is not Audio && target is not Video && target is not Book;
         }
 
         private static void MergeStudiosTagsAndProductionLocations(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
