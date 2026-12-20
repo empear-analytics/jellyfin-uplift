@@ -11,7 +11,7 @@ namespace MediaBrowser.Model.Cryptography
     // $<id>[$<param>=<value>(,<param>=<value>)*][$<salt>[$<hash>]]
     // with one slight amendment to ease the transition, we're writing out the bytes in hex
     // rather than making them a BASE64 string with stripped padding
-    public class PasswordHash
+    public partial class PasswordHash
     {
         private readonly Dictionary<string, string> _parameters;
         private readonly byte[] _salt;
@@ -59,112 +59,6 @@ namespace MediaBrowser.Model.Cryptography
         /// </summary>
         /// <value>Return the hashed password.</value>
         public ReadOnlySpan<byte> Hash => _hash;
-
-        public static PasswordHash Parse(ReadOnlySpan<char> hashString)
-        {
-            if (hashString.IsEmpty)
-            {
-                throw new ArgumentException("String can't be empty", nameof(hashString));
-            }
-
-            if (hashString[0] != '$')
-            {
-                throw new FormatException("Hash string must start with a $");
-            }
-
-            // Ignore first $
-            hashString = hashString[1..];
-
-            int nextSegment = hashString.IndexOf('$');
-            if (hashString.IsEmpty || nextSegment == 0)
-            {
-                throw new FormatException("Hash string must contain a valid id");
-            }
-
-            if (nextSegment == -1)
-            {
-                return new PasswordHash(hashString.ToString(), Array.Empty<byte>());
-            }
-
-            ReadOnlySpan<char> id = hashString[..nextSegment];
-            hashString = hashString[(nextSegment + 1)..];
-            Dictionary<string, string>? parameters = null;
-
-            nextSegment = hashString.IndexOf('$');
-
-            // Optional parameters
-            ReadOnlySpan<char> parametersSpan = nextSegment == -1 ? hashString : hashString[..nextSegment];
-            if (parametersSpan.Contains('='))
-            {
-                while (!parametersSpan.IsEmpty)
-                {
-                    ReadOnlySpan<char> parameter;
-                    int index = parametersSpan.IndexOf(',');
-                    if (index == -1)
-                    {
-                        parameter = parametersSpan;
-                        parametersSpan = ReadOnlySpan<char>.Empty;
-                    }
-                    else
-                    {
-                        parameter = parametersSpan[..index];
-                        parametersSpan = parametersSpan[(index + 1)..];
-                    }
-
-                    int splitIndex = parameter.IndexOf('=');
-                    if (splitIndex == -1 || splitIndex == 0 || splitIndex == parameter.Length - 1)
-                    {
-                        throw new FormatException("Malformed parameter in password hash string");
-                    }
-
-                    (parameters ??= new Dictionary<string, string>()).Add(
-                        parameter[..splitIndex].ToString(),
-                        parameter[(splitIndex + 1)..].ToString());
-                }
-
-                if (nextSegment == -1)
-                {
-                    // parameters can't be null here
-                    return new PasswordHash(id.ToString(), Array.Empty<byte>(), Array.Empty<byte>(), parameters!);
-                }
-
-                hashString = hashString[(nextSegment + 1)..];
-                nextSegment = hashString.IndexOf('$');
-            }
-
-            if (nextSegment == 0)
-            {
-                throw new FormatException("Hash string contains an empty segment");
-            }
-
-            byte[] hash;
-            byte[] salt;
-
-            if (nextSegment == -1)
-            {
-                salt = Array.Empty<byte>();
-                hash = Convert.FromHexString(hashString);
-            }
-            else
-            {
-                salt = Convert.FromHexString(hashString[..nextSegment]);
-                hashString = hashString[(nextSegment + 1)..];
-                nextSegment = hashString.IndexOf('$');
-                if (nextSegment != -1)
-                {
-                    throw new FormatException("Hash string contains too many segments");
-                }
-
-                if (hashString.IsEmpty)
-                {
-                    throw new FormatException("Hash segment is empty");
-                }
-
-                hash = Convert.FromHexString(hashString);
-            }
-
-            return new PasswordHash(id.ToString(), hash, salt, parameters ?? new Dictionary<string, string>());
-        }
 
         private void SerializeParameters(StringBuilder stringBuilder)
         {
