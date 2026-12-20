@@ -459,6 +459,8 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var checkedCount = 0;
         _logger.LogInformation("Checking {Total} items for missing files.", itemsWithPaths.Count);
 
+        var scan = new StaleScan(accessiblePaths, allLibraryPaths, itemsInMissingLibraries, canRemoveUnrootedItems, staleIds);
+
         foreach (var item in itemsWithPaths)
         {
             // A miss on offline storage can block for the mount timeout, so report while scanning.
@@ -482,38 +484,10 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
                 continue;
             }
 
-            if (accessiblePaths.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
-            {
-                // Item is under an accessible library location — check if it still exists
-                // Directory check covers BDMV/DVD items whose Path points to a folder
-                if (!File.Exists(path) && !Directory.Exists(path))
-                {
-                    _logger.LogDebug("Removing item {ItemId}: file {Path} no longer exists.", item.Id, path);
-                    staleIds.Add(item.Id);
-                }
-            }
-            else if (!allLibraryPaths.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
-            {
-                // Item is not under ANY library location (accessible or not) —
-                // it's orphaned from all libraries (e.g. media path was removed from config)
-                if (itemsInMissingLibraries.Contains(item.Id))
-                {
-                    // Its library is the thing that went missing, not its media path.
-                    skippedMissingLibraryItems++;
-                }
-                else if (canRemoveUnrootedItems)
-                {
-                    _logger.LogDebug("Removing item {ItemId}: path {Path} is outside every library location.", item.Id, path);
-                    staleIds.Add(item.Id);
-                    removedUnrootedItems++;
-                }
-                else
-                {
-                    skippedUnrootedItems++;
-                }
-            }
-
-            // Otherwise: item is under an inaccessible location — skip (storage may be offline)
+            var unrooted = ClassifyItemPath(scan, item.Id, path, new UnrootedCounts(skippedMissingLibraryItems, skippedUnrootedItems, removedUnrootedItems));
+            skippedMissingLibraryItems = unrooted.SkippedMissingLibraryItems;
+            skippedUnrootedItems = unrooted.SkippedUnrootedItems;
+            removedUnrootedItems = unrooted.RemovedUnrootedItems;
         }
 
         LogSkippedItems(skippedMissingLibraryItems, skippedUnrootedItems, allLibraryPaths.Count, inaccessiblePaths.Count);
@@ -534,6 +508,48 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var deleted = ResolveAndDeleteItems(staleIds, "items with missing files");
 
         _logger.LogInformation("Removed {Count} stale items.", deleted);
+    }
+
+    private UnrootedCounts ClassifyItemPath(StaleScan scan, Guid id, string path, UnrootedCounts current)
+    {
+        var skippedMissingLibraryItems = current.SkippedMissingLibraryItems;
+        var skippedUnrootedItems = current.SkippedUnrootedItems;
+        var removedUnrootedItems = current.RemovedUnrootedItems;
+
+        if (scan.AccessiblePaths.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+        {
+            // Item is under an accessible library location — check if it still exists
+            // Directory check covers BDMV/DVD items whose Path points to a folder
+            if (!File.Exists(path) && !Directory.Exists(path))
+            {
+                _logger.LogDebug("Removing item {ItemId}: file {Path} no longer exists.", id, path);
+                scan.StaleIds.Add(id);
+            }
+        }
+        else if (!scan.AllLibraryPaths.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+        {
+            // Item is not under ANY library location (accessible or not) —
+            // it's orphaned from all libraries (e.g. media path was removed from config)
+            if (scan.ItemsInMissingLibraries.Contains(id))
+            {
+                // Its library is the thing that went missing, not its media path.
+                skippedMissingLibraryItems++;
+            }
+            else if (scan.CanRemoveUnrootedItems)
+            {
+                _logger.LogDebug("Removing item {ItemId}: path {Path} is outside every library location.", id, path);
+                scan.StaleIds.Add(id);
+                removedUnrootedItems++;
+            }
+            else
+            {
+                skippedUnrootedItems++;
+            }
+        }
+
+        // Otherwise: item is under an inaccessible location — skip (storage may be offline)
+
+        return new UnrootedCounts(skippedMissingLibraryItems, skippedUnrootedItems, removedUnrootedItems);
     }
 
     private void PartitionLibraryLocations(IReadOnlyList<VirtualFolderInfo> virtualFolders, List<string> accessiblePaths, List<string> inaccessiblePaths)
@@ -890,4 +906,8 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
     private readonly record struct LinkedChildrenRow(Guid Id, string? Data, string Type, string? Path, bool IsFolder);
 
     private readonly record struct LinkedChildrenCounts(int Processed, int Dropped);
+
+    private readonly record struct StaleScan(List<string> AccessiblePaths, List<string> AllLibraryPaths, HashSet<Guid> ItemsInMissingLibraries, bool CanRemoveUnrootedItems, List<Guid> StaleIds);
+
+    private readonly record struct UnrootedCounts(int SkippedMissingLibraryItems, int SkippedUnrootedItems, int RemovedUnrootedItems);
 }
