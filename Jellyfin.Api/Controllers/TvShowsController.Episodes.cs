@@ -114,13 +114,7 @@ public partial class TvShowsController
         }
 
         // Filter after the fact in case the ui doesn't want them
-        if (isMissing.HasValue)
-        {
-            var val = isMissing.Value;
-            episodes = episodes
-                .Where(i => ((Episode)i).IsMissingEpisode == val)
-                .ToList();
-        }
+        episodes = FilterByMissing(episodes, isMissing);
 
         episodes = SkipToStartItem(episodes, startItemId);
 
@@ -163,6 +157,19 @@ public partial class TvShowsController
 
             episodes = episodes
                 .SkipWhile(i => !startId.Equals(i.Id))
+                .ToList();
+        }
+
+        return episodes;
+    }
+
+    private static List<BaseItem> FilterByMissing(List<BaseItem> episodes, bool? isMissing)
+    {
+        if (isMissing.HasValue)
+        {
+            var val = isMissing.Value;
+            episodes = episodes
+                .Where(i => ((Episode)i).IsMissingEpisode == val)
                 .ToList();
         }
 
