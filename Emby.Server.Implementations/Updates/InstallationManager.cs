@@ -189,46 +189,51 @@ namespace Emby.Server.Implementations.Updates
                     // Where repositories have the same content, the details from the first is taken.
                     foreach (var package in await GetPackages(repository.Name ?? "Unnamed Repo", repository.Url, true, cancellationToken).ConfigureAwait(true))
                     {
-                        var existing = FilterPackages(result, package.Name, package.Id).FirstOrDefault();
-
-                        // Remove invalid versions from the valid package.
-                        for (var i = package.Versions.Count - 1; i >= 0; i--)
-                        {
-                            var version = package.Versions[i];
-
-                            var plugin = _pluginManager.GetPlugin(package.Id, version.VersionNumber);
-                            if (plugin is not null)
-                            {
-                                await _pluginManager.PopulateManifest(package, version.VersionNumber, plugin.Path, plugin.Manifest.Status).ConfigureAwait(false);
-                            }
-
-                            // Remove versions with a target ABI greater than the current application version.
-                            if (Version.TryParse(version.TargetAbi, out var targetAbi) && _applicationHost.ApplicationVersion < targetAbi)
-                            {
-                                package.Versions.RemoveAt(i);
-                            }
-                        }
-
-                        // Don't add a package that doesn't have any compatible versions.
-                        if (package.Versions.Count == 0)
-                        {
-                            continue;
-                        }
-
-                        if (existing is not null)
-                        {
-                            // Assumption is both lists are ordered, so slot these into the correct place.
-                            MergeSortedList(existing.Versions, package.Versions);
-                        }
-                        else
-                        {
-                            result.Add(package);
-                        }
+                        await MergePackageAsync(result, package).ConfigureAwait(false);
                     }
                 }
             }
 
             return result;
+        }
+
+        private async Task MergePackageAsync(List<PackageInfo> result, PackageInfo package)
+        {
+            var existing = FilterPackages(result, package.Name, package.Id).FirstOrDefault();
+
+            // Remove invalid versions from the valid package.
+            for (var i = package.Versions.Count - 1; i >= 0; i--)
+            {
+                var version = package.Versions[i];
+
+                var plugin = _pluginManager.GetPlugin(package.Id, version.VersionNumber);
+                if (plugin is not null)
+                {
+                    await _pluginManager.PopulateManifest(package, version.VersionNumber, plugin.Path, plugin.Manifest.Status).ConfigureAwait(false);
+                }
+
+                // Remove versions with a target ABI greater than the current application version.
+                if (Version.TryParse(version.TargetAbi, out var targetAbi) && _applicationHost.ApplicationVersion < targetAbi)
+                {
+                    package.Versions.RemoveAt(i);
+                }
+            }
+
+            // Don't add a package that doesn't have any compatible versions.
+            if (package.Versions.Count == 0)
+            {
+                return;
+            }
+
+            if (existing is not null)
+            {
+                // Assumption is both lists are ordered, so slot these into the correct place.
+                MergeSortedList(existing.Versions, package.Versions);
+            }
+            else
+            {
+                result.Add(package);
+            }
         }
 
         /// <inheritdoc />
