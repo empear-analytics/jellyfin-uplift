@@ -58,7 +58,36 @@ namespace MediaBrowser.Model.Entities
 
         private (VideoRange VideoRange, VideoRangeType VideoRangeType) GetDolbyVisionColorRange(VideoRange baseVideoRange, int? dvProfile, int? dvBlCompatId)
         {
-            var dvRangeSet = dvProfile switch
+            (VideoRange, VideoRangeType) dvRangeSet = GetDolbyVisionRangeSet(baseVideoRange, dvProfile, dvBlCompatId);
+
+            var expectedTransfer = dvRangeSet.Item2 switch
+            {
+                VideoRangeType.DOVIWithHDR10 or VideoRangeType.DOVIWithEL => "smpte2084",
+                VideoRangeType.DOVIWithHLG => "arib-std-b67",
+                _ => null
+            };
+
+            if (HasMismatchedTransfer(expectedTransfer))
+            {
+                return (baseVideoRange, VideoRangeType.DOVIInvalid);
+            }
+
+            if (Hdr10PlusPresentFlag == true)
+            {
+                return dvRangeSet.Item2 switch
+                {
+                    VideoRangeType.DOVIWithHDR10 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10Plus),
+                    VideoRangeType.DOVIWithEL => (VideoRange.HDR, VideoRangeType.DOVIWithELHDR10Plus),
+                    _ => dvRangeSet
+                };
+            }
+
+            return dvRangeSet;
+        }
+
+        private static (VideoRange VideoRange, VideoRangeType VideoRangeType) GetDolbyVisionRangeSet(VideoRange baseVideoRange, int? dvProfile, int? dvBlCompatId)
+        {
+            return dvProfile switch
             {
                 5 => (VideoRange.HDR, VideoRangeType.DOVI),
                 8 => dvBlCompatId switch
@@ -81,33 +110,14 @@ namespace MediaBrowser.Model.Entities
                 },
                 _ => (VideoRange.SDR, VideoRangeType.SDR)
             };
+        }
 
-            var expectedTransfer = dvRangeSet.Item2 switch
-            {
-                VideoRangeType.DOVIWithHDR10 or VideoRangeType.DOVIWithEL => "smpte2084",
-                VideoRangeType.DOVIWithHLG => "arib-std-b67",
-                _ => null
-            };
-
-            if (expectedTransfer is not null
+        private bool HasMismatchedTransfer(string expectedTransfer)
+        {
+            return expectedTransfer is not null
                 && (!string.Equals(ColorSpace, "bt2020nc", StringComparison.OrdinalIgnoreCase)
                     || !string.Equals(ColorTransfer, expectedTransfer, StringComparison.OrdinalIgnoreCase)
-                    || !string.Equals(ColorPrimaries, "bt2020", StringComparison.OrdinalIgnoreCase)))
-            {
-                return (baseVideoRange, VideoRangeType.DOVIInvalid);
-            }
-
-            if (Hdr10PlusPresentFlag == true)
-            {
-                return dvRangeSet.Item2 switch
-                {
-                    VideoRangeType.DOVIWithHDR10 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10Plus),
-                    VideoRangeType.DOVIWithEL => (VideoRange.HDR, VideoRangeType.DOVIWithELHDR10Plus),
-                    _ => dvRangeSet
-                };
-            }
-
-            return dvRangeSet;
+                    || !string.Equals(ColorPrimaries, "bt2020", StringComparison.OrdinalIgnoreCase));
         }
     }
 }
