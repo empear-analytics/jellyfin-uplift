@@ -97,6 +97,13 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 writer.WriteElementString("id", imdb);
             }
 
+            WriteMusicVideoElements(item, writer);
+
+            WriteMovieElements(item, writer);
+        }
+
+        private static void WriteMusicVideoElements(BaseItem item, XmlWriter writer)
+        {
             if (item is MusicVideo musicVideo)
             {
                 foreach (var artist in musicVideo.Artists.Trimmed().OrderBy(artist => artist))
@@ -109,7 +116,10 @@ namespace MediaBrowser.XbmcMetadata.Savers
                     writer.WriteElementString("album", musicVideo.Album);
                 }
             }
+        }
 
+        private static void WriteMovieElements(BaseItem item, XmlWriter writer)
+        {
             if (item is Movie movie)
             {
                 if (!string.IsNullOrEmpty(movie.CollectionName))
