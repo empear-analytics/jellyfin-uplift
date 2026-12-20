@@ -264,18 +264,7 @@ namespace Jellyfin.Server
             }
             catch (Exception ex)
             {
-                _restartOnShutdown = false;
-                _logger.LogCritical(ex, "Error while starting server");
-                if (_setupServer!.IsAlive && !configurationCompleted)
-                {
-                    _setupServer!.SoftStop();
-                    if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
-                    {
-                        await Task.Delay(TimeSpan.FromMinutes(10)).ConfigureAwait(false);
-                    }
-
-                    await _setupServer!.StopAsync().ConfigureAwait(false);
-                }
+                await HandleStartFailureAsync(ex, options, configurationCompleted).ConfigureAwait(false);
             }
             finally
             {
@@ -291,6 +280,22 @@ namespace Jellyfin.Server
                 _appHost = null;
                 _jellyfinHost?.Dispose();
                 _jellyfinHost = null;
+            }
+        }
+
+        private static async Task HandleStartFailureAsync(Exception ex, StartupOptions options, bool configurationCompleted)
+        {
+            _restartOnShutdown = false;
+            _logger.LogCritical(ex, "Error while starting server");
+            if (_setupServer!.IsAlive && !configurationCompleted)
+            {
+                _setupServer!.SoftStop();
+                if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
+                {
+                    await Task.Delay(TimeSpan.FromMinutes(10)).ConfigureAwait(false);
+                }
+
+                await _setupServer!.StopAsync().ConfigureAwait(false);
             }
         }
 
