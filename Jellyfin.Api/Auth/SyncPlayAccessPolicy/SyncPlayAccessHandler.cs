@@ -57,7 +57,17 @@ namespace Jellyfin.Api.Auth.SyncPlayAccessPolicy
                     context.Succeed(requirement);
                 }
             }
-            else if (requirement.RequiredAccess == SyncPlayAccessRequirementType.CreateGroup)
+            else
+            {
+                HandleGroupRequirement(context, requirement, user, userId);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private void HandleGroupRequirement(AuthorizationHandlerContext context, SyncPlayAccessRequirement requirement, User user, Guid userId)
+        {
+            if (requirement.RequiredAccess == SyncPlayAccessRequirementType.CreateGroup)
             {
                 if (user.SyncPlayAccess == SyncPlayUserAccessType.CreateAndJoinGroups)
                 {
@@ -78,8 +88,6 @@ namespace Jellyfin.Api.Auth.SyncPlayAccessPolicy
                     context.Succeed(requirement);
                 }
             }
-
-            return Task.CompletedTask;
         }
 
         private static bool CanJoinGroups(User user)
