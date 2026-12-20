@@ -480,11 +480,16 @@ namespace MediaBrowser.Providers.Manager
         {
             if (source is Video sourceCast && target is Video targetCast)
             {
-                if (sourceCast.Video3DFormat.HasValue && (replaceData || !targetCast.Video3DFormat.HasValue))
+                if (IsVideo3DFormatMerged(sourceCast, targetCast, replaceData))
                 {
                     targetCast.Video3DFormat = sourceCast.Video3DFormat;
                 }
             }
+        }
+
+        private static bool IsVideo3DFormatMerged(Video sourceCast, Video targetCast, bool replaceData)
+        {
+            return sourceCast.Video3DFormat.HasValue && (replaceData || !targetCast.Video3DFormat.HasValue);
         }
     }
 }
