@@ -519,12 +519,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         if (scan.AccessiblePaths.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
         {
             // Item is under an accessible library location — check if it still exists
-            // Directory check covers BDMV/DVD items whose Path points to a folder
-            if (!File.Exists(path) && !Directory.Exists(path))
-            {
-                _logger.LogDebug("Removing item {ItemId}: file {Path} no longer exists.", id, path);
-                scan.StaleIds.Add(id);
-            }
+            AddIfFileMissing(scan.StaleIds, id, path);
         }
         else if (!scan.AllLibraryPaths.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
         {
@@ -550,6 +545,16 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         // Otherwise: item is under an inaccessible location — skip (storage may be offline)
 
         return new UnrootedCounts(skippedMissingLibraryItems, skippedUnrootedItems, removedUnrootedItems);
+    }
+
+    private void AddIfFileMissing(List<Guid> staleIds, Guid id, string path)
+    {
+        // Directory check covers BDMV/DVD items whose Path points to a folder
+        if (!File.Exists(path) && !Directory.Exists(path))
+        {
+            _logger.LogDebug("Removing item {ItemId}: file {Path} no longer exists.", id, path);
+            staleIds.Add(id);
+        }
     }
 
     private void PartitionLibraryLocations(IReadOnlyList<VirtualFolderInfo> virtualFolders, List<string> accessiblePaths, List<string> inaccessiblePaths)
