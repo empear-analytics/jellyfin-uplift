@@ -155,6 +155,23 @@ public class MergeDuplicateMusicArtists : IAsyncMigrationRoutine
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.ParentItemId, keeperId), cancellationToken)
             .ConfigureAwait(false);
 
+        await RepointLinkedChildrenAsync(context, keeperId, dupId, cancellationToken).ConfigureAwait(false);
+
+        // UserData has UNIQUE(UserId, CustomDataKey); keep the dup's row only when the
+        // keeper has no equivalent row, otherwise the keeper's value wins.
+        await context.UserData
+            .Where(u => u.ItemId == dupId
+                && context.UserData.Any(k => k.ItemId == keeperId && k.UserId == u.UserId && k.CustomDataKey == u.CustomDataKey))
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await context.UserData
+            .Where(u => u.ItemId == dupId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.ItemId, keeperId), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static async Task RepointLinkedChildrenAsync(JellyfinDbContext context, Guid keeperId, Guid dupId, CancellationToken cancellationToken)
+    {
         // LinkedChildren PK is (ParentId, ChildId); drop colliding rows in both directions.
         await context.LinkedChildren
             .Where(l => l.ParentId == dupId
@@ -173,18 +190,6 @@ public class MergeDuplicateMusicArtists : IAsyncMigrationRoutine
         await context.LinkedChildren
             .Where(l => l.ChildId == dupId)
             .ExecuteUpdateAsync(s => s.SetProperty(l => l.ChildId, keeperId), cancellationToken)
-            .ConfigureAwait(false);
-
-        // UserData has UNIQUE(UserId, CustomDataKey); keep the dup's row only when the
-        // keeper has no equivalent row, otherwise the keeper's value wins.
-        await context.UserData
-            .Where(u => u.ItemId == dupId
-                && context.UserData.Any(k => k.ItemId == keeperId && k.UserId == u.UserId && k.CustomDataKey == u.CustomDataKey))
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
-        await context.UserData
-            .Where(u => u.ItemId == dupId)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.ItemId, keeperId), cancellationToken)
             .ConfigureAwait(false);
     }
 
