@@ -680,41 +680,43 @@ namespace Emby.Server.Implementations.Dto
 
         private void AttachEpisodeInfo(BaseItemDto dto, BaseItem item, DtoOptions options)
         {
-            if (item is Episode episode)
+            if (item is not Episode episode)
             {
-                dto.IndexNumberEnd = episode.IndexNumberEnd;
-                dto.SeriesName = episode.SeriesName;
+                return;
+            }
 
-                if (options.ContainsField(ItemFields.SpecialEpisodeNumbers))
+            dto.IndexNumberEnd = episode.IndexNumberEnd;
+            dto.SeriesName = episode.SeriesName;
+
+            if (options.ContainsField(ItemFields.SpecialEpisodeNumbers))
+            {
+                dto.AirsAfterSeasonNumber = episode.AirsAfterSeasonNumber;
+                dto.AirsBeforeEpisodeNumber = episode.AirsBeforeEpisodeNumber;
+                dto.AirsBeforeSeasonNumber = episode.AirsBeforeSeasonNumber;
+            }
+
+            dto.SeasonName = episode.SeasonName;
+            dto.SeasonId = episode.SeasonId;
+            dto.SeriesId = episode.SeriesId;
+
+            Series? episodeSeries = null;
+
+            // this block will add the series poster for episodes without a poster
+            // TODO maybe remove the if statement entirely
+            // if (options.ContainsField(ItemFields.SeriesPrimaryImage))
+            {
+                episodeSeries ??= episode.Series;
+                AttachSeriesPrimaryImage(dto, episodeSeries);
+            }
+
+            AttachEpisodeParentPrimaryImage(dto, episode, episodeSeries, options);
+
+            if (options.ContainsField(ItemFields.SeriesStudio))
+            {
+                episodeSeries ??= episode.Series;
+                if (episodeSeries is not null)
                 {
-                    dto.AirsAfterSeasonNumber = episode.AirsAfterSeasonNumber;
-                    dto.AirsBeforeEpisodeNumber = episode.AirsBeforeEpisodeNumber;
-                    dto.AirsBeforeSeasonNumber = episode.AirsBeforeSeasonNumber;
-                }
-
-                dto.SeasonName = episode.SeasonName;
-                dto.SeasonId = episode.SeasonId;
-                dto.SeriesId = episode.SeriesId;
-
-                Series? episodeSeries = null;
-
-                // this block will add the series poster for episodes without a poster
-                // TODO maybe remove the if statement entirely
-                // if (options.ContainsField(ItemFields.SeriesPrimaryImage))
-                {
-                    episodeSeries ??= episode.Series;
-                    AttachSeriesPrimaryImage(dto, episodeSeries);
-                }
-
-                AttachEpisodeParentPrimaryImage(dto, episode, episodeSeries, options);
-
-                if (options.ContainsField(ItemFields.SeriesStudio))
-                {
-                    episodeSeries ??= episode.Series;
-                    if (episodeSeries is not null)
-                    {
-                        dto.SeriesStudio = episodeSeries.Studios.FirstOrDefault();
-                    }
+                    dto.SeriesStudio = episodeSeries.Studios.FirstOrDefault();
                 }
             }
         }
