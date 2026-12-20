@@ -179,7 +179,7 @@ namespace MediaBrowser.Providers.Manager
                 RemoveInvalidProviderIds(sourceResult.People);
                 RemoveInvalidProviderIds(targetResult.People);
 
-                if (replaceData || targetResult.People is null || targetResult.People.Count == 0)
+                if (IsPeopleReplaced(replaceData, targetResult.People))
                 {
                     targetResult.People = sourceResult.People;
                 }
@@ -188,6 +188,11 @@ namespace MediaBrowser.Providers.Manager
                     MergePeople(sourceResult.People, targetResult.People);
                 }
             }
+        }
+
+        private static bool IsPeopleReplaced(bool replaceData, IReadOnlyList<PersonInfo> targetPeople)
+        {
+            return replaceData || targetPeople is null || targetPeople.Count == 0;
         }
 
         private static void MergePremiereDateAndProductionYear(TItemType source, TItemType target, bool replaceData)
