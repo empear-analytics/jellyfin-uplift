@@ -2807,6 +2807,76 @@ effect log): 0 failures.
 branch). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review.
 
 ---
+## Recipe MD - Merge a Nested If Through a Lookup Declaration
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* or *Deep, Nested Complexity*, and the nesting comes from
+an `if` whose block holds one declaration of a reference-type value and an `if` that only tests it for
+null: `if (A) { var x = E; if (x is not null) { S } }`.
+
+**Not covered by:** Recipe MN, whose outer block holds nothing but the inner `if` (here the declaration
+stands between them); Recipe G, which returns early where statements follow; Recipe P, which names a
+condition without removing a nesting level. A comparison instead of the null test
+(`var w = item.Width; if (w > 0)`, merged as `item.Width is var w && w > 0`) is not covered: it measured
+*Complex Conditional* (three terms) and a lower score.
+
+**How:**
+
+1. Replace the outer `if`, the declaration and the inner `if` by one `if (A && E is { } x) { S }`, with `S`
+   unchanged and the braces and indentation of a single `if`.
+2. `A` and `E` are copied character for character, and no term is reordered: `E` is evaluated once, only when
+   `A` is true, as before. A top-level `||`, `?:`, `??` or assignment in `A` is parenthesised (`(A1 || A2) &&
+   E is { } x`); the same in `E` (`(E1 ?? E2) is { } x`). A call or member chain needs nothing.
+3. **The pattern variable keeps the scope of the enclosing block, not of the `if`.** Two merged statements
+   in one block that both declared `image` in their own braces cannot both declare it in a condition
+   (CS0128), and a later use of that name would see the wrong one. Give each merged variable a name that
+   occurs nowhere else in the method (`logoImage`, `artImage`) and use it in `S`; nothing else is renamed.
+4. A comment between the two statements moves above the merged `if`.
+
+**Only when:** neither `if` has an `else` branch; the outer block holds exactly the declaration and the
+inner `if`; the declaration is `var x = E;` (or `T x = E;`) with `T` a reference type, or a nullable
+reference type; the inner condition is exactly `x is not null`; `x` is read only in `S`; `E` has no `ref`
+or `out` argument and no `await`; and no other variable of the method has the new name. Never for a
+nullable value type (`int?`): there `is { } x` would declare an `int`, a different type.
+
+**Before** (`DtoService.AddParentLogoArtAndThumbImages`, the logo block; the art and thumb blocks have the same shape):
+
+```csharp
+if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto))
+{
+    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
+
+    if (image is not null)
+    {
+        dto.ParentLogoItemId = parent.Id;
+        dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, image);
+    }
+}
+```
+
+**After:**
+
+```csharp
+if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto) && allImages.FirstOrDefault(i => i.Type == ImageType.Logo) is { } logoImage)
+{
+    dto.ParentLogoItemId = parent.Id;
+    dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, logoImage);
+}
+```
+
+**Careful:** the merged condition has two `&&` terms; where `A` is itself long the step can bring *Complex
+Conditional*: measure it, and use Recipe P on `A` if that smell appears. The lambda in `E` is unchanged and
+captures what it captured before.
+
+**Evidence:** compiled under warnings as errors in a scratch project and compared with the original on
+25,000 random inputs times two shapes (two sibling blocks over an array lookup with a lambda; a single
+block with a logged lookup; both values of `A`, a missing, a present and a repeated element; effect log of
+every evaluation, the written members): 50,000 comparisons, 0 failures. A first scratch build also showed the
+CS0128 of step 3.
+
+**Provenance:** 2026-12-21, `DtoService.AddParentLogoArtAndThumbImages` (three such blocks: 3 bumps, file 8.95
+to 9.09). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review.
+
+---
 
 ## Choosing the next step
 
@@ -3032,3 +3102,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe TB (new): the branches of `if (c) { A } else { B }` before the final `return false;` of a Try method each become a Try helper with the same `out` parameter, and the call site is `if (c && TryA(..., out result)) { return true; }` and `if (!c && TryB(..., out result)) { return true; }`. | `NetworkManager.MatchesBindInterface`: two bumps (9.24 to 9.38); ETO needs every path to return, EH has no `out` result, MN needs no `else`. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (both values of the condition, a fall-through branch with a log, a throw after assigning `result`, a seeded `out` value): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe EA, step 8 (amendment): a block that is the last statement of a loop body may end some paths in `continue;` of that loop; each becomes `return false;` in the helper. | `HdHomerunManager.StartStreaming`: the target-setting block of the tuner loop returns on success and `continue`s after releasing the lock (9.09 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (an `async` loop with three earlier `continue` paths, an awaited release, a `finally`, an exception at a random await; result, log and a field assigned before the loop exit): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-21 | Recipe EH (amendment, step 8): a value-type sentinel form for a block of a `T?` method whose every `return e;` returns a `T`. | `MigrateLinkedChildren.ResolveChildIdFromPathOrLibraryItem` (`Guid?`; the relative-path block returns `idByAbsolutePath` on one path and falls through otherwise). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (null and rooted paths, null folders, random path maps, a `\0` path that throws, an effect log; result, exception type and log), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Recipe MD (new): `if (A) { var x = E; if (x is not null) { S } }` with a reference-type `E` becomes `if (A && E is { } x) { S }`, the merged variable named uniquely in the method. | `DtoService.AddParentLogoArtAndThumbImages`: three blocks of the shape, Bumpy Road Ahead (8.95 to 9.09); Recipe MN needs nothing between the two `if`s. Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs times two shapes (50,000 comparisons of effect log and written members), 0 failures; the scratch build showed that a pattern variable of an `if` condition leaks into the enclosing block, hence the unique names. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
