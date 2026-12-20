@@ -65,9 +65,7 @@ public static partial class NetworkUtils
         }
 
         var slash = trimmed.IndexOf('/');
-        if (slash != -1
-            && trimmed.Contains(':')
-            && trimmed.IndexOf("::", StringComparison.Ordinal) == -1)
+        if (IsPrefixOnlyIPv6Subnet(trimmed, slash))
         {
             logger.LogWarning(
                 "Invalid IPv6 subnet '{Subnet}': IPv6 prefix-only notation is not supported. Use the full notation including '::' (e.g. '{Example}::/{Prefix}').",
@@ -142,5 +140,12 @@ public static partial class NetworkUtils
 
         result = default;
         return false;
+    }
+
+    private static bool IsPrefixOnlyIPv6Subnet(ReadOnlySpan<char> trimmed, int slash)
+    {
+        return slash != -1
+            && trimmed.Contains(':')
+            && trimmed.IndexOf("::", StringComparison.Ordinal) == -1;
     }
 }
