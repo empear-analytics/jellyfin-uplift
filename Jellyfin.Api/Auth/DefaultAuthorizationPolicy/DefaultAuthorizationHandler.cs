@@ -55,8 +55,7 @@ namespace Jellyfin.Api.Auth.DefaultAuthorizationPolicy
                 return Task.CompletedTask;
             }
 
-            var isInLocalNetwork = _httpContextAccessor.HttpContext is not null
-                                   && _networkManager.IsInLocalNetwork(_httpContextAccessor.HttpContext.GetNormalizedRemoteIP());
+            var isInLocalNetwork = IsRequestInLocalNetwork();
             var user = _userManager.GetUserById(userId);
             if (user is null)
             {
@@ -91,6 +90,12 @@ namespace Jellyfin.Api.Auth.DefaultAuthorizationPolicy
             }
 
             return Task.CompletedTask;
+        }
+
+        private bool IsRequestInLocalNetwork()
+        {
+            return _httpContextAccessor.HttpContext is not null
+                   && _networkManager.IsInLocalNetwork(_httpContextAccessor.HttpContext.GetNormalizedRemoteIP());
         }
     }
 }
