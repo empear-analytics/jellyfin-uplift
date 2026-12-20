@@ -114,14 +114,8 @@ public class MediaSegmentManager : IMediaSegmentManager
                         await existingSegments.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
                     }
 
-                    if (segments.Count == 0 && !requestItem.ExistingSegments.Any())
+                    if (IsEmptySegmentResult(segments, requestItem, provider, baseItem))
                     {
-                        _logger.LogDebug("Media Segment provider {ProviderName} did not find any segments for {MediaPath}", provider.Name, baseItem.Path);
-                        continue;
-                    }
-                    else if (segments.Count == 0 && requestItem.ExistingSegments.Any())
-                    {
-                        _logger.LogDebug("Media Segment provider {ProviderName} deleted all segments for {MediaPath}", provider.Name, baseItem.Path);
                         continue;
                     }
 
@@ -148,6 +142,22 @@ public class MediaSegmentManager : IMediaSegmentManager
                 }
             }
         }
+    }
+
+    private bool IsEmptySegmentResult(IReadOnlyList<MediaSegmentDto> segments, MediaSegmentGenerationRequest requestItem, IMediaSegmentProvider provider, BaseItem baseItem)
+    {
+        if (segments.Count == 0 && !requestItem.ExistingSegments.Any())
+        {
+            _logger.LogDebug("Media Segment provider {ProviderName} did not find any segments for {MediaPath}", provider.Name, baseItem.Path);
+            return true;
+        }
+        else if (segments.Count == 0 && requestItem.ExistingSegments.Any())
+        {
+            _logger.LogDebug("Media Segment provider {ProviderName} deleted all segments for {MediaPath}", provider.Name, baseItem.Path);
+            return true;
+        }
+
+        return false;
     }
 
     private List<IMediaSegmentProvider> GetEnabledProviders(LibraryOptions libraryOptions)
