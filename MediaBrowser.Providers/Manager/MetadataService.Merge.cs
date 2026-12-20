@@ -291,9 +291,7 @@ namespace MediaBrowser.Providers.Manager
 
                 // Don't replace existing Id's, unless the stored one is unusable - that one is the bad
                 // match the refresh is meant to repair.
-                if (replaceData
-                    || !target.ProviderIds.TryGetValue(key, out var existingId)
-                    || !ProviderIdsExtensions.IsValidProviderId(key, existingId))
+                if (ShouldStoreProviderId(target, key, replaceData))
                 {
                     target.ProviderIds[key] = id.Value;
                 }
@@ -308,6 +306,13 @@ namespace MediaBrowser.Providers.Manager
             {
                 target.ProviderIds.Remove(key);
             }
+        }
+
+        private static bool ShouldStoreProviderId(TItemType target, string key, bool replaceData)
+        {
+            return replaceData
+                || !target.ProviderIds.TryGetValue(key, out var existingId)
+                || !ProviderIdsExtensions.IsValidProviderId(key, existingId);
         }
 
         private static void MergeCriticRatingTrailersAndSortName(TItemType source, TItemType target, bool replaceData)
