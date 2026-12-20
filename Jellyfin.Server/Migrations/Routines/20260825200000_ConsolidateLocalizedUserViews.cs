@@ -103,40 +103,36 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
                     continue;
                 }
 
-                await ConsolidateAsync(dbContext, viewType, path, canonicalId, candidates, stale, cancellationToken).ConfigureAwait(false);
+                await ConsolidateAsync(dbContext, new ViewConsolidation(viewType, path, canonicalId, candidates, stale), cancellationToken).ConfigureAwait(false);
             }
         }
     }
 
     private async Task ConsolidateAsync(
         JellyfinDbContext dbContext,
-        CollectionType viewType,
-        string path,
-        Guid canonicalId,
-        IReadOnlyList<UserView> candidates,
-        IReadOnlyList<UserView> stale,
+        ViewConsolidation parts,
         CancellationToken cancellationToken)
     {
-        var staleIds = stale.Select(view => view.Id).ToArray();
-        Guid? newParentId = canonicalId;
+        var staleIds = parts.Stale.Select(view => view.Id).ToArray();
+        Guid? newParentId = parts.CanonicalId;
         var sourceId = Guid.Empty;
 
-        if (!candidates.Any(view => view.Id.Equals(canonicalId)))
+        if (!parts.Candidates.Any(view => view.Id.Equals(parts.CanonicalId)))
         {
             // Whichever of the old views the items ended up under is the one worth keeping, so give the
             // canonical id a copy of it.
-            var source = await PickSourceAsync(dbContext, stale, staleIds, cancellationToken).ConfigureAwait(false);
+            var source = await PickSourceAsync(dbContext, parts.Stale, staleIds, cancellationToken).ConfigureAwait(false);
             sourceId = source.Id;
 
             _libraryManager.CreateItem(
                 new UserView
                 {
-                    Path = path,
-                    Id = canonicalId,
+                    Path = parts.Path,
+                    Id = parts.CanonicalId,
                     DateCreated = source.DateCreated,
                     DateModified = source.DateModified,
                     Name = source.Name,
-                    ViewType = viewType,
+                    ViewType = parts.ViewType,
                     ForcedSortName = source.ForcedSortName
                 },
                 null);
@@ -154,8 +150,8 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
             .ExecuteUpdateAsync(e => e.SetProperty(f => f.TopParentId, newParentId), cancellationToken)
             .ConfigureAwait(false);
 
-        await MoveAncestorsAsync(dbContext, canonicalId, staleIds, cancellationToken).ConfigureAwait(false);
-        await MoveUserSettingsAsync(dbContext, canonicalId, sourceId, staleIds, cancellationToken).ConfigureAwait(false);
+        await MoveAncestorsAsync(dbContext, parts.CanonicalId, staleIds, cancellationToken).ConfigureAwait(false);
+        await MoveUserSettingsAsync(dbContext, new ViewIds(parts.CanonicalId, sourceId), staleIds, cancellationToken).ConfigureAwait(false);
         await MoveRemainingReferencesAsync(dbContext, newParentId, staleIds, cancellationToken).ConfigureAwait(false);
 
         // Nothing points at them any more, and BaseItems cascades on ParentId, so this has to come last.
@@ -168,8 +164,8 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
             "Moved {Reparented} items and dropped {Stale} stale {ViewType} views in favour of {CanonicalId}",
             reparented,
             staleIds.Length,
-            viewType,
-            canonicalId);
+            parts.ViewType,
+            parts.CanonicalId);
     }
 
     private static async Task MoveRemainingReferencesAsync(
@@ -219,8 +215,7 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
 
     private static async Task MoveUserSettingsAsync(
         JellyfinDbContext dbContext,
-        Guid canonicalId,
-        Guid sourceId,
+        ViewIds ids,
         IReadOnlyList<Guid> staleIds,
         CancellationToken cancellationToken)
     {
@@ -228,9 +223,9 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
         // ordering it was given and whether it was hidden. Only the view that was promoted can hand
         // those over - the rest would collide on the one row per user, item and client - so the others
         // are dropped instead.
-        var dropped = staleIds.Where(id => !id.Equals(sourceId)).ToArray();
+        var dropped = staleIds.Where(id => !id.Equals(ids.SourceId)).ToArray();
 
-        await MoveDisplayPreferencesAsync(dbContext, canonicalId, sourceId, cancellationToken).ConfigureAwait(false);
+        await MoveDisplayPreferencesAsync(dbContext, ids.CanonicalId, ids.SourceId, cancellationToken).ConfigureAwait(false);
 
         await DropDisplayPreferencesAsync(dbContext, dropped, cancellationToken).ConfigureAwait(false);
 
@@ -240,7 +235,7 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var changed = RewriteViewPreferences(preferences, stale, canonicalId);
+        var changed = RewriteViewPreferences(preferences, stale, ids.CanonicalId);
 
         if (changed)
         {
@@ -383,4 +378,8 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
 
         await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    private readonly record struct ViewConsolidation(CollectionType ViewType, string Path, Guid CanonicalId, IReadOnlyList<UserView> Candidates, IReadOnlyList<UserView> Stale);
+
+    private readonly record struct ViewIds(Guid CanonicalId, Guid SourceId);
 }
