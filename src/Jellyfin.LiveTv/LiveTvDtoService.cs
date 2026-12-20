@@ -188,38 +188,48 @@ namespace Jellyfin.LiveTv
 
             if (program is not null)
             {
-                var image = program.GetImageInfo(ImageType.Primary, 0);
+                FillParentPrimaryImage(dto, program);
+
+                FillParentBackdropImage(dto, program);
+            }
+        }
+
+        private void FillParentPrimaryImage(BaseItemDto dto, BaseItem program)
+        {
+            var image = program.GetImageInfo(ImageType.Primary, 0);
+            if (image is not null)
+            {
+                try
+                {
+                    dto.ParentPrimaryImageTag = _imageProcessor.GetImageCacheTag(program, image);
+                    dto.ParentPrimaryImageItemId = program.Id;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error");
+                }
+            }
+        }
+
+        private void FillParentBackdropImage(BaseItemDto dto, BaseItem program)
+        {
+            if (dto.ParentBackdropImageTags is null || dto.ParentBackdropImageTags.Length == 0)
+            {
+                var image = program.GetImageInfo(ImageType.Backdrop, 0);
                 if (image is not null)
                 {
                     try
                     {
-                        dto.ParentPrimaryImageTag = _imageProcessor.GetImageCacheTag(program, image);
-                        dto.ParentPrimaryImageItemId = program.Id;
+                        dto.ParentBackdropImageTags = new string[]
+                        {
+                            _imageProcessor.GetImageCacheTag(program, image)
+                        };
+
+                        dto.ParentBackdropItemId = program.Id;
                     }
                     catch (Exception ex)
                     {
                         _logger.LogError(ex, "Error");
-                    }
-                }
-
-                if (dto.ParentBackdropImageTags is null || dto.ParentBackdropImageTags.Length == 0)
-                {
-                    image = program.GetImageInfo(ImageType.Backdrop, 0);
-                    if (image is not null)
-                    {
-                        try
-                        {
-                            dto.ParentBackdropImageTags = new string[]
-                            {
-                                _imageProcessor.GetImageCacheTag(program, image)
-                            };
-
-                            dto.ParentBackdropItemId = program.Id;
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogError(ex, "Error");
-                        }
                     }
                 }
             }
