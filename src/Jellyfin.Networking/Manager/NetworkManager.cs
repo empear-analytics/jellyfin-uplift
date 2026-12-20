@@ -839,7 +839,7 @@ public class NetworkManager : INetworkManager, IDisposable
     {
         var config = configurationManager.GetNetworkConfiguration();
         var localNetworkAddresses = config.LocalNetworkAddresses;
-        if ((localNetworkAddresses.Length > 0 && !string.IsNullOrWhiteSpace(localNetworkAddresses[0]) && knownInterfaces.Count > 0) || individualInterfaces)
+        if (IsBindingKnownInterfaces(localNetworkAddresses, knownInterfaces, individualInterfaces))
         {
             return knownInterfaces;
         }
@@ -875,6 +875,11 @@ public class NetworkManager : INetworkManager, IDisposable
         }
 
         return result;
+    }
+
+    private static bool IsBindingKnownInterfaces(string[] localNetworkAddresses, IReadOnlyList<IPData> knownInterfaces, bool individualInterfaces)
+    {
+        return (localNetworkAddresses.Length > 0 && !string.IsNullOrWhiteSpace(localNetworkAddresses[0]) && knownInterfaces.Count > 0) || individualInterfaces;
     }
 
     /// <inheritdoc/>
