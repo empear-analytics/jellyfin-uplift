@@ -93,6 +93,11 @@ public static partial class BaseItemMapper
             entity.PrimaryVersionId = video.PrimaryVersionId;
         }
 
+        MapSeriesAndArtistFieldsToEntity(entity, dto);
+    }
+
+    private static void MapSeriesAndArtistFieldsToEntity(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (dto is IHasSeries hasSeriesName)
         {
             entity.SeriesName = hasSeriesName.SeriesName;
