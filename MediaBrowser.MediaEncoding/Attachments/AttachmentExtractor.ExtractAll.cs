@@ -214,25 +214,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                     }
                 }
 
-                var failed = false;
-
-                if (exitCode != 0)
-                {
-                    if (hasVideoOrAudioStream || exitCode != 1)
-                    {
-                        failed = true;
-
-                        _logger.LogWarning("Deleting extracted attachments {Path} due to failure: {ExitCode}", outputFolder, exitCode);
-                        try
-                        {
-                            Directory.Delete(outputFolder);
-                        }
-                        catch (IOException ex)
-                        {
-                            _logger.LogError(ex, "Error deleting extracted attachments {Path}", outputFolder);
-                        }
-                    }
-                }
+                var failed = DeleteOutputFolderOnFailure(outputFolder, exitCode, hasVideoOrAudioStream);
 
                 if (!failed && !Directory.Exists(outputFolder))
                 {
@@ -249,6 +231,31 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
                 _logger.LogInformation("ffmpeg attachment extraction completed for {InputPath} to {OutputPath}", inputPath, outputFolder);
             }
+        }
+
+        private bool DeleteOutputFolderOnFailure(string outputFolder, int exitCode, bool hasVideoOrAudioStream)
+        {
+            var failed = false;
+
+            if (exitCode != 0)
+            {
+                if (hasVideoOrAudioStream || exitCode != 1)
+                {
+                    failed = true;
+
+                    _logger.LogWarning("Deleting extracted attachments {Path} due to failure: {ExitCode}", outputFolder, exitCode);
+                    try
+                    {
+                        Directory.Delete(outputFolder);
+                    }
+                    catch (IOException ex)
+                    {
+                        _logger.LogError(ex, "Error deleting extracted attachments {Path}", outputFolder);
+                    }
+                }
+            }
+
+            return failed;
         }
     }
 }
