@@ -239,12 +239,17 @@ namespace MediaBrowser.MediaEncoding.Encoder
             // The mpegts demuxer cannot seek to keyframes, so we have to let the
             // decoder discard non-keyframes, which may contain corrupted images.
             var seekMpegTs = frame.Offset.HasValue && string.Equals("mpegts", container, StringComparison.OrdinalIgnoreCase);
-            if (frame.UseIFrame && (useTradeoff || seekMpegTs))
+            if (IsNonKeyFrameSkipRequired(frame.UseIFrame, useTradeoff, seekMpegTs))
             {
                 args = "-skip_frame nokey " + args;
             }
 
             return args;
+        }
+
+        private static bool IsNonKeyFrameSkipRequired(bool useIFrame, bool useTradeoff, bool seekMpegTs)
+        {
+            return useIFrame && (useTradeoff || seekMpegTs);
         }
 
         private int GetImageExtractionTimeoutMs(bool enableHdrExtraction)
