@@ -430,6 +430,28 @@ private static bool IsLevelAbove150([NotNullWhen(true)] int? level)
 The step is kept only if it still scores `UP`: a smaller conditional that leaves the guard
 terms behind may not lower the method's complexity enough.
 
+**4. A predicate on the instance's own fields (instance method).** When the expression null-checks
+fields of the same object (`_backupService is not null && _provider is not null`) and the code
+after the condition uses those fields as non-null, the predicate is a private instance method
+marked `[MemberNotNullWhen(true, nameof(_a), nameof(_b))]` (or `false`, as in rule 1), naming exactly
+the fields the expression null-checks on the path that makes it `true` (`false`). The expression
+stays character for character. Only for fields or properties of `this` that the expression reads
+without side effects; the attribute is read only by the compiler.
+
+```csharp
+// Before
+if (_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null)
+
+// After
+if (HasRollbackTargets())
+
+[MemberNotNullWhen(true, nameof(_backupService), nameof(_jellyfinDatabaseProvider))]
+private bool HasRollbackTargets()
+{
+    return _backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null;
+}
+```
+
 Still not covered, so still reported: an `out` argument that writes to an existing variable, and a
 pattern variable (`is Video video`) that the code after the condition uses. (An `out` variable the
 expression assigns only on some paths is covered by Recipe P, `x = default;`.)
@@ -3032,3 +3054,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe TB (new): the branches of `if (c) { A } else { B }` before the final `return false;` of a Try method each become a Try helper with the same `out` parameter, and the call site is `if (c && TryA(..., out result)) { return true; }` and `if (!c && TryB(..., out result)) { return true; }`. | `NetworkManager.MatchesBindInterface`: two bumps (9.24 to 9.38); ETO needs every path to return, EH has no `out` result, MN needs no `else`. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (both values of the condition, a fall-through branch with a log, a throw after assigning `result`, a seeded `out` value): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe EA, step 8 (amendment): a block that is the last statement of a loop body may end some paths in `continue;` of that loop; each becomes `return false;` in the helper. | `HdHomerunManager.StartStreaming`: the target-setting block of the tuner loop returns on success and `continue`s after releasing the lock (9.09 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (an `async` loop with three earlier `continue` paths, an awaited release, a `finally`, an exception at a random await; result, log and a field assigned before the loop exit): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-21 | Recipe EH (amendment, step 8): a value-type sentinel form for a block of a `T?` method whose every `return e;` returns a `T`. | `MigrateLinkedChildren.ResolveChildIdFromPathOrLibraryItem` (`Guid?`; the relative-path block returns `idByAbsolutePath` on one path and falls through otherwise). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (null and rooted paths, null folders, random path maps, a `\0` path that throws, an effect log; result, exception type and log), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Nullable flow analysis, case 4 (amendment): a private instance predicate that null-checks fields of its own object carries `[MemberNotNullWhen(true, nameof(...))]` for exactly those fields. | `JellyfinMigrationService.RollbackMigrationAsync` (`_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null`, 8.15 to 8.41; the file is not `#nullable disable`). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (default and non-default tuples, null and non-null fields; result of the guarded body), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
