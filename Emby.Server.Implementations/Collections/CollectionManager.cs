@@ -237,20 +237,11 @@ namespace Emby.Server.Implementations.Collections
             var linkedChildrenList = collection.GetLinkedChildren(DtoOptions.StoredColumnsOnly);
             var currentLinkedChildrenIds = linkedChildrenList.Select(i => i.Id).ToList();
 
-            var itemList = CollectNewCollectionItems(ids, currentLinkedChildrenIds, linkedChildrenList);
+            var itemList = CollectNewItems(ids, currentLinkedChildrenIds, linkedChildrenList);
 
             if (itemList is not null)
             {
-                var originalLen = collection.LinkedChildren.Length;
-                var newItemCount = itemList.Count;
-                LinkedChild[] newChildren = new LinkedChild[originalLen + newItemCount];
-                collection.LinkedChildren.CopyTo(newChildren, 0);
-                for (int i = 0; i < newItemCount; i++)
-                {
-                    newChildren[originalLen + i] = LinkedChild.Create(itemList[i]);
-                }
-
-                collection.LinkedChildren = newChildren;
+                AppendLinkedChildren(collection, itemList);
                 collection.UpdateRatingToItems(linkedChildrenList);
 
                 await collection.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
@@ -265,7 +256,7 @@ namespace Emby.Server.Implementations.Collections
             }
         }
 
-        private List<BaseItem>? CollectNewCollectionItems(IEnumerable<Guid> ids, List<Guid> currentLinkedChildrenIds, List<BaseItem> linkedChildrenList)
+        private List<BaseItem>? CollectNewItems(IEnumerable<Guid> ids, List<Guid> currentLinkedChildrenIds, List<BaseItem> linkedChildrenList)
         {
             List<BaseItem>? itemList = null;
 
@@ -287,6 +278,20 @@ namespace Emby.Server.Implementations.Collections
             }
 
             return itemList;
+        }
+
+        private static void AppendLinkedChildren(BoxSet collection, List<BaseItem> itemList)
+        {
+            var originalLen = collection.LinkedChildren.Length;
+            var newItemCount = itemList.Count;
+            LinkedChild[] newChildren = new LinkedChild[originalLen + newItemCount];
+            collection.LinkedChildren.CopyTo(newChildren, 0);
+            for (int i = 0; i < newItemCount; i++)
+            {
+                newChildren[originalLen + i] = LinkedChild.Create(itemList[i]);
+            }
+
+            collection.LinkedChildren = newChildren;
         }
 
         /// <inheritdoc />
@@ -350,7 +355,7 @@ namespace Emby.Server.Implementations.Collections
                 {
                     var itemId = item.Id;
 
-                    var itemIsInBoxSet = AddBoxSetsContainingItem(allBoxSets, itemId, results);
+                    var itemIsInBoxSet = AddContainingBoxSets(allBoxSets, itemId, results);
 
                     // skip any item that is in a box set
                     if (itemIsInBoxSet)
@@ -358,7 +363,7 @@ namespace Emby.Server.Implementations.Collections
                         continue;
                     }
 
-                    var alreadyInResults = AreAlternateVersionsInResults(item, results);
+                    var alreadyInResults = HasAlternateVersionInResults(item, results);
 
                     if (alreadyInResults)
                     {
@@ -372,7 +377,7 @@ namespace Emby.Server.Implementations.Collections
             return results.Values;
         }
 
-        private static bool AddBoxSetsContainingItem(List<BoxSet> allBoxSets, Guid itemId, Dictionary<Guid, BaseItem> results)
+        private static bool AddContainingBoxSets(List<BoxSet> allBoxSets, Guid itemId, Dictionary<Guid, BaseItem> results)
         {
             var itemIsInBoxSet = false;
             foreach (var boxSet in allBoxSets)
@@ -390,7 +395,7 @@ namespace Emby.Server.Implementations.Collections
             return itemIsInBoxSet;
         }
 
-        private bool AreAlternateVersionsInResults(BaseItem item, Dictionary<Guid, BaseItem> results)
+        private bool HasAlternateVersionInResults(BaseItem item, Dictionary<Guid, BaseItem> results)
         {
             var alreadyInResults = false;
 

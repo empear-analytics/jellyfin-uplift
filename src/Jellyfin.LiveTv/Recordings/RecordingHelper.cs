@@ -13,27 +13,7 @@ namespace Jellyfin.LiveTv.Recordings
 
             if (info.IsProgramSeries)
             {
-                var addHyphen = true;
-
-                if (info.SeasonNumber.HasValue && info.EpisodeNumber.HasValue)
-                {
-                    name += string.Format(
-                        CultureInfo.InvariantCulture,
-                        " S{0}E{1}",
-                        info.SeasonNumber.Value.ToString("00", CultureInfo.InvariantCulture),
-                        info.EpisodeNumber.Value.ToString("00", CultureInfo.InvariantCulture));
-                    addHyphen = false;
-                }
-                else if (info.OriginalAirDate.HasValue)
-                {
-                    name = AppendOriginalAirDate(info, name, info.OriginalAirDate.Value);
-                }
-                else
-                {
-                    name += " " + GetDateString(info.StartDate);
-                }
-
-                name = AppendEpisodeTitle(info, name, addHyphen);
+                name = GetSeriesRecordingName(info, name);
             }
             else if (info.IsMovie && info.ProductionYear is not null)
             {
@@ -47,16 +27,36 @@ namespace Jellyfin.LiveTv.Recordings
             return name;
         }
 
-        private static string AppendOriginalAirDate(TimerInfo info, string name, DateTime originalAirDate)
+        private static string GetSeriesRecordingName(TimerInfo info, string name)
         {
-            if (originalAirDate.Date.Equals(info.StartDate.Date))
+            var addHyphen = true;
+
+            if (info.SeasonNumber.HasValue && info.EpisodeNumber.HasValue)
             {
-                name += " " + GetDateString(info.StartDate);
+                name += string.Format(
+                    CultureInfo.InvariantCulture,
+                    " S{0}E{1}",
+                    info.SeasonNumber.Value.ToString("00", CultureInfo.InvariantCulture),
+                    info.EpisodeNumber.Value.ToString("00", CultureInfo.InvariantCulture));
+                addHyphen = false;
+            }
+            else if (info.OriginalAirDate.HasValue)
+            {
+                if (info.OriginalAirDate.Value.Date.Equals(info.StartDate.Date))
+                {
+                    name += " " + GetDateString(info.StartDate);
+                }
+                else
+                {
+                    name += " " + info.OriginalAirDate.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                }
             }
             else
             {
-                name += " " + originalAirDate.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                name += " " + GetDateString(info.StartDate);
             }
+
+            name = AppendEpisodeTitle(info, name, addHyphen);
 
             return name;
         }

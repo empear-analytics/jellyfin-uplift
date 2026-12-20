@@ -6,7 +6,6 @@ using System.Linq;
 using Emby.Naming.Common;
 using Emby.Server.Implementations.Library;
 using Jellyfin.Data.Enums;
-using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
@@ -57,12 +56,22 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
                 var episode = ResolveVideo<Episode>(args, false);
 
                 // Ignore extras
-                if (IsMissingOrExtra(episode))
+                if (episode is null || episode.ExtraType is not null)
                 {
                     return null;
                 }
 
-                SetSeriesAndSeason(episode, parent, season);
+                var series = parent as Series ?? parent.GetParents().OfType<Series>().FirstOrDefault();
+
+                SetSeriesInfo(episode, series);
+
+                SetSeasonInfo(episode, season);
+
+                // Assume season 1 if there's no season folder and a season number could not be determined
+                if (IsSeasonOneAssumed(season, episode))
+                {
+                    episode.ParentIndexNumber = 1;
+                }
 
                 SetProviderIdFromPath(episode, args.Path);
 
@@ -72,26 +81,21 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
             return null;
         }
 
-        private static void SetSeriesAndSeason(Episode episode, Folder parent, Season season)
+        private static void SetSeriesInfo(Episode episode, Series series)
         {
-            var series = parent as Series ?? parent.GetParents().OfType<Series>().FirstOrDefault();
-
             if (series is not null)
             {
                 episode.SeriesId = series.Id;
                 episode.SeriesName = series.Name;
             }
+        }
 
+        private static void SetSeasonInfo(Episode episode, Season season)
+        {
             if (season is not null)
             {
                 episode.SeasonId = season.Id;
                 episode.SeasonName = season.Name;
-            }
-
-            // Assume season 1 if there's no season folder and a season number could not be determined
-            if (ShouldAssumeFirstSeason(season, episode))
-            {
-                episode.ParentIndexNumber = 1;
             }
         }
 
@@ -102,12 +106,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
                 || args.HasParent<Series>();
         }
 
-        private static bool IsMissingOrExtra(Episode episode)
-        {
-            return episode is null || episode.ExtraType is not null;
-        }
-
-        private static bool ShouldAssumeFirstSeason(Season season, Episode episode)
+        private static bool IsSeasonOneAssumed(Season season, Episode episode)
         {
             return season is null && !episode.ParentIndexNumber.HasValue && (episode.IndexNumber.HasValue || episode.PremiereDate.HasValue);
         }

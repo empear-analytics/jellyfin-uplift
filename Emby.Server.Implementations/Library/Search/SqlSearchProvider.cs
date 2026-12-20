@@ -120,7 +120,7 @@ public class SqlSearchProvider : IInternalSearchProvider
                 .Where(e => e.Id != _placeholderId)
                 .Where(e => !e.IsVirtualItem);
 
-            dbQuery = ApplySearchTermFilter(dbQuery, cleanSearchTerm, likeOriginal, likeSortName);
+            dbQuery = ApplyNameMatchFilter(dbQuery, cleanSearchTerm, likeOriginal, likeSortName);
 
             dbQuery = ApplyTypeFilter(dbQuery, query.IncludeItemTypes, query.ExcludeItemTypes);
             dbQuery = ApplyMediaTypeFilter(dbQuery, query.MediaTypes);
@@ -154,11 +154,24 @@ public class SqlSearchProvider : IInternalSearchProvider
         }
     }
 
-    private static IQueryable<BaseItemEntity> ApplySearchTermFilter(
-        IQueryable<BaseItemEntity> dbQuery,
-        string cleanSearchTerm,
-        string likeOriginal,
-        string? likeSortName)
+    private IQueryable<BaseItemEntity> ApplyTypeFilter(
+        IQueryable<BaseItemEntity> query,
+        BaseItemKind[] includeItemTypes,
+        BaseItemKind[] excludeItemTypes)
+    {
+        if (includeItemTypes.Length > 0)
+        {
+            query = ApplyIncludedTypeNames(query, includeItemTypes);
+        }
+        else if (excludeItemTypes.Length > 0)
+        {
+            query = ApplyExcludedTypeNames(query, excludeItemTypes);
+        }
+
+        return query;
+    }
+
+    private static IQueryable<BaseItemEntity> ApplyNameMatchFilter(IQueryable<BaseItemEntity> dbQuery, string cleanSearchTerm, string likeOriginal, string? likeSortName)
     {
         if (likeSortName is null)
         {
@@ -177,36 +190,23 @@ public class SqlSearchProvider : IInternalSearchProvider
         return dbQuery;
     }
 
-    private IQueryable<BaseItemEntity> ApplyTypeFilter(
-        IQueryable<BaseItemEntity> query,
-        BaseItemKind[] includeItemTypes,
-        BaseItemKind[] excludeItemTypes)
+    private IQueryable<BaseItemEntity> ApplyIncludedTypeNames(IQueryable<BaseItemEntity> query, BaseItemKind[] includeItemTypes)
     {
-        if (includeItemTypes.Length > 0)
+        var includeTypeNames = MapKindsToTypeNames(includeItemTypes);
+        if (includeTypeNames.Count > 0)
         {
-            var includeTypeNames = MapKindsToTypeNames(includeItemTypes);
-            if (includeTypeNames.Count > 0)
-            {
-                query = query.Where(e => includeTypeNames.Contains(e.Type));
-            }
-        }
-        else
-        {
-            query = ApplyExcludeTypeFilter(query, excludeItemTypes);
+            query = query.Where(e => includeTypeNames.Contains(e.Type));
         }
 
         return query;
     }
 
-    private IQueryable<BaseItemEntity> ApplyExcludeTypeFilter(IQueryable<BaseItemEntity> query, BaseItemKind[] excludeItemTypes)
+    private IQueryable<BaseItemEntity> ApplyExcludedTypeNames(IQueryable<BaseItemEntity> query, BaseItemKind[] excludeItemTypes)
     {
-        if (excludeItemTypes.Length > 0)
+        var excludeTypeNames = MapKindsToTypeNames(excludeItemTypes);
+        if (excludeTypeNames.Count > 0)
         {
-            var excludeTypeNames = MapKindsToTypeNames(excludeItemTypes);
-            if (excludeTypeNames.Count > 0)
-            {
-                query = query.Where(e => !excludeTypeNames.Contains(e.Type));
-            }
+            query = query.Where(e => !excludeTypeNames.Contains(e.Type));
         }
 
         return query;

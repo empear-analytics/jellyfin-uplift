@@ -169,8 +169,7 @@ namespace Emby.Server.Implementations.HttpServer
                     }
                 }
             }
-            while (IsSocketOpenOrConnecting()
-                && receiveResult.MessageType != WebSocketMessageType.Close);
+            while (IsOpenOrConnecting() && receiveResult.MessageType != WebSocketMessageType.Close);
 
             Closed?.Invoke(this, EventArgs.Empty);
 
@@ -179,7 +178,7 @@ namespace Emby.Server.Implementations.HttpServer
 
         private async Task CloseSocketIfOpenAsync(CancellationToken cancellationToken)
         {
-            if (IsSocketOpenOrClosing())
+            if (IsOpenOrClosing())
             {
                 try
                 {
@@ -196,12 +195,12 @@ namespace Emby.Server.Implementations.HttpServer
             }
         }
 
-        private bool IsSocketOpenOrConnecting()
+        private bool IsOpenOrConnecting()
         {
             return _socket.State == WebSocketState.Open || _socket.State == WebSocketState.Connecting;
         }
 
-        private bool IsSocketOpenOrClosing()
+        private bool IsOpenOrClosing()
         {
             return _socket.State == WebSocketState.Open
                 || _socket.State == WebSocketState.CloseReceived

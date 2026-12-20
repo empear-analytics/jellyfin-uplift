@@ -16,6 +16,7 @@ using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Streaming;
 using MediaBrowser.Model.Dlna;
+using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.MediaInfo;
 using MediaBrowser.Model.Session;
 using Microsoft.AspNetCore.Authorization;
@@ -30,7 +31,7 @@ namespace Jellyfin.Api.Controllers;
 /// </summary>
 [Route("")]
 [Tags("Audio")]
-public class UniversalAudioController : BaseJellyfinApiController
+public partial class UniversalAudioController : BaseJellyfinApiController
 {
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger<UniversalAudioController> _logger;
@@ -126,7 +127,7 @@ public class UniversalAudioController : BaseJellyfinApiController
             return NotFound();
         }
 
-        var deviceProfile = GetDeviceProfile(container, transcodingContainer, audioCodec, transcodingProtocol, transcodingAudioChannels, maxAudioSampleRate, maxAudioBitDepth, maxAudioChannels);
+        var deviceProfile = GetDeviceProfile(container, new TranscodingChoice(transcodingContainer, audioCodec, transcodingProtocol, transcodingAudioChannels), new AudioLimits(maxAudioSampleRate, maxAudioBitDepth, maxAudioChannels));
 
         _logger.LogInformation("GetPostedPlaybackInfo profile: {@Profile}", deviceProfile);
 
@@ -137,32 +138,8 @@ public class UniversalAudioController : BaseJellyfinApiController
                 mediaSourceId)
             .ConfigureAwait(false);
 
-        // set device specific data
-        foreach (var sourceInfo in info.MediaSources)
-        {
-            sourceInfo.TranscodingContainer = transcodingContainer;
-            sourceInfo.TranscodingSubProtocol = transcodingProtocol ?? sourceInfo.TranscodingSubProtocol;
-            _mediaInfoHelper.SetDeviceSpecificData(
-                item,
-                sourceInfo,
-                deviceProfile,
-                User,
-                maxStreamingBitrate ?? deviceProfile.MaxStreamingBitrate,
-                startTimeTicks ?? 0,
-                mediaSourceId ?? string.Empty,
-                null,
-                null,
-                maxAudioChannels,
-                info.PlaySessionId!,
-                userId ?? Guid.Empty,
-                true,
-                true,
-                true,
-                true,
-                true,
-                false,
-                Request.HttpContext.GetNormalizedRemoteIP());
-        }
+        var deviceDataContext = new DeviceDataContext(item, deviceProfile, transcodingContainer, transcodingProtocol, maxStreamingBitrate, startTimeTicks, mediaSourceId, maxAudioChannels, userId);
+        SetDeviceSpecificData(info, deviceDataContext);
 
         _mediaInfoHelper.SortMediaSources(info, maxStreamingBitrate, item.Id);
 
@@ -172,189 +149,12 @@ public class UniversalAudioController : BaseJellyfinApiController
         }
 
         var mediaSource = info.MediaSources[0];
-        if (mediaSource.SupportsDirectPlay && mediaSource.Protocol == MediaProtocol.Http && enableRedirection && mediaSource.IsRemote && enableRemoteMedia.HasValue && enableRemoteMedia.Value)
+        if (ShouldRedirectToRemoteMedia(mediaSource, enableRedirection, enableRemoteMedia))
         {
             return Redirect(mediaSource.Path);
         }
 
-        // This one is currently very misleading as the SupportsDirectStream actually means "can direct play"
-        // The definition of DirectStream also seems changed during development
-        var isStatic = mediaSource.SupportsDirectStream;
-        if (!isStatic && mediaSource.TranscodingSubProtocol == MediaStreamProtocol.hls)
-        {
-            // hls segment container can only be mpegts or fmp4 per ffmpeg documentation
-            // ffmpeg option -> file extension
-            //        mpegts -> ts
-            //          fmp4 -> mp4
-            var supportedHlsContainers = new[] { "ts", "mp4" };
-
-            // fallback to mpegts if device reports some weird value unsupported by hls
-            var requestedSegmentContainer = Array.Exists(
-                supportedHlsContainers,
-                element => string.Equals(element, transcodingContainer, StringComparison.OrdinalIgnoreCase)) ? transcodingContainer : "ts";
-            var segmentContainer = Array.Exists(
-                supportedHlsContainers,
-                element => string.Equals(element, mediaSource.TranscodingContainer, StringComparison.OrdinalIgnoreCase)) ? mediaSource.TranscodingContainer : requestedSegmentContainer;
-            var dynamicHlsRequestDto = new HlsAudioRequestDto
-            {
-                Id = itemId,
-                Container = ".m3u8",
-                Static = isStatic,
-                PlaySessionId = info.PlaySessionId,
-                SegmentContainer = segmentContainer,
-                MediaSourceId = mediaSourceId,
-                DeviceId = deviceId,
-                AudioCodec = mediaSource.TranscodeReasons == TranscodeReason.ContainerNotSupported ? "copy" : audioCodec,
-                EnableAutoStreamCopy = true,
-                AllowAudioStreamCopy = true,
-                AllowVideoStreamCopy = true,
-                AudioSampleRate = maxAudioSampleRate,
-                MaxAudioChannels = maxAudioChannels,
-                MaxAudioBitDepth = maxAudioBitDepth,
-                AudioBitRate = audioBitRate ?? maxStreamingBitrate,
-                StartTimeTicks = startTimeTicks,
-                SubtitleMethod = SubtitleDeliveryMethod.Hls,
-                RequireAvc = false,
-                DeInterlace = false,
-                RequireNonAnamorphic = false,
-                EnableMpegtsM2TsMode = false,
-                TranscodeReasons = mediaSource.TranscodeReasons == 0 ? null : mediaSource.TranscodeReasons.ToString(),
-                Context = EncodingContext.Static,
-                StreamOptions = new Dictionary<string, string>(),
-                EnableAdaptiveBitrateStreaming = false,
-                EnableAudioVbrEncoding = enableAudioVbrEncoding
-            };
-
-            return await _dynamicHlsHelper.GetMasterHlsPlaylist(TranscodingJobType.Hls, dynamicHlsRequestDto, true)
-                .ConfigureAwait(false);
-        }
-
-        var audioStreamingDto = new StreamingRequestDto
-        {
-            Id = itemId,
-            Container = isStatic ? null : ("." + mediaSource.TranscodingContainer),
-            Static = isStatic,
-            PlaySessionId = info.PlaySessionId,
-            MediaSourceId = mediaSourceId,
-            DeviceId = deviceId,
-            AudioCodec = audioCodec,
-            EnableAutoStreamCopy = true,
-            AllowAudioStreamCopy = true,
-            AllowVideoStreamCopy = true,
-            AudioSampleRate = maxAudioSampleRate,
-            MaxAudioChannels = maxAudioChannels,
-            AudioBitRate = isStatic ? null : (audioBitRate ?? maxStreamingBitrate),
-            MaxAudioBitDepth = maxAudioBitDepth,
-            AudioChannels = maxAudioChannels,
-            CopyTimestamps = true,
-            StartTimeTicks = startTimeTicks,
-            SubtitleMethod = SubtitleDeliveryMethod.Embed,
-            TranscodeReasons = mediaSource.TranscodeReasons == 0 ? null : mediaSource.TranscodeReasons.ToString(),
-            Context = EncodingContext.Static
-        };
-
-        return await _audioHelper.GetAudioStream(TranscodingJobType.Progressive, audioStreamingDto).ConfigureAwait(false);
-    }
-
-    private DeviceProfile GetDeviceProfile(
-        string[] containers,
-        string? transcodingContainer,
-        string? audioCodec,
-        MediaStreamProtocol? transcodingProtocol,
-        int? transcodingAudioChannels,
-        int? maxAudioSampleRate,
-        int? maxAudioBitDepth,
-        int? maxAudioChannels)
-    {
-        var deviceProfile = new DeviceProfile();
-
-        int len = containers.Length;
-        var directPlayProfiles = new DirectPlayProfile[len];
-        for (int i = 0; i < len; i++)
-        {
-            var parts = containers[i].Split('|', StringSplitOptions.RemoveEmptyEntries);
-
-            var audioCodecs = parts.Length == 1 ? null : string.Join(',', parts.Skip(1));
-
-            directPlayProfiles[i] = new DirectPlayProfile
-            {
-                Type = DlnaProfileType.Audio,
-                Container = parts[0],
-                AudioCodec = audioCodecs
-            };
-        }
-
-        deviceProfile.DirectPlayProfiles = directPlayProfiles;
-
-        deviceProfile.TranscodingProfiles = new[]
-        {
-            new TranscodingProfile
-            {
-                Type = DlnaProfileType.Audio,
-                Context = EncodingContext.Streaming,
-                Container = transcodingContainer ?? "mp3",
-                AudioCodec = audioCodec ?? "mp3",
-                Protocol = transcodingProtocol ?? MediaStreamProtocol.http,
-                MaxAudioChannels = transcodingAudioChannels?.ToString(CultureInfo.InvariantCulture)
-            }
-        };
-
-        var codecProfiles = new List<CodecProfile>();
-        var conditions = new List<ProfileCondition>();
-
-        if (maxAudioSampleRate.HasValue)
-        {
-            // codec profile
-            conditions.Add(
-                new ProfileCondition
-                {
-                    Condition = ProfileConditionType.LessThanEqual,
-                    IsRequired = false,
-                    Property = ProfileConditionValue.AudioSampleRate,
-                    Value = maxAudioSampleRate.Value.ToString(CultureInfo.InvariantCulture)
-                });
-        }
-
-        if (maxAudioBitDepth.HasValue)
-        {
-            // codec profile
-            conditions.Add(
-                new ProfileCondition
-                {
-                    Condition = ProfileConditionType.LessThanEqual,
-                    IsRequired = false,
-                    Property = ProfileConditionValue.AudioBitDepth,
-                    Value = maxAudioBitDepth.Value.ToString(CultureInfo.InvariantCulture)
-                });
-        }
-
-        if (maxAudioChannels.HasValue)
-        {
-            // codec profile
-            conditions.Add(
-                new ProfileCondition
-                {
-                    Condition = ProfileConditionType.LessThanEqual,
-                    IsRequired = false,
-                    Property = ProfileConditionValue.AudioChannels,
-                    Value = maxAudioChannels.Value.ToString(CultureInfo.InvariantCulture)
-                });
-        }
-
-        if (conditions.Count > 0)
-        {
-            // codec profile
-            codecProfiles.Add(
-                new CodecProfile
-                {
-                    Type = CodecType.Audio,
-                    Container = string.Join(',', containers),
-                    Conditions = conditions.ToArray()
-                });
-        }
-
-        deviceProfile.CodecProfiles = codecProfiles.ToArray();
-
-        return deviceProfile;
+        var streamContext = new UniversalStreamContext(itemId, mediaSourceId, deviceId, audioCodec, maxAudioSampleRate, maxAudioChannels, maxAudioBitDepth, audioBitRate, maxStreamingBitrate, startTimeTicks, enableAudioVbrEncoding, transcodingContainer);
+        return await GetUniversalStreamResultAsync(streamContext, mediaSource, info).ConfigureAwait(false);
     }
 }

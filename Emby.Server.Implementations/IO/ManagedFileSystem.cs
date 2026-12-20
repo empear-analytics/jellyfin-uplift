@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -253,40 +254,7 @@ namespace Emby.Server.Implementations.IO
             {
                 result.IsDirectory = info is DirectoryInfo || (info.Attributes & FileAttributes.Directory) == FileAttributes.Directory;
 
-                if (info is FileInfo fileInfo)
-                {
-                    result.CreationTimeUtc = GetCreationTimeUtc(info);
-                    result.LastWriteTimeUtc = GetLastWriteTimeUtc(info);
-                    if (fileInfo.LinkTarget is not null)
-                    {
-                        try
-                        {
-                            var targetFileInfo = FileSystemHelper.ResolveLinkTarget(fileInfo, returnFinalTarget: true);
-                            if (targetFileInfo is not null)
-                            {
-                                result.Exists = targetFileInfo.Exists;
-                                if (result.Exists)
-                                {
-                                    result.Length = targetFileInfo.Length;
-                                    result.CreationTimeUtc = GetCreationTimeUtc(targetFileInfo);
-                                    result.LastWriteTimeUtc = GetLastWriteTimeUtc(targetFileInfo);
-                                }
-                            }
-                            else
-                            {
-                                result.Exists = false;
-                            }
-                        }
-                        catch (UnauthorizedAccessException ex)
-                        {
-                            _logger.LogError(ex, "Reading the file at {Path} failed due to a permissions exception.", fileInfo.FullName);
-                        }
-                    }
-                    else
-                    {
-                        result.Length = fileInfo.Length;
-                    }
-                }
+                ApplyFileMetadata(result, info);
             }
             else
             {
@@ -294,6 +262,49 @@ namespace Emby.Server.Implementations.IO
             }
 
             return result;
+        }
+
+        private void ApplyFileMetadata(FileSystemMetadata result, FileSystemInfo info)
+        {
+            if (info is FileInfo fileInfo)
+            {
+                result.CreationTimeUtc = GetCreationTimeUtc(info);
+                result.LastWriteTimeUtc = GetLastWriteTimeUtc(info);
+                if (fileInfo.LinkTarget is not null)
+                {
+                    ApplyLinkTargetMetadata(result, fileInfo);
+                }
+                else
+                {
+                    result.Length = fileInfo.Length;
+                }
+            }
+        }
+
+        private void ApplyLinkTargetMetadata(FileSystemMetadata result, FileInfo fileInfo)
+        {
+            try
+            {
+                var targetFileInfo = FileSystemHelper.ResolveLinkTarget(fileInfo, returnFinalTarget: true);
+                if (targetFileInfo is not null)
+                {
+                    result.Exists = targetFileInfo.Exists;
+                    if (result.Exists)
+                    {
+                        result.Length = targetFileInfo.Length;
+                        result.CreationTimeUtc = GetCreationTimeUtc(targetFileInfo);
+                        result.LastWriteTimeUtc = GetLastWriteTimeUtc(targetFileInfo);
+                    }
+                }
+                else
+                {
+                    result.Exists = false;
+                }
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogError(ex, "Reading the file at {Path} failed due to a permissions exception.", fileInfo.FullName);
+            }
         }
 
         /// <summary>
@@ -603,7 +614,7 @@ namespace Emby.Server.Implementations.IO
 
             // On linux and macOS the search pattern is case-sensitive
             // If we're OK with case-sensitivity, and we're only filtering for one extension, then use the native method
-            if ((enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Count == 1)
+            if (IsSingleExtensionNativeSearch(enableCaseSensitiveExtensions, extensions))
             {
                 searchPattern = searchPattern.EndsWith(extensions[0], StringComparison.Ordinal) ? searchPattern : searchPattern + extensions[0];
 
@@ -641,6 +652,16 @@ namespace Emby.Server.Implementations.IO
             return ToMetadata(directoryInfo.EnumerateFileSystemInfos("*", enumerationOptions));
         }
 
+        private bool IsSingleExtensionNativeSearch(bool enableCaseSensitiveExtensions, [NotNullWhen(true)] IReadOnlyList<string>? extensions)
+        {
+            return (enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Count == 1;
+        }
+
+        private bool IsSingleExtensionNativePathSearch(bool enableCaseSensitiveExtensions, [NotNullWhen(true)] string[]? extensions)
+        {
+            return (enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Length == 1;
+        }
+
         private IEnumerable<FileSystemMetadata> ToMetadata(IEnumerable<FileSystemInfo> infos)
         {
             return infos.Select(GetFileSystemMetadata);
@@ -665,7 +686,7 @@ namespace Emby.Server.Implementations.IO
 
             // On linux and macOS the search pattern is case-sensitive
             // If we're OK with case-sensitivity, and we're only filtering for one extension, then use the native method
-            if ((enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Length == 1)
+            if (IsSingleExtensionNativePathSearch(enableCaseSensitiveExtensions, extensions))
             {
                 return Directory.EnumerateFiles(path, "*" + extensions[0], enumerationOptions);
             }

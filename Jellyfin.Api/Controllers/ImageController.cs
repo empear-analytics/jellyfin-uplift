@@ -40,7 +40,7 @@ namespace Jellyfin.Api.Controllers;
 /// Image controller.
 /// </summary>
 [Route("")]
-public class ImageController : BaseJellyfinApiController
+public partial class ImageController : BaseJellyfinApiController
 {
     private readonly IUserManager _userManager;
     private readonly ILibraryManager _libraryManager;
@@ -487,18 +487,7 @@ public class ImageController : BaseJellyfinApiController
 
         await _libraryManager.UpdateImagesAsync(item).ConfigureAwait(false); // this makes sure dimensions and hashes are correct
 
-        foreach (var image in itemImages)
-        {
-            if (!item.AllowsMultipleImages(image.Type))
-            {
-                var info = GetImageInfo(item, image, null);
-
-                if (info is not null)
-                {
-                    list.Add(info);
-                }
-            }
-        }
+        AddSingleImageInfos(list, item, itemImages);
 
         foreach (var imageType in itemImages.Select(i => i.Type).Distinct().Where(item.AllowsMultipleImages))
         {
@@ -521,6 +510,22 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return list;
+    }
+
+    private void AddSingleImageInfos(List<ImageInfo> list, BaseItem item, ItemImageInfo[] itemImages)
+    {
+        foreach (var image in itemImages)
+        {
+            if (!item.AllowsMultipleImages(image.Type))
+            {
+                var info = GetImageInfo(item, image, null);
+
+                if (info is not null)
+                {
+                    list.Add(info);
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -580,23 +585,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                itemId,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(itemId, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -658,23 +648,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                itemId,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(itemId, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -736,23 +711,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                itemId,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(itemId, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -814,23 +774,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -892,23 +837,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -970,23 +900,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1048,23 +963,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1126,23 +1026,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1204,23 +1089,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1282,23 +1152,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1360,23 +1215,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1438,23 +1278,8 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageIdentity(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1503,23 +1328,8 @@ public class ImageController : BaseJellyfinApiController
         };
 
         return await GetImageInternal(
-                user.Id,
-                ImageType.Profile,
-                null,
-                tag,
-                format,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                90,
-                null,
-                null,
-                null,
-                null,
-                null,
+                new ImageIdentity(user.Id, ImageType.Profile, null, tag, format),
+                new ImageRenderOptions(null, null, null, null, null, null, 90, null, null, null, null, null),
                 null,
                 info)
             .ConfigureAwait(false);
@@ -1770,321 +1580,5 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return NoContent();
-    }
-
-    private ImageInfo? GetImageInfo(BaseItem item, ItemImageInfo info, int? imageIndex)
-    {
-        int? width = null;
-        int? height = null;
-        string? blurhash = null;
-        long length = 0;
-
-        try
-        {
-            if (info.IsLocalFile)
-            {
-                var fileInfo = _fileSystem.GetFileInfo(info.Path);
-                length = fileInfo.Length;
-
-                blurhash = info.BlurHash;
-                width = info.Width;
-                height = info.Height;
-
-                if (width <= 0 || height <= 0)
-                {
-                    width = null;
-                    height = null;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error getting image information for {Item}", item.Name);
-        }
-
-        try
-        {
-            return new ImageInfo
-            {
-                Path = info.Path,
-                ImageIndex = imageIndex,
-                ImageType = info.Type,
-                ImageTag = _imageProcessor.GetImageCacheTag(item, info),
-                Size = length,
-                BlurHash = blurhash,
-                Width = width,
-                Height = height
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error getting image information for {Path}", info.Path);
-            return null;
-        }
-    }
-
-    private async Task<ActionResult> GetImageInternal(
-        Guid itemId,
-        ImageType imageType,
-        int? imageIndex,
-        string? tag,
-        ImageFormat? format,
-        int? maxWidth,
-        int? maxHeight,
-        double? percentPlayed,
-        int? unplayedCount,
-        int? width,
-        int? height,
-        int? quality,
-        int? fillWidth,
-        int? fillHeight,
-        int? blur,
-        string? backgroundColor,
-        string? foregroundLayer,
-        BaseItem? item,
-        ItemImageInfo? imageInfo = null)
-    {
-        if (percentPlayed.HasValue)
-        {
-            if (percentPlayed.Value <= 0)
-            {
-                percentPlayed = null;
-            }
-            else if (percentPlayed.Value >= 100)
-            {
-                percentPlayed = null;
-            }
-        }
-
-        if (percentPlayed.HasValue)
-        {
-            unplayedCount = null;
-        }
-
-        if (unplayedCount.HasValue
-            && unplayedCount.Value <= 0)
-        {
-            unplayedCount = null;
-        }
-
-        if (imageInfo is null)
-        {
-            imageInfo = item?.GetImageInfo(imageType, imageIndex ?? 0);
-            if (imageInfo is null)
-            {
-                return NotFound(string.Format(NumberFormatInfo.InvariantInfo, "{0} does not have an image of type {1}", item?.Name, imageType));
-            }
-        }
-
-        var outputFormats = GetOutputFormats(format);
-
-        TimeSpan? cacheDuration = null;
-
-        if (!string.IsNullOrEmpty(tag))
-        {
-            cacheDuration = TimeSpan.FromDays(365);
-        }
-
-        var responseHeaders = new Dictionary<string, string>
-        {
-            { "transferMode.dlna.org", "Interactive" },
-            { "realTimeInfo.dlna.org", "DLNA.ORG_TLAG=*" }
-        };
-
-        if (!imageInfo.IsLocalFile && item is not null)
-        {
-            imageInfo = await _libraryManager.ConvertImageToLocal(item, imageInfo, imageIndex ?? 0).ConfigureAwait(false);
-        }
-
-        var options = new ImageProcessingOptions
-        {
-            Height = height,
-            ImageIndex = imageIndex ?? 0,
-            Image = imageInfo,
-            Item = item,
-            ItemId = itemId,
-            MaxHeight = maxHeight,
-            MaxWidth = maxWidth,
-            FillHeight = fillHeight,
-            FillWidth = fillWidth,
-            Quality = quality ?? 100,
-            Width = width,
-            PercentPlayed = percentPlayed ?? 0,
-            UnplayedCount = unplayedCount,
-            Blur = blur,
-            BackgroundColor = backgroundColor,
-            ForegroundLayer = foregroundLayer,
-            SupportedOutputFormats = outputFormats
-        };
-
-        return await GetImageResult(
-            options,
-            cacheDuration,
-            responseHeaders,
-            tag).ConfigureAwait(false);
-    }
-
-    private ImageFormat[] GetOutputFormats(ImageFormat? format)
-    {
-        if (format.HasValue)
-        {
-            return [format.Value];
-        }
-
-        return GetClientSupportedFormats();
-    }
-
-    private ImageFormat[] GetClientSupportedFormats()
-    {
-        var supportedFormats = Request.Headers.GetCommaSeparatedValues(HeaderNames.Accept);
-        for (var i = 0; i < supportedFormats.Length; i++)
-        {
-            // Remove charsets etc. (anything after semi-colon)
-            var type = supportedFormats[i];
-            int index = type.IndexOf(';', StringComparison.Ordinal);
-            if (index != -1)
-            {
-                supportedFormats[i] = type.Substring(0, index);
-            }
-        }
-
-        var acceptParam = Request.Query[HeaderNames.Accept];
-
-        var supportsWebP = SupportsFormat(supportedFormats, acceptParam, ImageFormat.Webp, false);
-
-        if (!supportsWebP)
-        {
-            var userAgent = Request.Headers[HeaderNames.UserAgent].ToString();
-            if (userAgent.Contains("crosswalk", StringComparison.OrdinalIgnoreCase)
-                && userAgent.Contains("android", StringComparison.OrdinalIgnoreCase))
-            {
-                supportsWebP = true;
-            }
-        }
-
-        var formats = new List<ImageFormat>(4);
-
-        if (supportsWebP)
-        {
-            formats.Add(ImageFormat.Webp);
-        }
-
-        formats.Add(ImageFormat.Jpg);
-        formats.Add(ImageFormat.Png);
-
-        if (SupportsFormat(supportedFormats, acceptParam, ImageFormat.Gif, true))
-        {
-            formats.Add(ImageFormat.Gif);
-        }
-
-        return formats.ToArray();
-    }
-
-    private bool SupportsFormat(IReadOnlyCollection<string> requestAcceptTypes, string? acceptParam, ImageFormat format, bool acceptAll)
-    {
-        if (requestAcceptTypes.Contains(format.GetMimeType()))
-        {
-            return true;
-        }
-
-        if (acceptAll && requestAcceptTypes.Contains("*/*"))
-        {
-            return true;
-        }
-
-        // Review if this should be jpeg, jpg or both for ImageFormat.Jpg
-        var normalized = format.ToString().ToLowerInvariant();
-        return string.Equals(acceptParam, normalized, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private async Task<ActionResult> GetImageResult(
-        ImageProcessingOptions imageProcessingOptions,
-        TimeSpan? cacheDuration,
-        IDictionary<string, string> headers,
-        string? tag)
-    {
-        var (imagePath, imageContentType, dateImageModified) = await _imageProcessor.ProcessImage(imageProcessingOptions).ConfigureAwait(false);
-
-        var disableCaching = Request.Headers[HeaderNames.CacheControl].Contains("no-cache");
-        var hasTag = !string.IsNullOrEmpty(tag);
-
-        foreach (var (key, value) in headers)
-        {
-            Response.Headers.Append(key, value);
-        }
-
-        Response.ContentType = imageContentType ?? MediaTypeNames.Text.Plain;
-        Response.Headers.Append(HeaderNames.Age, Convert.ToInt64((DateTime.UtcNow - dateImageModified).TotalSeconds).ToString(CultureInfo.InvariantCulture));
-        Response.Headers.Append(HeaderNames.Vary, HeaderNames.Accept);
-
-        Response.Headers.ContentDisposition = "attachment";
-
-        if (disableCaching)
-        {
-            Response.Headers.Append(HeaderNames.CacheControl, "no-cache, no-store, must-revalidate");
-            Response.Headers.Append(HeaderNames.Pragma, "no-cache, no-store, must-revalidate");
-        }
-        else
-        {
-            if (cacheDuration.HasValue)
-            {
-                // When tag is provided, the URL is effectively immutable - the tag changes when the image changes
-                Response.Headers.Append(HeaderNames.CacheControl, "public, max-age=" + cacheDuration.Value.TotalSeconds + ", immutable");
-            }
-            else
-            {
-                Response.Headers.Append(HeaderNames.CacheControl, "public");
-            }
-
-            Response.Headers.Append(HeaderNames.LastModified, dateImageModified.ToUniversalTime().ToString("ddd, dd MMM yyyy HH:mm:ss \"GMT\"", CultureInfo.InvariantCulture));
-
-            // Add ETag header for stronger cache validation when tag is provided
-            if (hasTag)
-            {
-                Response.Headers.Append(HeaderNames.ETag, $"\"{tag}\"");
-
-                // Check If-None-Match header for ETag-based validation (preferred over If-Modified-Since)
-                var ifNoneMatch = Request.Headers[HeaderNames.IfNoneMatch].ToString();
-                if (!string.IsNullOrEmpty(ifNoneMatch)
-                    && (string.Equals(ifNoneMatch, $"\"{tag}\"", StringComparison.Ordinal)
-                        || string.Equals(ifNoneMatch, tag, StringComparison.Ordinal)))
-                {
-                    Response.StatusCode = StatusCodes.Status304NotModified;
-                    return new ContentResult();
-                }
-            }
-
-            // Check If-Modified-Since header for time-based validation
-            if (DateTime.TryParse(Request.Headers[HeaderNames.IfModifiedSince], CultureInfo.InvariantCulture, out var ifModifiedSinceHeader))
-            {
-                // Return 304 if the image has not been modified since the client's cached version
-                if (dateImageModified <= ifModifiedSinceHeader)
-                {
-                    Response.StatusCode = StatusCodes.Status304NotModified;
-                    return new ContentResult();
-                }
-            }
-        }
-
-        return PhysicalFile(imagePath, imageContentType ?? MediaTypeNames.Text.Plain);
-    }
-
-    internal static bool TryGetImageExtensionFromContentType(string? contentType, [NotNullWhen(true)] out string? extension)
-    {
-        extension = null;
-        if (string.IsNullOrEmpty(contentType))
-        {
-            return false;
-        }
-
-        if (MediaTypeHeaderValue.TryParse(contentType, out var parsedValue)
-            && parsedValue.MediaType.HasValue
-            && MimeTypes.IsImage(parsedValue.MediaType.Value))
-        {
-            extension = MimeTypes.ToExtension(parsedValue.MediaType.Value);
-            return extension is not null;
-        }
-
-        return false;
     }
 }

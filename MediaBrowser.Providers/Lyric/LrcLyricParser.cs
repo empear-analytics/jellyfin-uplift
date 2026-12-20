@@ -71,7 +71,7 @@ public partial class LrcLyricParser : ILyricParser
         {
             var lyric = sortedLyricData[lineIndex];
 
-            var cues = ExtractCues(lyric, lineIndex, sortedLyricData);
+            var cues = BuildCues(lyric, sortedLyricData, lineIndex);
 
             long lyricStartTicks = TimeSpan.FromMilliseconds(lyric.StartTime).Ticks;
             lyricList.Add(new LyricLine(lyric.Text, lyricStartTicks, cues));
@@ -80,14 +80,14 @@ public partial class LrcLyricParser : ILyricParser
         return new LyricDto { Lyrics = lyricList };
     }
 
-    private static List<LyricLineCue> ExtractCues(LrcParser.Model.Lyric lyric, int lineIndex, List<LrcParser.Model.Lyric> sortedLyricData)
+    private static List<LyricLineCue> BuildCues(LrcParser.Model.Lyric lyric, List<LrcParser.Model.Lyric> sortedLyricData, int lineIndex)
     {
         // Extract cues from time tags
         var cues = new List<LyricLineCue>();
         if (lyric.TimeTags.Count > 0)
         {
             var keys = lyric.TimeTags.Keys.ToList();
-            AddCuesBetweenTimeTags(cues, lyric, keys);
+            AddInnerCues(cues, lyric, keys);
 
             var lastKey = keys[^1];
             var lastPos = lastKey.State == IndexState.End ? lastKey.Index + 1 : lastKey.Index;
@@ -108,7 +108,7 @@ public partial class LrcLyricParser : ILyricParser
         return cues;
     }
 
-    private static void AddCuesBetweenTimeTags(List<LyricLineCue> cues, LrcParser.Model.Lyric lyric, List<TextIndex> keys)
+    private static void AddInnerCues(List<LyricLineCue> cues, LrcParser.Model.Lyric lyric, List<TextIndex> keys)
     {
         for (var tagIndex = 0; tagIndex < keys.Count - 1; tagIndex++)
         {

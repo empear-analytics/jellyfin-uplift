@@ -136,35 +136,38 @@ namespace Emby.Server.Implementations.Images
         {
             var useBackdrop = primaryItem is CollectionFolder || primaryItem is UserView;
             return items
-                .Select(i => GetStripCollageImagePath(i, useBackdrop))
+                .Select(i =>
+                {
+                    // Use Backdrop instead of Primary image for Library images.
+                    if (useBackdrop)
+                    {
+                        var backdrop = i.GetImageInfo(ImageType.Backdrop, 0);
+                        if (IsLocalImage(backdrop))
+                        {
+                            return backdrop.Path;
+                        }
+                    }
+
+                    var image = i.GetImageInfo(ImageType.Primary, 0);
+                    if (IsLocalImage(image))
+                    {
+                        return image.Path;
+                    }
+
+                    image = i.GetImageInfo(ImageType.Thumb, 0);
+                    if (IsLocalImage(image))
+                    {
+                        return image.Path;
+                    }
+
+                    return null;
+                })
                 .Where(i => !string.IsNullOrEmpty(i));
         }
 
-        private static string GetStripCollageImagePath(BaseItem i, bool useBackdrop)
+        private static bool IsLocalImage(ItemImageInfo image)
         {
-            // Use Backdrop instead of Primary image for Library images.
-            if (useBackdrop)
-            {
-                var backdrop = i.GetImageInfo(ImageType.Backdrop, 0);
-                if (backdrop is not null && backdrop.IsLocalFile)
-                {
-                    return backdrop.Path;
-                }
-            }
-
-            var image = i.GetImageInfo(ImageType.Primary, 0);
-            if (image is not null && image.IsLocalFile)
-            {
-                return image.Path;
-            }
-
-            image = i.GetImageInfo(ImageType.Thumb, 0);
-            if (image is not null && image.IsLocalFile)
-            {
-                return image.Path;
-            }
-
-            return null;
+            return image is not null && image.IsLocalFile;
         }
 
         protected string CreatePosterCollage(BaseItem primaryItem, IEnumerable<BaseItem> items, string outputPath)

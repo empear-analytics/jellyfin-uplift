@@ -22,7 +22,7 @@ namespace Jellyfin.Api.Controllers;
 /// </summary>
 [Route("")]
 [Authorize]
-public class FilterController : BaseJellyfinApiController
+public partial class FilterController : BaseJellyfinApiController
 {
     private readonly ILibraryManager _libraryManager;
     private readonly IUserManager _userManager;
@@ -64,9 +64,7 @@ public class FilterController : BaseJellyfinApiController
             : _userManager.GetUserById(userId.Value);
 
         BaseItem? item = null;
-        if (includeItemTypes.Length != 1
-            || !(includeItemTypes[0] == BaseItemKind.Trailer
-                 || includeItemTypes[0] == BaseItemKind.Program))
+        if (IsNotSingleTrailerOrProgram(includeItemTypes))
         {
             item = _libraryManager.GetParentItem(parentId, user?.Id);
         }
@@ -129,9 +127,7 @@ public class FilterController : BaseJellyfinApiController
             : _userManager.GetUserById(userId.Value);
 
         BaseItem? parentItem = null;
-        if (includeItemTypes.Length == 1
-            && (includeItemTypes[0] == BaseItemKind.Trailer
-                || includeItemTypes[0] == BaseItemKind.Program))
+        if (IsSingleTrailerOrProgram(includeItemTypes))
         {
             parentItem = null;
         }
@@ -141,137 +137,74 @@ public class FilterController : BaseJellyfinApiController
         }
 
         var filters = new QueryFilters();
-        var genreQuery = new InternalItemsQuery(user)
-        {
-            IncludeItemTypes = includeItemTypes,
-            DtoOptions = new DtoOptions
-            {
-                Fields = Array.Empty<ItemFields>(),
-                EnableImages = false,
-                EnableUserData = false
-            },
-            IsAiring = isAiring,
-            IsMovie = isMovie,
-            IsSports = isSports,
-            IsKids = isKids,
-            IsNews = isNews,
-            IsSeries = isSeries
-        };
+        var queryInputs = new FilterQueryInputs(user, includeItemTypes, isAiring, isMovie, isSports, isKids, isNews, isSeries);
+        var genreQuery = CreateItemsQuery(queryInputs);
 
-        var streamLanguageQuery = new InternalItemsQuery(user)
-        {
-            // It's possible that different langauges are only available on alternative versions.
-            // To fetch them all, owned items are included.
-            IncludeOwnedItems = true,
-            IncludeItemTypes = includeItemTypes,
-            DtoOptions = new DtoOptions
-            {
-                Fields = Array.Empty<ItemFields>(),
-                EnableImages = false,
-                EnableUserData = false
-            },
-            IsAiring = isAiring,
-            IsMovie = isMovie,
-            IsSports = isSports,
-            IsKids = isKids,
-            IsNews = isNews,
-            IsSeries = isSeries
-        };
+        var streamLanguageQuery = CreateStreamLanguageQuery(queryInputs);
 
-        var tagQuery = new InternalItemsQuery(user)
-        {
-            IncludeItemTypes = includeItemTypes,
-            DtoOptions = new DtoOptions
-            {
-                Fields = Array.Empty<ItemFields>(),
-                EnableImages = false,
-                EnableUserData = false
-            },
-            IsAiring = isAiring,
-            IsMovie = isMovie,
-            IsSports = isSports,
-            IsKids = isKids,
-            IsNews = isNews,
-            IsSeries = isSeries
-        };
+        var tagQuery = CreateItemsQuery(queryInputs);
 
-        if ((recursive ?? true) || parentItem is UserView || parentItem is ICollectionFolder)
+        var filterContext = new FilterQueryContext(includeItemTypes, recursive, parentItem, genreQuery, streamLanguageQuery, tagQuery);
+        return GetQueryFiltersResult(filterContext, filters);
+    }
+
+    private QueryFilters GetQueryFiltersResult(FilterQueryContext context, QueryFilters filters)
+    {
+        if (IsRecursiveOrCollectionParent(context.Recursive, context.ParentItem))
         {
-            var ancestorIds = parentItem is null ? Array.Empty<Guid>() : new[] { parentItem.Id };
-            genreQuery.AncestorIds = ancestorIds;
-            streamLanguageQuery.AncestorIds = ancestorIds;
-            tagQuery.AncestorIds = ancestorIds;
+            var ancestorIds = context.ParentItem is null ? Array.Empty<Guid>() : new[] { context.ParentItem.Id };
+            context.GenreQuery.AncestorIds = ancestorIds;
+            context.StreamLanguageQuery.AncestorIds = ancestorIds;
+            context.TagQuery.AncestorIds = ancestorIds;
         }
         else
         {
-            genreQuery.Parent = parentItem;
-            streamLanguageQuery.Parent = parentItem;
-            tagQuery.Parent = parentItem;
+            context.GenreQuery.Parent = context.ParentItem;
+            context.StreamLanguageQuery.Parent = context.ParentItem;
+            context.TagQuery.Parent = context.ParentItem;
         }
 
-        if ((includeItemTypes.Contains(BaseItemKind.Series) || includeItemTypes.Contains(BaseItemKind.Season))
-            && !includeItemTypes.Contains(BaseItemKind.Episode))
+        if (IsShowWithoutEpisodeType(context.IncludeItemTypes))
         {
             // streams are joined on epsiodes not shows or seasons
-            streamLanguageQuery.IncludeItemTypes = [.. includeItemTypes, BaseItemKind.Episode];
+            context.StreamLanguageQuery.IncludeItemTypes = [.. context.IncludeItemTypes, BaseItemKind.Episode];
         }
 
-        if (includeItemTypes.Length == 1
-            && (includeItemTypes[0] == BaseItemKind.MusicAlbum
-                || includeItemTypes[0] == BaseItemKind.MusicVideo
-                || includeItemTypes[0] == BaseItemKind.MusicArtist
-                || includeItemTypes[0] == BaseItemKind.Audio))
-        {
-            filters.Genres = _libraryManager.GetMusicGenres(genreQuery).Items.Select(i => new NameGuidPair
-            {
-                Name = i.Item.Name,
-                Id = i.Item.Id
-            }).ToArray();
-        }
-        else
-        {
-            filters.Genres = _libraryManager.GetGenres(genreQuery).Items.Select(i => new NameGuidPair
-            {
-                Name = i.Item.Name,
-                Id = i.Item.Id
-            }).ToArray();
-        }
+        filters.Genres = GetGenreOptions(context.IncludeItemTypes, context.GenreQuery);
 
-        filters.Tags = _libraryManager.GetTagNames(tagQuery);
+        filters.Tags = _libraryManager.GetTagNames(context.TagQuery);
 
-        if (includeItemTypes.Contains(BaseItemKind.Movie)
-            || includeItemTypes.Contains(BaseItemKind.Series)
-            || includeItemTypes.Contains(BaseItemKind.Season)
-            || includeItemTypes.Contains(BaseItemKind.Episode))
+        if (HasVideoStreamTypes(context.IncludeItemTypes))
         {
-            filters.AudioLanguages = _libraryManager
-                .GetMediaStreamLanguages(MediaStreamType.Audio, streamLanguageQuery)
-                .Select(language =>
-                {
-                    var culture = _localization.FindLanguageInfo(language);
-                    return new NameValuePair
-                    {
-                        Name = culture is null ? language : $"{culture.DisplayName} ({language})",
-                        Value = language
-                    };
-                })
-                .OrderBy(l => l.Name)
-                .ToArray();
-            filters.SubtitleLanguages = _libraryManager
-                .GetMediaStreamLanguages(MediaStreamType.Subtitle, streamLanguageQuery)
-                .Select(language =>
-                {
-                    var culture = _localization.FindLanguageInfo(language);
-                    return new NameValuePair
-                    {
-                        Name = culture is null ? language : $"{culture.DisplayName} ({language})",
-                        Value = language
-                    };
-                })
-                .OrderBy(l => l.Name)
-                .ToArray();
+            filters.AudioLanguages = GetLanguageOptions(MediaStreamType.Audio, context.StreamLanguageQuery);
+            filters.SubtitleLanguages = GetLanguageOptions(MediaStreamType.Subtitle, context.StreamLanguageQuery);
         }
 
         return filters;
     }
+
+    private static InternalItemsQuery CreateStreamLanguageQuery(FilterQueryInputs inputs)
+    {
+        return new InternalItemsQuery(inputs.User)
+        {
+            // It's possible that different langauges are only available on alternative versions.
+            // To fetch them all, owned items are included.
+            IncludeOwnedItems = true,
+            IncludeItemTypes = inputs.IncludeItemTypes,
+            DtoOptions = new DtoOptions
+            {
+                Fields = Array.Empty<ItemFields>(),
+                EnableImages = false,
+                EnableUserData = false
+            },
+            IsAiring = inputs.IsAiring,
+            IsMovie = inputs.IsMovie,
+            IsSports = inputs.IsSports,
+            IsKids = inputs.IsKids,
+            IsNews = inputs.IsNews,
+            IsSeries = inputs.IsSeries
+        };
+    }
+
+    private readonly record struct FilterQueryContext(BaseItemKind[] IncludeItemTypes, bool? Recursive, BaseItem? ParentItem, InternalItemsQuery GenreQuery, InternalItemsQuery StreamLanguageQuery, InternalItemsQuery TagQuery);
 }

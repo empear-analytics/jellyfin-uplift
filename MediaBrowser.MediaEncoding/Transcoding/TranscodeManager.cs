@@ -382,58 +382,14 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
         await AcquireResources(state, cancellationTokenSource).ConfigureAwait(false);
 
-        if (state.VideoRequest is not null && !EncodingHelper.IsCopyCodec(state.OutputVideoCodec))
-        {
-            var user = userId.IsEmpty() ? null : _userManager.GetUserById(userId);
-            if (user is not null && !user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding))
-            {
-                OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
-
-                throw new ArgumentException("User does not have access to video transcoding.");
-            }
-        }
+        EnsureTranscodingAllowed(state, outputPath, transcodingJobType, userId);
 
         ArgumentException.ThrowIfNullOrEmpty(_mediaEncoder.EncoderPath);
 
         // If subtitles get burned in fonts may need to be extracted from the media file
-        if (state.SubtitleStream is not null && (state.SubtitleDeliveryMethod == SubtitleDeliveryMethod.Encode || state.BaseRequest.AlwaysBurnInSubtitleWhenTranscoding))
-        {
-            if (state.MediaSource.VideoType == VideoType.Dvd || state.MediaSource.VideoType == VideoType.BluRay)
-            {
-                var concatPath = Path.Join(_appPaths.CachePath, "concat", state.MediaSource.Id + ".concat");
-                await _attachmentExtractor.ExtractAllAttachments(concatPath, state.MediaSource, cancellationTokenSource.Token).ConfigureAwait(false);
-            }
-            else
-            {
-                await _attachmentExtractor.ExtractAllAttachments(state.MediaPath, state.MediaSource, cancellationTokenSource.Token).ConfigureAwait(false);
-            }
+        await ExtractFontAttachmentsAsync(state, cancellationTokenSource).ConfigureAwait(false);
 
-            if (state.SubtitleStream.IsExternal && Path.GetExtension(state.SubtitleStream.Path.AsSpan()).Equals(".mks", StringComparison.OrdinalIgnoreCase))
-            {
-                await _attachmentExtractor.ExtractAllAttachments(state.SubtitleStream.Path, state.MediaSource, cancellationTokenSource.Token).ConfigureAwait(false);
-            }
-        }
-
-        var process = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                WindowStyle = ProcessWindowStyle.Hidden,
-                CreateNoWindow = true,
-                UseShellExecute = false,
-
-                // Must consume both stdout and stderr or deadlocks may occur
-                // RedirectStandardOutput = true,
-                StandardErrorEncoding = Encoding.UTF8,
-                RedirectStandardError = true,
-                RedirectStandardInput = true,
-                FileName = _mediaEncoder.EncoderPath,
-                Arguments = commandLineArguments,
-                WorkingDirectory = string.IsNullOrWhiteSpace(workingDirectory) ? string.Empty : workingDirectory,
-                ErrorDialog = false
-            },
-            EnableRaisingEvents = true
-        };
+        var process = CreateFfmpegProcess(commandLineArguments, workingDirectory);
 
         var transcodingJob = OnTranscodeBeginning(
             outputPath,
@@ -487,17 +443,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
         process.Exited += (_, _) => OnFfMpegProcessExited(process, transcodingJob, state);
 
-        try
-        {
-            process.Start();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error starting FFmpeg");
-            OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
-
-            throw;
-        }
+        StartProcessOrFail(process, outputPath, transcodingJobType, state);
 
         _logger.LogDebug("Launched FFmpeg process");
         state.TranscodingJob = transcodingJob;
@@ -505,6 +451,72 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
         // Important - don't await the log task or we won't be able to kill FFmpeg when the user stops playback
         _ = new JobLogger(_logger).StartStreamingLog(state, process.StandardError, logStream);
 
+        await WaitForTranscodeOutputAsync(state, outputPath, transcodingJob, cancellationTokenSource).ConfigureAwait(false);
+
+        if (!transcodingJob.HasExited)
+        {
+            StartThrottler(state, transcodingJob);
+            StartSegmentCleaner(state, transcodingJob);
+        }
+        else if (transcodingJob.ExitCode != 0)
+        {
+            throw new FfmpegException(string.Format(CultureInfo.InvariantCulture, "FFmpeg exited with code {0}", transcodingJob.ExitCode));
+        }
+
+        _logger.LogDebug("StartFfMpeg() finished successfully");
+
+        return transcodingJob;
+    }
+
+    private async Task ExtractFontAttachmentsAsync(StreamState state, CancellationTokenSource cancellationTokenSource)
+    {
+        if (state.SubtitleStream is not null && IsSubtitleBurnedIn(state))
+        {
+            if (state.MediaSource.VideoType == VideoType.Dvd || state.MediaSource.VideoType == VideoType.BluRay)
+            {
+                var concatPath = Path.Join(_appPaths.CachePath, "concat", state.MediaSource.Id + ".concat");
+                await _attachmentExtractor.ExtractAllAttachments(concatPath, state.MediaSource, cancellationTokenSource.Token).ConfigureAwait(false);
+            }
+            else
+            {
+                await _attachmentExtractor.ExtractAllAttachments(state.MediaPath, state.MediaSource, cancellationTokenSource.Token).ConfigureAwait(false);
+            }
+
+            if (state.SubtitleStream.IsExternal && Path.GetExtension(state.SubtitleStream.Path.AsSpan()).Equals(".mks", StringComparison.OrdinalIgnoreCase))
+            {
+                await _attachmentExtractor.ExtractAllAttachments(state.SubtitleStream.Path, state.MediaSource, cancellationTokenSource.Token).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private Process CreateFfmpegProcess(string commandLineArguments, string? workingDirectory)
+    {
+        var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                WindowStyle = ProcessWindowStyle.Hidden,
+                CreateNoWindow = true,
+                UseShellExecute = false,
+
+                // Must consume both stdout and stderr or deadlocks may occur
+                // RedirectStandardOutput = true,
+                StandardErrorEncoding = Encoding.UTF8,
+                RedirectStandardError = true,
+                RedirectStandardInput = true,
+                FileName = _mediaEncoder.EncoderPath,
+                Arguments = commandLineArguments,
+                WorkingDirectory = string.IsNullOrWhiteSpace(workingDirectory) ? string.Empty : workingDirectory,
+                ErrorDialog = false
+            },
+            EnableRaisingEvents = true
+        };
+
+        return process;
+    }
+
+    private async Task WaitForTranscodeOutputAsync(StreamState state, string outputPath, TranscodingJob transcodingJob, CancellationTokenSource cancellationTokenSource)
+    {
         // Wait for the file to exist before proceeding
         var ffmpegTargetFile = state.WaitForPath ?? outputPath;
         _logger.LogDebug("Waiting for the creation of {0}", ffmpegTargetFile);
@@ -524,27 +536,51 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
                 await Task.Delay(1500, cancellationTokenSource.Token).ConfigureAwait(false);
             }
         }
+    }
 
-        if (!transcodingJob.HasExited)
+    private void EnsureTranscodingAllowed(StreamState state, string outputPath, TranscodingJobType transcodingJobType, Guid userId)
+    {
+        if (state.VideoRequest is not null && !EncodingHelper.IsCopyCodec(state.OutputVideoCodec))
         {
-            StartThrottler(state, transcodingJob);
-            StartSegmentCleaner(state, transcodingJob);
+            var user = userId.IsEmpty() ? null : _userManager.GetUserById(userId);
+            if (user is not null && !user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding))
+            {
+                OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
+
+                throw new ArgumentException("User does not have access to video transcoding.");
+            }
         }
-        else if (transcodingJob.ExitCode != 0)
+    }
+
+    private bool SupportsPauseResume()
+    {
+        return _mediaEncoder.IsPkeyPauseSupported
+            || _mediaEncoder.EncoderVersion <= _maxFFmpegCkeyPauseSupported;
+    }
+
+    private static bool IsSubtitleBurnedIn(StreamState state)
+    {
+        return state.SubtitleDeliveryMethod == SubtitleDeliveryMethod.Encode || state.BaseRequest.AlwaysBurnInSubtitleWhenTranscoding;
+    }
+
+    private void StartProcessOrFail(Process process, string outputPath, TranscodingJobType transcodingJobType, StreamState state)
+    {
+        try
         {
-            throw new FfmpegException(string.Format(CultureInfo.InvariantCulture, "FFmpeg exited with code {0}", transcodingJob.ExitCode));
+            process.Start();
         }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error starting FFmpeg");
+            OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
 
-        _logger.LogDebug("StartFfMpeg() finished successfully");
-
-        return transcodingJob;
+            throw;
+        }
     }
 
     private void StartThrottler(StreamState state, TranscodingJob transcodingJob)
     {
-        if (EnableThrottling(state)
-            && (_mediaEncoder.IsPkeyPauseSupported
-                || _mediaEncoder.EncoderVersion <= _maxFFmpegCkeyPauseSupported))
+        if (EnableThrottling(state) && SupportsPauseResume())
         {
             transcodingJob.TranscodingThrottler = new TranscodingThrottler(transcodingJob, _loggerFactory.CreateLogger<TranscodingThrottler>(), _serverConfigurationManager, _fileSystem, _mediaEncoder);
             transcodingJob.TranscodingThrottler.Start();

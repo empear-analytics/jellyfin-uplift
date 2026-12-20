@@ -115,7 +115,7 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
 
         if (_lastProgressMessageTimes.TryGetValue(item.Id, out var lastMessageSendTime))
         {
-            if (IsThrottledProgress(progress, lastMessageSendTime))
+            if (IsProgressThrottled(progress, lastMessageSendTime))
             {
                 return;
             }
@@ -153,6 +153,11 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
             {
             }
         }
+    }
+
+    private static bool IsProgressThrottled(double progress, DateTime lastMessageSendTime)
+    {
+        return progress > 0 && progress < 100 && (DateTime.UtcNow - lastMessageSendTime).TotalMilliseconds < 1000;
     }
 
     private void OnProviderRefreshStarted(object? sender, GenericEventArgs<BaseItem> e)
@@ -245,25 +250,26 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
             _foldersRemovedFrom.Clear();
         }
 
-        if (itemsAdded.Count == 0
-            && itemsUpdated.Count == 0
-            && itemsRemoved.Count == 0
-            && foldersAddedTo.Count == 0
-            && foldersRemovedFrom.Count == 0)
+        var changes = new LibraryChanges(itemsAdded, itemsUpdated, itemsRemoved, foldersAddedTo, foldersRemovedFrom);
+        if (HasNoChanges(changes))
         {
             return;
         }
 
-        await SendChangeNotifications(new LibraryChangeSet(itemsAdded, itemsUpdated, itemsRemoved, foldersAddedTo, foldersRemovedFrom), CancellationToken.None).ConfigureAwait(false);
+        await SendChangeNotifications(changes, CancellationToken.None).ConfigureAwait(false);
     }
 
-    private static bool IsThrottledProgress(double progress, DateTime lastMessageSendTime)
+    private static bool HasNoChanges(LibraryChanges changes)
     {
-        return progress > 0 && progress < 100 && (DateTime.UtcNow - lastMessageSendTime).TotalMilliseconds < 1000;
+        return changes.ItemsAdded.Count == 0
+            && changes.ItemsUpdated.Count == 0
+            && changes.ItemsRemoved.Count == 0
+            && changes.FoldersAddedTo.Count == 0
+            && changes.FoldersRemovedFrom.Count == 0;
     }
 
     private async Task SendChangeNotifications(
-        LibraryChangeSet changes,
+        LibraryChanges changes,
         CancellationToken cancellationToken)
     {
         var userIds = _sessionManager.Sessions
@@ -308,7 +314,7 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
     }
 
     private LibraryUpdateInfo GetLibraryUpdateInfo(
-        LibraryChangeSet changes,
+        LibraryChanges changes,
         Guid userId)
     {
         var user = _userManager.GetUserById(userId);
@@ -410,5 +416,5 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
         _libraryUpdateTimer = null;
     }
 
-    private readonly record struct LibraryChangeSet(List<BaseItem> ItemsAdded, List<BaseItem> ItemsUpdated, List<BaseItem> ItemsRemoved, List<Folder> FoldersAddedTo, List<Folder> FoldersRemovedFrom);
+    private readonly record struct LibraryChanges(List<BaseItem> ItemsAdded, List<BaseItem> ItemsUpdated, List<BaseItem> ItemsRemoved, List<Folder> FoldersAddedTo, List<Folder> FoldersRemovedFrom);
 }

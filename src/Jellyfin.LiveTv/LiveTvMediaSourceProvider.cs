@@ -95,36 +95,41 @@ namespace Jellyfin.LiveTv
 
             foreach (var source in list)
             {
-                source.Type = MediaSourceType.Default;
-                source.BufferMs ??= 1500;
-
-                if (source.RequiresOpening || forceRequireOpening)
-                {
-                    source.RequiresOpening = true;
-                }
-
-                if (source.RequiresOpening)
-                {
-                    var openKeys = new List<string>
-                    {
-                        item.GetType().Name,
-                        item.Id.ToString("N", CultureInfo.InvariantCulture),
-                        source.Id ?? string.Empty
-                    };
-
-                    source.OpenToken = string.Join(StreamIdDelimiter, openKeys);
-                }
-
-                // Dummy this up so that direct play checks can still run
-                if (string.IsNullOrEmpty(source.Path) && source.Protocol == MediaProtocol.Http)
-                {
-                    source.Path = _appHost.GetApiUrlForLocalAccess();
-                }
+                PrepareMediaSource(source, item, forceRequireOpening);
             }
 
             _logger.LogDebug("MediaSources: {@MediaSources}", list);
 
             return list;
+        }
+
+        private void PrepareMediaSource(MediaSourceInfo source, BaseItem item, bool forceRequireOpening)
+        {
+            source.Type = MediaSourceType.Default;
+            source.BufferMs ??= 1500;
+
+            if (source.RequiresOpening || forceRequireOpening)
+            {
+                source.RequiresOpening = true;
+            }
+
+            if (source.RequiresOpening)
+            {
+                var openKeys = new List<string>
+                {
+                    item.GetType().Name,
+                    item.Id.ToString("N", CultureInfo.InvariantCulture),
+                    source.Id ?? string.Empty
+                };
+
+                source.OpenToken = string.Join(StreamIdDelimiter, openKeys);
+            }
+
+            // Dummy this up so that direct play checks can still run
+            if (string.IsNullOrEmpty(source.Path) && source.Protocol == MediaProtocol.Http)
+            {
+                source.Path = _appHost.GetApiUrlForLocalAccess();
+            }
         }
 
         /// <inheritdoc />
@@ -144,6 +149,30 @@ namespace Jellyfin.LiveTv
             // Not all of the plugins are setting this
             mediaSource.IsInfiniteStream = true;
 
+            FillDefaultMediaStreams(mediaSource, isVideo);
+
+            // Clean some bad data coming from providers
+            ClearNonPositiveStreamValues(mediaSource);
+
+            var indexCount = mediaSource.MediaStreams.Select(i => i.Index).Distinct().Count();
+
+            // If there are duplicate stream indexes, set them all to unknown
+            if (indexCount != mediaSource.MediaStreams.Count)
+            {
+                foreach (var stream in mediaSource.MediaStreams)
+                {
+                    stream.Index = -1;
+                }
+            }
+
+            // Set the total bitrate if not already supplied
+            mediaSource.InferTotalBitrate();
+
+            ApplyNonDefaultServiceSettings(mediaSource, service);
+        }
+
+        private static void FillDefaultMediaStreams(MediaSourceInfo mediaSource, bool isVideo)
+        {
             if (mediaSource.MediaStreams.Count == 0)
             {
                 if (isVideo)
@@ -179,29 +208,13 @@ namespace Jellyfin.LiveTv
                     };
                 }
             }
+        }
 
-            // Clean some bad data coming from providers
+        private static void ClearNonPositiveStreamValues(MediaSourceInfo mediaSource)
+        {
             foreach (var stream in mediaSource.MediaStreams)
             {
-                if (stream.BitRate is <= 0)
-                {
-                    stream.BitRate = null;
-                }
-
-                if (stream.Channels is <= 0)
-                {
-                    stream.Channels = null;
-                }
-
-                if (stream.AverageFrameRate is <= 0)
-                {
-                    stream.AverageFrameRate = null;
-                }
-
-                if (stream.RealFrameRate is <= 0)
-                {
-                    stream.RealFrameRate = null;
-                }
+                ClearNonPositiveBitrateAndRates(stream);
 
                 if (stream.Width is <= 0)
                 {
@@ -223,21 +236,33 @@ namespace Jellyfin.LiveTv
                     stream.Level = null;
                 }
             }
+        }
 
-            var indexCount = mediaSource.MediaStreams.Select(i => i.Index).Distinct().Count();
-
-            // If there are duplicate stream indexes, set them all to unknown
-            if (indexCount != mediaSource.MediaStreams.Count)
+        private static void ClearNonPositiveBitrateAndRates(MediaStream stream)
+        {
+            if (stream.BitRate is <= 0)
             {
-                foreach (var stream in mediaSource.MediaStreams)
-                {
-                    stream.Index = -1;
-                }
+                stream.BitRate = null;
             }
 
-            // Set the total bitrate if not already supplied
-            mediaSource.InferTotalBitrate();
+            if (stream.Channels is <= 0)
+            {
+                stream.Channels = null;
+            }
 
+            if (stream.AverageFrameRate is <= 0)
+            {
+                stream.AverageFrameRate = null;
+            }
+
+            if (stream.RealFrameRate is <= 0)
+            {
+                stream.RealFrameRate = null;
+            }
+        }
+
+        private static void ApplyNonDefaultServiceSettings(MediaSourceInfo mediaSource, ILiveTvService service)
+        {
             if (service is not DefaultLiveTvService)
             {
                 mediaSource.SupportsTranscoding = true;
