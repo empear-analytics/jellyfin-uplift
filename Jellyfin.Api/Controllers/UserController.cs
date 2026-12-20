@@ -631,12 +631,7 @@ public class UserController : BaseJellyfinApiController
 
         if (filterByDevice)
         {
-            var deviceId = User.GetDeviceId();
-
-            if (!string.IsNullOrWhiteSpace(deviceId))
-            {
-                users = users.Where(i => _deviceManager.CanAccessDevice(i, deviceId));
-            }
+            users = FilterByDevice(users);
         }
 
         if (filterByNetwork)
@@ -652,5 +647,17 @@ public class UserController : BaseJellyfinApiController
             .Select(i => _userManager.GetUserDto(i, HttpContext.GetNormalizedRemoteIP().ToString()));
 
         return result;
+    }
+
+    private IEnumerable<User> FilterByDevice(IEnumerable<User> users)
+    {
+        var deviceId = User.GetDeviceId();
+
+        if (!string.IsNullOrWhiteSpace(deviceId))
+        {
+            users = users.Where(i => _deviceManager.CanAccessDevice(i, deviceId));
+        }
+
+        return users;
     }
 }
