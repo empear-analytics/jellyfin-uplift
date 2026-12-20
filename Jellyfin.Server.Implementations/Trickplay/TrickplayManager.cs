@@ -342,20 +342,10 @@ public partial class TrickplayManager : ITrickplayManager
                 return;
             }
 
-            if (!libraryOptions.EnableTrickplayImageExtraction || replace)
+            var cleanup = new TrickplayCleanup(libraryOptions, video, trickplayDirectory, replace);
+            if (await PruneExistingTrickplayAsync(dbContext, cleanup, cancellationToken).ConfigureAwait(false))
             {
-                // Prune existing data
-                ClearTrickplayDirectory(trickplayDirectory);
-
-                await dbContext.TrickplayInfos
-                        .Where(i => i.ItemId.Equals(video.Id))
-                        .ExecuteDeleteAsync(cancellationToken)
-                        .ConfigureAwait(false);
-
-                if (!replace)
-                {
-                    return;
-                }
+                return;
             }
 
             _logger.LogDebug("Trickplay refresh for {ItemId} (replace existing: {Replace})", video.Id, replace);
@@ -385,6 +375,27 @@ public partial class TrickplayManager : ITrickplayManager
                 RemoveTrickplayFolders(video, foldersToRemove);
             }
         }
+    }
+
+    private async Task<bool> PruneExistingTrickplayAsync(JellyfinDbContext dbContext, TrickplayCleanup cleanup, CancellationToken cancellationToken)
+    {
+        if (!cleanup.LibraryOptions.EnableTrickplayImageExtraction || cleanup.Replace)
+        {
+            // Prune existing data
+            ClearTrickplayDirectory(cleanup.TrickplayDirectory);
+
+            await dbContext.TrickplayInfos
+                    .Where(i => i.ItemId.Equals(cleanup.Video.Id))
+                    .ExecuteDeleteAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
+            if (!cleanup.Replace)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void EnsureMinimumTrickplayInterval(TrickplayOptions options)
@@ -992,6 +1003,8 @@ public partial class TrickplayManager : ITrickplayManager
     }
 
     private readonly record struct DiscoveredThumbnails(int Interval, int ThumbnailCount);
+
+    private readonly record struct TrickplayCleanup(LibraryOptions LibraryOptions, Video Video, string TrickplayDirectory, bool Replace);
 
     private readonly record struct TrickplayRefreshSettings(bool Replace, int Width, TrickplayOptions Options, bool SaveWithMedia);
 }
