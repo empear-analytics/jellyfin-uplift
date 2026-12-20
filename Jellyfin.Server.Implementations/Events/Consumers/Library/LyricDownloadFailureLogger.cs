@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations.Entities;
@@ -60,21 +61,21 @@ public class LyricDownloadFailureLogger : IEventConsumer<LyricDownloadFailureEve
 
         if (item is IHasAlbumArtist hasAlbumArtist)
         {
-            var artists = hasAlbumArtist.AlbumArtists;
-
-            if (artists.Count > 0)
-            {
-                name = artists[0] + " - " + name;
-            }
+            name = PrependFirstArtist(name, hasAlbumArtist.AlbumArtists);
         }
         else if (item is IHasArtist hasArtist)
         {
-            var artists = hasArtist.Artists;
+            name = PrependFirstArtist(name, hasArtist.Artists);
+        }
 
-            if (artists.Count > 0)
-            {
-                name = artists[0] + " - " + name;
-            }
+        return name;
+    }
+
+    private static string PrependFirstArtist(string name, IReadOnlyList<string> artists)
+    {
+        if (artists.Count > 0)
+        {
+            name = artists[0] + " - " + name;
         }
 
         return name;
