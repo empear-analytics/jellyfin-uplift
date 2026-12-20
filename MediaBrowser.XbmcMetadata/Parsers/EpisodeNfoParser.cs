@@ -171,24 +171,21 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                     break;
-                case "airsbefore_episode":
-                case "displayepisode":
+                case "airsbefore_episode" or "displayepisode":
                     if (reader.TryReadInt(out var airsBeforeEpisode))
                     {
                         item.AirsBeforeEpisodeNumber = airsBeforeEpisode;
                     }
 
                     break;
-                case "airsafter_season":
-                case "displayafterseason":
+                case "airsafter_season" or "displayafterseason":
                     if (reader.TryReadInt(out var airsAfterSeason))
                     {
                         item.AirsAfterSeasonNumber = airsAfterSeason;
                     }
 
                     break;
-                case "airsbefore_season":
-                case "displayseason":
+                case "airsbefore_season" or "displayseason":
                     if (reader.TryReadInt(out var airsBeforeSeason))
                     {
                         item.AirsBeforeSeasonNumber = airsBeforeSeason;
