@@ -615,23 +615,7 @@ namespace Jellyfin.Server.Implementations.Users
                 // Update LastActivityDate and LastLoginDate, then save
                 if (success)
                 {
-                    if (isUserSession)
-                    {
-                        var date = DateTime.UtcNow;
-                        await dbContext.Users
-                            .Where(e => e.Id == user.Id)
-                            .ExecuteUpdateAsync(e => e
-                                .SetProperty(f => f.LastActivityDate, date)
-                                .SetProperty(f => f.LastLoginDate, date))
-                            .ConfigureAwait(false);
-
-                        // ExecuteUpdateAsync bypasses the change tracker, so keep the
-                        // returned entity in sync. Otherwise SessionManager.LogSessionActivity
-                        // saves this (stale) entity in full and reverts LastLoginDate.
-                        user.LastActivityDate = date;
-                        user.LastLoginDate = date;
-                    }
-
+                    await UpdateSessionLoginDatesAsync(dbContext, user, isUserSession).ConfigureAwait(false);
                     await dbContext.Users
                         .Where(e => e.Id == user.Id)
                         .ExecuteUpdateAsync(e => e.SetProperty(f => f.InvalidLoginAttemptCount, 0))
@@ -1124,6 +1108,26 @@ namespace Jellyfin.Server.Implementations.Users
                     username,
                     remoteEndPoint);
                 throw new SecurityException("User is not allowed access at this time.");
+            }
+        }
+
+        private async Task UpdateSessionLoginDatesAsync(JellyfinDbContext dbContext, User user, bool isUserSession)
+        {
+            if (isUserSession)
+            {
+                var date = DateTime.UtcNow;
+                await dbContext.Users
+                    .Where(e => e.Id == user.Id)
+                    .ExecuteUpdateAsync(e => e
+                        .SetProperty(f => f.LastActivityDate, date)
+                        .SetProperty(f => f.LastLoginDate, date))
+                    .ConfigureAwait(false);
+
+                // ExecuteUpdateAsync bypasses the change tracker, so keep the
+                // returned entity in sync. Otherwise SessionManager.LogSessionActivity
+                // saves this (stale) entity in full and reverts LastLoginDate.
+                user.LastActivityDate = date;
+                user.LastLoginDate = date;
             }
         }
 
