@@ -23,7 +23,7 @@ namespace MediaBrowser.Model.Cryptography
             hashString = hashString[1..];
 
             int nextSegment = hashString.IndexOf('$');
-            if (hashString.IsEmpty || nextSegment == 0)
+            if (IsMissingId(hashString, nextSegment))
             {
                 throw new FormatException("Hash string must contain a valid id");
             }
@@ -56,6 +56,11 @@ namespace MediaBrowser.Model.Cryptography
             }
 
             return ParseSaltAndHash(id, hashString, nextSegment, parameters);
+        }
+
+        private static bool IsMissingId(ReadOnlySpan<char> hashString, int nextSegment)
+        {
+            return hashString.IsEmpty || nextSegment == 0;
         }
 
         private static Dictionary<string, string>? ParseParameters(ReadOnlySpan<char> parametersSpan)
