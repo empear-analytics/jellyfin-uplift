@@ -84,7 +84,7 @@ public partial class TrickplayManager : ITrickplayManager
     public async Task MoveGeneratedTrickplayDataAsync(Video video, LibraryOptions libraryOptions, CancellationToken cancellationToken)
     {
         var options = _config.Configuration.TrickplayOptions;
-        if (libraryOptions is null || !libraryOptions.EnableTrickplayImageExtraction || !CanGenerateTrickplay(video, options.Interval))
+        if (IsTrickplayExtractionUnavailable(libraryOptions, video, options))
         {
             return;
         }
@@ -108,6 +108,11 @@ public partial class TrickplayManager : ITrickplayManager
                 MoveTrickplayImages(video, mediaOutputDir, localOutputDir);
             }
         }
+    }
+
+    private bool IsTrickplayExtractionUnavailable(LibraryOptions libraryOptions, Video video, TrickplayOptions options)
+    {
+        return libraryOptions is null || !libraryOptions.EnableTrickplayImageExtraction || !CanGenerateTrickplay(video, options.Interval);
     }
 
     private void MoveTrickplayImages(Video video, DirectoryInfo sourceDir, DirectoryInfo destinationDir)
