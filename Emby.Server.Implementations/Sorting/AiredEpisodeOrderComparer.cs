@@ -1,6 +1,7 @@
 #pragma warning disable CS1591
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using Jellyfin.Data.Enums;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
@@ -79,12 +80,17 @@ namespace Emby.Server.Implementations.Sorting
             var yValue = ((y.ParentIndexNumber ?? -1) * 1000) + (y.IndexNumber ?? -1);
             var comparisonResult = xValue.CompareTo(yValue);
             // If equal, compare premiere dates
-            if (comparisonResult == 0 && x.PremiereDate.HasValue && y.PremiereDate.HasValue)
+            if (comparisonResult == 0 && HasBothPremiereDates(x.PremiereDate, y.PremiereDate))
             {
                 comparisonResult = DateTime.Compare(x.PremiereDate.Value, y.PremiereDate.Value);
             }
 
             return comparisonResult;
+        }
+
+        private static bool HasBothPremiereDates([NotNullWhen(true)] DateTime? x, [NotNullWhen(true)] DateTime? y)
+        {
+            return x.HasValue && y.HasValue;
         }
     }
 }
