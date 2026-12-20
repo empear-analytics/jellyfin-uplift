@@ -1374,9 +1374,7 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             Path = path.ToString()
         };
 
-        if (long.TryParse(dateModified, CultureInfo.InvariantCulture, out var ticks)
-            && ticks >= DateTime.MinValue.Ticks
-            && ticks <= DateTime.MaxValue.Ticks)
+        if (IsValidImageTicks(dateModified, out var ticks))
         {
             image.DateModified = new DateTime(ticks, DateTimeKind.Utc);
         }
@@ -1415,8 +1413,7 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
 
             ReadOnlySpan<char> heightSpan = value[..nextSegment];
 
-            if (int.TryParse(widthSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var width)
-                && int.TryParse(heightSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var height))
+            if (TryParseImageSize(widthSpan, heightSpan, out var width, out var height))
             {
                 image.Width = width;
                 image.Height = height;
@@ -1430,6 +1427,21 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
         }
 
         return image;
+    }
+
+    private static bool IsValidImageTicks(ReadOnlySpan<char> dateModified, out long ticks)
+    {
+        return long.TryParse(dateModified, CultureInfo.InvariantCulture, out ticks)
+            && ticks >= DateTime.MinValue.Ticks
+            && ticks <= DateTime.MaxValue.Ticks;
+    }
+
+    private static bool TryParseImageSize(ReadOnlySpan<char> widthSpan, ReadOnlySpan<char> heightSpan, out int width, out int height)
+    {
+        width = default;
+        height = default;
+        return int.TryParse(widthSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out width)
+            && int.TryParse(heightSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out height);
     }
 
     private static string ReadBlurHash(ReadOnlySpan<char> value, char delimiter)
