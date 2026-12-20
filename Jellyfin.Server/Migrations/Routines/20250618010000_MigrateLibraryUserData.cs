@@ -53,20 +53,7 @@ internal class MigrateLibraryUserData : IAsyncMigrationRoutine
         var dbContext = await _provider.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (dbContext.ConfigureAwait(false))
         {
-            if (!await dbContext.BaseItems.AnyAsync(e => e.Id == BaseItemRepository.PlaceholderId, cancellationToken).ConfigureAwait(false))
-            {
-                // the placeholder baseitem has been deleted by the librarydb migration so we need to readd it.
-                await dbContext.BaseItems.AddAsync(
-                    new Database.Implementations.Entities.BaseItemEntity()
-                    {
-                        Id = BaseItemRepository.PlaceholderId,
-                        Type = "PLACEHOLDER",
-                        Name = "This is a placeholder item for UserData that has been detacted from its original item"
-                    },
-                    cancellationToken)
-                    .ConfigureAwait(false);
-                await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await EnsurePlaceholderItemAsync(dbContext, cancellationToken).ConfigureAwait(false);
 
             var users = dbContext.Users.AsNoTracking().ToArray();
             var userIdBlacklist = new HashSet<int>();
@@ -117,6 +104,24 @@ internal class MigrateLibraryUserData : IAsyncMigrationRoutine
             }
 
             _logger.LogInformation("Try saving {NewSaved} UserData entries.", dbContext.UserData.Local.Count);
+            await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task EnsurePlaceholderItemAsync(JellyfinDbContext dbContext, CancellationToken cancellationToken)
+    {
+        if (!await dbContext.BaseItems.AnyAsync(e => e.Id == BaseItemRepository.PlaceholderId, cancellationToken).ConfigureAwait(false))
+        {
+            // the placeholder baseitem has been deleted by the librarydb migration so we need to readd it.
+            await dbContext.BaseItems.AddAsync(
+                new Database.Implementations.Entities.BaseItemEntity()
+                {
+                    Id = BaseItemRepository.PlaceholderId,
+                    Type = "PLACEHOLDER",
+                    Name = "This is a placeholder item for UserData that has been detacted from its original item"
+                },
+                cancellationToken)
+                .ConfigureAwait(false);
             await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
