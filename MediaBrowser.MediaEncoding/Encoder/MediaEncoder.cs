@@ -781,7 +781,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
                 var file = _fileSystem.GetFileInfo(tempExtractPath);
 
-                if (processWrapper.ExitCode > 0 || !file.Exists || file.Length == 0)
+                if (IsImageExtractionFailed(processWrapper.ExitCode, file))
                 {
                     throw new FfmpegException(string.Format(CultureInfo.InvariantCulture, "ffmpeg image extraction failed for {0}", inputPath));
                 }
@@ -812,6 +812,11 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 process.Kill(true);
                 throw new FfmpegException(string.Format(CultureInfo.InvariantCulture, "ffmpeg image extraction timed out for {0} after {1}ms", inputPath, timeoutMs), ex);
             }
+        }
+
+        private static bool IsImageExtractionFailed(int? exitCode, FileSystemMetadata file)
+        {
+            return exitCode > 0 || !file.Exists || file.Length == 0;
         }
 
         private static string GetThumbnailScaler(Video3DFormat? threedFormat)
