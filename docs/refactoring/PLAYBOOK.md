@@ -2138,6 +2138,95 @@ which Recipes XL and EH did not reach). Added by a task agent (Claude Code, Clau
 
 ---
 
+## Recipe LV - Extract a Whole Loop Body That Carries One Value
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Deep, Nested Complexity* or *Complex Method* on a
+method whose bumps stand in the body of a loop, and the body (the whole of it) ends some paths in
+`continue`, and assigns exactly one local declared outside the loop (a value the iterations carry, such as
+the pending header line of a list parser) that the next iteration or later code reads.
+
+**Not covered by:** Recipe LB, whose body assigns no local read later (the helper returns nothing); Recipe XR
+(step 6), a result struct for two or three locals, where one carried value needs no struct; Recipe CI, whose
+block is not the whole body and writes no local read later; Recipe E, which cannot move a `continue`.
+
+**How:**
+
+1. Move the whole body of the loop to a new `private` method (`private static` when it uses no instance
+   member) that returns the type of the carried local, placed after the current method as in Recipe E step 2.
+2. The loop variable, the carried local and every other local the body reads become parameters (at most four,
+   or a Recipe CX context for the values the body only reads). The body's own locals stay declared inside.
+3. Each `continue;` that targets this loop becomes `return x;`, where `x` is the carried local (now a
+   parameter of the helper, assigned in the body as before); a `continue;` that follows an assignment
+   `x = v;` keeps the assignment and then returns `x`. A `continue;` inside a loop of the body's own is
+   untouched. The end of the body is `return x;`.
+4. The loop body becomes the single statement `x = Helper(...);`, with the carried local passed in as its
+   own argument.
+5. When the body contains `await`, the method is `async Task<T>` and the call is awaited, with every
+   `.ConfigureAwait(false)` kept (Recipe E step 5); the call-site `x = await Helper(...)` ends in
+   `.ConfigureAwait(false)` when all of the body's awaits do.
+
+**Only when:** no `catch` or `finally` outside the loop reads `x` (if the body throws after assigning `x`,
+the original leaves `x` updated and the helper would leave the caller's `x` at its old value); the body assigns no local declared outside the loop body other than `x` (it may change objects
+it is passed, such as a list, as Recipe E step 8 allows); it contains no `break` that targets the loop, no
+`return`, `yield` or `goto`; `x` is not captured by a lambda or local function and not passed as `ref` or
+`out`; a `foreach` loop variable is read only; a body that reads a `ref` struct, `Span` or `in`/`ref` local
+cannot move into an `async` helper; the call-site `await` never introduces a `true` or default
+`ConfigureAwait` hop.
+
+**Before** (`M3uParser.GetChannelsAsync`; `extInf` is the carried local):
+
+```csharp
+await foreach (var line in reader.ReadAllLinesAsync().ConfigureAwait(false))
+{
+    var trimmedLine = line.Trim();
+    if (string.IsNullOrWhiteSpace(trimmedLine))
+    {
+        continue;
+    }
+    // ... a header line sets extInf; a URL line adds a channel, and sets extInf = string.Empty,
+    // and for an invalid URL logs, sets extInf = string.Empty and continues
+}
+```
+
+**After:**
+
+```csharp
+var listing = new ChannelListing(channelIdPrefix, tunerHostId);
+
+await foreach (var line in reader.ReadAllLinesAsync().ConfigureAwait(false))
+{
+    extInf = ReadChannelLine(line, extInf, channels, listing);
+}
+
+private string ReadChannelLine(string line, string extInf, List<ChannelInfo> channels, ChannelListing listing)
+{
+    var trimmedLine = line.Trim();
+    if (string.IsNullOrWhiteSpace(trimmedLine))
+    {
+        return extInf;
+    }
+    // ... unchanged; the invalid-URL path reads extInf = string.Empty; return extInf;
+    return extInf;
+}
+```
+
+**Careful:** a `continue` and a `return x;` at the end of the body both end the iteration with the same
+value of `x` as the original left in the local, so the next iteration starts from it. The loop header runs
+exactly as before. The helper is a bump of its own only if the body still holds several nested blocks; the
+step must score `UP`.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs times
+two models (a synchronous list parser with a carried header, three `continue` paths and a log of every effect;
+an `async` body with `ConfigureAwait(false)`, a carried counter reset on one `continue` path and an exception
+thrown at a random call, compared on result, effect log, call count and exception message): 50,000
+comparisons, 0 failures.
+
+**Provenance:** 2026-12-20, `M3uParser.GetChannelsAsync` (Bumpy Road with two bumps and cc 11: the loop body
+carries `extInf` and continues on three paths, so Recipes LB, CI and XR refused it; 8.41 to 8.81 with the
+helper). Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2349,3 +2438,5 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe EH (amendment): step 3 also admits a block whose every `return` returns the same result-building expression (`NotFound()`, `new ContentResult()`), evaluated at the call site. | `ImageController.GetImageResult` (the not-modified checks, `return new ContentResult();` twice) and `EnvironmentController.ValidatePath`. Compared with the originals on 20,000 random inputs (branch flags and counters, effect log including the evaluation of the returned expression), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe PA (new): a chain of branches that each hold one nested `if (c) { A }` with the same action becomes a predicate returning the inner conditions, and the original runs `A` once. | `SyncPlayAccessHandler.HandleGroupRequirement`: Bumpy Road Ahead (3 bumps), 9.84 to 10.00. Compiled under warnings as errors and compared with the original on 20,000 random inputs (non-exclusive outer conditions, effect log of every evaluation and action), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipes PA, D (Action<T> form, Try-helper prefix), XR amendment: preconditions tightened (chain is the method's tail, nested `if` has no `else`, `A` uses no condition variable, no `await` in a condition; `Action<T>` statement returns `void` and has no `await`/`ref`/`out`/mutable capture; Try-helper not `async`, `[NotNullWhen]` only where the original guarded; XR `break` rule targets an enclosing loop). | Independent review of the first uses (`SyncPlayAccessHandler`, `PluginsController`, `UserLibraryController`, `LibraryController`, `SplashscreenBuilder`): the uses all comply; the text left gaps. Wording only. |
+| 2026-12-20 | Recipe LV (new): move the whole body of a loop that carries one local value into a method returning that value, each `continue;` becoming `return x;`; the call site is `x = Helper(...);`. | `M3uParser.GetChannelsAsync`: the body carries `extInf` and continues on three paths, so LB (no written local read later), CI (not the whole body, no written local read later) and XR (a struct for two or three locals) did not apply; 8.41 to 8.81. Compiled under warnings as errors and compared with the original on 25,000 random inputs times two models (sync list parser with an effect log; `async` body with `ConfigureAwait(false)` and an exception at a random call): 50,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe LV: *Only when* refuses a `catch` or `finally` outside the loop that reads the carried value, and step 5 names the call-site `ConfigureAwait`; the XR *Not covered by* wording is repaired. | Independent review of the first use (`M3uParser.GetChannelsAsync`): the use complies; the text left gaps. Wording only. |

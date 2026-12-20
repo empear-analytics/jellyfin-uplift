@@ -90,25 +90,7 @@ namespace Jellyfin.Server.Implementations.Security
                 auth.TryGetValue("Token", out token);
             }
 
-            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
-            {
-                token = headers["X-Emby-Token"];
-            }
-
-            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
-            {
-                token = headers["X-MediaBrowser-Token"];
-            }
-
-            if (string.IsNullOrEmpty(token))
-            {
-                token = queryString["ApiKey"];
-            }
-
-            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
-            {
-                token = queryString["api_key"];
-            }
+            token = ResolveFallbackToken(token, headers, queryString);
 
             var authInfo = new AuthorizationInfo
             {
@@ -134,90 +116,132 @@ namespace Jellyfin.Server.Implementations.Security
 
                 if (device is not null)
                 {
-                    authInfo.IsAuthenticated = true;
-                    var updateToken = false;
-
-                    // TODO: Remove these checks for IsNullOrWhiteSpace
-                    if (string.IsNullOrWhiteSpace(authInfo.Client))
-                    {
-                        authInfo.Client = device.AppName;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
-                    {
-                        authInfo.DeviceId = device.DeviceId;
-                    }
-
-                    // Temporary. TODO - allow clients to specify that the token has been shared with a casting device
-                    var allowTokenInfoUpdate = !authInfo.Client.Contains("chromecast", StringComparison.OrdinalIgnoreCase);
-
-                    if (string.IsNullOrWhiteSpace(authInfo.Device))
-                    {
-                        authInfo.Device = device.DeviceName;
-                    }
-                    else if (!string.Equals(authInfo.Device, device.DeviceName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (allowTokenInfoUpdate)
-                        {
-                            updateToken = true;
-                            device.DeviceName = authInfo.Device;
-                        }
-                    }
-
-                    if (string.IsNullOrWhiteSpace(authInfo.Version))
-                    {
-                        authInfo.Version = device.AppVersion;
-                    }
-                    else if (!string.Equals(authInfo.Version, device.AppVersion, StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (allowTokenInfoUpdate)
-                        {
-                            updateToken = true;
-                            device.AppVersion = authInfo.Version;
-                        }
-                    }
-
-                    if ((DateTime.UtcNow - device.DateLastActivity).TotalMinutes > 3)
-                    {
-                        device.DateLastActivity = DateTime.UtcNow;
-                        updateToken = true;
-                    }
-
-                    authInfo.User = _userManager.GetUserById(device.UserId);
-
-                    if (updateToken)
-                    {
-                        await _deviceManager.UpdateDevice(device).ConfigureAwait(false);
-                    }
+                    await ApplyDeviceAuthorization(authInfo, device).ConfigureAwait(false);
                 }
                 else
                 {
-                    var key = await dbContext.ApiKeys.FirstOrDefaultAsync(apiKey => apiKey.AccessToken == token).ConfigureAwait(false);
-                    if (key is not null)
-                    {
-                        authInfo.IsAuthenticated = true;
-                        authInfo.Client = key.Name;
-                        authInfo.Token = key.AccessToken;
-                        if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
-                        {
-                            authInfo.DeviceId = _serverApplicationHost.SystemId;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(authInfo.Device))
-                        {
-                            authInfo.Device = _serverApplicationHost.Name;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(authInfo.Version))
-                        {
-                            authInfo.Version = _serverApplicationHost.ApplicationVersionString;
-                        }
-
-                        authInfo.IsApiKey = true;
-                    }
+                    await ApplyApiKeyAuthorization(dbContext, authInfo, token).ConfigureAwait(false);
                 }
 
                 return authInfo;
+            }
+        }
+
+        private string? ResolveFallbackToken(string? token, IHeaderDictionary headers, IQueryCollection queryString)
+        {
+            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
+            {
+                token = headers["X-Emby-Token"];
+            }
+
+            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
+            {
+                token = headers["X-MediaBrowser-Token"];
+            }
+
+            if (string.IsNullOrEmpty(token))
+            {
+                token = queryString["ApiKey"];
+            }
+
+            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
+            {
+                token = queryString["api_key"];
+            }
+
+            return token;
+        }
+
+        private async Task ApplyDeviceAuthorization(AuthorizationInfo authInfo, Jellyfin.Database.Implementations.Entities.Security.Device device)
+        {
+            authInfo.IsAuthenticated = true;
+            var updateToken = false;
+
+            // TODO: Remove these checks for IsNullOrWhiteSpace
+            if (string.IsNullOrWhiteSpace(authInfo.Client))
+            {
+                authInfo.Client = device.AppName;
+            }
+
+            if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
+            {
+                authInfo.DeviceId = device.DeviceId;
+            }
+
+            // Temporary. TODO - allow clients to specify that the token has been shared with a casting device
+            var allowTokenInfoUpdate = !authInfo.Client.Contains("chromecast", StringComparison.OrdinalIgnoreCase);
+
+            updateToken = ApplyDeviceName(authInfo, device, allowTokenInfoUpdate, updateToken);
+
+            if (string.IsNullOrWhiteSpace(authInfo.Version))
+            {
+                authInfo.Version = device.AppVersion;
+            }
+            else if (!string.Equals(authInfo.Version, device.AppVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                if (allowTokenInfoUpdate)
+                {
+                    updateToken = true;
+                    device.AppVersion = authInfo.Version;
+                }
+            }
+
+            if ((DateTime.UtcNow - device.DateLastActivity).TotalMinutes > 3)
+            {
+                device.DateLastActivity = DateTime.UtcNow;
+                updateToken = true;
+            }
+
+            authInfo.User = _userManager.GetUserById(device.UserId);
+
+            if (updateToken)
+            {
+                await _deviceManager.UpdateDevice(device).ConfigureAwait(false);
+            }
+        }
+
+        private static bool ApplyDeviceName(AuthorizationInfo authInfo, Jellyfin.Database.Implementations.Entities.Security.Device device, bool allowTokenInfoUpdate, bool updateToken)
+        {
+            if (string.IsNullOrWhiteSpace(authInfo.Device))
+            {
+                authInfo.Device = device.DeviceName;
+            }
+            else if (!string.Equals(authInfo.Device, device.DeviceName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (allowTokenInfoUpdate)
+                {
+                    updateToken = true;
+                    device.DeviceName = authInfo.Device;
+                }
+            }
+
+            return updateToken;
+        }
+
+        private async Task ApplyApiKeyAuthorization(JellyfinDbContext dbContext, AuthorizationInfo authInfo, string? token)
+        {
+            var key = await dbContext.ApiKeys.FirstOrDefaultAsync(apiKey => apiKey.AccessToken == token).ConfigureAwait(false);
+            if (key is not null)
+            {
+                authInfo.IsAuthenticated = true;
+                authInfo.Client = key.Name;
+                authInfo.Token = key.AccessToken;
+                if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
+                {
+                    authInfo.DeviceId = _serverApplicationHost.SystemId;
+                }
+
+                if (string.IsNullOrWhiteSpace(authInfo.Device))
+                {
+                    authInfo.Device = _serverApplicationHost.Name;
+                }
+
+                if (string.IsNullOrWhiteSpace(authInfo.Version))
+                {
+                    authInfo.Version = _serverApplicationHost.ApplicationVersionString;
+                }
+
+                authInfo.IsApiKey = true;
             }
         }
 
@@ -283,28 +307,10 @@ namespace Jellyfin.Server.Implementations.Security
             int i;
             for (i = 0; i < authorizationHeader.Length; i++)
             {
-                var token = authorizationHeader[i];
-                if (token == '"' || token == ',')
-                {
-                    // Applying a XOR logic to evaluate whether it is opening or closing a value
-                    escaped = (!escaped) == (token == '"');
-                    if (token == ',' && !escaped)
-                    {
-                        // Meeting a comma after a closing escape char means the value is complete
-                        if (start < i)
-                        {
-                            result[key] = WebUtility.UrlDecode(authorizationHeader[start..i].Trim('"').ToString());
-                            key = string.Empty;
-                        }
-
-                        start = i + 1;
-                    }
-                }
-                else if (!escaped && token == '=')
-                {
-                    key = authorizationHeader[start..i].Trim().ToString();
-                    start = i + 1;
-                }
+                var step = ParseHeaderCharacter(authorizationHeader, i, result, new HeaderParseState(escaped, start, key));
+                escaped = step.Escaped;
+                start = step.Start;
+                key = step.Key;
             }
 
             // Add last value
@@ -315,5 +321,38 @@ namespace Jellyfin.Server.Implementations.Security
 
             return result;
         }
+
+        private static HeaderParseState ParseHeaderCharacter(ReadOnlySpan<char> authorizationHeader, int i, Dictionary<string, string> result, HeaderParseState current)
+        {
+            var escaped = current.Escaped;
+            var start = current.Start;
+            var key = current.Key;
+            var token = authorizationHeader[i];
+            if (token == '"' || token == ',')
+            {
+                // Applying a XOR logic to evaluate whether it is opening or closing a value
+                escaped = (!escaped) == (token == '"');
+                if (token == ',' && !escaped)
+                {
+                    // Meeting a comma after a closing escape char means the value is complete
+                    if (start < i)
+                    {
+                        result[key] = WebUtility.UrlDecode(authorizationHeader[start..i].Trim('"').ToString());
+                        key = string.Empty;
+                    }
+
+                    start = i + 1;
+                }
+            }
+            else if (!escaped && token == '=')
+            {
+                key = authorizationHeader[start..i].Trim().ToString();
+                start = i + 1;
+            }
+
+            return new HeaderParseState(escaped, start, key);
+        }
+
+        private readonly record struct HeaderParseState(bool Escaped, int Start, string Key);
     }
 }

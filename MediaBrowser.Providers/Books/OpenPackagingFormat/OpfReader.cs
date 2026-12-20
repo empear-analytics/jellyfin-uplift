@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -71,6 +72,16 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
                 return coverImageId;
             }
 
+            return ReadMetaCoverPath(opfRootDirectory);
+        }
+
+        private static bool IsValidImageManifest(XmlNode? manifest, [NotNullWhen(true)] string? mediaType)
+        {
+            return manifest?.Attributes is not null && !string.IsNullOrEmpty(mediaType) && IsValidImage(mediaType);
+        }
+
+        private (string MimeType, string Path)? ReadMetaCoverPath(string opfRootDirectory)
+        {
             var metaCoverImage = _document.SelectSingleNode("//opf:meta[@name='cover']", _namespaceManager);
             var content = metaCoverImage?.Attributes?["content"]?.Value;
             if (string.IsNullOrEmpty(content) || metaCoverImage is null)
@@ -81,7 +92,7 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
             var coverPath = Path.Combine("Images", content);
             var coverFileManifest = _document.SelectSingleNode($"//opf:item[@href='{coverPath}']", _namespaceManager);
             var mediaType = coverFileManifest?.Attributes?["media-type"]?.Value;
-            if (coverFileManifest?.Attributes is not null && !string.IsNullOrEmpty(mediaType) && IsValidImage(mediaType))
+            if (IsValidImageManifest(coverFileManifest, mediaType))
             {
                 return (mediaType, Path.Combine(opfRootDirectory, coverPath));
             }
