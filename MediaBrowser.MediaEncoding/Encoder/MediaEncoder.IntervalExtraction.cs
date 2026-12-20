@@ -244,6 +244,22 @@ namespace MediaBrowser.MediaEncoding.Encoder
         }
         }
 
+        private void TrySetPriority(ProcessWrapper processWrapper, ProcessPriorityClass? priority, string processDescription)
+        {
+        // Set process priority
+        if (priority.HasValue)
+        {
+            try
+            {
+                processWrapper.Process.PriorityClass = priority.Value;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "Unable to set process priority to {Priority} for {Description}", priority.Value, processDescription);
+            }
+        }
+        }
+
         private async Task<string> ExtractVideoImagesOnIntervalInternal(
             string inputArg,
             string filterParam,
@@ -305,18 +321,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 {
                     StartProcess(processWrapper);
 
-                    // Set process priority
-                    if (priority.HasValue)
-                    {
-                        try
-                        {
-                            processWrapper.Process.PriorityClass = priority.Value;
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogDebug(ex, "Unable to set process priority to {Priority} for {Description}", priority.Value, processDescription);
-                        }
-                    }
+                    TrySetPriority(processWrapper, priority, processDescription);
 
                     // Need to give ffmpeg enough time to make all the thumbnails, which could be a while,
                     // but we still need to detect if the process hangs.
