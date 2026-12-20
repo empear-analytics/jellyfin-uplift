@@ -71,14 +71,7 @@ public class PluginsController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult EnablePlugin([FromRoute, Required] Guid pluginId, [FromRoute, Required] Version version)
     {
-        var plugin = _pluginManager.GetPlugin(pluginId, version);
-        if (plugin is null)
-        {
-            return NotFound();
-        }
-
-        _pluginManager.EnablePlugin(plugin);
-        return NoContent();
+        return ApplyToPlugin(pluginId, version, plugin => _pluginManager.EnablePlugin(plugin));
     }
 
     /// <summary>
@@ -94,14 +87,7 @@ public class PluginsController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult DisablePlugin([FromRoute, Required] Guid pluginId, [FromRoute, Required] Version version)
     {
-        var plugin = _pluginManager.GetPlugin(pluginId, version);
-        if (plugin is null)
-        {
-            return NotFound();
-        }
-
-        _pluginManager.DisablePlugin(plugin);
-        return NoContent();
+        return ApplyToPlugin(pluginId, version, plugin => _pluginManager.DisablePlugin(plugin));
     }
 
     /// <summary>
@@ -117,14 +103,7 @@ public class PluginsController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult UninstallPluginByVersion([FromRoute, Required] Guid pluginId, [FromRoute, Required] Version version)
     {
-        var plugin = _pluginManager.GetPlugin(pluginId, version);
-        if (plugin is null)
-        {
-            return NotFound();
-        }
-
-        _installationManager.UninstallPlugin(plugin);
-        return NoContent();
+        return ApplyToPlugin(pluginId, version, plugin => _installationManager.UninstallPlugin(plugin));
     }
 
     /// <summary>
@@ -283,5 +262,17 @@ public class PluginsController : BaseJellyfinApiController
         }
 
         return NotFound();
+    }
+
+    private ActionResult ApplyToPlugin(Guid pluginId, Version version, Action<LocalPlugin> apply)
+    {
+        var plugin = _pluginManager.GetPlugin(pluginId, version);
+        if (plugin is null)
+        {
+            return NotFound();
+        }
+
+        apply(plugin);
+        return NoContent();
     }
 }
