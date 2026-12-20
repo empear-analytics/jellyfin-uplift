@@ -91,53 +91,7 @@ public partial class MergeDuplicatePeople : IAsyncMigrationRoutine
 
             var groupIds = group.Select(g => g.Id).ToArray();
 
-            // Pick the keeper: the row referenced by the most BaseItems is the one most
-            // tracks/movies already point at; the duplicates are usually orphan stubs left
-            // by a casing-mismatched insert.
-            var stats = await context.Peoples
-                .Where(p => groupIds.Contains(p.Id))
-                .Select(p => new
-                {
-                    p.Id,
-                    p.Name,
-                    MapCount = context.PeopleBaseItemMap.Count(m => m.PeopleId == p.Id),
-                })
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            var keeper = stats
-                .OrderByDescending(s => s.MapCount)
-                .ThenBy(s => s.Id)
-                .First();
-
-            foreach (var dup in stats.Where(s => s.Id != keeper.Id))
-            {
-                var keeperId = keeper.Id;
-                var dupId = dup.Id;
-
-                // PeopleBaseItemMap PK is (ItemId, PeopleId, Role); drop dup rows that would
-                // collide on (ItemId, Role) before redirecting PeopleId. Role is nullable, so
-                // match nulls explicitly.
-                await context.PeopleBaseItemMap
-                    .Where(m => m.PeopleId == dupId
-                        && context.PeopleBaseItemMap.Any(k => k.PeopleId == keeperId
-                            && k.ItemId == m.ItemId
-                            && (k.Role == m.Role || (k.Role == null && m.Role == null))))
-                    .ExecuteDeleteAsync(cancellationToken)
-                    .ConfigureAwait(false);
-                await context.PeopleBaseItemMap
-                    .Where(m => m.PeopleId == dupId)
-                    .ExecuteUpdateAsync(s => s.SetProperty(m => m.PeopleId, keeperId), cancellationToken)
-                    .ConfigureAwait(false);
-
-                idsToDelete.Add(dupId);
-            }
-
-            _logger.LogDebug(
-                "Merged Peoples rows for '{Name}' into {KeeperId} ({Removed} removed).",
-                keeper.Name,
-                keeper.Id,
-                stats.Count - 1);
+            await MergePeoplesGroupAsync(context, groupIds, idsToDelete, cancellationToken).ConfigureAwait(false);
         }
 
         if (idsToDelete.Count == 0)
@@ -157,5 +111,56 @@ public partial class MergeDuplicatePeople : IAsyncMigrationRoutine
         }
 
         _logger.LogInformation("Removed {Count} duplicate Peoples rows.", idsToDelete.Count);
+    }
+
+    private async Task MergePeoplesGroupAsync(JellyfinDbContext context, Guid[] groupIds, List<Guid> idsToDelete, CancellationToken cancellationToken)
+    {
+    // Pick the keeper: the row referenced by the most BaseItems is the one most
+    // tracks/movies already point at; the duplicates are usually orphan stubs left
+    // by a casing-mismatched insert.
+    var stats = await context.Peoples
+        .Where(p => groupIds.Contains(p.Id))
+        .Select(p => new
+        {
+            p.Id,
+            p.Name,
+            MapCount = context.PeopleBaseItemMap.Count(m => m.PeopleId == p.Id),
+        })
+        .ToListAsync(cancellationToken)
+        .ConfigureAwait(false);
+
+    var keeper = stats
+        .OrderByDescending(s => s.MapCount)
+        .ThenBy(s => s.Id)
+        .First();
+
+    foreach (var dup in stats.Where(s => s.Id != keeper.Id))
+    {
+        var keeperId = keeper.Id;
+        var dupId = dup.Id;
+
+        // PeopleBaseItemMap PK is (ItemId, PeopleId, Role); drop dup rows that would
+        // collide on (ItemId, Role) before redirecting PeopleId. Role is nullable, so
+        // match nulls explicitly.
+        await context.PeopleBaseItemMap
+            .Where(m => m.PeopleId == dupId
+                && context.PeopleBaseItemMap.Any(k => k.PeopleId == keeperId
+                    && k.ItemId == m.ItemId
+                    && (k.Role == m.Role || (k.Role == null && m.Role == null))))
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await context.PeopleBaseItemMap
+            .Where(m => m.PeopleId == dupId)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.PeopleId, keeperId), cancellationToken)
+            .ConfigureAwait(false);
+
+        idsToDelete.Add(dupId);
+    }
+
+    _logger.LogDebug(
+        "Merged Peoples rows for '{Name}' into {KeeperId} ({Removed} removed).",
+        keeper.Name,
+        keeper.Id,
+        stats.Count - 1);
     }
 }
