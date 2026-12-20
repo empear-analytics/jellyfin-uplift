@@ -782,12 +782,17 @@ namespace Emby.Server.Implementations
 
                 foreach (Type type in exportedTypes)
                 {
-                    if (type.IsClass && !type.IsAbstract && !type.IsInterface && !type.IsGenericType)
+                    if (IsConcreteNonGenericClass(type))
                     {
                         yield return type;
                     }
                 }
             }
+        }
+
+        private static bool IsConcreteNonGenericClass(Type type)
+        {
+            return type.IsClass && !type.IsAbstract && !type.IsInterface && !type.IsGenericType;
         }
 
         /// <summary>
@@ -947,9 +952,7 @@ namespace Emby.Server.Implementations
             if (ConfigurationManager.GetNetworkConfiguration().EnablePublishedServerUriByRequest)
             {
                 int? requestPort = request.Host.Port;
-                if (requestPort is null
-                    || (requestPort == 80 && string.Equals(request.Scheme, "http", StringComparison.OrdinalIgnoreCase))
-                    || (requestPort == 443 && string.Equals(request.Scheme, "https", StringComparison.OrdinalIgnoreCase)))
+                if (IsDefaultPortForScheme(requestPort, request))
                 {
                     requestPort = -1;
                 }
@@ -958,6 +961,13 @@ namespace Emby.Server.Implementations
             }
 
             return GetSmartApiUrl(request.HttpContext.Connection.RemoteIpAddress ?? IPAddress.Loopback);
+        }
+
+        private static bool IsDefaultPortForScheme(int? requestPort, HttpRequest request)
+        {
+            return requestPort is null
+                || (requestPort == 80 && string.Equals(request.Scheme, "http", StringComparison.OrdinalIgnoreCase))
+                || (requestPort == 443 && string.Equals(request.Scheme, "https", StringComparison.OrdinalIgnoreCase));
         }
 
         /// <inheritdoc/>
