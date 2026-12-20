@@ -96,22 +96,10 @@ public class MigrateUserDb : IMigrationRoutine
 
                 var userDataDir = Path.Combine(_paths.UserConfigurationDirectoryPath, mockup.Name);
 
-                var configPath = Path.Combine(userDataDir, "config.xml");
-                var config = File.Exists(configPath)
-                    ? (UserConfiguration?)_xmlSerializer.DeserializeFromFile(typeof(UserConfiguration), configPath) ?? new UserConfiguration()
-                    : new UserConfiguration();
+                var config = LoadUserConfiguration(userDataDir);
 
-                var policyPath = Path.Combine(userDataDir, "policy.xml");
-                var policy = File.Exists(policyPath)
-                    ? (UserPolicy?)_xmlSerializer.DeserializeFromFile(typeof(UserPolicy), policyPath) ?? new UserPolicy()
-                    : new UserPolicy();
-                policy.AuthenticationProviderId = policy.AuthenticationProviderId?.Replace(
-                    "Emby.Server.Implementations.Library",
-                    "Jellyfin.Server.Implementations.Users",
-                    StringComparison.Ordinal)
-                    ?? typeof(DefaultAuthenticationProvider).FullName;
+                var policy = LoadUserPolicy(userDataDir);
 
-                policy.PasswordResetProviderId = typeof(DefaultPasswordResetProvider).FullName;
                 int? maxLoginAttempts = policy.LoginAttemptsBeforeLockout switch
                 {
                     -1 => null,
@@ -213,6 +201,31 @@ public class MigrateUserDb : IMigrationRoutine
         {
             _logger.LogError(e, "Error renaming legacy user database to 'users.db.old'");
         }
+    }
+
+    private UserConfiguration LoadUserConfiguration(string userDataDir)
+    {
+        var configPath = Path.Combine(userDataDir, "config.xml");
+        return File.Exists(configPath)
+            ? (UserConfiguration?)_xmlSerializer.DeserializeFromFile(typeof(UserConfiguration), configPath) ?? new UserConfiguration()
+            : new UserConfiguration();
+    }
+
+    private UserPolicy LoadUserPolicy(string userDataDir)
+    {
+        var policyPath = Path.Combine(userDataDir, "policy.xml");
+        var policy = File.Exists(policyPath)
+            ? (UserPolicy?)_xmlSerializer.DeserializeFromFile(typeof(UserPolicy), policyPath) ?? new UserPolicy()
+            : new UserPolicy();
+        policy.AuthenticationProviderId = policy.AuthenticationProviderId?.Replace(
+            "Emby.Server.Implementations.Library",
+            "Jellyfin.Server.Implementations.Users",
+            StringComparison.Ordinal)
+            ?? typeof(DefaultAuthenticationProvider).FullName;
+
+        policy.PasswordResetProviderId = typeof(DefaultPasswordResetProvider).FullName;
+
+        return policy;
     }
 
 #nullable disable

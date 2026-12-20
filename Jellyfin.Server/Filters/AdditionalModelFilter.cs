@@ -98,39 +98,7 @@ namespace Jellyfin.Server.Filters
             }
 
             // Add custom "SyncPlayGroupUpdateMessage" schema because Swashbuckle cannot generate it for us
-            var syncPlayGroupUpdateMessageSchema = new OpenApiSchema
-            {
-                Type = JsonSchemaType.Object,
-                Description = "Untyped sync play command.",
-                Properties = new Dictionary<string, IOpenApiSchema>
-                {
-                    {
-                        "Data", new OpenApiSchema
-                        {
-                            AllOf = new List<IOpenApiSchema>
-                            {
-                                new OpenApiSchemaReference(nameof(GroupUpdate<object>), null, null)
-                            },
-                            Description = "Group update data",
-                        }
-                    },
-                    { "MessageId", new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid", Description = "Gets or sets the message id." } },
-                    {
-                        "MessageType", new OpenApiSchema
-                        {
-                            Enum = Enum.GetValues<SessionMessageType>().Select(type => (JsonNode)JsonValue.Create(type.ToString())!).ToList(),
-                            AllOf = new List<IOpenApiSchema>
-                            {
-                                new OpenApiSchemaReference(nameof(SessionMessageType), null, null)
-                            },
-                            Description = "The different kinds of messages that are used in the WebSocket api.",
-                            Default = JsonValue.Create(nameof(SessionMessageType.SyncPlayGroupUpdate)),
-                            ReadOnly = true
-                        }
-                    },
-                },
-                AdditionalPropertiesAllowed = false,
-            };
+            var syncPlayGroupUpdateMessageSchema = CreateSyncPlayGroupUpdateMessageSchema();
             context.SchemaRepository.AddDefinition("SyncPlayGroupUpdateMessage", syncPlayGroupUpdateMessageSchema);
             var syncPlayRef = new OpenApiSchemaReference("SyncPlayGroupUpdateMessage", null, null);
             outboundWebSocketSchemas.Add(syncPlayRef);
@@ -212,6 +180,43 @@ namespace Jellyfin.Server.Filters
 
                 context.SchemaGenerator.GenerateSchema(configuration.ConfigurationType, context.SchemaRepository);
             }
+        }
+
+        private static OpenApiSchema CreateSyncPlayGroupUpdateMessageSchema()
+        {
+            return new OpenApiSchema
+            {
+                Type = JsonSchemaType.Object,
+                Description = "Untyped sync play command.",
+                Properties = new Dictionary<string, IOpenApiSchema>
+                {
+                    {
+                        "Data", new OpenApiSchema
+                        {
+                            AllOf = new List<IOpenApiSchema>
+                            {
+                                new OpenApiSchemaReference(nameof(GroupUpdate<object>), null, null)
+                            },
+                            Description = "Group update data",
+                        }
+                    },
+                    { "MessageId", new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid", Description = "Gets or sets the message id." } },
+                    {
+                        "MessageType", new OpenApiSchema
+                        {
+                            Enum = Enum.GetValues<SessionMessageType>().Select(type => (JsonNode)JsonValue.Create(type.ToString())!).ToList(),
+                            AllOf = new List<IOpenApiSchema>
+                            {
+                                new OpenApiSchemaReference(nameof(SessionMessageType), null, null)
+                            },
+                            Description = "The different kinds of messages that are used in the WebSocket api.",
+                            Default = JsonValue.Create(nameof(SessionMessageType.SyncPlayGroupUpdate)),
+                            ReadOnly = true
+                        }
+                    },
+                },
+                AdditionalPropertiesAllowed = false,
+            };
         }
     }
 }

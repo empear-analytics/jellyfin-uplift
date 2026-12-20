@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -144,22 +145,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
                         continue;
                     }
 
-                    var childType = LinkedChildType.Manual;
-                    if (childElement.TryGetProperty("Type", out var typeProp))
-                    {
-                        if (typeProp.ValueKind == JsonValueKind.Number)
-                        {
-                            childType = (LinkedChildType)typeProp.GetInt32();
-                        }
-                        else if (typeProp.ValueKind == JsonValueKind.String)
-                        {
-                            var typeStr = typeProp.GetString();
-                            if (Enum.TryParse<LinkedChildType>(typeStr, out var parsedType))
-                            {
-                                childType = parsedType;
-                            }
-                        }
-                    }
+                    var childType = ParseLinkedChildType(childElement);
 
                     linkedChildrenToAdd.Add(new LinkedChildEntity
                     {
@@ -180,6 +166,46 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             }
         }
 
+        InsertLinkedChildren(context, linkedChildrenToAdd, playlistParentIds);
+
+        _logger.LogInformation(
+            "LinkedChildren migration completed. Processed {Count} items, dropped {DroppedCount} unresolvable children.",
+            processedCount,
+            droppedChildren);
+
+        CleanupWrongTypeAlternateVersions(context);
+        CleanupOrphanedAlternateVersionBaseItems(context);
+        CleanupItemsFromDeletedLibraries(context);
+        CleanupStaleFileEntries(context);
+        CleanupOrphanedLinkedChildren(context);
+    }
+
+    private static LinkedChildType ParseLinkedChildType(JsonElement childElement)
+    {
+        var childType = LinkedChildType.Manual;
+        if (!childElement.TryGetProperty("Type", out var typeProp))
+        {
+            return childType;
+        }
+
+        if (typeProp.ValueKind == JsonValueKind.Number)
+        {
+            childType = (LinkedChildType)typeProp.GetInt32();
+        }
+        else if (typeProp.ValueKind == JsonValueKind.String)
+        {
+            var typeStr = typeProp.GetString();
+            if (Enum.TryParse<LinkedChildType>(typeStr, out var parsedType))
+            {
+                childType = parsedType;
+            }
+        }
+
+        return childType;
+    }
+
+    private void InsertLinkedChildren(JellyfinDbContext context, List<LinkedChildEntity> linkedChildrenToAdd, HashSet<Guid> playlistParentIds)
+    {
         if (linkedChildrenToAdd.Count > 0)
         {
             _logger.LogInformation("Inserting {Count} LinkedChildren records.", linkedChildrenToAdd.Count);
@@ -228,34 +254,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
 
                 toInsert = toInsert.Where(lc => existingChildIds.Contains(lc.ChildId)).ToList();
 
-                // Drop linked (user-merged) entries that point at items the parent owns (local
-                // file-based alternates or extras). These stem from legacy data that merged an
-                // owned item onto its own primary and would wrongly mark server-merged groups
-                // as user-merged (splittable).
-                var linkedChildIds = toInsert
-                    .Where(lc => lc.ChildType == LinkedChildType.LinkedAlternateVersion)
-                    .Select(lc => lc.ChildId)
-                    .Distinct()
-                    .ToList();
-
-                if (linkedChildIds.Count > 0)
-                {
-                    var ownerIdByChildId = context.BaseItems
-                        .WhereOneOrMany(linkedChildIds, b => b.Id)
-                        .Where(b => b.OwnerId.HasValue)
-                        .Select(b => new { b.Id, b.OwnerId })
-                        .ToDictionary(b => b.Id, b => b.OwnerId!.Value);
-
-                    var removedCount = toInsert.RemoveAll(lc =>
-                        lc.ChildType == LinkedChildType.LinkedAlternateVersion
-                        && ownerIdByChildId.TryGetValue(lc.ChildId, out var ownerId)
-                        && ownerId.Equals(lc.ParentId));
-
-                    if (removedCount > 0)
-                    {
-                        _logger.LogInformation("Skipped {Count} LinkedAlternateVersion records pointing at items owned by their parent.", removedCount);
-                    }
-                }
+                RemoveLinkedVersionsOwnedByParent(context, toInsert);
 
                 context.LinkedChildren.AddRange(toInsert);
                 context.SaveChanges();
@@ -271,17 +270,38 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         {
             _logger.LogInformation("No LinkedChildren data found to migrate.");
         }
+    }
 
-        _logger.LogInformation(
-            "LinkedChildren migration completed. Processed {Count} items, dropped {DroppedCount} unresolvable children.",
-            processedCount,
-            droppedChildren);
+    private void RemoveLinkedVersionsOwnedByParent(JellyfinDbContext context, List<LinkedChildEntity> toInsert)
+    {
+        // Drop linked (user-merged) entries that point at items the parent owns (local
+        // file-based alternates or extras). These stem from legacy data that merged an
+        // owned item onto its own primary and would wrongly mark server-merged groups
+        // as user-merged (splittable).
+        var linkedChildIds = toInsert
+            .Where(lc => lc.ChildType == LinkedChildType.LinkedAlternateVersion)
+            .Select(lc => lc.ChildId)
+            .Distinct()
+            .ToList();
 
-        CleanupWrongTypeAlternateVersions(context);
-        CleanupOrphanedAlternateVersionBaseItems(context);
-        CleanupItemsFromDeletedLibraries(context);
-        CleanupStaleFileEntries(context);
-        CleanupOrphanedLinkedChildren(context);
+        if (linkedChildIds.Count > 0)
+        {
+            var ownerIdByChildId = context.BaseItems
+                .WhereOneOrMany(linkedChildIds, b => b.Id)
+                .Where(b => b.OwnerId.HasValue)
+                .Select(b => new { b.Id, b.OwnerId })
+                .ToDictionary(b => b.Id, b => b.OwnerId!.Value);
+
+            var removedCount = toInsert.RemoveAll(lc =>
+                lc.ChildType == LinkedChildType.LinkedAlternateVersion
+                && ownerIdByChildId.TryGetValue(lc.ChildId, out var ownerId)
+                && ownerId.Equals(lc.ParentId));
+
+            if (removedCount > 0)
+            {
+                _logger.LogInformation("Skipped {Count} LinkedAlternateVersion records pointing at items owned by their parent.", removedCount);
+            }
+        }
     }
 
     private void CleanupWrongTypeAlternateVersions(JellyfinDbContext context)
@@ -385,23 +405,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var accessiblePaths = new List<string>();
         var inaccessiblePaths = new List<string>();
 
-        foreach (var folder in virtualFolders)
-        {
-            foreach (var location in folder.Locations)
-            {
-                if (Directory.Exists(location) && Directory.EnumerateFileSystemEntries(location).Any())
-                {
-                    accessiblePaths.Add(location);
-                }
-                else
-                {
-                    inaccessiblePaths.Add(location);
-                    _logger.LogWarning(
-                        "Library location {Path} is inaccessible or empty, skipping file existence checks for items under this path.",
-                        location);
-                }
-            }
-        }
+        PartitionLibraryLocations(virtualFolders, accessiblePaths, inaccessiblePaths);
 
         var allLibraryPaths = accessiblePaths.Concat(inaccessiblePaths).ToList();
 
@@ -491,30 +495,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             // Otherwise: item is under an inaccessible location — skip (storage may be offline)
         }
 
-        if (skippedMissingLibraryItems > 0)
-        {
-            _logger.LogWarning(
-                "Keeping {Count} items whose library definition is missing from {Path}. Restore the definition or recreate the library; the items are kept meanwhile.",
-                skippedMissingLibraryItems,
-                _appPaths.DefaultUserViewsPath);
-        }
-
-        if (skippedUnrootedItems > 0)
-        {
-            if (allLibraryPaths.Count == 0)
-            {
-                _logger.LogWarning(
-                    "Keeping {Count} items that are outside every library location because this server resolved no library locations at all.",
-                    skippedUnrootedItems);
-            }
-            else
-            {
-                _logger.LogWarning(
-                    "Keeping {Count} items that are outside every library location because {LocationCount} library location(s) are currently unavailable.",
-                    skippedUnrootedItems,
-                    inaccessiblePaths.Count);
-            }
-        }
+        LogSkippedItems(skippedMissingLibraryItems, skippedUnrootedItems, allLibraryPaths.Count, inaccessiblePaths.Count);
 
         if (staleIds.Count == 0)
         {
@@ -532,6 +513,55 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var deleted = ResolveAndDeleteItems(staleIds, "items with missing files");
 
         _logger.LogInformation("Removed {Count} stale items.", deleted);
+    }
+
+    private void PartitionLibraryLocations(IReadOnlyList<VirtualFolderInfo> virtualFolders, List<string> accessiblePaths, List<string> inaccessiblePaths)
+    {
+        foreach (var folder in virtualFolders)
+        {
+            foreach (var location in folder.Locations)
+            {
+                if (Directory.Exists(location) && Directory.EnumerateFileSystemEntries(location).Any())
+                {
+                    accessiblePaths.Add(location);
+                }
+                else
+                {
+                    inaccessiblePaths.Add(location);
+                    _logger.LogWarning(
+                        "Library location {Path} is inaccessible or empty, skipping file existence checks for items under this path.",
+                        location);
+                }
+            }
+        }
+    }
+
+    private void LogSkippedItems(int skippedMissingLibraryItems, int skippedUnrootedItems, int allLibraryPathCount, int inaccessiblePathCount)
+    {
+        if (skippedMissingLibraryItems > 0)
+        {
+            _logger.LogWarning(
+                "Keeping {Count} items whose library definition is missing from {Path}. Restore the definition or recreate the library; the items are kept meanwhile.",
+                skippedMissingLibraryItems,
+                _appPaths.DefaultUserViewsPath);
+        }
+
+        if (skippedUnrootedItems > 0)
+        {
+            if (allLibraryPathCount == 0)
+            {
+                _logger.LogWarning(
+                    "Keeping {Count} items that are outside every library location because this server resolved no library locations at all.",
+                    skippedUnrootedItems);
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "Keeping {Count} items that are outside every library location because {LocationCount} library location(s) are currently unavailable.",
+                    skippedUnrootedItems,
+                    inaccessiblePathCount);
+            }
+        }
     }
 
     // Items under a library whose definition folder is gone. Their locations cannot be resolved, so
@@ -696,7 +726,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             }
 
             // 10.x resolved entries relative to the container that holds them.
-            if (!Path.IsPathRooted(path) && !string.IsNullOrEmpty(containingFolderPath))
+            if (IsRelativeToContainer(path, containingFolderPath))
             {
                 string? absolutePath = null;
                 try
@@ -736,11 +766,52 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         return !string.IsNullOrEmpty(raw) && Guid.TryParse(raw, out value) && !value.IsEmpty();
     }
 
+    private static bool IsRelativeToContainer(string path, [NotNullWhen(true)] string? containingFolderPath)
+    {
+        return !Path.IsPathRooted(path) && !string.IsNullOrEmpty(containingFolderPath);
+    }
+
     private void ProcessVideoAlternateVersions(
         JsonElement root,
         Guid parentId,
         Dictionary<string, Guid> pathToIdMap,
         HashSet<Guid> allItemIds,
+        List<LinkedChildEntity> linkedChildrenToAdd)
+    {
+        var sortOrder = AddLocalAlternateVersions(root, parentId, pathToIdMap, linkedChildrenToAdd);
+
+        if (root.TryGetProperty("LinkedAlternateVersions", out var linkedAlternateVersionsElement)
+            && linkedAlternateVersionsElement.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var linkedChildElement in linkedAlternateVersionsElement.EnumerateArray())
+            {
+                var childId = ResolveChildId(linkedChildElement, null, pathToIdMap, allItemIds);
+                if (!childId.HasValue)
+                {
+                    _logger.LogWarning("Could not resolve LinkedAlternateVersion child ID for parent {ParentId}", parentId);
+                    continue;
+                }
+
+                linkedChildrenToAdd.Add(new LinkedChildEntity
+                {
+                    ParentId = parentId,
+                    ChildId = childId.Value,
+                    ChildType = LinkedChildType.LinkedAlternateVersion,
+                    SortOrder = sortOrder++
+                });
+
+                _logger.LogDebug(
+                    "Migrating LinkedAlternateVersion: Parent={ParentId}, Child={ChildId}",
+                    parentId,
+                    childId.Value);
+            }
+        }
+    }
+
+    private int AddLocalAlternateVersions(
+        JsonElement root,
+        Guid parentId,
+        Dictionary<string, Guid> pathToIdMap,
         List<LinkedChildEntity> linkedChildrenToAdd)
     {
         int sortOrder = 0;
@@ -788,31 +859,6 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             }
         }
 
-        if (root.TryGetProperty("LinkedAlternateVersions", out var linkedAlternateVersionsElement)
-            && linkedAlternateVersionsElement.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var linkedChildElement in linkedAlternateVersionsElement.EnumerateArray())
-            {
-                var childId = ResolveChildId(linkedChildElement, null, pathToIdMap, allItemIds);
-                if (!childId.HasValue)
-                {
-                    _logger.LogWarning("Could not resolve LinkedAlternateVersion child ID for parent {ParentId}", parentId);
-                    continue;
-                }
-
-                linkedChildrenToAdd.Add(new LinkedChildEntity
-                {
-                    ParentId = parentId,
-                    ChildId = childId.Value,
-                    ChildType = LinkedChildType.LinkedAlternateVersion,
-                    SortOrder = sortOrder++
-                });
-
-                _logger.LogDebug(
-                    "Migrating LinkedAlternateVersion: Parent={ParentId}, Child={ChildId}",
-                    parentId,
-                    childId.Value);
-            }
-        }
+        return sortOrder;
     }
 }

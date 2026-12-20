@@ -8,6 +8,7 @@ using Jellyfin.Api.Extensions;
 using Jellyfin.Api.Helpers;
 using Jellyfin.Api.Models.UserDtos;
 using Jellyfin.Data;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Extensions;
 using MediaBrowser.Common.Api;
@@ -288,13 +289,18 @@ public class UserController : BaseJellyfinApiController
             return StatusCode(StatusCodes.Status403Forbidden, "User is not allowed to update the password.");
         }
 
+        return await ResetOrChangePassword(user, userId, request).ConfigureAwait(false);
+    }
+
+    private async Task<ActionResult> ResetOrChangePassword(User user, Guid? userId, UpdateUserPassword request)
+    {
         if (request.ResetPassword)
         {
             await _userManager.ResetPassword(user.Id).ConfigureAwait(false);
         }
         else
         {
-            if (!User.IsInRole(UserRoles.Administrator) || (userId.HasValue && User.GetUserId().Equals(userId.Value)))
+            if (IsPasswordConfirmationRequired(userId))
             {
                 var success = await _userManager.AuthenticateUser(
                     user.Username,
@@ -433,6 +439,11 @@ public class UserController : BaseJellyfinApiController
             }
         }
 
+        return await UpdatePolicyUnlessLastEnabledUserDisabled(user, userId, newPolicy).ConfigureAwait(false);
+    }
+
+    private async Task<ActionResult> UpdatePolicyUnlessLastEnabledUserDisabled(User user, Guid userId, UserPolicy newPolicy)
+    {
         // If disabling
         if (newPolicy.IsDisabled && user.HasPermission(PermissionKind.IsAdministrator))
         {
@@ -599,6 +610,11 @@ public class UserController : BaseJellyfinApiController
         return _userManager.GetUserDto(user);
     }
 
+    private bool IsPasswordConfirmationRequired(Guid? userId)
+    {
+        return !User.IsInRole(UserRoles.Administrator) || (userId.HasValue && User.GetUserId().Equals(userId.Value));
+    }
+
     private IEnumerable<UserDto> Get(bool? isHidden, bool? isDisabled, bool filterByDevice, bool filterByNetwork)
     {
         var users = _userManager.GetUsers();
@@ -615,12 +631,7 @@ public class UserController : BaseJellyfinApiController
 
         if (filterByDevice)
         {
-            var deviceId = User.GetDeviceId();
-
-            if (!string.IsNullOrWhiteSpace(deviceId))
-            {
-                users = users.Where(i => _deviceManager.CanAccessDevice(i, deviceId));
-            }
+            users = FilterByDevice(users);
         }
 
         if (filterByNetwork)
@@ -636,5 +647,17 @@ public class UserController : BaseJellyfinApiController
             .Select(i => _userManager.GetUserDto(i, HttpContext.GetNormalizedRemoteIP().ToString()));
 
         return result;
+    }
+
+    private IEnumerable<User> FilterByDevice(IEnumerable<User> users)
+    {
+        var deviceId = User.GetDeviceId();
+
+        if (!string.IsNullOrWhiteSpace(deviceId))
+        {
+            users = users.Where(i => _deviceManager.CanAccessDevice(i, deviceId));
+        }
+
+        return users;
     }
 }

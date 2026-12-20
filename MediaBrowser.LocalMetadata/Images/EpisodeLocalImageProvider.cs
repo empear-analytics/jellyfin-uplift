@@ -64,18 +64,20 @@ namespace MediaBrowser.LocalMetadata.Images
                     continue;
                 }
 
-                if (BaseItem.SupportedImageExtensions.Contains(i.Extension.AsSpan(), StringComparison.OrdinalIgnoreCase))
+                if (!BaseItem.SupportedImageExtensions.Contains(i.Extension.AsSpan(), StringComparison.OrdinalIgnoreCase))
                 {
-                    var currentNameWithoutExtension = Path.GetFileNameWithoutExtension(i.FullName.AsSpan());
+                    continue;
+                }
 
-                    if (filenameWithoutExtension.Equals(currentNameWithoutExtension, StringComparison.OrdinalIgnoreCase))
-                    {
-                        list.Add(new LocalImageInfo { FileInfo = i, Type = ImageType.Primary });
-                    }
-                    else if (currentNameWithoutExtension.Equals(thumbName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        list.Add(new LocalImageInfo { FileInfo = i, Type = ImageType.Primary });
-                    }
+                var currentNameWithoutExtension = Path.GetFileNameWithoutExtension(i.FullName.AsSpan());
+
+                if (filenameWithoutExtension.Equals(currentNameWithoutExtension, StringComparison.OrdinalIgnoreCase))
+                {
+                    list.Add(new LocalImageInfo { FileInfo = i, Type = ImageType.Primary });
+                }
+                else if (currentNameWithoutExtension.Equals(thumbName, StringComparison.OrdinalIgnoreCase))
+                {
+                    list.Add(new LocalImageInfo { FileInfo = i, Type = ImageType.Primary });
                 }
             }
 

@@ -148,9 +148,7 @@ public class HlsSegmentController : BaseJellyfinApiController
         foreach (var path in filePaths)
         {
             var pathExtension = Path.GetExtension(path);
-            if ((string.Equals(pathExtension, segmentContainer, StringComparison.OrdinalIgnoreCase)
-                 || string.Equals(pathExtension, ".m3u8", StringComparison.OrdinalIgnoreCase))
-                && path.Contains(playlistId, StringComparison.OrdinalIgnoreCase))
+            if (IsMatchingPlaylistFile(pathExtension, segmentContainer, path, playlistId))
             {
                 playlistPath = path;
                 break;
@@ -160,6 +158,13 @@ public class HlsSegmentController : BaseJellyfinApiController
         return playlistPath is null
             ? NotFound("Hls segment not found.")
             : GetFileResult(file, playlistPath);
+    }
+
+    private static bool IsMatchingPlaylistFile(string pathExtension, string segmentContainer, string path, string playlistId)
+    {
+        return (string.Equals(pathExtension, segmentContainer, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(pathExtension, ".m3u8", StringComparison.OrdinalIgnoreCase))
+            && path.Contains(playlistId, StringComparison.OrdinalIgnoreCase);
     }
 
     private string? ValidateTranscodePath(string filename)

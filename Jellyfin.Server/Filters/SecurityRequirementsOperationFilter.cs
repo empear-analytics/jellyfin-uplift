@@ -39,11 +39,7 @@ public class SecurityRequirementsOperationFilter : IOperationFilter
         foreach (var authorizeAttribute in context.MethodInfo.GetCustomAttributes(_attributeType, true).Cast<AuthorizeAttribute>())
         {
             requiresAuth = true;
-            var policy = authorizeAttribute.Policy ?? DefaultAuthPolicy;
-            if (!requiredScopes.Contains(policy, StringComparer.Ordinal))
-            {
-                requiredScopes.Add(policy);
-            }
+            AddRequiredScope(requiredScopes, authorizeAttribute);
         }
 
         // Add controller scopes if any.
@@ -53,11 +49,7 @@ public class SecurityRequirementsOperationFilter : IOperationFilter
             foreach (var authorizeAttribute in controllerAttributes)
             {
                 requiresAuth = true;
-                var policy = authorizeAttribute.Policy ?? DefaultAuthPolicy;
-                if (!requiredScopes.Contains(policy, StringComparer.Ordinal))
-                {
-                    requiredScopes.Add(policy);
-                }
+                AddRequiredScope(requiredScopes, authorizeAttribute);
             }
         }
 
@@ -87,5 +79,14 @@ public class SecurityRequirementsOperationFilter : IOperationFilter
         }
 
         operation.Security = [new OpenApiSecurityRequirement { [scheme] = requiredScopes }];
+    }
+
+    private static void AddRequiredScope(List<string> requiredScopes, AuthorizeAttribute authorizeAttribute)
+    {
+        var policy = authorizeAttribute.Policy ?? DefaultAuthPolicy;
+        if (!requiredScopes.Contains(policy, StringComparer.Ordinal))
+        {
+            requiredScopes.Add(policy);
+        }
     }
 }

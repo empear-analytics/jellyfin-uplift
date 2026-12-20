@@ -242,6 +242,11 @@ public class PluginsController : BaseJellyfinApiController
             return PhysicalFile(imagePath, MimeTypes.GetMimeType(imagePath));
         }
 
+        return GetEmbeddedPluginImage(plugin);
+    }
+
+    private ActionResult GetEmbeddedPluginImage(LocalPlugin plugin)
+    {
         var resourceName = plugin.Manifest.ImageResourceName;
         if (!string.IsNullOrEmpty(resourceName) && plugin.Instance is not null)
         {

@@ -143,6 +143,28 @@ public class DisplayPreferencesController : BaseJellyfinApiController
         existingDisplayPreferences.ShowSidebar = displayPreferences.ShowSidebar;
 
         existingDisplayPreferences.ScrollDirection = displayPreferences.ScrollDirection;
+        ApplyCustomPreferences(existingDisplayPreferences, displayPreferences);
+
+        ReplaceHomeSections(existingDisplayPreferences, displayPreferences, defaults);
+
+        RemoveInvalidLandingPreferences(displayPreferences);
+
+        var itemPrefs = _displayPreferencesManager.GetItemDisplayPreferences(existingDisplayPreferences.UserId, itemId, existingDisplayPreferences.Client);
+        itemPrefs.SortBy = displayPreferences.SortBy ?? "SortName";
+        itemPrefs.SortOrder = displayPreferences.SortOrder;
+        itemPrefs.RememberIndexing = displayPreferences.RememberIndexing;
+        itemPrefs.RememberSorting = displayPreferences.RememberSorting;
+        itemPrefs.ItemId = itemId;
+
+        // Set all remaining custom preferences.
+        _displayPreferencesManager.SetCustomItemDisplayPreferences(userId.Value, itemId, existingDisplayPreferences.Client, displayPreferences.CustomPrefs);
+        _displayPreferencesManager.UpdateItemDisplayPreferences(itemPrefs);
+        _displayPreferencesManager.UpdateDisplayPreferences(existingDisplayPreferences);
+        return NoContent();
+    }
+
+    private static void ApplyCustomPreferences(DisplayPreferences existingDisplayPreferences, DisplayPreferencesDto displayPreferences)
+    {
         existingDisplayPreferences.ChromecastVersion = displayPreferences.CustomPrefs.TryGetValue("chromecastVersion", out var chromecastVersion)
                                                        && !string.IsNullOrEmpty(chromecastVersion)
             ? Enum.Parse<ChromecastVersion>(chromecastVersion, true)
@@ -175,7 +197,10 @@ public class DisplayPreferencesController : BaseJellyfinApiController
             ? home
             : string.Empty;
         displayPreferences.CustomPrefs.Remove("tvhome");
+    }
 
+    private static void ReplaceHomeSections(DisplayPreferences existingDisplayPreferences, DisplayPreferencesDto displayPreferences, HomeSectionType[] defaults)
+    {
         existingDisplayPreferences.HomeSections.Clear();
 
         foreach (var key in displayPreferences.CustomPrefs.Keys.Where(key => key.StartsWith("homesection", StringComparison.OrdinalIgnoreCase)))
@@ -189,7 +214,10 @@ public class DisplayPreferencesController : BaseJellyfinApiController
             displayPreferences.CustomPrefs.Remove(key);
             existingDisplayPreferences.HomeSections.Add(new HomeSection { Order = order, Type = type });
         }
+    }
 
+    private void RemoveInvalidLandingPreferences(DisplayPreferencesDto displayPreferences)
+    {
         foreach (var key in displayPreferences.CustomPrefs.Keys.Where(key => key.StartsWith("landing-", StringComparison.OrdinalIgnoreCase)))
         {
             var viewType = displayPreferences.CustomPrefs[key];
@@ -206,18 +234,5 @@ public class DisplayPreferencesController : BaseJellyfinApiController
                 displayPreferences.CustomPrefs.Remove(key);
             }
         }
-
-        var itemPrefs = _displayPreferencesManager.GetItemDisplayPreferences(existingDisplayPreferences.UserId, itemId, existingDisplayPreferences.Client);
-        itemPrefs.SortBy = displayPreferences.SortBy ?? "SortName";
-        itemPrefs.SortOrder = displayPreferences.SortOrder;
-        itemPrefs.RememberIndexing = displayPreferences.RememberIndexing;
-        itemPrefs.RememberSorting = displayPreferences.RememberSorting;
-        itemPrefs.ItemId = itemId;
-
-        // Set all remaining custom preferences.
-        _displayPreferencesManager.SetCustomItemDisplayPreferences(userId.Value, itemId, existingDisplayPreferences.Client, displayPreferences.CustomPrefs);
-        _displayPreferencesManager.UpdateItemDisplayPreferences(itemPrefs);
-        _displayPreferencesManager.UpdateDisplayPreferences(existingDisplayPreferences);
-        return NoContent();
     }
 }

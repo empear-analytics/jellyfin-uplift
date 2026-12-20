@@ -67,32 +67,7 @@ internal class FixLibrarySubtitleDownloadLanguages : IAsyncMigrationRoutine
                 continue;
             }
 
-            var fixedLanguages = new List<string>();
-
-            foreach (var language in options.SubtitleDownloadLanguages)
-            {
-                var foundLanguage = _localizationManager.FindLanguageInfo(language)?.ThreeLetterISOLanguageName;
-                if (foundLanguage is not null)
-                {
-                    // Converted ISO 639-2/B to T (ger to deu)
-                    if (!string.Equals(foundLanguage, language, StringComparison.OrdinalIgnoreCase))
-                    {
-                        _logger.LogInformation("Converted '{Language}' to '{ResolvedLanguage}' in library '{LibraryName}'.", language, foundLanguage, virtualFolder.Name);
-                    }
-
-                    if (fixedLanguages.Contains(foundLanguage, StringComparer.OrdinalIgnoreCase))
-                    {
-                        _logger.LogInformation("Language '{Language}' already exists for library '{LibraryName}'. Skipping duplicate.", foundLanguage, virtualFolder.Name);
-                        continue;
-                    }
-
-                    fixedLanguages.Add(foundLanguage);
-                }
-                else
-                {
-                    _logger.LogInformation("Could not resolve language '{Language}' in library '{LibraryName}'. Skipping.", language, virtualFolder.Name);
-                }
-            }
+            var fixedLanguages = ResolveLanguages(options.SubtitleDownloadLanguages, virtualFolder.Name);
 
             options.SubtitleDownloadLanguages = [.. fixedLanguages];
             collectionFolder.UpdateLibraryOptions(options);
@@ -101,5 +76,37 @@ internal class FixLibrarySubtitleDownloadLanguages : IAsyncMigrationRoutine
         _logger.LogInformation("Library subtitle download languages fixed.");
 
         return Task.CompletedTask;
+    }
+
+    private List<string> ResolveLanguages(string[] subtitleDownloadLanguages, string libraryName)
+    {
+        var fixedLanguages = new List<string>();
+
+        foreach (var language in subtitleDownloadLanguages)
+        {
+            var foundLanguage = _localizationManager.FindLanguageInfo(language)?.ThreeLetterISOLanguageName;
+            if (foundLanguage is not null)
+            {
+                // Converted ISO 639-2/B to T (ger to deu)
+                if (!string.Equals(foundLanguage, language, StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.LogInformation("Converted '{Language}' to '{ResolvedLanguage}' in library '{LibraryName}'.", language, foundLanguage, libraryName);
+                }
+
+                if (fixedLanguages.Contains(foundLanguage, StringComparer.OrdinalIgnoreCase))
+                {
+                    _logger.LogInformation("Language '{Language}' already exists for library '{LibraryName}'. Skipping duplicate.", foundLanguage, libraryName);
+                    continue;
+                }
+
+                fixedLanguages.Add(foundLanguage);
+            }
+            else
+            {
+                _logger.LogInformation("Could not resolve language '{Language}' in library '{LibraryName}'. Skipping.", language, libraryName);
+            }
+        }
+
+        return fixedLanguages;
     }
 }

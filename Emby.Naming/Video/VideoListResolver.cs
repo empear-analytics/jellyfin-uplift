@@ -59,23 +59,7 @@ namespace Emby.Naming.Video
             var remainingFiles = new List<VideoFileInfo>();
             var standaloneMedia = new List<VideoFileInfo>();
 
-            for (var i = 0; i < videoInfos.Count; i++)
-            {
-                var current = videoInfos[i];
-                if (stackResult.Any(s => s.ContainsFile(current.Path, current.IsDirectory)))
-                {
-                    continue;
-                }
-
-                if (current.ExtraType is null)
-                {
-                    standaloneMedia.Add(current);
-                }
-                else
-                {
-                    remainingFiles.Add(current);
-                }
-            }
+            SplitStandaloneAndRemaining(videoInfos, stackResult, standaloneMedia, remainingFiles);
 
             var list = new List<VideoInfo>();
 
@@ -118,6 +102,27 @@ namespace Emby.Naming.Video
             return list;
         }
 
+        private static void SplitStandaloneAndRemaining(IReadOnlyList<VideoFileInfo> videoInfos, List<FileStack> stackResult, List<VideoFileInfo> standaloneMedia, List<VideoFileInfo> remainingFiles)
+        {
+            for (var i = 0; i < videoInfos.Count; i++)
+            {
+                var current = videoInfos[i];
+                if (stackResult.Any(s => s.ContainsFile(current.Path, current.IsDirectory)))
+                {
+                    continue;
+                }
+
+                if (current.ExtraType is null)
+                {
+                    standaloneMedia.Add(current);
+                }
+                else
+                {
+                    remainingFiles.Add(current);
+                }
+            }
+        }
+
         private List<VideoInfo> GetVideosGroupedByVersion(List<VideoInfo> videos)
         {
             if (videos.Count == 0)
@@ -127,7 +132,7 @@ namespace Emby.Naming.Video
 
             var folderName = Path.GetFileName(Path.GetDirectoryName(videos[0].Files[0].Path.AsSpan()));
 
-            if (folderName.Length <= 1 || !HaveSameYear(videos))
+            if (IsFolderNameUnusable(folderName, videos))
             {
                 return videos;
             }
@@ -156,6 +161,11 @@ namespace Emby.Naming.Video
             var organized = OrganizeAlternateVersions(videos, primary, folderName.ToString());
 
             return [organized];
+        }
+
+        private static bool IsFolderNameUnusable(ReadOnlySpan<char> folderName, List<VideoInfo> videos)
+        {
+            return folderName.Length <= 1 || !HaveSameYear(videos);
         }
 
         private static bool HaveSameYear(IReadOnlyList<VideoInfo> videos)
@@ -234,6 +244,11 @@ namespace Emby.Naming.Video
                 group.Add(video);
             }
 
+            return MergeEpisodeGroups(result, groups);
+        }
+
+        private static List<VideoInfo> MergeEpisodeGroups(List<VideoInfo> result, Dictionary<string, List<VideoInfo>> groups)
+        {
             foreach (var group in groups.Values)
             {
                 if (group.Count == 1)

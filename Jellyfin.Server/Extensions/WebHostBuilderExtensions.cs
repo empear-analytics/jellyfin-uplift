@@ -118,6 +118,11 @@ public static class WebHostBuilderExtensions
             }
         }
 
+        ListenOnUnixSocket(startupConfig, appPaths, options, logger);
+    }
+
+    private static void ListenOnUnixSocket(IConfiguration startupConfig, IApplicationPaths appPaths, KestrelServerOptions options, ILogger logger)
+    {
         // Bind to unix socket (only on unix systems)
         if (startupConfig.UseUnixSocket() && Environment.OSVersion.Platform == PlatformID.Unix)
         {

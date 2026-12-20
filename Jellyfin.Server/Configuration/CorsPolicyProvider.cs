@@ -31,9 +31,7 @@ namespace Jellyfin.Server.Configuration
                 .AllowAnyHeader();
 
             // No hosts configured or only default configured.
-            if (corsHosts.Length == 0
-                || (corsHosts.Length == 1
-                    && string.Equals(corsHosts[0], CorsConstants.AnyOrigin, StringComparison.Ordinal)))
+            if (IsDefaultCorsHosts(corsHosts))
             {
                 builder.AllowAnyOrigin();
             }
@@ -44,6 +42,13 @@ namespace Jellyfin.Server.Configuration
             }
 
             return Task.FromResult<CorsPolicy?>(builder.Build());
+        }
+
+        private static bool IsDefaultCorsHosts(string[] corsHosts)
+        {
+            return corsHosts.Length == 0
+                || (corsHosts.Length == 1
+                    && string.Equals(corsHosts[0], CorsConstants.AnyOrigin, StringComparison.Ordinal));
         }
     }
 }

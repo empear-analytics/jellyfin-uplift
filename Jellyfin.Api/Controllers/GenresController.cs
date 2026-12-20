@@ -138,9 +138,7 @@ public class GenresController : BaseJellyfinApiController
         }
 
         QueryResult<(BaseItem, ItemCounts)> result;
-        if (parentItem is ICollectionFolder parentCollectionFolder
-            && (parentCollectionFolder.CollectionType == CollectionType.music
-                || parentCollectionFolder.CollectionType == CollectionType.musicvideos))
+        if (IsMusicCollectionFolder(parentItem))
         {
             result = _libraryManager.GetMusicGenres(query);
         }
@@ -210,5 +208,12 @@ public class GenresController : BaseJellyfinApiController
         }).OfType<T>().FirstOrDefault();
 
         return result;
+    }
+
+    private static bool IsMusicCollectionFolder(BaseItem? parentItem)
+    {
+        return parentItem is ICollectionFolder parentCollectionFolder
+            && (parentCollectionFolder.CollectionType == CollectionType.music
+                || parentCollectionFolder.CollectionType == CollectionType.musicvideos);
     }
 }

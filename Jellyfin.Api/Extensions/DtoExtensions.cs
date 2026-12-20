@@ -27,6 +27,15 @@ public static class DtoExtensions
                 return [BaseItemKind.MusicAlbum];
             case CollectionType.musicvideos:
                 return [BaseItemKind.MusicVideo];
+            default:
+                return GetBaseItemKindsForOtherCollectionType(collectionType);
+        }
+    }
+
+    private static BaseItemKind[] GetBaseItemKindsForOtherCollectionType(CollectionType? collectionType)
+    {
+        switch (collectionType)
+        {
             case CollectionType.books:
                 return [BaseItemKind.Book, BaseItemKind.AudioBook];
             case CollectionType.boxsets:

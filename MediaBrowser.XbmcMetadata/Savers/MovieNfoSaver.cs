@@ -58,7 +58,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 yield return Path.Combine(path, "movie.nfo");
             }
 
-            if (!item.IsPlaceHolder && (item.VideoType == VideoType.Dvd || item.VideoType == VideoType.BluRay))
+            if (IsDiscImage(item))
             {
                 yield return Path.Combine(path, Path.GetFileName(path) + ".nfo");
             }
@@ -81,7 +81,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
             }
 
             // Check parent for null to avoid running this against things like video backdrops
-            if (item is Video video && item is not Episode && !video.ExtraType.HasValue)
+            if (IsPlainVideo(item))
             {
                 return updateType >= MinimumUpdateType;
             }
@@ -97,6 +97,23 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 writer.WriteElementString("id", imdb);
             }
 
+            WriteMusicVideoElements(item, writer);
+
+            WriteMovieElements(item, writer);
+        }
+
+        private static bool IsDiscImage(ItemInfo item)
+        {
+            return !item.IsPlaceHolder && (item.VideoType == VideoType.Dvd || item.VideoType == VideoType.BluRay);
+        }
+
+        private static bool IsPlainVideo(BaseItem item)
+        {
+            return item is Video video && item is not Episode && !video.ExtraType.HasValue;
+        }
+
+        private static void WriteMusicVideoElements(BaseItem item, XmlWriter writer)
+        {
             if (item is MusicVideo musicVideo)
             {
                 foreach (var artist in musicVideo.Artists.Trimmed().OrderBy(artist => artist))
@@ -109,7 +126,10 @@ namespace MediaBrowser.XbmcMetadata.Savers
                     writer.WriteElementString("album", musicVideo.Album);
                 }
             }
+        }
 
+        private static void WriteMovieElements(BaseItem item, XmlWriter writer)
+        {
             if (item is Movie movie)
             {
                 if (!string.IsNullOrEmpty(movie.CollectionName))

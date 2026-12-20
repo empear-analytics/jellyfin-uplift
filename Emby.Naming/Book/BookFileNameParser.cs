@@ -50,45 +50,67 @@ namespace Emby.Naming.Book
                     continue;
                 }
 
-                if (match.Groups.TryGetValue(NameMatchGroup, out Group? nameGroup) && nameGroup.Success)
-                {
-                    var comicMatch = ComicRegex().Match(nameGroup.Value.Trim());
-
-                    if (comicMatch.Success)
-                    {
-                        if (comicMatch.Groups.TryGetValue("volume", out Group? volumeGroup) && volumeGroup.Success && int.TryParse(volumeGroup.ValueSpan, out var volume))
-                        {
-                            result.ParentIndex = volume;
-                        }
-
-                        if (comicMatch.Groups.TryGetValue("chapter", out Group? chapterGroup) && chapterGroup.Success && int.TryParse(chapterGroup.ValueSpan, out var chapter))
-                        {
-                            result.Index = chapter;
-                        }
-                    }
-
-                    result.Name = nameGroup.ValueSpan.Trim().ToString();
-                }
-
-                if (match.Groups.TryGetValue(IndexMatchGroup, out Group? indexGroup) && indexGroup.Success && int.TryParse(indexGroup.Value, out var index))
-                {
-                    result.Index = index;
-                }
-
-                if (match.Groups.TryGetValue(YearMatchGroup, out Group? yearGroup) && yearGroup.Success && int.TryParse(yearGroup.Value, out var year))
-                {
-                    result.Year = year;
-                }
-
-                if (match.Groups.TryGetValue(SeriesNameMatchGroup, out Group? seriesGroup) && seriesGroup.Success)
-                {
-                    result.SeriesName = seriesGroup.Value.Trim();
-                }
+                FillFromMatch(match, result);
 
                 break;
             }
 
             return result;
+        }
+
+        private static void FillFromMatch(Match match, BookFileNameParserResult result)
+        {
+            if (match.Groups.TryGetValue(NameMatchGroup, out Group? nameGroup) && nameGroup.Success)
+            {
+                FillFromNameGroup(nameGroup, result);
+            }
+
+            if (TryGetIntGroup(match, IndexMatchGroup, out var index))
+            {
+                result.Index = index;
+            }
+
+            if (TryGetIntGroup(match, YearMatchGroup, out var year))
+            {
+                result.Year = year;
+            }
+
+            if (match.Groups.TryGetValue(SeriesNameMatchGroup, out Group? seriesGroup) && seriesGroup.Success)
+            {
+                result.SeriesName = seriesGroup.Value.Trim();
+            }
+        }
+
+        private static bool TryGetIntGroup(Match match, string groupName, out int value)
+        {
+            value = default;
+            return match.Groups.TryGetValue(groupName, out Group? group) && group.Success && int.TryParse(group.Value, out value);
+        }
+
+        private static bool TryGetIntSpanGroup(Match match, string groupName, out int value)
+        {
+            value = default;
+            return match.Groups.TryGetValue(groupName, out Group? group) && group.Success && int.TryParse(group.ValueSpan, out value);
+        }
+
+        private static void FillFromNameGroup(Group nameGroup, BookFileNameParserResult result)
+        {
+            var comicMatch = ComicRegex().Match(nameGroup.Value.Trim());
+
+            if (comicMatch.Success)
+            {
+                if (TryGetIntSpanGroup(comicMatch, "volume", out var volume))
+                {
+                    result.ParentIndex = volume;
+                }
+
+                if (TryGetIntSpanGroup(comicMatch, "chapter", out var chapter))
+                {
+                    result.Index = chapter;
+                }
+            }
+
+            result.Name = nameGroup.ValueSpan.Trim().ToString();
         }
     }
 }

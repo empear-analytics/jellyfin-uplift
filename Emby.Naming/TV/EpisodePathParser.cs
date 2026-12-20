@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Emby.Naming.Common;
 
 namespace Emby.Naming.TV
@@ -105,99 +106,105 @@ namespace Emby.Naming.TV
             var match = expression.Regex.Match(name);
 
             // (Full)(Season)(Episode)(Extension)
-            if (match.Success && match.Groups.Count >= 3)
+            if (!match.Success || match.Groups.Count < 3)
             {
-                if (expression.IsByDate)
+                return result;
+            }
+
+            if (expression.IsByDate)
+            {
+                DateTime date;
+                if (expression.DateTimeFormats.Length > 0)
                 {
-                    DateTime date;
-                    if (expression.DateTimeFormats.Length > 0)
-                    {
-                        if (DateTime.TryParseExact(
-                            match.Groups[0].ValueSpan,
-                            expression.DateTimeFormats,
-                            CultureInfo.InvariantCulture,
-                            DateTimeStyles.None,
-                            out date))
-                        {
-                            result.Year = date.Year;
-                            result.Month = date.Month;
-                            result.Day = date.Day;
-                            result.Success = true;
-                        }
-                    }
-                    else if (DateTime.TryParse(match.Groups[0].ValueSpan, CultureInfo.InvariantCulture, out date))
+                    if (DateTime.TryParseExact(
+                        match.Groups[0].ValueSpan,
+                        expression.DateTimeFormats,
+                        CultureInfo.InvariantCulture,
+                        DateTimeStyles.None,
+                        out date))
                     {
                         result.Year = date.Year;
                         result.Month = date.Month;
                         result.Day = date.Day;
                         result.Success = true;
                     }
-
-                    // TODO: Only consider success if date successfully parsed?
+                }
+                else if (DateTime.TryParse(match.Groups[0].ValueSpan, CultureInfo.InvariantCulture, out date))
+                {
+                    result.Year = date.Year;
+                    result.Month = date.Month;
+                    result.Day = date.Day;
                     result.Success = true;
                 }
-                else if (expression.IsNamed)
+
+                // TODO: Only consider success if date successfully parsed?
+                result.Success = true;
+            }
+            else if (expression.IsNamed)
+            {
+                FillNamed(name, match, result);
+            }
+            else
+            {
+                if (int.TryParse(match.Groups[1].ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var num))
                 {
-                    if (int.TryParse(match.Groups["seasonnumber"].ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var num))
-                    {
-                        result.SeasonNumber = num;
-                    }
-
-                    if (int.TryParse(match.Groups["epnumber"].ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out num))
-                    {
-                        result.EpisodeNumber = num;
-                    }
-
-                    var endingNumberGroup = match.Groups["endingepnumber"];
-                    if (endingNumberGroup.Success)
-                    {
-                        // Will only set EndingEpisodeNumber if the captured number is not followed by additional numbers
-                        // or a 'p' or 'i' as what you would get with a pixel resolution specification.
-                        // It avoids erroneous parsing of something like "series-s09e14-1080p.mkv" as a multi-episode from E14 to E108
-                        int nextIndex = endingNumberGroup.Index + endingNumberGroup.Length;
-                        if (nextIndex >= name.Length
-                            || !"0123456789iIpP".Contains(name[nextIndex], StringComparison.Ordinal))
-                        {
-                            // A range cannot end before it starts, so a lower number belongs to the episode title rather than to a range.
-                            if (int.TryParse(endingNumberGroup.ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out num)
-                                && num >= result.EpisodeNumber)
-                            {
-                                result.EndingEpisodeNumber = num;
-                            }
-                        }
-                    }
-
-                    result.SeriesName = match.Groups["seriesname"].Value;
-                    result.Success = result.EpisodeNumber.HasValue;
-                }
-                else
-                {
-                    if (int.TryParse(match.Groups[1].ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var num))
-                    {
-                        result.SeasonNumber = num;
-                    }
-
-                    if (int.TryParse(match.Groups[2].ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out num))
-                    {
-                        result.EpisodeNumber = num;
-                    }
-
-                    result.Success = result.EpisodeNumber.HasValue;
+                    result.SeasonNumber = num;
                 }
 
-                // Invalidate match when the season is 200 through 1927 or above 2500
-                // because it is an error unless the TV show is intentionally using false season numbers.
-                // It avoids erroneous parsing of something like "Series Special (1920x1080).mkv" as being season 1920 episode 1080.
-                if ((result.SeasonNumber >= 200 && result.SeasonNumber < 1928)
-                    || result.SeasonNumber > 2500)
+                if (int.TryParse(match.Groups[2].ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out num))
                 {
-                    result.Success = false;
+                    result.EpisodeNumber = num;
                 }
 
-                result.IsByDate = expression.IsByDate;
+                result.Success = result.EpisodeNumber.HasValue;
             }
 
+            // Invalidate match when the season is 200 through 1927 or above 2500
+            // because it is an error unless the TV show is intentionally using false season numbers.
+            // It avoids erroneous parsing of something like "Series Special (1920x1080).mkv" as being season 1920 episode 1080.
+            if ((result.SeasonNumber >= 200 && result.SeasonNumber < 1928)
+                || result.SeasonNumber > 2500)
+            {
+                result.Success = false;
+            }
+
+            result.IsByDate = expression.IsByDate;
             return result;
+        }
+
+        private static void FillNamed(string name, Match match, EpisodePathParserResult result)
+        {
+            if (int.TryParse(match.Groups["seasonnumber"].ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var num))
+            {
+                result.SeasonNumber = num;
+            }
+
+            if (int.TryParse(match.Groups["epnumber"].ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out num))
+            {
+                result.EpisodeNumber = num;
+            }
+
+            var endingNumberGroup = match.Groups["endingepnumber"];
+            if (endingNumberGroup.Success)
+            {
+                // Will only set EndingEpisodeNumber if the captured number is not followed by additional numbers
+                // or a 'p' or 'i' as what you would get with a pixel resolution specification.
+                // It avoids erroneous parsing of something like "series-s09e14-1080p.mkv" as a multi-episode from E14 to E108
+                int nextIndex = endingNumberGroup.Index + endingNumberGroup.Length;
+                if (nextIndex >= name.Length
+                    || !"0123456789iIpP".Contains(name[nextIndex], StringComparison.Ordinal))
+                {
+                    // A range cannot end before it starts, so a lower number belongs to the episode title rather than to a range.
+                    if (int.TryParse(endingNumberGroup.ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out num)
+                        && num >= result.EpisodeNumber)
+                    {
+                        result.EndingEpisodeNumber = num;
+                    }
+                }
+            }
+
+            result.SeriesName = match.Groups["seriesname"].Value;
+            result.Success = result.EpisodeNumber.HasValue;
         }
 
         private void FillAdditional(string path, EpisodePathParserResult info)

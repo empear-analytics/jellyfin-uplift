@@ -85,9 +85,7 @@ internal static class SvgSecurityValidator
                     case XmlNodeType.DocumentType:
                         {
                             var subset = reader.Value;
-                            if (!string.IsNullOrEmpty(subset)
-                                && (subset.Contains("SYSTEM", StringComparison.OrdinalIgnoreCase)
-                                    || subset.Contains("PUBLIC", StringComparison.OrdinalIgnoreCase)))
+                            if (HasExternalDtdKeyword(subset))
                             {
                                 return "The document declares an external DTD entity";
                             }
@@ -97,17 +95,10 @@ internal static class SvgSecurityValidator
 
                     case XmlNodeType.Element when reader.HasAttributes:
                         {
-                            for (var i = 0; i < reader.AttributeCount; i++)
+                            var reason = ValidateAttributes(reader, depth);
+                            if (reason is not null)
                             {
-                                reader.MoveToAttribute(i);
-                                var isHref = reader.LocalName.Equals("href", StringComparison.OrdinalIgnoreCase);
-                                var reason = isHref
-                                    ? ValidateReference(reader.Value, depth, "href")
-                                    : ValidateCss(reader.Value, depth);
-                                if (reason is not null)
-                                {
-                                    return reason;
-                                }
+                                return reason;
                             }
 
                             reader.MoveToElement();
@@ -135,6 +126,31 @@ internal static class SvgSecurityValidator
             // Malformed markup, a forbidden DTD construct or an unresolved external entity: refuse to render.
             return "The document could not be safely parsed: " + ex.Message;
         }
+    }
+
+    private static bool HasExternalDtdKeyword(string subset)
+    {
+        return !string.IsNullOrEmpty(subset)
+            && (subset.Contains("SYSTEM", StringComparison.OrdinalIgnoreCase)
+                || subset.Contains("PUBLIC", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string? ValidateAttributes(XmlReader reader, int depth)
+    {
+        for (var i = 0; i < reader.AttributeCount; i++)
+        {
+            reader.MoveToAttribute(i);
+            var isHref = reader.LocalName.Equals("href", StringComparison.OrdinalIgnoreCase);
+            var reason = isHref
+                ? ValidateReference(reader.Value, depth, "href")
+                : ValidateCss(reader.Value, depth);
+            if (reason is not null)
+            {
+                return reason;
+            }
+        }
+
+        return null;
     }
 
     private static string? ValidateReference(ReadOnlySpan<char> value, int depth, string context)
@@ -167,7 +183,7 @@ internal static class SvgSecurityValidator
         var mediaType = (firstSeparator < 0 ? header : header[..firstSeparator]).Trim();
 
         // Only "image/svg+xml" is re-parsed as SVG by the renderer; any other type is treated as raster data.
-        if (!mediaType.Contains('/') || !mediaType.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase))
+        if (IsNotSvgMediaType(mediaType))
         {
             return null;
         }
@@ -178,8 +194,7 @@ internal static class SvgSecurityValidator
         }
 
         var lastSeparator = header.LastIndexOf(';');
-        var isBase64 = lastSeparator >= 0
-            && header[(lastSeparator + 1)..].Trim().Equals("base64", StringComparison.OrdinalIgnoreCase);
+        var isBase64 = IsBase64Marker(header, lastSeparator);
 
         var payload = dataUri[(comma + 1)..].Trim();
         byte[]? buffer = null;
@@ -201,7 +216,7 @@ internal static class SvgSecurityValidator
                 length = Encoding.UTF8.GetBytes(unescaped, buffer);
             }
 
-            if (length > 2 && buffer[0] == 0x1F && buffer[1] == 0x8B)
+            if (IsGzipPayload(buffer, length))
             {
                 using var decompressed = Decompress(buffer, length);
                 return Validate(decompressed, depth + 1);
@@ -225,6 +240,22 @@ internal static class SvgSecurityValidator
                 ArrayPool<byte>.Shared.Return(buffer);
             }
         }
+    }
+
+    private static bool IsNotSvgMediaType(ReadOnlySpan<char> mediaType)
+    {
+        return !mediaType.Contains('/') || !mediaType.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsGzipPayload(byte[] buffer, int length)
+    {
+        return length > 2 && buffer[0] == 0x1F && buffer[1] == 0x8B;
+    }
+
+    private static bool IsBase64Marker(ReadOnlySpan<char> header, int lastSeparator)
+    {
+        return lastSeparator >= 0
+            && header[(lastSeparator + 1)..].Trim().Equals("base64", StringComparison.OrdinalIgnoreCase);
     }
 
     private static MemoryStream Decompress(byte[] compressed, int length)
@@ -269,6 +300,18 @@ internal static class SvgSecurityValidator
             return null;
         }
 
+        var reason = ValidateUrlReferences(value, depth);
+        if (reason is not null)
+        {
+            return reason;
+        }
+
+        // Handle the bare "@import '...';" form (the "@import url(...)" form is covered above).
+        return ValidateBareImports(value, depth);
+    }
+
+    private static string? ValidateUrlReferences(ReadOnlySpan<char> value, int depth)
+    {
         var index = 0;
         while (true)
         {
@@ -301,8 +344,12 @@ internal static class SvgSecurityValidator
             }
         }
 
-        // Handle the bare "@import '...';" form (the "@import url(...)" form is covered above).
-        index = 0;
+        return null;
+    }
+
+    private static string? ValidateBareImports(ReadOnlySpan<char> value, int depth)
+    {
+        var index = 0;
         while (true)
         {
             var found = value[index..].IndexOf("@import", StringComparison.OrdinalIgnoreCase);
@@ -312,19 +359,10 @@ internal static class SvgSecurityValidator
             }
 
             var rest = value[(index + found + 7)..];
-            var quote = rest.IndexOfAny('\'', '"');
-            if (quote >= 0)
+            var reason = ValidateQuotedImport(rest, depth);
+            if (reason is not null)
             {
-                var afterQuote = rest[(quote + 1)..];
-                var end = afterQuote.IndexOfAny('\'', '"');
-                if (end >= 0)
-                {
-                    var reason = ValidateReference(afterQuote[..end], depth, "@import");
-                    if (reason is not null)
-                    {
-                        return reason;
-                    }
-                }
+                return reason;
             }
 
             index = index + found + 7;
@@ -335,5 +373,23 @@ internal static class SvgSecurityValidator
         }
 
         return null;
+    }
+
+    private static string? ValidateQuotedImport(ReadOnlySpan<char> rest, int depth)
+    {
+        var quote = rest.IndexOfAny('\'', '"');
+        if (quote < 0)
+        {
+            return null;
+        }
+
+        var afterQuote = rest[(quote + 1)..];
+        var end = afterQuote.IndexOfAny('\'', '"');
+        if (end < 0)
+        {
+            return null;
+        }
+
+        return ValidateReference(afterQuote[..end], depth, "@import");
     }
 }

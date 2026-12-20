@@ -197,16 +197,7 @@ public class SessionController : BaseJellyfinApiController
         [FromRoute, Required] string sessionId,
         [FromRoute, Required] GeneralCommandType command)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-        var generalCommand = new GeneralCommand
-        {
-            Name = command,
-            ControllingUserId = currentSession.UserId
-        };
-
-        await _sessionManager.SendGeneralCommand(currentSession.Id, sessionId, generalCommand, CancellationToken.None).ConfigureAwait(false);
-
-        return NoContent();
+        return await SendNamedGeneralCommand(sessionId, command).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -223,18 +214,7 @@ public class SessionController : BaseJellyfinApiController
         [FromRoute, Required] string sessionId,
         [FromRoute, Required] GeneralCommandType command)
     {
-        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
-
-        var generalCommand = new GeneralCommand
-        {
-            Name = command,
-            ControllingUserId = currentSession.UserId
-        };
-
-        await _sessionManager.SendGeneralCommand(currentSession.Id, sessionId, generalCommand, CancellationToken.None)
-            .ConfigureAwait(false);
-
-        return NoContent();
+        return await SendNamedGeneralCommand(sessionId, command).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -459,5 +439,19 @@ public class SessionController : BaseJellyfinApiController
     public ActionResult<IEnumerable<NameIdPair>> GetPasswordResetProviders()
     {
         return _userManager.GetPasswordResetProviders();
+    }
+
+    private async Task<ActionResult> SendNamedGeneralCommand(string sessionId, GeneralCommandType command)
+    {
+        var currentSession = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext).ConfigureAwait(false);
+        var generalCommand = new GeneralCommand
+        {
+            Name = command,
+            ControllingUserId = currentSession.UserId
+        };
+
+        await _sessionManager.SendGeneralCommand(currentSession.Id, sessionId, generalCommand, CancellationToken.None).ConfigureAwait(false);
+
+        return NoContent();
     }
 }

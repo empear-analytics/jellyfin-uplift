@@ -79,6 +79,27 @@ namespace Jellyfin.Server
 
             services.AddJellyfinApiAuthorization();
 
+            AddNamedHttpClients(services);
+
+            services.AddHealthChecks()
+                .AddCheck<DbContextFactoryHealthCheck<JellyfinDbContext>>(nameof(JellyfinDbContext));
+
+            services.AddHlsPlaylistGenerator();
+            services.AddLiveTvServices();
+
+            AddRequestLocalization(services);
+
+            services.AddHostedService<RecordingsHost>();
+            services.AddHostedService<AutoDiscoveryHost>();
+            services.AddHostedService<NfoUserDataSaver>();
+            services.AddHostedService<LibraryChangedNotifier>();
+            services.AddHostedService<UserDataChangeNotifier>();
+            services.AddHostedService<RecordingNotifier>();
+            services.AddHostedService<DeviceAccessHost>();
+        }
+
+        private void AddNamedHttpClients(IServiceCollection services)
+        {
             var productHeader = new ProductInfoHeaderValue(
                 _serverApplicationHost.Name.Replace(' ', '-'),
                 _serverApplicationHost.ApplicationVersionString);
@@ -124,13 +145,10 @@ namespace Jellyfin.Server
                     c.DefaultRequestHeaders.Accept.Add(acceptAnyHeader);
                 })
                 .ConfigurePrimaryHttpMessageHandler(defaultHttpClientHandlerDelegate);
+        }
 
-            services.AddHealthChecks()
-                .AddCheck<DbContextFactoryHealthCheck<JellyfinDbContext>>(nameof(JellyfinDbContext));
-
-            services.AddHlsPlaylistGenerator();
-            services.AddLiveTvServices();
-
+        private void AddRequestLocalization(IServiceCollection services)
+        {
             var serverUICulture = _serverConfigurationManager.Configuration.UICulture;
             if (string.IsNullOrEmpty(serverUICulture))
             {
@@ -149,14 +167,6 @@ namespace Jellyfin.Server
                 options.FallBackToParentCultures = true;
                 options.FallBackToParentUICultures = true;
             });
-
-            services.AddHostedService<RecordingsHost>();
-            services.AddHostedService<AutoDiscoveryHost>();
-            services.AddHostedService<NfoUserDataSaver>();
-            services.AddHostedService<LibraryChangedNotifier>();
-            services.AddHostedService<UserDataChangeNotifier>();
-            services.AddHostedService<RecordingNotifier>();
-            services.AddHostedService<DeviceAccessHost>();
         }
 
         /// <summary>
@@ -201,31 +211,7 @@ namespace Jellyfin.Server
 
                 if (appConfig.HostWebClient())
                 {
-                    var extensionProvider = new FileExtensionContentTypeProvider();
-
-                    // subtitles octopus requires .data, .mem files.
-                    extensionProvider.Mappings.Add(".data", MediaTypeNames.Application.Octet);
-                    extensionProvider.Mappings.Add(".mem", MediaTypeNames.Application.Octet);
-                    mainApp.UseDefaultFiles(new DefaultFilesOptions
-                    {
-                        FileProvider = new PhysicalFileProvider(_serverConfigurationManager.ApplicationPaths.WebPath),
-                        RequestPath = "/web"
-                    });
-                    mainApp.UseStaticFiles(new StaticFileOptions
-                    {
-                        FileProvider = new PhysicalFileProvider(_serverConfigurationManager.ApplicationPaths.WebPath),
-                        RequestPath = "/web",
-                        ContentTypeProvider = extensionProvider,
-                        OnPrepareResponse = (context) =>
-                        {
-                            if (Path.GetFileName(context.File.Name).Equals("index.html", StringComparison.Ordinal))
-                            {
-                                context.Context.Response.Headers.CacheControl = new StringValues("no-cache");
-                            }
-                        }
-                    });
-
-                    mainApp.UseRobotsRedirection();
+                    UseWebClient(mainApp);
                 }
 
                 mainApp.UseStaticFiles();
@@ -256,6 +242,35 @@ namespace Jellyfin.Server
                     endpoints.MapHealthChecks("/health");
                 });
             });
+        }
+
+        private void UseWebClient(IApplicationBuilder mainApp)
+        {
+            var extensionProvider = new FileExtensionContentTypeProvider();
+
+            // subtitles octopus requires .data, .mem files.
+            extensionProvider.Mappings.Add(".data", MediaTypeNames.Application.Octet);
+            extensionProvider.Mappings.Add(".mem", MediaTypeNames.Application.Octet);
+            mainApp.UseDefaultFiles(new DefaultFilesOptions
+            {
+                FileProvider = new PhysicalFileProvider(_serverConfigurationManager.ApplicationPaths.WebPath),
+                RequestPath = "/web"
+            });
+            mainApp.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = new PhysicalFileProvider(_serverConfigurationManager.ApplicationPaths.WebPath),
+                RequestPath = "/web",
+                ContentTypeProvider = extensionProvider,
+                OnPrepareResponse = (context) =>
+                {
+                    if (Path.GetFileName(context.File.Name).Equals("index.html", StringComparison.Ordinal))
+                    {
+                        context.Context.Response.Headers.CacheControl = new StringValues("no-cache");
+                    }
+                }
+            });
+
+            mainApp.UseRobotsRedirection();
         }
     }
 }
