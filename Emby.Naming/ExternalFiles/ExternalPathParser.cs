@@ -50,10 +50,7 @@ namespace Emby.Naming.ExternalFiles
             // subtitle uploads/saves.
             var isVobSubIndex = _type == DlnaProfileType.Subtitle && extension.Equals(".idx", StringComparison.OrdinalIgnoreCase);
 
-            if (!isVobSubIndex
-                && !(_type == DlnaProfileType.Subtitle && _namingOptions.SubtitleFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase))
-                && !(_type == DlnaProfileType.Audio && _namingOptions.AudioFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase))
-                && !(_type == DlnaProfileType.Lyric && _namingOptions.LyricFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase)))
+            if (IsUnsupportedExtension(isVobSubIndex, extension))
             {
                 return null;
             }
@@ -135,6 +132,14 @@ namespace Emby.Naming.ExternalFiles
             }
 
             return pathInfo;
+        }
+
+        private bool IsUnsupportedExtension(bool isVobSubIndex, ReadOnlySpan<char> extension)
+        {
+            return !isVobSubIndex
+                && !(_type == DlnaProfileType.Subtitle && _namingOptions.SubtitleFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase))
+                && !(_type == DlnaProfileType.Audio && _namingOptions.AudioFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase))
+                && !(_type == DlnaProfileType.Lyric && _namingOptions.LyricFileExtensions.Contains(extension, StringComparison.OrdinalIgnoreCase));
         }
     }
 }
