@@ -112,6 +112,19 @@ public static class BaseItemMapper
         dto.TotalBitrate = entity.TotalBitrate;
         dto.ExternalId = entity.ExternalId;
         dto.Size = entity.Size;
+        MapDatesAndDimensions(entity, dto);
+
+        MapCollectionFields(entity, dto);
+
+        MapTypeSpecificFields(entity, dto);
+
+        MapImagesAndFolderFields(entity, dto, appHost);
+
+        return dto;
+    }
+
+    private static void MapDatesAndDimensions(BaseItemEntity entity, BaseItemDto dto)
+    {
         dto.Genres = string.IsNullOrWhiteSpace(entity.Genres) ? [] : entity.Genres.Split('|');
         dto.DateCreated = entity.DateCreated ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
         dto.DateModified = entity.DateModified ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
@@ -122,7 +135,10 @@ public static class BaseItemMapper
         dto.Width = entity.Width.GetValueOrDefault();
         dto.Height = entity.Height.GetValueOrDefault();
         dto.UserData = DetachUserData(entity);
+    }
 
+    private static void MapCollectionFields(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (entity.Provider is not null)
         {
             dto.ProviderIds = entity.Provider.ToDictionary(e => e.ProviderId, e => e.ProviderValue);
@@ -146,7 +162,10 @@ public static class BaseItemMapper
         dto.ProductionLocations = entity.ProductionLocations?.Split('|', StringSplitOptions.RemoveEmptyEntries) ?? [];
         dto.Studios = entity.Studios?.Split('|') ?? [];
         dto.Tags = string.IsNullOrWhiteSpace(entity.Tags) ? [] : entity.Tags.Split('|');
+    }
 
+    private static void MapTypeSpecificFields(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (dto is IHasProgramAttributes hasProgramAttributes)
         {
             hasProgramAttributes.IsMovie = entity.IsMovie;
@@ -212,7 +231,10 @@ public static class BaseItemMapper
         {
             program.ShowId = entity.ShowId;
         }
+    }
 
+    private static void MapImagesAndFolderFields(BaseItemEntity entity, BaseItemDto dto, IServerApplicationHost? appHost)
+    {
         if (entity.Images is not null)
         {
             dto.ImageInfos = entity.Images.Select(e => MapImageFromEntity(e, appHost)).ToArray();
@@ -244,8 +266,6 @@ public static class BaseItemMapper
                     .ToArray();
             }
         }
-
-        return dto;
     }
 
     /// <summary>
