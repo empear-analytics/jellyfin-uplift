@@ -235,15 +235,7 @@ public class TaskManager : ITaskManager
     {
         lock (_taskQueue)
         {
-            var list = new List<Tuple<Type, TaskOptions>>();
-
-            while (_taskQueue.TryDequeue(out var item))
-            {
-                if (list.All(i => i.Item1 != item.Item1))
-                {
-                    list.Add(item);
-                }
-            }
+            var list = DequeueDistinctTasks();
 
             foreach (var enqueuedType in list)
             {
@@ -255,5 +247,20 @@ public class TaskManager : ITaskManager
                 }
             }
         }
+    }
+
+    private List<Tuple<Type, TaskOptions>> DequeueDistinctTasks()
+    {
+        var list = new List<Tuple<Type, TaskOptions>>();
+
+        while (_taskQueue.TryDequeue(out var item))
+        {
+            if (list.All(i => i.Item1 != item.Item1))
+            {
+                list.Add(item);
+            }
+        }
+
+        return list;
     }
 }
