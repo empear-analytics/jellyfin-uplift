@@ -288,21 +288,9 @@ public class ItemUpdateController : BaseJellyfinApiController
         item.OfficialRating = request.OfficialRating;
         item.CustomRating = request.CustomRating;
 
-        var currentTags = item.Tags;
-        List<string> removedTags;
-        List<string> addedTags;
-        if (request.Tags is not null)
-        {
-            var newTags = request.Tags.Select(t => t.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            removedTags = currentTags.Except(newTags).ToList();
-            addedTags = newTags.Except(currentTags).ToList();
-            item.Tags = newTags;
-        }
-        else
-        {
-            removedTags = [];
-            addedTags = [];
-        }
+        var tagChanges = ComputeTagChanges(item, request);
+        var removedTags = tagChanges.RemovedTags;
+        var addedTags = tagChanges.AddedTags;
 
         var ratingTagChange = new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags);
         await UpdateDescendantRatingsAndTagsAsync(item, ratingTagChange).ConfigureAwait(false);
@@ -385,6 +373,27 @@ public class ItemUpdateController : BaseJellyfinApiController
                     break;
                 }
         }
+    }
+
+    private static TagChanges ComputeTagChanges(BaseItem item, BaseItemDto request)
+    {
+        var currentTags = item.Tags;
+        List<string> removedTags;
+        List<string> addedTags;
+        if (request.Tags is not null)
+        {
+            var newTags = request.Tags.Select(t => t.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            removedTags = currentTags.Except(newTags).ToList();
+            addedTags = newTags.Except(currentTags).ToList();
+            item.Tags = newTags;
+        }
+        else
+        {
+            removedTags = [];
+            addedTags = [];
+        }
+
+        return new TagChanges(removedTags, addedTags);
     }
 
     private static async Task UpdateDescendantRatingsAndTagsAsync(BaseItem item, RatingTagChange change)
@@ -572,4 +581,6 @@ public class ItemUpdateController : BaseJellyfinApiController
     }
 
     private readonly record struct RatingTagChange(string? PreviousOfficialRating, string? NewOfficialRating, string? PreviousCustomRating, string? NewCustomRating, List<string> AddedTags, List<string> RemovedTags);
+
+    private readonly record struct TagChanges(List<string> RemovedTags, List<string> AddedTags);
 }
