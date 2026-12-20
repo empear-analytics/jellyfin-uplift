@@ -150,15 +150,7 @@ public class MigrateUserDb : IMigrationRoutine
                     user.AccessSchedules.Add(policyAccessSchedule);
                 }
 
-                user.SetPreference(PreferenceKind.BlockedTags, policy.BlockedTags);
-                user.SetPreference(PreferenceKind.EnabledChannels, policy.EnabledChannels);
-                user.SetPreference(PreferenceKind.EnabledDevices, policy.EnabledDevices);
-                user.SetPreference(PreferenceKind.EnabledFolders, policy.EnabledFolders);
-                user.SetPreference(PreferenceKind.EnableContentDeletionFromFolders, policy.EnableContentDeletionFromFolders);
-                user.SetPreference(PreferenceKind.OrderedViews, config.OrderedViews);
-                user.SetPreference(PreferenceKind.GroupedFolders, config.GroupedFolders);
-                user.SetPreference(PreferenceKind.MyMediaExcludes, config.MyMediaExcludes);
-                user.SetPreference(PreferenceKind.LatestItemExcludes, config.LatestItemsExcludes);
+                ApplyPreferences(user, policy, config);
 
                 dbContext.Users.Add(user);
             }
@@ -206,6 +198,19 @@ public class MigrateUserDb : IMigrationRoutine
         user.SetPermission(PermissionKind.ForceRemoteSourceTranscoding, policy.ForceRemoteSourceTranscoding);
         user.SetPermission(PermissionKind.EnablePublicSharing, policy.EnablePublicSharing);
         user.SetPermission(PermissionKind.EnableCollectionManagement, policy.EnableCollectionManagement);
+    }
+
+    private static void ApplyPreferences(User user, UserPolicy policy, UserConfiguration config)
+    {
+        user.SetPreference(PreferenceKind.BlockedTags, policy.BlockedTags);
+        user.SetPreference(PreferenceKind.EnabledChannels, policy.EnabledChannels);
+        user.SetPreference(PreferenceKind.EnabledDevices, policy.EnabledDevices);
+        user.SetPreference(PreferenceKind.EnabledFolders, policy.EnabledFolders);
+        user.SetPreference(PreferenceKind.EnableContentDeletionFromFolders, policy.EnableContentDeletionFromFolders);
+        user.SetPreference(PreferenceKind.OrderedViews, config.OrderedViews);
+        user.SetPreference(PreferenceKind.GroupedFolders, config.GroupedFolders);
+        user.SetPreference(PreferenceKind.MyMediaExcludes, config.MyMediaExcludes);
+        user.SetPreference(PreferenceKind.LatestItemExcludes, config.LatestItemsExcludes);
     }
 
     private UserConfiguration LoadUserConfiguration(string userDataDir)
