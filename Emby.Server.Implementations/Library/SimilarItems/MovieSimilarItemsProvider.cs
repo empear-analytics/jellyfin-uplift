@@ -275,7 +275,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
 
             var keyToCandidates = candidateRows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Select(x => x.ItemId).ToList());
-            ApplyDimensionScores(sourceIds, sourceMap, keyToCandidates, weight, result);
+            ApplyDimensionScores(sourceIds, sourceMap, keyToCandidates, new DimensionScoring(weight, result));
         }
 
         var personSourceRows = await context.PeopleBaseItemMap.AsNoTracking()
@@ -303,7 +303,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 var sourceMap = weightGroup
                     .GroupBy(r => r.ItemId)
                     .ToDictionary(g => g.Key, g => g.Select(x => x.PeopleId).ToHashSet());
-                ApplyDimensionScores(sourceIds, sourceMap, personToCandidates, weightGroup.Key, result);
+                ApplyDimensionScores(sourceIds, sourceMap, personToCandidates, new DimensionScoring(weightGroup.Key, result));
             }
         }
 
@@ -329,8 +329,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
         List<Guid> sourceIds,
         Dictionary<Guid, HashSet<TKey>> sourceMap,
         Dictionary<TKey, List<Guid>> keyToCandidates,
-        int weight,
-        Dictionary<Guid, Dictionary<Guid, int>> result)
+        DimensionScoring scoring)
         where TKey : notnull
     {
         foreach (var sourceId in sourceIds)
@@ -340,10 +339,10 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 continue;
             }
 
-            var scoreMap = result[sourceId];
+            var scoreMap = scoring.Result[sourceId];
             foreach (var key in sourceKeys)
             {
-                AddCandidateScores(keyToCandidates, key, weight, scoreMap);
+                AddCandidateScores(keyToCandidates, key, scoring.Weight, scoreMap);
             }
         }
     }
@@ -361,4 +360,6 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             scoreMap[candidateId] = scoreMap.GetValueOrDefault(candidateId) + weight;
         }
     }
+
+    private readonly record struct DimensionScoring(int Weight, Dictionary<Guid, Dictionary<Guid, int>> Result);
 }
