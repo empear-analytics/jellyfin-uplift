@@ -66,7 +66,7 @@ public class SessionInfoWebSocketListener : BasePeriodicWebSocketListener<IEnume
         var sessions = _sessionManager.Sessions;
 
         // For non-admin users, filter the sessions to only include their own sessions
-        if (IsNonAdministratorUser(connection.AuthorizationInfo.User, connection.AuthorizationInfo.IsApiKey))
+        if (IsNonAdministratorUser(connection.AuthorizationInfo?.User, connection.AuthorizationInfo?.IsApiKey ?? true))
         {
             var userId = connection.AuthorizationInfo.User.Id;
             sessions = sessions.Where(s => s.UserId.Equals(userId) || s.ContainsUser(userId));
