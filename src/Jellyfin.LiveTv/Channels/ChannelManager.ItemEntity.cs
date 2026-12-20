@@ -29,9 +29,9 @@ namespace Jellyfin.LiveTv.Channels
     /// </summary>
     public partial class ChannelManager
     {
-        private async Task<BaseItem> GetChannelItemEntityAsync(ChannelItemInfo info, IChannel channelProvider, Guid internalChannelId, BaseItem parentFolder, CancellationToken cancellationToken)
+        private async Task<BaseItem> GetChannelItemEntityAsync(ChannelItemInfo info, IChannel channelProvider, ChannelParent parent, CancellationToken cancellationToken)
         {
-            var parentFolderId = parentFolder.Id;
+            var parentFolderId = parent.ParentFolder.Id;
 
             bool forceUpdate = false;
 
@@ -49,7 +49,7 @@ namespace Jellyfin.LiveTv.Channels
 
             forceUpdate = ApplyDateModified(item, info, forceUpdate);
 
-            forceUpdate = ApplyChannelAndParent(item, internalChannelId, parentFolderId, forceUpdate);
+            forceUpdate = ApplyChannelAndParent(item, parent.InternalChannelId, parentFolderId, forceUpdate);
 
             forceUpdate = ApplySeriesNameAndExternalId(item, info, forceUpdate);
 
@@ -61,7 +61,7 @@ namespace Jellyfin.LiveTv.Channels
 
             if (isNew)
             {
-                _libraryManager.CreateItem(item, parentFolder);
+                _libraryManager.CreateItem(item, parent.ParentFolder);
 
                 if (info.People is not null && info.People.Count > 0)
                 {
@@ -394,6 +394,8 @@ namespace Jellyfin.LiveTv.Channels
         {
             return isNew || forceUpdate || item.DateLastRefreshed == DateTime.MinValue;
         }
+
+        private readonly record struct ChannelParent(Guid InternalChannelId, BaseItem ParentFolder);
 
         private readonly record struct ChannelItemLookup(BaseItem Item, bool IsNew);
     }

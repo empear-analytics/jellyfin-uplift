@@ -678,8 +678,7 @@ namespace Jellyfin.LiveTv.Channels
                     internalItems[i] = (await GetChannelItemEntityAsync(
                         items[i],
                         channelProvider,
-                        channel.Id,
-                        parentItem,
+                        new ChannelParent(channel.Id, parentItem),
                         cancellationToken).ConfigureAwait(false)).Id;
                 }
 
