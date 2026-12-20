@@ -46,8 +46,7 @@ public static class StorageHelper
             DriveInfo? bestMatch = null;
             foreach (DriveInfo d in allDrives)
             {
-                if (resolvedPath.StartsWith(d.RootDirectory.FullName, StringComparison.InvariantCultureIgnoreCase) &&
-                    (bestMatch is null || d.RootDirectory.FullName.Length > bestMatch.RootDirectory.FullName.Length))
+                if (IsDeeperMatch(resolvedPath, d, bestMatch))
                 {
                     bestMatch = d;
                 }
@@ -80,6 +79,12 @@ public static class StorageHelper
                 DeviceId = null
             };
         }
+    }
+
+    private static bool IsDeeperMatch(string resolvedPath, DriveInfo d, DriveInfo? bestMatch)
+    {
+        return resolvedPath.StartsWith(d.RootDirectory.FullName, StringComparison.InvariantCultureIgnoreCase) &&
+            (bestMatch is null || d.RootDirectory.FullName.Length > bestMatch.RootDirectory.FullName.Length);
     }
 
     /// <summary>
