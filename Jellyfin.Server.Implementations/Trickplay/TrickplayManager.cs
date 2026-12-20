@@ -337,7 +337,7 @@ public partial class TrickplayManager : ITrickplayManager
 
             // When extraction is disabled and files live next to media, treat them as user-managed:
             // discovery above already catalogued whatever is on disk, leave it alone.
-            if (!libraryOptions.EnableTrickplayImageExtraction && !replace && saveWithMedia)
+            if (IsUserManagedTrickplay(libraryOptions, replace, saveWithMedia))
             {
                 return;
             }
@@ -392,6 +392,11 @@ public partial class TrickplayManager : ITrickplayManager
                 RemoveTrickplayFolders(video, foldersToRemove);
             }
         }
+    }
+
+    private static bool IsUserManagedTrickplay(LibraryOptions libraryOptions, bool replace, bool saveWithMedia)
+    {
+        return !libraryOptions.EnableTrickplayImageExtraction && !replace && saveWithMedia;
     }
 
     private void ClearTrickplayDirectory(string trickplayDirectory)
