@@ -269,6 +269,18 @@ internal static class SvgSecurityValidator
             return null;
         }
 
+        var reason = ValidateUrlReferences(value, depth);
+        if (reason is not null)
+        {
+            return reason;
+        }
+
+        // Handle the bare "@import '...';" form (the "@import url(...)" form is covered above).
+        return ValidateBareImports(value, depth);
+    }
+
+    private static string? ValidateUrlReferences(ReadOnlySpan<char> value, int depth)
+    {
         var index = 0;
         while (true)
         {
@@ -301,8 +313,12 @@ internal static class SvgSecurityValidator
             }
         }
 
-        // Handle the bare "@import '...';" form (the "@import url(...)" form is covered above).
-        index = 0;
+        return null;
+    }
+
+    private static string? ValidateBareImports(ReadOnlySpan<char> value, int depth)
+    {
+        var index = 0;
         while (true)
         {
             var found = value[index..].IndexOf("@import", StringComparison.OrdinalIgnoreCase);
@@ -312,19 +328,10 @@ internal static class SvgSecurityValidator
             }
 
             var rest = value[(index + found + 7)..];
-            var quote = rest.IndexOfAny('\'', '"');
-            if (quote >= 0)
+            var reason = ValidateQuotedImport(rest, depth);
+            if (reason is not null)
             {
-                var afterQuote = rest[(quote + 1)..];
-                var end = afterQuote.IndexOfAny('\'', '"');
-                if (end >= 0)
-                {
-                    var reason = ValidateReference(afterQuote[..end], depth, "@import");
-                    if (reason is not null)
-                    {
-                        return reason;
-                    }
-                }
+                return reason;
             }
 
             index = index + found + 7;
@@ -335,5 +342,23 @@ internal static class SvgSecurityValidator
         }
 
         return null;
+    }
+
+    private static string? ValidateQuotedImport(ReadOnlySpan<char> rest, int depth)
+    {
+        var quote = rest.IndexOfAny('\'', '"');
+        if (quote < 0)
+        {
+            return null;
+        }
+
+        var afterQuote = rest[(quote + 1)..];
+        var end = afterQuote.IndexOfAny('\'', '"');
+        if (end < 0)
+        {
+            return null;
+        }
+
+        return ValidateReference(afterQuote[..end], depth, "@import");
     }
 }
