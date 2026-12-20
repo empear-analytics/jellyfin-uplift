@@ -82,22 +82,22 @@ namespace MediaBrowser.Controller.Drawing
 
         private bool IsSizeWithinDefaultOptions(ImageDimensions sizeValue)
         {
-            if (Width.HasValue && !sizeValue.Width.Equals(Width.Value))
+            if (IsWidthMismatch(sizeValue))
             {
                 return false;
             }
 
-            if (Height.HasValue && !sizeValue.Height.Equals(Height.Value))
+            if (IsHeightMismatch(sizeValue))
             {
                 return false;
             }
 
-            if (MaxWidth.HasValue && sizeValue.Width > MaxWidth.Value)
+            if (IsWiderThanMaxWidth(sizeValue))
             {
                 return false;
             }
 
-            if (MaxHeight.HasValue && sizeValue.Height > MaxHeight.Value)
+            if (IsTallerThanMaxHeight(sizeValue))
             {
                 return false;
             }
@@ -108,6 +108,26 @@ namespace MediaBrowser.Controller.Drawing
             }
 
             return true;
+        }
+
+        private bool IsWidthMismatch(ImageDimensions sizeValue)
+        {
+            return Width.HasValue && !sizeValue.Width.Equals(Width.Value);
+        }
+
+        private bool IsHeightMismatch(ImageDimensions sizeValue)
+        {
+            return Height.HasValue && !sizeValue.Height.Equals(Height.Value);
+        }
+
+        private bool IsWiderThanMaxWidth(ImageDimensions sizeValue)
+        {
+            return MaxWidth.HasValue && sizeValue.Width > MaxWidth.Value;
+        }
+
+        private bool IsTallerThanMaxHeight(ImageDimensions sizeValue)
+        {
+            return MaxHeight.HasValue && sizeValue.Height > MaxHeight.Value;
         }
 
         private bool HasDefaultOptionsWithoutSize(string originalImagePath)
