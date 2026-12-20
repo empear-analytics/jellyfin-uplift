@@ -728,11 +728,11 @@ public partial class NetworkManager : INetworkManager, IDisposable
         {
             // There isn't any others, so we'll use the loopback.
             // Prefer loopback address matching the source's address family
-            if (source is not null && source.AddressFamily == AddressFamily.InterNetwork && IsIPv4Enabled)
+            if (IsIPv4Source(source))
             {
                 result = "127.0.0.1";
             }
-            else if (source is not null && source.AddressFamily == AddressFamily.InterNetworkV6 && IsIPv6Enabled)
+            else if (IsIPv6Source(source))
             {
                 result = "::1";
             }
@@ -754,6 +754,16 @@ public partial class NetworkManager : INetworkManager, IDisposable
         }
 
         return GetMatchingInterfaceBindAddress(source, availableInterfaces);
+    }
+
+    private bool IsIPv4Source(IPAddress? source)
+    {
+        return source is not null && source.AddressFamily == AddressFamily.InterNetwork && IsIPv4Enabled;
+    }
+
+    private bool IsIPv6Source(IPAddress? source)
+    {
+        return source is not null && source.AddressFamily == AddressFamily.InterNetworkV6 && IsIPv6Enabled;
     }
 
     private string GetMatchingInterfaceBindAddress(IPAddress source, List<IPData> availableInterfaces)
