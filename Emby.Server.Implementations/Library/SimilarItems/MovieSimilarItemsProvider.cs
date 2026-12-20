@@ -225,20 +225,25 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 .ToDictionary(i => i!.Id);
 
             // Phase 5: Split by source, preserving score order
-            foreach (var (sourceId, orderedIds) in perSourceOrderedIds)
-            {
-                var items = orderedIds
-                    .Where(entitiesById.ContainsKey)
-                    .Select(id => entitiesById[id]!)
-                    .ToList();
-
-                if (items.Count > 0)
-                {
-                    result[sourceId] = items;
-                }
-            }
+            SplitBySource(perSourceOrderedIds, entitiesById, result);
 
             return result;
+        }
+    }
+
+    private static void SplitBySource(Dictionary<Guid, List<Guid>> perSourceOrderedIds, Dictionary<Guid, BaseItemDto?> entitiesById, Dictionary<Guid, IReadOnlyList<BaseItemDto>> result)
+    {
+        foreach (var (sourceId, orderedIds) in perSourceOrderedIds)
+        {
+            var items = orderedIds
+                .Where(entitiesById.ContainsKey)
+                .Select(id => entitiesById[id]!)
+                .ToList();
+
+            if (items.Count > 0)
+            {
+                result[sourceId] = items;
+            }
         }
     }
 
