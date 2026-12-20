@@ -369,14 +369,14 @@ namespace Jellyfin.LiveTv
                 }
                 else if (days.Length == 2)
                 {
-                    if (days.Contains(DayOfWeek.Saturday) && days.Contains(DayOfWeek.Sunday))
+                    if (ContainsWeekendDays(days))
                     {
                         pattern = DayPattern.Weekends;
                     }
                 }
                 else if (days.Length == 5)
                 {
-                    if (days.Contains(DayOfWeek.Monday) && days.Contains(DayOfWeek.Tuesday) && days.Contains(DayOfWeek.Wednesday) && days.Contains(DayOfWeek.Thursday) && days.Contains(DayOfWeek.Friday))
+                    if (ContainsWeekdays(days))
                     {
                         pattern = DayPattern.Weekdays;
                     }
@@ -384,6 +384,16 @@ namespace Jellyfin.LiveTv
             }
 
             return pattern;
+        }
+
+        private static bool ContainsWeekendDays(DayOfWeek[] days)
+        {
+            return days.Contains(DayOfWeek.Saturday) && days.Contains(DayOfWeek.Sunday);
+        }
+
+        private static bool ContainsWeekdays(DayOfWeek[] days)
+        {
+            return days.Contains(DayOfWeek.Monday) && days.Contains(DayOfWeek.Tuesday) && days.Contains(DayOfWeek.Wednesday) && days.Contains(DayOfWeek.Thursday) && days.Contains(DayOfWeek.Friday);
         }
 
         internal string GetImageTag(BaseItem info)
