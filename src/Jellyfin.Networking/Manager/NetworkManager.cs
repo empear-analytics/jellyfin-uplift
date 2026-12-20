@@ -613,29 +613,34 @@ public class NetworkManager : INetworkManager, IDisposable
 
         foreach (var overrideUri in publishedServerUrls.Select(x => x.OverrideUri).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (!overrideUri.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-                && !overrideUri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (!Uri.TryCreate(overrideUri, UriKind.Absolute, out var uri))
-            {
-                continue;
-            }
-
-            var path = Uri.UnescapeDataString(uri.AbsolutePath).TrimEnd('/');
-            if (path.EndsWith(baseUrl, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            var publishedServerHost = uri.GetComponents(UriComponents.HostAndPort, UriFormat.Unescaped);
-            _logger.LogWarning(
-                "The published server URL for host '{PublishedServerHost}' does not end with the configured base URL '{BaseUrl}'. Jellyfin will append this base URL when generating Live TV client URLs. If your reverse proxy translates public paths, this may cause Live TV playback to fail. Update the Published Server URIs setting on the Networking page of the admin dashboard, the JELLYFIN_PublishedServerUrl environment variable / --published-server-url option, or the reverse proxy path mapping accordingly.",
-                publishedServerHost,
-                baseUrl);
+            WarnIfOverrideBasePathDiffers(overrideUri, baseUrl);
         }
+    }
+
+    private void WarnIfOverrideBasePathDiffers(string overrideUri, string baseUrl)
+    {
+        if (!overrideUri.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            && !overrideUri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (!Uri.TryCreate(overrideUri, UriKind.Absolute, out var uri))
+        {
+            return;
+        }
+
+        var path = Uri.UnescapeDataString(uri.AbsolutePath).TrimEnd('/');
+        if (path.EndsWith(baseUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var publishedServerHost = uri.GetComponents(UriComponents.HostAndPort, UriFormat.Unescaped);
+        _logger.LogWarning(
+            "The published server URL for host '{PublishedServerHost}' does not end with the configured base URL '{BaseUrl}'. Jellyfin will append this base URL when generating Live TV client URLs. If your reverse proxy translates public paths, this may cause Live TV playback to fail. Update the Published Server URIs setting on the Networking page of the admin dashboard, the JELLYFIN_PublishedServerUrl environment variable / --published-server-url option, or the reverse proxy path mapping accordingly.",
+            publishedServerHost,
+            baseUrl);
     }
 
     private void ConfigurationUpdated(object? sender, ConfigurationUpdateEventArgs evt)
