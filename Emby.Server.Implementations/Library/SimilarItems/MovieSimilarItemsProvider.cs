@@ -279,28 +279,52 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 && context.BaseItems.Any(p => p.Id == e.PrimaryVersionId && p.TopParentId == e.TopParentId))
             .Select(e => e.Id);
 
+        var scoreQuery = new ScoreQuery(sourceIds, context, hiddenVersionIds, result);
         foreach (var (valueType, weight) in _itemValueDimensions)
         {
-            var sourceRows = await context.ItemValuesMap.AsNoTracking()
-                .Where(m => sourceIds.Contains(m.ItemId) && m.ItemValue.Type == valueType)
-                .Select(m => new { m.ItemId, Key = m.ItemValue.CleanValue })
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-            var sourceMap = sourceRows.GroupBy(r => r.ItemId).ToDictionary(g => g.Key, g => g.Select(x => x.Key).ToHashSet());
-            var allKeys = sourceMap.Values.SelectMany(v => v).Distinct().ToList();
-            if (allKeys.Count == 0)
-            {
-                continue;
-            }
-
-            var candidateRows = await context.ItemValuesMap.AsNoTracking()
-                .Where(m => !hiddenVersionIds.Contains(m.ItemId) && m.ItemValue.Type == valueType && allKeys.Contains(m.ItemValue.CleanValue))
-                .Select(m => new { m.ItemId, Key = m.ItemValue.CleanValue })
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-            var keyToCandidates = candidateRows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Select(x => x.ItemId).ToList());
-            ApplyDimensionScores(sourceIds, sourceMap, keyToCandidates, new DimensionScoring(weight, result));
+            await ScoreItemValueDimensionAsync(scoreQuery, valueType, weight, cancellationToken).ConfigureAwait(false);
         }
+
+        await ScorePeopleAsync(scoreQuery, cancellationToken).ConfigureAwait(false);
+
+        RemoveSelfMatchesAndEmptyScores(sourceIds, result);
+
+        return result;
+    }
+
+    private static async Task ScoreItemValueDimensionAsync(ScoreQuery scoreQuery, ItemValueType valueType, int weight, CancellationToken cancellationToken)
+    {
+        var sourceIds = scoreQuery.SourceIds;
+        var context = scoreQuery.Context;
+        var hiddenVersionIds = scoreQuery.HiddenVersionIds;
+        var result = scoreQuery.Result;
+        var sourceRows = await context.ItemValuesMap.AsNoTracking()
+            .Where(m => sourceIds.Contains(m.ItemId) && m.ItemValue.Type == valueType)
+            .Select(m => new { m.ItemId, Key = m.ItemValue.CleanValue })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var sourceMap = sourceRows.GroupBy(r => r.ItemId).ToDictionary(g => g.Key, g => g.Select(x => x.Key).ToHashSet());
+        var allKeys = sourceMap.Values.SelectMany(v => v).Distinct().ToList();
+        if (allKeys.Count == 0)
+        {
+            return;
+        }
+
+        var candidateRows = await context.ItemValuesMap.AsNoTracking()
+            .Where(m => !hiddenVersionIds.Contains(m.ItemId) && m.ItemValue.Type == valueType && allKeys.Contains(m.ItemValue.CleanValue))
+            .Select(m => new { m.ItemId, Key = m.ItemValue.CleanValue })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var keyToCandidates = candidateRows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Select(x => x.ItemId).ToList());
+        ApplyDimensionScores(sourceIds, sourceMap, keyToCandidates, new DimensionScoring(weight, result));
+    }
+
+    private static async Task ScorePeopleAsync(ScoreQuery scoreQuery, CancellationToken cancellationToken)
+    {
+        var sourceIds = scoreQuery.SourceIds;
+        var context = scoreQuery.Context;
+        var hiddenVersionIds = scoreQuery.HiddenVersionIds;
+        var result = scoreQuery.Result;
 
         var personSourceRows = await context.PeopleBaseItemMap.AsNoTracking()
             .Where(m => sourceIds.Contains(m.ItemId) && _scoredPersonTypes.Contains(m.People.PersonType))
@@ -330,10 +354,6 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
                 ApplyDimensionScores(sourceIds, sourceMap, personToCandidates, new DimensionScoring(weightGroup.Key, result));
             }
         }
-
-        RemoveSelfMatchesAndEmptyScores(sourceIds, result);
-
-        return result;
     }
 
     private static void RemoveSelfMatchesAndEmptyScores(List<Guid> sourceIds, Dictionary<Guid, Dictionary<Guid, int>> result)
@@ -384,6 +404,8 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             scoreMap[candidateId] = scoreMap.GetValueOrDefault(candidateId) + weight;
         }
     }
+
+    private readonly record struct ScoreQuery(List<Guid> SourceIds, JellyfinDbContext Context, IQueryable<Guid> HiddenVersionIds, Dictionary<Guid, Dictionary<Guid, int>> Result);
 
     private readonly record struct DimensionScoring(int Weight, Dictionary<Guid, Dictionary<Guid, int>> Result);
 }
