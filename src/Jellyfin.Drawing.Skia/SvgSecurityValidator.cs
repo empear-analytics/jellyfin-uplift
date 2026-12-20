@@ -97,17 +97,10 @@ internal static class SvgSecurityValidator
 
                     case XmlNodeType.Element when reader.HasAttributes:
                         {
-                            for (var i = 0; i < reader.AttributeCount; i++)
+                            var reason = ValidateAttributes(reader, depth);
+                            if (reason is not null)
                             {
-                                reader.MoveToAttribute(i);
-                                var isHref = reader.LocalName.Equals("href", StringComparison.OrdinalIgnoreCase);
-                                var reason = isHref
-                                    ? ValidateReference(reader.Value, depth, "href")
-                                    : ValidateCss(reader.Value, depth);
-                                if (reason is not null)
-                                {
-                                    return reason;
-                                }
+                                return reason;
                             }
 
                             reader.MoveToElement();
@@ -135,6 +128,24 @@ internal static class SvgSecurityValidator
             // Malformed markup, a forbidden DTD construct or an unresolved external entity: refuse to render.
             return "The document could not be safely parsed: " + ex.Message;
         }
+    }
+
+    private static string? ValidateAttributes(XmlReader reader, int depth)
+    {
+        for (var i = 0; i < reader.AttributeCount; i++)
+        {
+            reader.MoveToAttribute(i);
+            var isHref = reader.LocalName.Equals("href", StringComparison.OrdinalIgnoreCase);
+            var reason = isHref
+                ? ValidateReference(reader.Value, depth, "href")
+                : ValidateCss(reader.Value, depth);
+            if (reason is not null)
+            {
+                return reason;
+            }
+        }
+
+        return null;
     }
 
     private static string? ValidateReference(ReadOnlySpan<char> value, int depth, string context)
