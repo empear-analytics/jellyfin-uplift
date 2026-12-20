@@ -466,15 +466,20 @@ public class NetworkManager : INetworkManager, IDisposable
 
                 // Parse everything else as an IP and construct subnet with a single IP
                 var remoteFilteredIPs = remoteIPFilter.Where(x => !x.Contains('/', StringComparison.OrdinalIgnoreCase));
-                foreach (var ip in remoteFilteredIPs)
-                {
-                    if (IPAddress.TryParse(ip, out var ipp))
-                    {
-                        remoteAddressFilter.Add(new IPNetwork(ipp, ipp.AddressFamily == AddressFamily.InterNetwork ? NetworkConstants.MinimumIPv4PrefixSize : NetworkConstants.MinimumIPv6PrefixSize));
-                    }
-                }
+                AddSingleAddressFilters(remoteAddressFilter, remoteFilteredIPs);
 
                 _remoteAddressFilter = remoteAddressFilter;
+            }
+        }
+    }
+
+    private static void AddSingleAddressFilters(List<IPNetwork> remoteAddressFilter, IEnumerable<string> remoteFilteredIPs)
+    {
+        foreach (var ip in remoteFilteredIPs)
+        {
+            if (IPAddress.TryParse(ip, out var ipp))
+            {
+                remoteAddressFilter.Add(new IPNetwork(ipp, ipp.AddressFamily == AddressFamily.InterNetwork ? NetworkConstants.MinimumIPv4PrefixSize : NetworkConstants.MinimumIPv6PrefixSize));
             }
         }
     }
