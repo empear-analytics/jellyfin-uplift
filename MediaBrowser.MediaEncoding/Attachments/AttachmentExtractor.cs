@@ -148,8 +148,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                     return;
                 }
 
-                var hasVideoOrAudioStream = mediaSource.MediaStreams
-                    .Any(s => s.Type == MediaStreamType.Video || s.Type == MediaStreamType.Audio);
+                var hasVideoOrAudioStream = HasVideoOrAudioStream(mediaSource);
                 var processArgs = string.Format(
                     CultureInfo.InvariantCulture,
                     "{0}{1} -i {2} {3}",
@@ -262,6 +261,12 @@ namespace MediaBrowser.MediaEncoding.Attachments
             }
         }
 
+        private static bool HasVideoOrAudioStream(MediaSourceInfo mediaSource)
+        {
+            return mediaSource.MediaStreams
+                .Any(s => s.Type == MediaStreamType.Video || s.Type == MediaStreamType.Audio);
+        }
+
         private async Task ExtractAllAttachmentsInternal(
             string inputFile,
             MediaSourceInfo mediaSource,
@@ -294,8 +299,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 // doesn't fail trying to open an output with no streams. It will exit with code 1
                 // ("at least one output file must be specified") which is expected and harmless
                 // since we only need the -dump_attachment side effect.
-                var hasVideoOrAudioStream = mediaSource.MediaStreams
-                    .Any(s => s.Type == MediaStreamType.Video || s.Type == MediaStreamType.Audio);
+                var hasVideoOrAudioStream = HasVideoOrAudioStream(mediaSource);
                 var processArgs = string.Format(
                     CultureInfo.InvariantCulture,
                     "-dump_attachment:t \"\" -y {0} -i {1} {2}",
@@ -427,8 +431,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new ArgumentException("Path can't be a root directory.", nameof(outputPath)));
 
-            var hasVideoOrAudioStream = mediaSource.MediaStreams
-                .Any(s => s.Type == MediaStreamType.Video || s.Type == MediaStreamType.Audio);
+            var hasVideoOrAudioStream = HasVideoOrAudioStream(mediaSource);
             var processArgs = string.Format(
                 CultureInfo.InvariantCulture,
                 "-dump_attachment:{1} \"{2}\" -i {0} {3}",
