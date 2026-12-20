@@ -54,10 +54,34 @@ public partial class ActivityManager
         {
             ActivityLogSortBy.Name => e => e.ActivityLog.Name,
             ActivityLogSortBy.Overiew => e => e.ActivityLog.Overview,
+            _ => MapOrderByTextColumns(sortBy)
+        };
+    }
+
+    private Expression<Func<ExpandedActivityLog, object?>> MapOrderByTextColumns(ActivityLogSortBy sortBy)
+    {
+        return sortBy switch
+        {
             ActivityLogSortBy.ShortOverview => e => e.ActivityLog.ShortOverview,
             ActivityLogSortBy.Type => e => e.ActivityLog.Type,
+            _ => MapOrderByOtherColumns(sortBy)
+        };
+    }
+
+    private Expression<Func<ExpandedActivityLog, object?>> MapOrderByOtherColumns(ActivityLogSortBy sortBy)
+    {
+        return sortBy switch
+        {
             ActivityLogSortBy.DateCreated => e => e.ActivityLog.DateCreated,
             ActivityLogSortBy.Username => e => e.Username,
+            _ => MapOrderByLastColumn(sortBy)
+        };
+    }
+
+    private Expression<Func<ExpandedActivityLog, object?>> MapOrderByLastColumn(ActivityLogSortBy sortBy)
+    {
+        return sortBy switch
+        {
             ActivityLogSortBy.LogSeverity => e => e.ActivityLog.LogSeverity,
             _ => throw new ArgumentOutOfRangeException(nameof(sortBy), sortBy, "Unhandled ActivityLogSortBy")
         };
