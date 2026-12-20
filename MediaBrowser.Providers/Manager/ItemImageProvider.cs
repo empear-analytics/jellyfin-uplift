@@ -363,15 +363,17 @@ namespace MediaBrowser.Providers.Manager
                     continue;
                 }
 
-                if (IsImageMissingOrReplaced(context.Item, imageType, context.RefreshOptions, context.DownloadedImages))
+                if (!IsImageMissingOrReplaced(context.Item, imageType, context.RefreshOptions, context.DownloadedImages))
                 {
-                    minWidth = context.SavedOptions.GetMinWidth(imageType);
-                    var downloaded = await DownloadImage(context.Item, context.Provider, new ImageDownloadParts(context.Result, context.List, minWidth, imageType), cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
 
-                    if (downloaded)
-                    {
-                        context.DownloadedImages.Add(imageType);
-                    }
+                minWidth = context.SavedOptions.GetMinWidth(imageType);
+                var downloaded = await DownloadImage(context.Item, context.Provider, new ImageDownloadParts(context.Result, context.List, minWidth, imageType), cancellationToken).ConfigureAwait(false);
+
+                if (downloaded)
+                {
+                    context.DownloadedImages.Add(imageType);
                 }
             }
         }
