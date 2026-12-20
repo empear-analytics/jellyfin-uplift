@@ -79,6 +79,13 @@ public partial class FixIncorrectOwnerIdRelationships
             allIdsToDelete.AddRange(itemsWithPath.Where(i => !i.Id.Equals(itemToKeep.Id)).Select(i => i.Id));
         }
 
+        DeleteDuplicateEntries(allIdsToDelete, cancellationToken);
+
+        _logger.LogInformation("Successfully removed {Count} duplicate database entries", allIdsToDelete.Count);
+    }
+
+    private void DeleteDuplicateEntries(List<Guid> allIdsToDelete, CancellationToken cancellationToken)
+    {
         if (allIdsToDelete.Count > 0)
         {
             _logger.LogInformation("Deleting {Count} duplicate database entries...", allIdsToDelete.Count);
@@ -115,7 +122,5 @@ public partial class FixIncorrectOwnerIdRelationships
                 _logger.LogInformation("Deleting duplicates: {Deleted}/{Total} items", deletedSoFar, allIdsToDelete.Count);
             }
         }
-
-        _logger.LogInformation("Successfully removed {Count} duplicate database entries", allIdsToDelete.Count);
     }
 }
