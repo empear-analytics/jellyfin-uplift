@@ -216,14 +216,19 @@ namespace Emby.Server.Implementations.IO
                 // this should be a little quicker than examining each actual parent folder...
                 var compare = str.AsSpan().TrimEnd(Path.DirectorySeparatorChar);
 
-                if (path.Equals(compare, StringComparison.OrdinalIgnoreCase)
-                    || (path.StartsWith(compare, StringComparison.OrdinalIgnoreCase) && path[compare.Length] == Path.DirectorySeparatorChar))
+                if (IsSameOrChildPath(path, compare))
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        private static bool IsSameOrChildPath(ReadOnlySpan<char> path, ReadOnlySpan<char> compare)
+        {
+            return path.Equals(compare, StringComparison.OrdinalIgnoreCase)
+                || (path.StartsWith(compare, StringComparison.OrdinalIgnoreCase) && path[compare.Length] == Path.DirectorySeparatorChar);
         }
 
         /// <summary>
