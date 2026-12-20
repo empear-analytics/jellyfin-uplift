@@ -311,48 +311,7 @@ internal class JellyfinMigrationService
                     migrationLogger.LogCritical("Error: {Error}", ex.Message);
                     migrationLogger.LogError(ex, "Migration {Name} failed", item.Key);
 
-                    if (_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null)
-                    {
-                        if (_backupKey.LibraryDb is not null)
-                        {
-                            migrationLogger.LogInformation("Attempt to rollback librarydb.");
-                            try
-                            {
-                                var libraryDbPath = Path.Combine(_applicationPaths.DataPath, DbFilename);
-                                File.Move(_backupKey.LibraryDb, libraryDbPath, true);
-                            }
-                            catch (Exception inner)
-                            {
-                                migrationLogger.LogCritical(inner, "Could not rollback {LibraryPath}. Manual intervention might be required to restore a operational state.", _backupKey.LibraryDb);
-                            }
-                        }
-
-                        if (_backupKey.JellyfinDb is not null)
-                        {
-                            migrationLogger.LogInformation("Attempt to rollback JellyfinDb.");
-                            try
-                            {
-                                await _jellyfinDatabaseProvider.RestoreBackupFast(_backupKey.JellyfinDb, CancellationToken.None).ConfigureAwait(false);
-                            }
-                            catch (Exception inner)
-                            {
-                                migrationLogger.LogCritical(inner, "Could not rollback {LibraryPath}. Manual intervention might be required to restore a operational state.", _backupKey.JellyfinDb);
-                            }
-                        }
-
-                        if (_backupKey.FullBackup is not null)
-                        {
-                            migrationLogger.LogInformation("Attempt to rollback from backup.");
-                            try
-                            {
-                                await _backupService.RestoreBackupAsync(_backupKey.FullBackup.Path).ConfigureAwait(false);
-                            }
-                            catch (Exception inner)
-                            {
-                                migrationLogger.LogCritical(inner, "Could not rollback from backup {Backup}. Manual intervention might be required to restore a operational state.", _backupKey.FullBackup.Path);
-                            }
-                        }
-                    }
+                    await RollbackMigrationAsync(migrationLogger).ConfigureAwait(false);
 
                     throw;
                 }
@@ -361,6 +320,52 @@ internal class JellyfinMigrationService
             }
 
             return completedMigrations > 0;
+        }
+    }
+
+    private async Task RollbackMigrationAsync(ILogger migrationLogger)
+    {
+        if (_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null)
+        {
+            if (_backupKey.LibraryDb is not null)
+            {
+                migrationLogger.LogInformation("Attempt to rollback librarydb.");
+                try
+                {
+                    var libraryDbPath = Path.Combine(_applicationPaths.DataPath, DbFilename);
+                    File.Move(_backupKey.LibraryDb, libraryDbPath, true);
+                }
+                catch (Exception inner)
+                {
+                    migrationLogger.LogCritical(inner, "Could not rollback {LibraryPath}. Manual intervention might be required to restore a operational state.", _backupKey.LibraryDb);
+                }
+            }
+
+            if (_backupKey.JellyfinDb is not null)
+            {
+                migrationLogger.LogInformation("Attempt to rollback JellyfinDb.");
+                try
+                {
+                    await _jellyfinDatabaseProvider.RestoreBackupFast(_backupKey.JellyfinDb, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception inner)
+                {
+                    migrationLogger.LogCritical(inner, "Could not rollback {LibraryPath}. Manual intervention might be required to restore a operational state.", _backupKey.JellyfinDb);
+                }
+            }
+
+            if (_backupKey.FullBackup is not null)
+            {
+                migrationLogger.LogInformation("Attempt to rollback from backup.");
+                try
+                {
+                    await _backupService.RestoreBackupAsync(_backupKey.FullBackup.Path).ConfigureAwait(false);
+                }
+                catch (Exception inner)
+                {
+                    migrationLogger.LogCritical(inner, "Could not rollback from backup {Backup}. Manual intervention might be required to restore a operational state.", _backupKey.FullBackup.Path);
+                }
+            }
         }
     }
 
