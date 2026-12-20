@@ -113,36 +113,7 @@ namespace Emby.Server.Implementations.Updates
                     return Array.Empty<PackageInfo>();
                 }
 
-                var minimumVersion = new Version(0, 0, 0, 1);
-                // Store the repository and repository url with each version, as they may be spread apart.
-                foreach (var entry in packages)
-                {
-                    for (int a = entry.Versions.Count - 1; a >= 0; a--)
-                    {
-                        var ver = entry.Versions[a];
-                        ver.RepositoryName = manifestName;
-                        ver.RepositoryUrl = manifest;
-
-                        if (!filterIncompatible)
-                        {
-                            continue;
-                        }
-
-                        if (!Version.TryParse(ver.TargetAbi, out var targetAbi))
-                        {
-                            targetAbi = minimumVersion;
-                        }
-
-                        // Only show plugins that are greater than or equal to targetAbi.
-                        if (_applicationHost.ApplicationVersion >= targetAbi)
-                        {
-                            continue;
-                        }
-
-                        // Not compatible with this version so remove it.
-                        entry.Versions.Remove(ver);
-                    }
-                }
+                StampAndFilterVersions(packages, new ManifestSource(manifestName, manifest, filterIncompatible));
 
                 return packages;
             }
@@ -170,6 +141,40 @@ namespace Emby.Server.Implementations.Updates
             {
                 _logger.LogError(ex, "An error occurred while accessing the plugin manifest: {Manifest}", manifest);
                 return Array.Empty<PackageInfo>();
+            }
+        }
+
+        private void StampAndFilterVersions(PackageInfo[] packages, ManifestSource source)
+        {
+            var minimumVersion = new Version(0, 0, 0, 1);
+            // Store the repository and repository url with each version, as they may be spread apart.
+            foreach (var entry in packages)
+            {
+                for (int a = entry.Versions.Count - 1; a >= 0; a--)
+                {
+                    var ver = entry.Versions[a];
+                    ver.RepositoryName = source.ManifestName;
+                    ver.RepositoryUrl = source.Manifest;
+
+                    if (!source.FilterIncompatible)
+                    {
+                        continue;
+                    }
+
+                    if (!Version.TryParse(ver.TargetAbi, out var targetAbi))
+                    {
+                        targetAbi = minimumVersion;
+                    }
+
+                    // Only show plugins that are greater than or equal to targetAbi.
+                    if (_applicationHost.ApplicationVersion >= targetAbi)
+                    {
+                        continue;
+                    }
+
+                    // Not compatible with this version so remove it.
+                    entry.Versions.Remove(ver);
+                }
             }
         }
 
@@ -651,5 +656,7 @@ namespace Emby.Server.Implementations.Updates
 
             return plugin is not null;
         }
+
+        private readonly record struct ManifestSource(string ManifestName, string Manifest, bool FilterIncompatible);
     }
 }
