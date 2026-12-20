@@ -176,25 +176,30 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 }
                 else
                 {
-                    try
-                    {
-                        // use disc-utils, both DVDs and BDs use UDF filesystem
-                        using var videoFileStream = File.Open(video.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                        using UdfReader udfReader = new UdfReader(videoFileStream);
-                        if (udfReader.DirectoryExists("VIDEO_TS"))
-                        {
-                            video.IsoType = IsoType.Dvd;
-                        }
-                        else if (udfReader.DirectoryExists("BDMV"))
-                        {
-                            video.IsoType = IsoType.BluRay;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error opening UDF/ISO image: {Value}", video.Path ?? video.Name);
-                    }
+                    SetIsoTypeFromUdf(video);
                 }
+            }
+        }
+
+        private void SetIsoTypeFromUdf(Video video)
+        {
+            try
+            {
+                // use disc-utils, both DVDs and BDs use UDF filesystem
+                using var videoFileStream = File.Open(video.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using UdfReader udfReader = new UdfReader(videoFileStream);
+                if (udfReader.DirectoryExists("VIDEO_TS"))
+                {
+                    video.IsoType = IsoType.Dvd;
+                }
+                else if (udfReader.DirectoryExists("BDMV"))
+                {
+                    video.IsoType = IsoType.BluRay;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error opening UDF/ISO image: {Value}", video.Path ?? video.Name);
             }
         }
 
