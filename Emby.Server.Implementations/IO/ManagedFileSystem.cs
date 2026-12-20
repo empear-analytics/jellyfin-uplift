@@ -253,40 +253,7 @@ namespace Emby.Server.Implementations.IO
             {
                 result.IsDirectory = info is DirectoryInfo || (info.Attributes & FileAttributes.Directory) == FileAttributes.Directory;
 
-                if (info is FileInfo fileInfo)
-                {
-                    result.CreationTimeUtc = GetCreationTimeUtc(info);
-                    result.LastWriteTimeUtc = GetLastWriteTimeUtc(info);
-                    if (fileInfo.LinkTarget is not null)
-                    {
-                        try
-                        {
-                            var targetFileInfo = FileSystemHelper.ResolveLinkTarget(fileInfo, returnFinalTarget: true);
-                            if (targetFileInfo is not null)
-                            {
-                                result.Exists = targetFileInfo.Exists;
-                                if (result.Exists)
-                                {
-                                    result.Length = targetFileInfo.Length;
-                                    result.CreationTimeUtc = GetCreationTimeUtc(targetFileInfo);
-                                    result.LastWriteTimeUtc = GetLastWriteTimeUtc(targetFileInfo);
-                                }
-                            }
-                            else
-                            {
-                                result.Exists = false;
-                            }
-                        }
-                        catch (UnauthorizedAccessException ex)
-                        {
-                            _logger.LogError(ex, "Reading the file at {Path} failed due to a permissions exception.", fileInfo.FullName);
-                        }
-                    }
-                    else
-                    {
-                        result.Length = fileInfo.Length;
-                    }
-                }
+                FillFileMetadata(result, info);
             }
             else
             {
@@ -294,6 +261,49 @@ namespace Emby.Server.Implementations.IO
             }
 
             return result;
+        }
+
+        private void FillFileMetadata(FileSystemMetadata result, FileSystemInfo info)
+        {
+            if (info is FileInfo fileInfo)
+            {
+                result.CreationTimeUtc = GetCreationTimeUtc(info);
+                result.LastWriteTimeUtc = GetLastWriteTimeUtc(info);
+                if (fileInfo.LinkTarget is not null)
+                {
+                    ApplyLinkTarget(result, fileInfo);
+                }
+                else
+                {
+                    result.Length = fileInfo.Length;
+                }
+            }
+        }
+
+        private void ApplyLinkTarget(FileSystemMetadata result, FileInfo fileInfo)
+        {
+            try
+            {
+                var targetFileInfo = FileSystemHelper.ResolveLinkTarget(fileInfo, returnFinalTarget: true);
+                if (targetFileInfo is not null)
+                {
+                    result.Exists = targetFileInfo.Exists;
+                    if (result.Exists)
+                    {
+                        result.Length = targetFileInfo.Length;
+                        result.CreationTimeUtc = GetCreationTimeUtc(targetFileInfo);
+                        result.LastWriteTimeUtc = GetLastWriteTimeUtc(targetFileInfo);
+                    }
+                }
+                else
+                {
+                    result.Exists = false;
+                }
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogError(ex, "Reading the file at {Path} failed due to a permissions exception.", fileInfo.FullName);
+            }
         }
 
         /// <summary>
