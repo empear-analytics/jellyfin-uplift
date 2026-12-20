@@ -1023,24 +1023,7 @@ namespace Jellyfin.LiveTv.Channels
 
             item.ParentId = parentFolderId;
 
-            if (item is IHasSeries hasSeries)
-            {
-                if (!string.Equals(hasSeries.SeriesName, info.SeriesName, StringComparison.OrdinalIgnoreCase))
-                {
-                    forceUpdate = true;
-                    _logger.LogDebug("Forcing update due to SeriesName {0}", item.Name);
-                }
-
-                hasSeries.SeriesName = info.SeriesName;
-            }
-
-            if (!string.Equals(item.ExternalId, info.Id, StringComparison.OrdinalIgnoreCase))
-            {
-                forceUpdate = true;
-                _logger.LogDebug("Forcing update due to ExternalId {0}", item.Name);
-            }
-
-            item.ExternalId = info.Id;
+            forceUpdate = ApplySeriesNameAndExternalId(item, info, forceUpdate);
 
             if (item is Audio channelAudioItem)
             {
@@ -1243,6 +1226,30 @@ namespace Jellyfin.LiveTv.Channels
                     forceUpdate = true;
                 }
             }
+
+            return forceUpdate;
+        }
+
+        private bool ApplySeriesNameAndExternalId(BaseItem item, ChannelItemInfo info, bool forceUpdate)
+        {
+            if (item is IHasSeries hasSeries)
+            {
+                if (!string.Equals(hasSeries.SeriesName, info.SeriesName, StringComparison.OrdinalIgnoreCase))
+                {
+                    forceUpdate = true;
+                    _logger.LogDebug("Forcing update due to SeriesName {0}", item.Name);
+                }
+
+                hasSeries.SeriesName = info.SeriesName;
+            }
+
+            if (!string.Equals(item.ExternalId, info.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                forceUpdate = true;
+                _logger.LogDebug("Forcing update due to ExternalId {0}", item.Name);
+            }
+
+            item.ExternalId = info.Id;
 
             return forceUpdate;
         }
