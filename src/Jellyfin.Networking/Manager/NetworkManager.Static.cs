@@ -50,7 +50,7 @@ public partial class NetworkManager
             logger.LogError(ex, "Error obtaining interfaces.");
         }
 
-        AddLoopbackFallbackIfEmpty(logger, interfaces, isIPv4Enabled, isIPv6Enabled);
+        AddLoopbackFallbackIfEmpty(scan);
 
         logger.LogDebug("Discovered {NumberOfInterfaces} interfaces.", interfaces.Count);
         logger.LogDebug("Interfaces addresses: {Addresses}", interfaces.OrderByDescending(s => s.AddressFamily == AddressFamily.InterNetwork).Select(s => s.Address.ToString()));
@@ -97,21 +97,21 @@ public partial class NetworkManager
         }
     }
 
-    private static void AddLoopbackFallbackIfEmpty(ILogger logger, List<IPData> interfaces, bool isIPv4Enabled, bool isIPv6Enabled)
+    private static void AddLoopbackFallbackIfEmpty(InterfaceScan scan)
     {
         // If no interfaces are found, fallback to loopback interfaces.
-        if (interfaces.Count == 0)
+        if (scan.Interfaces.Count == 0)
         {
-            logger.LogWarning("No interface information available. Using loopback interface(s).");
+            scan.Logger.LogWarning("No interface information available. Using loopback interface(s).");
 
-            if (isIPv4Enabled)
+            if (scan.IsIPv4Enabled)
             {
-                interfaces.Add(new IPData(IPAddress.Loopback, NetworkConstants.IPv4RFC5735Loopback, "lo"));
+                scan.Interfaces.Add(new IPData(IPAddress.Loopback, NetworkConstants.IPv4RFC5735Loopback, "lo"));
             }
 
-            if (isIPv6Enabled)
+            if (scan.IsIPv6Enabled)
             {
-                interfaces.Add(new IPData(IPAddress.IPv6Loopback, NetworkConstants.IPv6RFC4291Loopback, "lo"));
+                scan.Interfaces.Add(new IPData(IPAddress.IPv6Loopback, NetworkConstants.IPv6RFC4291Loopback, "lo"));
             }
         }
     }
@@ -221,20 +221,20 @@ public partial class NetworkManager
         }
     }
 
-    private static void AddAnyAddressOverrides(List<PublishedServerUriOverride> publishedServerUrls, string uri, bool isInternalOverride, bool isExternalOverride)
+    private static void AddAnyAddressOverrides(List<PublishedServerUriOverride> publishedServerUrls, string uri, OverrideFlags flags)
     {
         publishedServerUrls.Add(
             new PublishedServerUriOverride(
                 new IPData(IPAddress.Any, NetworkConstants.IPv4Any),
                 uri,
-                isInternalOverride,
-                isExternalOverride));
+                flags.IsInternalOverride,
+                flags.IsExternalOverride));
         publishedServerUrls.Add(
             new PublishedServerUriOverride(
                 new IPData(IPAddress.IPv6Any, NetworkConstants.IPv6Any),
                 uri,
-                isInternalOverride,
-                isExternalOverride));
+                flags.IsInternalOverride,
+                flags.IsExternalOverride));
     }
 
     private static bool IsBindingKnownInterfaces(string[] localNetworkAddresses, IReadOnlyList<IPData> knownInterfaces, bool individualInterfaces)
@@ -254,20 +254,20 @@ public partial class NetworkManager
         return readIpv6;
     }
 
-    private static List<IPData> GetListenAllInterfaces(IReadOnlyList<IPData> knownInterfaces, bool readIpv4, bool readIpv6)
+    private static List<IPData> GetListenAllInterfaces(IReadOnlyList<IPData> knownInterfaces, ListenFamilies families)
     {
         // No bind address and no exclusions, so listen on all interfaces.
         var result = new List<IPData>();
-        if (readIpv4 && readIpv6)
+        if (families.ReadIpv4 && families.ReadIpv6)
         {
             // Kestrel source code shows it uses Sockets.DualMode - so this also covers IPAddress.Any by default
             result.Add(new IPData(IPAddress.IPv6Any, NetworkConstants.IPv6Any));
         }
-        else if (readIpv4)
+        else if (families.ReadIpv4)
         {
             result.Add(new IPData(IPAddress.Any, NetworkConstants.IPv4Any));
         }
-        else if (readIpv6)
+        else if (families.ReadIpv6)
         {
             // Cannot use IPv6Any as Kestrel will bind to IPv4 addresses too.
             foreach (var iface in knownInterfaces)
@@ -290,4 +290,8 @@ public partial class NetworkManager
     }
 
     private readonly record struct InterfaceScan(ILogger Logger, List<IPData> Interfaces, bool IsIPv4Enabled, bool IsIPv6Enabled);
+
+    private readonly record struct OverrideFlags(bool IsInternalOverride, bool IsExternalOverride);
+
+    private readonly record struct ListenFamilies(bool ReadIpv4, bool ReadIpv6);
 }
