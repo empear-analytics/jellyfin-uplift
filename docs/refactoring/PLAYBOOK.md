@@ -534,6 +534,18 @@ Only when the copies are identical apart from the type and that one call, each l
 made (same member, same overload, same arguments, nothing captured, so `static`), the helper has at most four
 parameters, and each public signature stays as it was. The guard runs with `--dedup`.
 
+**Identical blocks that each return from the method on one path.** Two or more blocks identical
+character for character apart from one value (the directory searched), each of the form `if (v is not null)
+{ <statements>; if (<cond>) { return <expr>; } }` and falling through otherwise, may become one `private
+static bool TryFoo(<the value>, <the inputs they read>, out <T> result)` that holds the block: it starts with
+`result = default;`, each `return <expr>;` becomes `result = <expr>; return true;`, and the end returns
+`false`. Each block becomes `if (TryFoo(v, ..., out var first)) { return first; }`, with a new name per
+call site, in the order of the blocks, so every effect (a lookup between the blocks, say) happens when
+it did. Only when the blocks are the only statements of their kind in sequence (no statement between
+two blocks other than ones the original also had), `<expr>` is the same expression in every block, and
+the helper has at most four parameters. The value passed in moves to the call sites, so the guard runs
+with `--dedup`. *Added 2026-12-20: see the changes table.*
+
 Removing a copy removes its literals, so check this recipe with
 `python tools/refactor_guard.py --dedup <file>`: a literal may occur fewer times, as long as
 it still occurs, and no value new to the file may appear.
@@ -2100,3 +2112,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe LL (new): lift the block body of a lambda that returns on every path into a private method, called as `i => Helper(i, ...)`. | `BaseDynamicImageProvider.GetStripCollageImagePaths` (9.38 to 9.68) and `DynamicImageProvider.GetItemsWithImages` (9.16 to 9.53): the branches sat inside a `Select` lambda, which E and ET do not reach. Compiled under warnings as errors and compared with the original on 25,000 random inputs times three shapes (captured local, derived return types with `DistinctBy`, exception at a random element): 75,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
 | 2026-12-20 | Recipe LL: *Only when* names the one-parameter limit, captured structs, `IQueryable`/`Expression` overloads, nullable return and the inferred element type. | Independent review of the first uses (`BaseDynamicImageProvider`, `DynamicImageProvider`): five gaps in the text, none in the commits. Wording only. |
 | 2026-12-20 | Recipe OL: independent confirmation, and Recipe D: an identical lookup-and-guard prefix of blocks whose tails differ may be extracted as a Try-helper with a `[NotNullWhen(true)] out` value. | A second lane found the same OL shape independently (`EpisodeNfoParser`, `BaseItemXmlParser.Fields`; scratch project, warnings as errors, 30,000 random inputs over 4 switches, 120,000 comparisons, 0 failures); its duplicate playbook commit was dropped at merge. The D extension was used once (`ComicInfoReader.ReadStringInto`/`ReadIntInto`) and found behaviour-preserving by independent review; first use, reported for review. |
+| 2026-12-20 | Recipe D (amendment): identical blocks that each return from the method on one path become one Try-helper with an `out` result. | `SeriesNfoSeasonProvider.GetXmlFile` (two `tvshow.nfo` lookups, season then series path): 9.53 to 9.68. Compared with the originals on 20,000 random inputs (random paths, a set of existing files, a trace of the lookups, `Exists` and `GetFile` calls: 20,000 comparisons of result and effect log), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
