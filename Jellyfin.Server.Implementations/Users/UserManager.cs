@@ -885,7 +885,7 @@ namespace Jellyfin.Server.Implementations.Users
 
         internal static void ThrowIfInvalidUsername(string name)
         {
-            if (!string.IsNullOrWhiteSpace(name) && ValidUsernameRegex().IsMatch(name) && !string.Equals(name, ".", StringComparison.Ordinal) && !string.Equals(name, "..", StringComparison.Ordinal))
+            if (IsValidUsername(name))
             {
                 return;
             }
@@ -1139,6 +1139,11 @@ namespace Jellyfin.Server.Implementations.Users
             return success
                 && authenticationProvider is not null
                 && authenticationProvider is not DefaultAuthenticationProvider;
+        }
+
+        private static bool IsValidUsername(string name)
+        {
+            return !string.IsNullOrWhiteSpace(name) && ValidUsernameRegex().IsMatch(name) && !string.Equals(name, ".", StringComparison.Ordinal) && !string.Equals(name, "..", StringComparison.Ordinal);
         }
 
         internal sealed class LockHelper : IDisposable
