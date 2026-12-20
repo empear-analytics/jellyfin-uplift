@@ -806,12 +806,17 @@ public class GuideManager : IGuideManager
                                 || (currentImagePath?.Equals(newImagePath, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
+    private bool IsDailyLimitActiveForAllImages(BaseItem program)
+    {
+        return _schedulesDirectService.IsImageDailyLimitActive()
+            && program.ImageInfos.All(
+                img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase));
+    }
+
     private async Task PreCacheProgramImages(BaseItem program, CancellationToken cancellationToken)
     {
         // Re-check: limit may have been set by a parallel task since the LINQ filter ran.
-        if (_schedulesDirectService.IsImageDailyLimitActive()
-            && program.ImageInfos.All(
-                img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)))
+        if (IsDailyLimitActiveForAllImages(program))
         {
             return;
         }
