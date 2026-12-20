@@ -585,17 +585,12 @@ namespace Emby.Server.Implementations.Dto
                 // version, or membership in the batch's set of items that own alternate versions.
                 // Without the batch we can't rule it out, so fall back to computing (the single-item
                 // path). Everything else is the common case and keeps the default count of one.
-                var mayHaveAlternateVersions = context.AlternateVersionItemIds is null
-                    || video.PrimaryVersionId.HasValue
-                    || context.AlternateVersionItemIds.Contains(video.Id);
-
-                if (mayHaveAlternateVersions)
+                if (MayHaveAlternateVersions(context, video))
                 {
                     // Match the per-user filtering of the media sources: versions the user cannot
                     // access are not selectable, so they must not count towards the badge either.
-                    var mediaSourceCount = context.User is null
-                        || (!video.PrimaryVersionId.HasValue && video.LinkedAlternateVersions.Length == 0 && !video.HasLocalAlternateVersions)
-                            ? video.MediaSourceCount
+                    var mediaSourceCount = HasNoUserVisibleVersionFilter(context, video)
+                        ? video.MediaSourceCount
                             : video.GetAllVersions().Count(v => v.Id.Equals(video.Id) || v.IsVisibleStandalone(context.User));
                     if (mediaSourceCount != 1)
                     {
@@ -603,6 +598,19 @@ namespace Emby.Server.Implementations.Dto
                     }
                 }
             }
+        }
+
+        private static bool MayHaveAlternateVersions(VideoFieldsContext context, Video video)
+        {
+            return context.AlternateVersionItemIds is null
+                || video.PrimaryVersionId.HasValue
+                || context.AlternateVersionItemIds.Contains(video.Id);
+        }
+
+        private static bool HasNoUserVisibleVersionFilter(VideoFieldsContext context, Video video)
+        {
+            return context.User is null
+                || (!video.PrimaryVersionId.HasValue && video.LinkedAlternateVersions.Length == 0 && !video.HasLocalAlternateVersions);
         }
 
         private void AttachTrickplay(BaseItemDto dto, BaseItem item, DtoOptions options)
