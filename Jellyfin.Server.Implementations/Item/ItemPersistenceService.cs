@@ -720,6 +720,22 @@ public class ItemPersistenceService : IItemPersistenceService
     {
         var newLinkedChildren = new List<(Guid ChildId, LinkedChildType Type)>();
 
+        AddLocalAlternateVersionLinks(context, video, newLinkedChildren);
+
+        AddLinkedAlternateVersionLinks(video, newLinkedChildren);
+
+        // Deduplicate; local (file-based) relationships take priority over linked (user-merged)
+        // ones, matching the LinkedChildren migration.
+        newLinkedChildren = newLinkedChildren
+            .GroupBy(c => c.ChildId)
+            .Select(g => g.OrderBy(c => c.Type == LinkedChildType.LocalAlternateVersion ? 0 : 1).First())
+            .ToList();
+
+        return newLinkedChildren;
+    }
+
+    private static void AddLocalAlternateVersionLinks(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren)
+    {
         if (video.LocalAlternateVersions.Length > 0)
         {
             var pathsToResolve = video.LocalAlternateVersions.Where(p => !string.IsNullOrEmpty(p)).ToList();
@@ -740,7 +756,10 @@ public class ItemPersistenceService : IItemPersistenceService
                 }
             }
         }
+    }
 
+    private static void AddLinkedAlternateVersionLinks(Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren)
+    {
         if (video.LinkedAlternateVersions.Length > 0)
         {
             foreach (var linkedChild in video.LinkedAlternateVersions)
@@ -751,15 +770,6 @@ public class ItemPersistenceService : IItemPersistenceService
                 }
             }
         }
-
-        // Deduplicate; local (file-based) relationships take priority over linked (user-merged)
-        // ones, matching the LinkedChildren migration.
-        newLinkedChildren = newLinkedChildren
-            .GroupBy(c => c.ChildId)
-            .Select(g => g.OrderBy(c => c.Type == LinkedChildType.LocalAlternateVersion ? 0 : 1).First())
-            .ToList();
-
-        return newLinkedChildren;
     }
 
     private void AddAlternateVersionLinks(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren, HashSet<Guid> existingChildIds)
