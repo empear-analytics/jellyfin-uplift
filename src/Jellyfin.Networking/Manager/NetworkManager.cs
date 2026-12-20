@@ -354,22 +354,9 @@ public partial class NetworkManager : INetworkManager, IDisposable
                 {
                     AddInternalLanOverrides(publishedServerUrls, replacement);
                 }
-                else if (NetworkUtils.TryParseToSubnet(identifier, out var result))
-                {
-                    publishedServerUrls.Add(
-                        new PublishedServerUriOverride(
-                            result,
-                            replacement,
-                            true,
-                            true));
-                }
-                else if (TryParseInterface(identifier, out var ifaces))
-                {
-                    AddInterfaceOverrides(publishedServerUrls, ifaces, replacement);
-                }
                 else
                 {
-                    _logger.LogError("Unable to parse bind override: {Entry}", entry);
+                    AddSubnetOrInterfaceOverrides(publishedServerUrls, identifier, replacement, entry);
                 }
             }
 
@@ -378,18 +365,39 @@ public partial class NetworkManager : INetworkManager, IDisposable
         }
     }
 
+    private void AddSubnetOrInterfaceOverrides(List<PublishedServerUriOverride> publishedServerUrls, string identifier, string replacement, string entry)
+    {
+        if (NetworkUtils.TryParseToSubnet(identifier, out var result))
+        {
+            publishedServerUrls.Add(
+                new PublishedServerUriOverride(
+                    result,
+                    replacement,
+                    true,
+                    true));
+        }
+        else if (TryParseInterface(identifier, out var ifaces))
+        {
+            AddInterfaceOverrides(publishedServerUrls, ifaces, replacement);
+        }
+        else
+        {
+            _logger.LogError("Unable to parse bind override: {Entry}", entry);
+        }
+    }
+
     private void AddInternalLanOverrides(List<PublishedServerUriOverride> publishedServerUrls, string replacement)
     {
-            foreach (var lan in _lanSubnets)
-            {
-                var lanPrefix = lan.BaseAddress;
-                publishedServerUrls.Add(
-                    new PublishedServerUriOverride(
-                        new IPData(lanPrefix, new IPNetwork(lanPrefix, lan.PrefixLength)),
-                        replacement,
-                        true,
-                        false));
-            }
+        foreach (var lan in _lanSubnets)
+        {
+            var lanPrefix = lan.BaseAddress;
+            publishedServerUrls.Add(
+                new PublishedServerUriOverride(
+                    new IPData(lanPrefix, new IPNetwork(lanPrefix, lan.PrefixLength)),
+                    replacement,
+                    true,
+                    false));
+        }
     }
 
     /// <summary>

@@ -203,15 +203,15 @@ public partial class NetworkManager
 
     private static void AddInterfaceOverrides(List<PublishedServerUriOverride> publishedServerUrls, IReadOnlyList<IPData> ifaces, string replacement)
     {
-            foreach (var iface in ifaces)
-            {
-                publishedServerUrls.Add(
-                    new PublishedServerUriOverride(
-                        iface,
-                        replacement,
-                        true,
-                        true));
-            }
+        foreach (var iface in ifaces)
+        {
+            publishedServerUrls.Add(
+                new PublishedServerUriOverride(
+                    iface,
+                    replacement,
+                    true,
+                    true));
+        }
     }
 
     private static void AddAnyAddressOverrides(List<PublishedServerUriOverride> publishedServerUrls, string uri, bool isInternalOverride, bool isExternalOverride)
