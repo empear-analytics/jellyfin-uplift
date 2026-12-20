@@ -153,20 +153,7 @@ public class MigrateUserDb : IMigrationRoutine
             dbContext.SaveChanges();
         }
 
-        try
-        {
-            File.Move(Path.Combine(dataPath, DbFilename), Path.Combine(dataPath, DbFilename + ".old"));
-
-            var journalPath = Path.Combine(dataPath, DbFilename + "-journal");
-            if (File.Exists(journalPath))
-            {
-                File.Move(journalPath, Path.Combine(dataPath, DbFilename + ".old-journal"));
-            }
-        }
-        catch (IOException e)
-        {
-            _logger.LogError(e, "Error renaming legacy user database to 'users.db.old'");
-        }
+        RenameLegacyDatabase(dataPath);
     }
 
     private static void ApplyPermissions(User user, UserPolicy policy)
@@ -221,6 +208,24 @@ public class MigrateUserDb : IMigrationRoutine
         }
 
         return false;
+    }
+
+    private void RenameLegacyDatabase(string dataPath)
+    {
+        try
+        {
+            File.Move(Path.Combine(dataPath, DbFilename), Path.Combine(dataPath, DbFilename + ".old"));
+
+            var journalPath = Path.Combine(dataPath, DbFilename + "-journal");
+            if (File.Exists(journalPath))
+            {
+                File.Move(journalPath, Path.Combine(dataPath, DbFilename + ".old-journal"));
+            }
+        }
+        catch (IOException e)
+        {
+            _logger.LogError(e, "Error renaming legacy user database to 'users.db.old'");
+        }
     }
 
     private UserConfiguration LoadUserConfiguration(string userDataDir)
