@@ -32,56 +32,65 @@ public partial class FixIncorrectOwnerIdRelationships
 
         // Collect all duplicate IDs to delete in one batch
         var allIdsToDelete = new List<Guid>();
-        const int progressLogStep = 500;
         var processedPaths = 0;
         foreach (var path in duplicatePaths)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (processedPaths > 0 && processedPaths % progressLogStep == 0)
-            {
-                _logger.LogInformation("Resolving duplicates: {Processed}/{Total} paths", processedPaths, duplicatePaths.Count);
-            }
-
-            processedPaths++;
-
-            // Get all items with this path
-            var itemsWithPath = await context.BaseItems
-                .Where(b => b.Path == path)
-                .Select(b => new
-                {
-                    b.Id,
-                    b.Type,
-                    b.DateCreated,
-                    HasOwnedExtras = context.BaseItems.Any(c => c.OwnerId.HasValue && c.OwnerId.Value.Equals(b.Id)),
-                    HasDirectChildren = context.BaseItems.Any(c => c.ParentId.HasValue && c.ParentId.Value.Equals(b.Id))
-                })
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            if (itemsWithPath.Count <= 1)
-            {
-                continue;
-            }
-
-            // Keep the item that has direct children, then owned extras, then prefer non-Folder types, then newest
-            var itemToKeep = itemsWithPath
-                .OrderByDescending(i => i.HasDirectChildren)
-                .ThenByDescending(i => i.HasOwnedExtras)
-                .ThenByDescending(i => i.Type != "MediaBrowser.Controller.Entities.Folder")
-                .ThenByDescending(i => i.DateCreated)
-                .First();
-            if (itemToKeep is null)
-            {
-                continue;
-            }
-
-            allIdsToDelete.AddRange(itemsWithPath.Where(i => !i.Id.Equals(itemToKeep.Id)).Select(i => i.Id));
+            processedPaths = await CollectDuplicateIdsAsync(path, processedPaths, new DuplicateScan(context, allIdsToDelete, duplicatePaths.Count, cancellationToken)).ConfigureAwait(false);
         }
 
         DeleteDuplicateEntries(allIdsToDelete, cancellationToken);
 
         _logger.LogInformation("Successfully removed {Count} duplicate database entries", allIdsToDelete.Count);
+    }
+
+    private async Task<int> CollectDuplicateIdsAsync(string? path, int processedPaths, DuplicateScan scan)
+    {
+        const int progressLogStep = 500;
+        var context = scan.Context;
+
+        scan.CancellationToken.ThrowIfCancellationRequested();
+
+        if (processedPaths > 0 && processedPaths % progressLogStep == 0)
+        {
+            _logger.LogInformation("Resolving duplicates: {Processed}/{Total} paths", processedPaths, scan.TotalPaths);
+        }
+
+        processedPaths++;
+
+        // Get all items with this path
+        var itemsWithPath = await context.BaseItems
+            .Where(b => b.Path == path)
+            .Select(b => new
+            {
+                b.Id,
+                b.Type,
+                b.DateCreated,
+                HasOwnedExtras = context.BaseItems.Any(c => c.OwnerId.HasValue && c.OwnerId.Value.Equals(b.Id)),
+                HasDirectChildren = context.BaseItems.Any(c => c.ParentId.HasValue && c.ParentId.Value.Equals(b.Id))
+            })
+            .ToListAsync(scan.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (itemsWithPath.Count <= 1)
+        {
+            return processedPaths;
+        }
+
+        // Keep the item that has direct children, then owned extras, then prefer non-Folder types, then newest
+        var itemToKeep = itemsWithPath
+            .OrderByDescending(i => i.HasDirectChildren)
+            .ThenByDescending(i => i.HasOwnedExtras)
+            .ThenByDescending(i => i.Type != "MediaBrowser.Controller.Entities.Folder")
+            .ThenByDescending(i => i.DateCreated)
+            .First();
+        if (itemToKeep is null)
+        {
+            return processedPaths;
+        }
+
+        scan.AllIdsToDelete.AddRange(itemsWithPath.Where(i => !i.Id.Equals(itemToKeep.Id)).Select(i => i.Id));
+
+        return processedPaths;
     }
 
     private void DeleteDuplicateEntries(List<Guid> allIdsToDelete, CancellationToken cancellationToken)
@@ -123,4 +132,6 @@ public partial class FixIncorrectOwnerIdRelationships
             }
         }
     }
+
+    private readonly record struct DuplicateScan(JellyfinDbContext Context, List<Guid> AllIdsToDelete, int TotalPaths, CancellationToken CancellationToken);
 }
