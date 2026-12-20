@@ -114,11 +114,16 @@ public partial class TrickplayManager : ITrickplayManager
     {
         var sourceDirFiles = sourceDir.EnumerateFiles();
         var destinationDirExists = destinationDir.Exists;
-        if (sourceDirFiles.Any() && ((destinationDirExists && destinationDir.EnumerateFiles().Any()) || !destinationDirExists))
+        if (IsDestinationReadyForMove(sourceDirFiles, destinationDir, destinationDirExists))
         {
             MoveContent(sourceDir.FullName, destinationDir.FullName);
             _logger.LogInformation("Moved trickplay images for {ItemName} to {Location}", video.Name, destinationDir);
         }
+    }
+
+    private static bool IsDestinationReadyForMove(IEnumerable<FileInfo> sourceDirFiles, DirectoryInfo destinationDir, bool destinationDirExists)
+    {
+        return sourceDirFiles.Any() && ((destinationDirExists && destinationDir.EnumerateFiles().Any()) || !destinationDirExists);
     }
 
     private void MoveContent(string sourceFolder, string destinationFolder)
