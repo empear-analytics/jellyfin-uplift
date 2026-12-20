@@ -70,24 +70,12 @@ namespace Emby.Server.Implementations.Library.Resolvers
                     {
                         if (IsDvdDirectory(child.FullName, filename, DirectoryService))
                         {
-                            var videoTmp = new TVideoType
-                            {
-                                Path = args.Path,
-                                VideoType = VideoType.Dvd
-                            };
-                            Set3DFormat(videoTmp);
-                            return videoTmp;
+                            return CreateDiscVideo<TVideoType>(args.Path, VideoType.Dvd);
                         }
 
                         if (IsBluRayDirectory(filename))
                         {
-                            var videoTmp = new TVideoType
-                            {
-                                Path = args.Path,
-                                VideoType = VideoType.BluRay
-                            };
-                            Set3DFormat(videoTmp);
-                            return videoTmp;
+                            return CreateDiscVideo<TVideoType>(args.Path, VideoType.BluRay);
                         }
                     }
                     else if (IsDvdFile(filename))
@@ -134,6 +122,18 @@ namespace Emby.Server.Implementations.Library.Resolvers
             Set3DFormat(video, videoInfo);
 
             return video;
+        }
+
+        private TVideoType CreateDiscVideo<TVideoType>(string path, VideoType videoType)
+            where TVideoType : Video, new()
+        {
+            var videoTmp = new TVideoType
+            {
+                Path = path,
+                VideoType = videoType
+            };
+            Set3DFormat(videoTmp);
+            return videoTmp;
         }
 
         protected void SetVideoType(Video video, VideoFileInfo videoInfo)
