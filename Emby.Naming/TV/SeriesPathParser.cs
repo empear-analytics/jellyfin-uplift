@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Emby.Naming.Common;
 
 namespace Emby.Naming.TV
@@ -68,9 +69,7 @@ namespace Emby.Naming.TV
             // Reject implausible season numbers (e.g. resolutions like 1280x720
             // read as S1280E720), mirroring EpisodePathParser.
             var seasonNumberGroup = match.Groups["seasonnumber"];
-            if (seasonNumberGroup.Success
-                && int.TryParse(seasonNumberGroup.ValueSpan, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seasonNumber)
-                && ((seasonNumber >= 200 && seasonNumber < 1928) || seasonNumber > 2500))
+            if (IsImplausibleSeasonNumber(seasonNumberGroup))
             {
                 return result;
             }
@@ -79,6 +78,13 @@ namespace Emby.Naming.TV
             result.Success = !string.IsNullOrEmpty(result.SeriesName) && !seasonNumberGroup.ValueSpan.IsEmpty;
 
             return result;
+        }
+
+        private static bool IsImplausibleSeasonNumber(Group seasonNumberGroup)
+        {
+            return seasonNumberGroup.Success
+                && int.TryParse(seasonNumberGroup.ValueSpan, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seasonNumber)
+                && ((seasonNumber >= 200 && seasonNumber < 1928) || seasonNumber > 2500);
         }
     }
 }
