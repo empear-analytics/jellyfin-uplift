@@ -307,12 +307,12 @@ namespace Jellyfin.Server.Extensions
                 addr = addr.MapToIPv4();
             }
 
-            if ((!config.EnableIPv4 && addr.AddressFamily == AddressFamily.InterNetwork) || (!config.EnableIPv6 && addr.AddressFamily == AddressFamily.InterNetworkV6))
+            if (IsDisabledAddressFamily(config, addr))
             {
                 return;
             }
 
-            if ((addr.AddressFamily == AddressFamily.InterNetwork && prefixLength == NetworkConstants.MinimumIPv4PrefixSize) || (addr.AddressFamily == AddressFamily.InterNetworkV6 && prefixLength == NetworkConstants.MinimumIPv6PrefixSize))
+            if (IsSingleHostPrefix(addr, prefixLength))
             {
                 options.KnownProxies.Add(addr);
             }
@@ -320,6 +320,16 @@ namespace Jellyfin.Server.Extensions
             {
                 options.KnownIPNetworks.Add(new System.Net.IPNetwork(addr, prefixLength));
             }
+        }
+
+        private static bool IsDisabledAddressFamily(NetworkConfiguration config, IPAddress addr)
+        {
+            return (!config.EnableIPv4 && addr.AddressFamily == AddressFamily.InterNetwork) || (!config.EnableIPv6 && addr.AddressFamily == AddressFamily.InterNetworkV6);
+        }
+
+        private static bool IsSingleHostPrefix(IPAddress addr, int prefixLength)
+        {
+            return (addr.AddressFamily == AddressFamily.InterNetwork && prefixLength == NetworkConstants.MinimumIPv4PrefixSize) || (addr.AddressFamily == AddressFamily.InterNetworkV6 && prefixLength == NetworkConstants.MinimumIPv6PrefixSize);
         }
 
         private static void AddSwaggerTypeMappings(this SwaggerGenOptions options)
