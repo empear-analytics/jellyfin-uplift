@@ -144,6 +144,30 @@ namespace Jellyfin.LiveTv
             // Not all of the plugins are setting this
             mediaSource.IsInfiniteStream = true;
 
+            FillDefaultMediaStreams(mediaSource, isVideo);
+
+            // Clean some bad data coming from providers
+            ClearNonPositiveStreamValues(mediaSource);
+
+            var indexCount = mediaSource.MediaStreams.Select(i => i.Index).Distinct().Count();
+
+            // If there are duplicate stream indexes, set them all to unknown
+            if (indexCount != mediaSource.MediaStreams.Count)
+            {
+                foreach (var stream in mediaSource.MediaStreams)
+                {
+                    stream.Index = -1;
+                }
+            }
+
+            // Set the total bitrate if not already supplied
+            mediaSource.InferTotalBitrate();
+
+            ApplyExternalServiceDefaults(mediaSource, service);
+        }
+
+        private static void FillDefaultMediaStreams(MediaSourceInfo mediaSource, bool isVideo)
+        {
             if (mediaSource.MediaStreams.Count == 0)
             {
                 if (isVideo)
@@ -179,8 +203,10 @@ namespace Jellyfin.LiveTv
                     };
                 }
             }
+        }
 
-            // Clean some bad data coming from providers
+        private static void ClearNonPositiveStreamValues(MediaSourceInfo mediaSource)
+        {
             foreach (var stream in mediaSource.MediaStreams)
             {
                 if (stream.BitRate is <= 0)
@@ -223,21 +249,10 @@ namespace Jellyfin.LiveTv
                     stream.Level = null;
                 }
             }
+        }
 
-            var indexCount = mediaSource.MediaStreams.Select(i => i.Index).Distinct().Count();
-
-            // If there are duplicate stream indexes, set them all to unknown
-            if (indexCount != mediaSource.MediaStreams.Count)
-            {
-                foreach (var stream in mediaSource.MediaStreams)
-                {
-                    stream.Index = -1;
-                }
-            }
-
-            // Set the total bitrate if not already supplied
-            mediaSource.InferTotalBitrate();
-
+        private static void ApplyExternalServiceDefaults(MediaSourceInfo mediaSource, ILiveTvService service)
+        {
             if (service is not DefaultLiveTvService)
             {
                 mediaSource.SupportsTranscoding = true;
