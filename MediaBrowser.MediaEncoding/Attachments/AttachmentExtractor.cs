@@ -149,8 +149,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 {
                     await ExtractAttachmentInternal(
                         _mediaEncoder.GetInputArgument(inputFile, mediaSource),
-                        mediaSource,
-                        mediaAttachment.Index,
+                        new AttachmentSource(mediaSource, mediaAttachment.Index),
                         attachmentPath,
                         cancellationToken).ConfigureAwait(false);
                 }
@@ -161,8 +160,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
         private async Task ExtractAttachmentInternal(
             string inputPath,
-            MediaSourceInfo mediaSource,
-            int attachmentStreamIndex,
+            AttachmentSource source,
             string outputPath,
             CancellationToken cancellationToken)
         {
@@ -172,13 +170,13 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? throw new ArgumentException("Path can't be a root directory.", nameof(outputPath)));
 
-            var hasVideoOrAudioStream = mediaSource.MediaStreams
+            var hasVideoOrAudioStream = source.MediaSource.MediaStreams
                 .Any(s => s.Type == MediaStreamType.Video || s.Type == MediaStreamType.Audio);
             var processArgs = string.Format(
                 CultureInfo.InvariantCulture,
                 "-dump_attachment:{1} \"{2}\" -i {0} {3}",
                 inputPath,
-                attachmentStreamIndex,
+                source.AttachmentStreamIndex,
                 outputPath.EscapeProcessArgument(),
                 hasVideoOrAudioStream ? "-t 0 -f null null" : string.Empty);
 
@@ -265,5 +263,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
         {
             _semaphoreLocks.Dispose();
         }
+
+        private readonly record struct AttachmentSource(MediaSourceInfo MediaSource, int AttachmentStreamIndex);
     }
 }
