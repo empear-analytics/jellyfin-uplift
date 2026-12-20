@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -102,6 +103,11 @@ public class MoveExtractedFiles : IAsyncMigrationRoutine
 
         _logger.LogInformation("Moved files for {Count} items in {Time}", itemCount, sw.Elapsed);
 
+        RemoveLegacyCacheDirectories();
+    }
+
+    private void RemoveLegacyCacheDirectories()
+    {
         // Get all subdirectories with 1 character names (those are the legacy directories)
         var subdirectories = Directory.GetDirectories(SubtitleCachePath, "*", SearchOption.AllDirectories).Where(s => s.Length == SubtitleCachePath.Length + 2).ToList();
         subdirectories.AddRange(Directory.GetDirectories(AttachmentCachePath, "*", SearchOption.AllDirectories).Where(s => s.Length == AttachmentCachePath.Length + 2));
@@ -158,7 +164,7 @@ public class MoveExtractedFiles : IAsyncMigrationRoutine
         var mediaStreamIndex = mediaStream.StreamIndex;
         var extension = GetSubtitleExtension(mediaStream.Codec);
         var oldSubtitleCachePath = GetOldSubtitleCachePath(new SubtitleSource(owner.Path, mediaStreamIndex), extension);
-        if (string.IsNullOrEmpty(oldSubtitleCachePath) || !File.Exists(oldSubtitleCachePath))
+        if (IsMissingFile(oldSubtitleCachePath))
         {
             return modified;
         }
@@ -193,10 +199,10 @@ public class MoveExtractedFiles : IAsyncMigrationRoutine
     {
         var attachmentIndex = attachment.Index;
         var oldAttachmentPath = GetOldAttachmentDataPath(new AttachmentSource(owner.Path, attachmentIndex));
-        if (string.IsNullOrEmpty(oldAttachmentPath) || !File.Exists(oldAttachmentPath))
+        if (IsMissingFile(oldAttachmentPath))
         {
             oldAttachmentPath = GetOldAttachmentCachePath(owner.ItemIdString, attachment, shouldExtractOneByOne);
-            if (string.IsNullOrEmpty(oldAttachmentPath) || !File.Exists(oldAttachmentPath))
+            if (IsMissingFile(oldAttachmentPath))
             {
                 return modified;
             }
@@ -323,6 +329,11 @@ public class MoveExtractedFiles : IAsyncMigrationRoutine
         ReadOnlySpan<char> filename = new Guid(MD5.HashData(Encoding.Unicode.GetBytes(source.Path + "_" + source.StreamIndex.ToString(CultureInfo.InvariantCulture) + "_" + date.Value.Ticks.ToString(CultureInfo.InvariantCulture) + ticksParam))) + outputSubtitleExtension;
 
         return Path.Join(SubtitleCachePath, filename[..1], filename);
+    }
+
+    private static bool IsMissingFile([NotNullWhen(false)] string? path)
+    {
+        return string.IsNullOrEmpty(path) || !File.Exists(path);
     }
 
     private static string GetSubtitleExtension(string codec)
