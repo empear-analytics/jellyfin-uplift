@@ -175,6 +175,12 @@ public class BdInfoExaminer : IBlurayExaminer
             TSStreamType.MPEG1_VIDEO => "mpeg1video",
             TSStreamType.MPEG2_VIDEO => "mpeg2video",
             TSStreamType.VC1_VIDEO => "vc1",
+            _ => GetNormalizedAudioOrGraphicsCodec(stream)
+        };
+
+    private string GetNormalizedAudioOrGraphicsCodec(TSStream stream)
+        => stream.StreamType switch
+        {
             TSStreamType.AC3_PLUS_AUDIO or TSStreamType.AC3_PLUS_SECONDARY_AUDIO => "eac3",
             TSStreamType.DTS_AUDIO or TSStreamType.DTS_HD_AUDIO or TSStreamType.DTS_HD_MASTER_AUDIO or TSStreamType.DTS_HD_SECONDARY_AUDIO => "dts",
             TSStreamType.PRESENTATION_GRAPHICS => "pgssub",
