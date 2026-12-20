@@ -163,7 +163,7 @@ namespace Emby.Server.Implementations.Dto
                 : null;
         }
 
-        private void AddInheritedImages(BaseItemDto dto, BaseItem item, DtoOptions options, BaseItem? owner, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch)
+        private void AddInheritedImages(BaseItemDto dto, BaseItem item, DtoOptions options, ParentImageSources sources)
         {
             AddPlaylistsViewParentPrimaryImage(dto, item, options);
 
@@ -195,7 +195,7 @@ namespace Emby.Server.Implementations.Dto
             while (NeedsParentLogoArtOrThumb(imageTags, logoLimit, artLimit, thumbLimit)
                 || parent is Series)
             {
-                parent ??= isFirst ? GetImageDisplayParent(item, item, artistsBatch) ?? owner : parent;
+                parent ??= isFirst ? GetImageDisplayParent(item, item, sources.ArtistsBatch) ?? sources.Owner : parent;
                 if (parent is null)
                 {
                     break;
@@ -214,7 +214,7 @@ namespace Emby.Server.Implementations.Dto
                     break;
                 }
 
-                parent = GetImageDisplayParent(parent, item, artistsBatch);
+                parent = GetImageDisplayParent(parent, item, sources.ArtistsBatch);
             }
         }
 
@@ -376,6 +376,8 @@ namespace Emby.Server.Implementations.Dto
 
             return item.GetDefaultPrimaryImageAspectRatio();
         }
+
+        private readonly record struct ParentImageSources(BaseItem? Owner, IReadOnlyDictionary<string, MusicArtist[]>? ArtistsBatch);
 
         private readonly record struct ParentImageContext(Dictionary<ImageType, string>? ImageTags, int LogoLimit, int ArtLimit, int ThumbLimit);
     }

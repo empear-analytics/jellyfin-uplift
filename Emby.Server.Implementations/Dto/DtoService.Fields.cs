@@ -107,7 +107,7 @@ namespace Emby.Server.Implementations.Dto
 
             AttachTitleFields(dto, item, options);
 
-            AddInheritedImages(dto, item, options, owner, artistsBatch);
+            AddInheritedImages(dto, item, options, new ParentImageSources(owner, artistsBatch));
 
             AttachPathAndSortFields(dto, item, owner, options);
 
