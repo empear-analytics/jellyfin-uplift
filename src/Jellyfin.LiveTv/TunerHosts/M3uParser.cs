@@ -231,25 +231,31 @@ namespace Jellyfin.LiveTv.TunerHosts
 
         private static string GetSatIpChannelNumber(ReadOnlySpan<char> nameInExtInf, string numberString)
         {
-            if (string.IsNullOrWhiteSpace(numberString))
+            if (!string.IsNullOrWhiteSpace(numberString))
             {
-                // Using this as a fallback now as this leads to Problems with channels like "5 USA"
-                // where 5 isn't meant to be the channel number
-                // Check for channel number with the format from SatIp
-                // #EXTINF:0,84. VOX Schweiz
-                // #EXTINF:0,84.0 - VOX Schweiz
-                if (!nameInExtInf.IsEmpty && !nameInExtInf.IsWhiteSpace())
-                {
-                    var numberIndex = nameInExtInf.IndexOf(' ');
-                    if (numberIndex > 0)
-                    {
-                        var numberPart = nameInExtInf[..numberIndex].Trim(stackalloc[] { ' ', '.' });
-                        if (double.TryParse(numberPart, CultureInfo.InvariantCulture, out _))
-                        {
-                            numberString = numberPart.ToString();
-                        }
-                    }
-                }
+                return numberString;
+            }
+
+            // Using this as a fallback now as this leads to Problems with channels like "5 USA"
+            // where 5 isn't meant to be the channel number
+            // Check for channel number with the format from SatIp
+            // #EXTINF:0,84. VOX Schweiz
+            // #EXTINF:0,84.0 - VOX Schweiz
+            if (nameInExtInf.IsEmpty || nameInExtInf.IsWhiteSpace())
+            {
+                return numberString;
+            }
+
+            var numberIndex = nameInExtInf.IndexOf(' ');
+            if (numberIndex <= 0)
+            {
+                return numberString;
+            }
+
+            var numberPart = nameInExtInf[..numberIndex].Trim(stackalloc[] { ' ', '.' });
+            if (double.TryParse(numberPart, CultureInfo.InvariantCulture, out _))
+            {
+                numberString = numberPart.ToString();
             }
 
             return numberString;
