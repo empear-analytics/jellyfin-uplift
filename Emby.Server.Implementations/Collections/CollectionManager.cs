@@ -234,27 +234,10 @@ namespace Emby.Server.Implementations.Collections
                 throw new ArgumentException("No collection exists with the supplied collectionId " + collectionId);
             }
 
-            List<BaseItem>? itemList = null;
-
             var linkedChildrenList = collection.GetLinkedChildren(DtoOptions.StoredColumnsOnly);
             var currentLinkedChildrenIds = linkedChildrenList.Select(i => i.Id).ToList();
 
-            foreach (var id in ids)
-            {
-                var item = _libraryManager.GetItemById(id);
-
-                if (item is null)
-                {
-                    throw new ArgumentException("No item exists with the supplied Id " + id);
-                }
-
-                if (!currentLinkedChildrenIds.Contains(id))
-                {
-                    (itemList ??= new()).Add(item);
-
-                    linkedChildrenList.Add(item);
-                }
-            }
+            var itemList = CollectNewCollectionItems(ids, currentLinkedChildrenIds, linkedChildrenList);
 
             if (itemList is not null)
             {
@@ -280,6 +263,30 @@ namespace Emby.Server.Implementations.Collections
                     ItemsAddedToCollection?.Invoke(this, new CollectionModifiedEventArgs(collection, itemList));
                 }
             }
+        }
+
+        private List<BaseItem>? CollectNewCollectionItems(IEnumerable<Guid> ids, List<Guid> currentLinkedChildrenIds, List<BaseItem> linkedChildrenList)
+        {
+            List<BaseItem>? itemList = null;
+
+            foreach (var id in ids)
+            {
+                var item = _libraryManager.GetItemById(id);
+
+                if (item is null)
+                {
+                    throw new ArgumentException("No item exists with the supplied Id " + id);
+                }
+
+                if (!currentLinkedChildrenIds.Contains(id))
+                {
+                    (itemList ??= new()).Add(item);
+
+                    linkedChildrenList.Add(item);
+                }
+            }
+
+            return itemList;
         }
 
         /// <inheritdoc />
