@@ -190,6 +190,8 @@ namespace Emby.Server.Implementations.Dto
 
             var imageTags = dto.ImageTags;
 
+            var parentImageContext = new ParentImageContext(imageTags, logoLimit, artLimit, thumbLimit);
+
             while (NeedsParentLogoArtOrThumb(imageTags, logoLimit, artLimit, thumbLimit)
                 || parent is Series)
             {
@@ -201,38 +203,7 @@ namespace Emby.Server.Implementations.Dto
 
                 var allImages = parent.ImageInfos;
 
-                if (NeedsParentLogo(imageTags, logoLimit, dto))
-                {
-                    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
-
-                    if (image is not null)
-                    {
-                        dto.ParentLogoItemId = parent.Id;
-                        dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                    }
-                }
-
-                if (NeedsParentArt(imageTags, artLimit, dto))
-                {
-                    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Art);
-
-                    if (image is not null)
-                    {
-                        dto.ParentArtItemId = parent.Id;
-                        dto.ParentArtImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                    }
-                }
-
-                if (NeedsParentThumb(imageTags, thumbLimit, dto, parent))
-                {
-                    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Thumb);
-
-                    if (image is not null)
-                    {
-                        dto.ParentThumbItemId = parent.Id;
-                        dto.ParentThumbImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                    }
-                }
+                AddParentLogoArtAndThumbImages(dto, parent, allImages, parentImageContext);
 
                 AddParentBackdropImages(dto, parent, allImages, backdropLimit);
 
@@ -244,6 +215,42 @@ namespace Emby.Server.Implementations.Dto
                 }
 
                 parent = GetImageDisplayParent(parent, item, artistsBatch);
+            }
+        }
+
+        private void AddParentLogoArtAndThumbImages(BaseItemDto dto, BaseItem parent, ItemImageInfo[] allImages, ParentImageContext context)
+        {
+            if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto))
+            {
+                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
+
+                if (image is not null)
+                {
+                    dto.ParentLogoItemId = parent.Id;
+                    dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, image);
+                }
+            }
+
+            if (NeedsParentArt(context.ImageTags, context.ArtLimit, dto))
+            {
+                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Art);
+
+                if (image is not null)
+                {
+                    dto.ParentArtItemId = parent.Id;
+                    dto.ParentArtImageTag = GetTagAndFillBlurhash(dto, parent, image);
+                }
+            }
+
+            if (NeedsParentThumb(context.ImageTags, context.ThumbLimit, dto, parent))
+            {
+                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Thumb);
+
+                if (image is not null)
+                {
+                    dto.ParentThumbItemId = parent.Id;
+                    dto.ParentThumbImageTag = GetTagAndFillBlurhash(dto, parent, image);
+                }
             }
         }
 
@@ -369,5 +376,7 @@ namespace Emby.Server.Implementations.Dto
 
             return item.GetDefaultPrimaryImageAspectRatio();
         }
+
+        private readonly record struct ParentImageContext(Dictionary<ImageType, string>? ImageTags, int LogoLimit, int ArtLimit, int ThumbLimit);
     }
 }
