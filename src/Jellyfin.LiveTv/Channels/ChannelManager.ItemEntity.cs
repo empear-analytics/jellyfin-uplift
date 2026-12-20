@@ -224,21 +224,35 @@ namespace Jellyfin.LiveTv.Channels
         {
             if (!info.IsLiveStream)
             {
-                if (item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
-                {
-                    item.Tags = item.Tags.Except(new[] { "livestream" }, StringComparer.OrdinalIgnoreCase).ToArray();
-                    _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
-                    forceUpdate = true;
-                }
+                forceUpdate = RemoveLiveStreamTag(item, forceUpdate);
             }
             else
             {
-                if (!item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
-                {
-                    item.Tags = [.. item.Tags, "livestream"];
-                    _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
-                    forceUpdate = true;
-                }
+                forceUpdate = AddLiveStreamTag(item, forceUpdate);
+            }
+
+            return forceUpdate;
+        }
+
+        private bool RemoveLiveStreamTag(BaseItem item, bool forceUpdate)
+        {
+            if (item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
+            {
+                item.Tags = item.Tags.Except(new[] { "livestream" }, StringComparer.OrdinalIgnoreCase).ToArray();
+                _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
+                forceUpdate = true;
+            }
+
+            return forceUpdate;
+        }
+
+        private bool AddLiveStreamTag(BaseItem item, bool forceUpdate)
+        {
+            if (!item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
+            {
+                item.Tags = [.. item.Tags, "livestream"];
+                _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
+                forceUpdate = true;
             }
 
             return forceUpdate;
