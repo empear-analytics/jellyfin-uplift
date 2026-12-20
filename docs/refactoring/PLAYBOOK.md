@@ -2248,11 +2248,21 @@ every path returns.
 6. **One constant.** When every `return` of the block returns the same constant (`Task<T>` method:
    `return null;`), the helper is as in Recipe EH step 3 (`bool`, `return true;`) and the call site is
    `if (await Helper(...).ConfigureAwait(false)) { return <constant>; }`.
+7. **Fresh object.** When every `return e;` of the block returns a freshly constructed object that cannot be
+   null (`new T(...)`, never a call of an overridable method) and the method's return type is a reference
+   type, the helper is `async Task<T?>` (the common type of the returned objects, or the method's return
+   type): each `return e;` stays, the end of the helper is `return null;`, and the call site is
+   `var found = await Helper(...).ConfigureAwait(false); if (found is not null) { return found; }`
+   (`M3UTunerHost.GetChannelStream`, the stream-sharing block).
 
 **Only when:** the method is `async` and returns `Task` (or `Task<T>` with step 6); the block assigns no
 local that is read after it, contains no `break`, `continue` (other than in a loop of its own), `goto`,
 `yield`, `ref` local or `await using` / `using` declaration whose scope ends after the block, and its
-`return` statements are the ones of step 2 or 6; the helper takes at most four parameters. A block inside
+`return` statements are the ones of step 2 or 6; the helper takes at most four parameters. The block's awaits all use the same `ConfigureAwait` value (a mix is refused); the enclosing method has no
+`ref` or `out` parameter that the block reads (an `async` helper cannot take one); the block assigns no local
+that a `catch`, a `finally` or a lambda reads after it, and does not mutate a by-value struct parameter or a
+local that the caller still reads; a local that moves into the helper has a side-effect-free initializer.
+A block inside
 a `try` whose `finally` or `catch` runs on the `return`: the call-site `return` runs them exactly as the
 original `return` did, because the helper has already completed.
 
@@ -2741,3 +2751,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe DX (new): merge three or more copies of a block that differ in the variable and in four or more values into one helper taking the variable and a `readonly record struct` of the values. | `ItemUpdateController.UpdateItem`: four copies (season, episode of a series, episode of a season, track) of the rating and tag propagation; Recipe D allows three differing values. Compiled under warnings as errors and compared with the original on 25,000 random trees (null and mixed-case ratings, locked fields, tags, two nesting modes, the parent mutated before its children): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe MN (new): `if (A) { if (B) { S } }` with no else and nothing else in the outer block becomes `if (A && B) { S }`. | `ItemUpdateController.UpdateItem` (the album-artist and artist blocks, 8.81 to 8.95): the nesting made two bumps that Recipe G cannot remove (statements follow). Compiled under warnings as errors and compared with the original on 25,000 random inputs (pattern variables, a log of every term evaluated, `||` terms parenthesised): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe LA (new): lift the body of an `async` lambda (any number of parameters, no returned value) into a private `async Task` method; the lambda keeps `async` and awaits the helper. | `GuideManager.PreCacheImages`: a `Parallel.ForEachAsync` callback of 42 lines; Recipe LL refuses `async` lambdas and more than one parameter (7.31 to 7.37). Compiled under warnings as errors and compared with the original on 25,000 random inputs (two returns, a `continue`, an exception at a random await, a token cancelled at the start, a service whose answer depends on the call count): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe EA: the fresh-object form of lane I's duplicate EA is folded into this recipe (step 7), and *Only when* refuses mixed `ConfigureAwait` values, `ref`/`out` parameters of the enclosing method, locals read in `catch`/`finally`/lambdas, and a side-effecting local initializer. Recipe LV (lane I's duplicate, 'Updates One Local') is dropped: its only use scored WORSE; the other LV stays. | Two lanes added an EA and an LV independently; independent review of both found the same gaps. The fresh-object form was used in `M3UTunerHost.GetChannelStream` and `ChannelManager.GetChannelItems` (`Recipe: EA`), judged behaviour-preserving by review. |

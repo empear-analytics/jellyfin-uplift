@@ -50,7 +50,7 @@ public class ItemPersistenceService : IItemPersistenceService
     /// <inheritdoc />
     public void DeleteItem(params IReadOnlyList<Guid> ids)
     {
-        if (ids is null || ids.Count == 0 || ids.Any(f => f.Equals(BaseItemRepository.PlaceholderId)))
+        if (IsInvalidDeleteIds(ids))
         {
             throw new ArgumentException("Guid can't be empty or the placeholder id.", nameof(ids));
         }
@@ -60,36 +60,7 @@ public class ItemPersistenceService : IItemPersistenceService
 
         var date = (DateTime?)DateTime.UtcNow;
 
-        var descendantIds = DescendantQueryHelper.GetOwnedDescendantIdsBatch(context, ids);
-        foreach (var id in ids)
-        {
-            descendantIds.Add(id);
-        }
-
-        // Use WhereOneOrMany instead of a raw HashSet.Contains so large id sets are bound as a
-        // single parameter (json_each) rather than one SQL variable per id, which would otherwise
-        // overflow SQLite's variable limit when deleting many items at once (e.g. migrations).
-        var frontier = descendantIds.ToArray();
-        while (frontier.Length > 0)
-        {
-            var ownedIds = context.BaseItems
-                .Where(e => e.OwnerId.HasValue)
-                .WhereOneOrMany(frontier, e => e.OwnerId!.Value)
-                .Select(e => e.Id)
-                .ToArray();
-
-            var childIds = context.BaseItems
-                .Where(e => e.ParentId.HasValue)
-                .WhereOneOrMany(frontier, e => e.ParentId!.Value)
-                .Select(e => e.Id)
-                .ToArray();
-
-            // Only ids that were not already known become the next frontier, so ownership cycles
-            // terminate instead of looping forever.
-            frontier = [.. ownedIds.Concat(childIds).Where(e => descendantIds.Add(e))];
-        }
-
-        var relatedItems = descendantIds.ToArray();
+        var relatedItems = CollectDeletedItemIds(context, ids);
 
         // When batch-deleting, multiple items may have UserData for the same (UserId, CustomDataKey).
         // Moving all of them to PlaceholderId would violate the UNIQUE constraint.
@@ -155,6 +126,47 @@ public class ItemPersistenceService : IItemPersistenceService
         context.TrickplayInfos.WhereOneOrMany(relatedItems, e => e.ItemId).ExecuteDelete();
         context.SaveChanges();
         transaction.Commit();
+    }
+
+    private static bool IsInvalidDeleteIds(IReadOnlyList<Guid> ids)
+    {
+        return ids is null || ids.Count == 0 || ids.Any(f => f.Equals(BaseItemRepository.PlaceholderId));
+    }
+
+    private static Guid[] CollectDeletedItemIds(JellyfinDbContext context, IReadOnlyList<Guid> ids)
+    {
+        var descendantIds = DescendantQueryHelper.GetOwnedDescendantIdsBatch(context, ids);
+        foreach (var id in ids)
+        {
+            descendantIds.Add(id);
+        }
+
+        // Use WhereOneOrMany instead of a raw HashSet.Contains so large id sets are bound as a
+        // single parameter (json_each) rather than one SQL variable per id, which would otherwise
+        // overflow SQLite's variable limit when deleting many items at once (e.g. migrations).
+        var frontier = descendantIds.ToArray();
+        while (frontier.Length > 0)
+        {
+            var ownedIds = context.BaseItems
+                .Where(e => e.OwnerId.HasValue)
+                .WhereOneOrMany(frontier, e => e.OwnerId!.Value)
+                .Select(e => e.Id)
+                .ToArray();
+
+            var childIds = context.BaseItems
+                .Where(e => e.ParentId.HasValue)
+                .WhereOneOrMany(frontier, e => e.ParentId!.Value)
+                .Select(e => e.Id)
+                .ToArray();
+
+            // Only ids that were not already known become the next frontier, so ownership cycles
+            // terminate instead of looping forever.
+            frontier = [.. ownedIds.Concat(childIds).Where(e => descendantIds.Add(e))];
+        }
+
+        var relatedItems = descendantIds.ToArray();
+
+        return relatedItems;
     }
 
     /// <inheritdoc />
@@ -240,7 +252,7 @@ public class ItemPersistenceService : IItemPersistenceService
 
                 if (detached.Count > 0)
                 {
-                    await ReconcileUserDataAsync(dbContext, item, userKeys, detached, cancellationToken).ConfigureAwait(false);
+                    await ReconcileUserDataAsync(dbContext, new ItemUserKeys(item, userKeys), detached, cancellationToken).ConfigureAwait(false);
                 }
 
                 item.UserData = await dbContext.UserData
@@ -256,13 +268,12 @@ public class ItemPersistenceService : IItemPersistenceService
 
     private static async Task ReconcileUserDataAsync(
         JellyfinDbContext dbContext,
-        BaseItemDto item,
-        IReadOnlyList<string> userKeys,
+        ItemUserKeys itemKeys,
         List<UserData> detached,
         CancellationToken cancellationToken)
     {
         var existing = await dbContext.UserData
-            .Where(e => e.ItemId == item.Id)
+            .Where(e => e.ItemId == itemKeys.Item.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -275,7 +286,7 @@ public class ItemPersistenceService : IItemPersistenceService
                     .ThenByDescending(e => e.PlayCount)
                     .ThenByDescending(e => e.PlaybackPositionTicks)
                     .First(),
-                Keys: userKeys.Union(g.Select(e => e.CustomDataKey)).ToList()))
+                Keys: itemKeys.UserKeys.Union(g.Select(e => e.CustomDataKey)).ToList()))
             .ToList();
 
         dbContext.UserData.RemoveRange(detached);
@@ -288,7 +299,7 @@ public class ItemPersistenceService : IItemPersistenceService
             {
                 dbContext.UserData.Add(new UserData
                 {
-                    ItemId = item.Id,
+                    ItemId = itemKeys.Item.Id,
                     Item = null,
                     UserId = winner.UserId,
                     User = null,
@@ -336,6 +347,58 @@ public class ItemPersistenceService : IItemPersistenceService
         var ids = tuples.Select(f => f.Item.Id).ToArray();
         var existingItems = context.BaseItems.WhereOneOrMany(ids, e => e.Id).Select(f => f.Id).ToHashSet();
 
+        AddOrAttachItemEntities(context, tuples, existingItems);
+
+        SyncItemValueMaps(context, tuples, ids);
+
+        SyncAncestorIds(context, tuples);
+
+        // Owned rows of updated items are rewritten wholesale; cleared in one statement per table.
+        if (existingItems.Count > 0)
+        {
+            var updatedIds = existingItems.ToArray();
+            context.BaseItemProviders.WhereOneOrMany(updatedIds, e => e.ItemId).ExecuteDelete();
+            context.BaseItemImageInfos.WhereOneOrMany(updatedIds, e => e.ItemId).ExecuteDelete();
+            context.BaseItemMetadataFields.WhereOneOrMany(updatedIds, e => e.ItemId).ExecuteDelete();
+        }
+
+        context.SaveChanges();
+
+        var allLinkedChildrenByParent = RemoveStaleLinkedChildren(context, tuples);
+
+        context.SaveChanges();
+
+        // A LinkedChild's ItemId is only a cache.
+        var cachedChildIds = tuples
+            .Select(t => t.Item)
+            .OfType<Folder>()
+            .Where(f => f.LinkedChildrenLoaded)
+            .SelectMany(f => f.LinkedChildren)
+            .Where(lc => lc.ItemId.HasValue && !lc.ItemId.Value.IsEmpty())
+            .Select(lc => lc.ItemId!.Value)
+            .Distinct()
+            .ToList();
+
+        var knownChildIds = cachedChildIds.Count > 0
+            ? context.BaseItems
+                .WhereOneOrMany(cachedChildIds, e => e.Id)
+                .Select(e => e.Id)
+                .ToHashSet()
+            : [];
+
+        foreach (var item in tuples)
+        {
+            AddFolderLinkedChildren(context, item, knownChildIds);
+
+            SyncVideoAlternateVersions(context, item, allLinkedChildrenByParent);
+        }
+
+        context.SaveChanges();
+        transaction.Commit();
+    }
+
+    private void AddOrAttachItemEntities(JellyfinDbContext context, List<(BaseItemDto Item, List<Guid>? AncestorIds, BaseItemDto TopParent, IEnumerable<string> UserDataKey, List<string> InheritedTags)> tuples, HashSet<Guid> existingItems)
+    {
         foreach (var item in tuples)
         {
             var entity = BaseItemMapper.Map(item.Item, _appHost);
@@ -360,7 +423,10 @@ public class ItemPersistenceService : IItemPersistenceService
                 context.BaseItems.Attach(entity).State = EntityState.Modified;
             }
         }
+    }
 
+    private void SyncItemValueMaps(JellyfinDbContext context, List<(BaseItemDto Item, List<Guid>? AncestorIds, BaseItemDto TopParent, IEnumerable<string> UserDataKey, List<string> InheritedTags)> tuples, Guid[] ids)
+    {
         var itemValueMaps = tuples
             .Select(e => (e.Item, Values: GetItemValuesToSave(e.Item, e.InheritedTags)))
             .ToArray();
@@ -420,7 +486,10 @@ public class ItemPersistenceService : IItemPersistenceService
 
             context.ItemValuesMap.RemoveRange(itemMappedValues);
         }
+    }
 
+    private static void SyncAncestorIds(JellyfinDbContext context, List<(BaseItemDto Item, List<Guid>? AncestorIds, BaseItemDto TopParent, IEnumerable<string> UserDataKey, List<string> InheritedTags)> tuples)
+    {
         var itemsWithAncestors = tuples
             .Where(t => t.Item.SupportsAncestors && t.AncestorIds != null)
             .Select(t => t.Item.Id)
@@ -475,18 +544,10 @@ public class ItemPersistenceService : IItemPersistenceService
                 context.AncestorIds.RemoveRange(existingAncestorIds);
             }
         }
+    }
 
-        // Owned rows of updated items are rewritten wholesale; cleared in one statement per table.
-        if (existingItems.Count > 0)
-        {
-            var updatedIds = existingItems.ToArray();
-            context.BaseItemProviders.WhereOneOrMany(updatedIds, e => e.ItemId).ExecuteDelete();
-            context.BaseItemImageInfos.WhereOneOrMany(updatedIds, e => e.ItemId).ExecuteDelete();
-            context.BaseItemMetadataFields.WhereOneOrMany(updatedIds, e => e.ItemId).ExecuteDelete();
-        }
-
-        context.SaveChanges();
-
+    private static Dictionary<Guid, List<LinkedChildEntity>> RemoveStaleLinkedChildren(JellyfinDbContext context, List<(BaseItemDto Item, List<Guid>? AncestorIds, BaseItemDto TopParent, IEnumerable<string> UserDataKey, List<string> InheritedTags)> tuples)
+    {
         var folderIds = tuples
             .Where(t => t.Item is Folder)
             .Select(t => t.Item.Id)
@@ -538,255 +599,299 @@ public class ItemPersistenceService : IItemPersistenceService
             }
         }
 
-        context.SaveChanges();
+        return allLinkedChildrenByParent;
+    }
 
-        // A LinkedChild's ItemId is only a cache.
-        var cachedChildIds = tuples
-            .Select(t => t.Item)
-            .OfType<Folder>()
-            .Where(f => f.LinkedChildrenLoaded)
-            .SelectMany(f => f.LinkedChildren)
-            .Where(lc => lc.ItemId.HasValue && !lc.ItemId.Value.IsEmpty())
-            .Select(lc => lc.ItemId!.Value)
+    private void AddFolderLinkedChildren(JellyfinDbContext context, (BaseItemDto Item, List<Guid>? AncestorIds, BaseItemDto TopParent, IEnumerable<string> UserDataKey, List<string> InheritedTags) item, HashSet<Guid> knownChildIds)
+    {
+        if (item.Item is Folder { LinkedChildrenLoaded: true } folder && folder.LinkedChildren.Length > 0)
+        {
+            var resolvedChildren = ResolveLinkedChildren(context, folder, knownChildIds);
+
+            // Playlists may legitimately contain the same item multiple times (e.g. a song repeated
+            // in an .m3u file). Every other container type keeps a single entry per child.
+            var isPlaylist = folder is Playlist;
+            if (!isPlaylist)
+            {
+                resolvedChildren = resolvedChildren
+                    .GroupBy(c => c.ChildId)
+                    .Select(g => g.Last())
+                    .ToList();
+            }
+
+            var childIdsToCheck = resolvedChildren.Select(c => c.ChildId).Distinct().ToList();
+            var existingChildIds = childIdsToCheck.Count > 0
+                ? context.BaseItems
+                    .WhereOneOrMany(childIdsToCheck, e => e.Id)
+                    .Select(e => e.Id)
+                    .ToHashSet()
+                : [];
+
+            AddResolvedLinkedChildren(context, item, resolvedChildren, existingChildIds);
+        }
+    }
+
+    private static List<(LinkedChild Child, Guid ChildId)> ResolveLinkedChildren(JellyfinDbContext context, Folder folder, HashSet<Guid> knownChildIds)
+    {
+#pragma warning disable CS0618 // Type or member is obsolete - legacy path resolution for old data
+        var pathsToResolve = folder.LinkedChildren
+            .Where(lc => !string.IsNullOrEmpty(lc.Path)
+                && IsUnknownLinkedChild(lc.ItemId, knownChildIds))
+            .Select(lc => lc.Path)
             .Distinct()
             .ToList();
 
-        var knownChildIds = cachedChildIds.Count > 0
+        var pathToIdMap = pathsToResolve.Count > 0
             ? context.BaseItems
-                .WhereOneOrMany(cachedChildIds, e => e.Id)
-                .Select(e => e.Id)
-                .ToHashSet()
+                .Where(e => e.Path != null && pathsToResolve.Contains(e.Path))
+                .Select(e => new { e.Path, e.Id })
+                .GroupBy(e => e.Path!)
+                .ToDictionary(g => g.Key, g => g.First().Id)
             : [];
 
-        foreach (var item in tuples)
+        var resolvedChildren = new List<(LinkedChild Child, Guid ChildId)>();
+        foreach (var linkedChild in folder.LinkedChildren)
         {
-            if (item.Item is Folder { LinkedChildrenLoaded: true } folder && folder.LinkedChildren.Length > 0)
-            {
-#pragma warning disable CS0618 // Type or member is obsolete - legacy path resolution for old data
-                var pathsToResolve = folder.LinkedChildren
-                    .Where(lc => !string.IsNullOrEmpty(lc.Path)
-                        && (!lc.ItemId.HasValue || lc.ItemId.Value.IsEmpty() || !knownChildIds.Contains(lc.ItemId.Value)))
-                    .Select(lc => lc.Path)
-                    .Distinct()
-                    .ToList();
-
-                var pathToIdMap = pathsToResolve.Count > 0
-                    ? context.BaseItems
-                        .Where(e => e.Path != null && pathsToResolve.Contains(e.Path))
-                        .Select(e => new { e.Path, e.Id })
-                        .GroupBy(e => e.Path!)
-                        .ToDictionary(g => g.Key, g => g.First().Id)
-                    : [];
-
-                var resolvedChildren = new List<(LinkedChild Child, Guid ChildId)>();
-                foreach (var linkedChild in folder.LinkedChildren)
-                {
-                    var childItemId = linkedChild.ItemId;
-                    if (!childItemId.HasValue || childItemId.Value.IsEmpty() || !knownChildIds.Contains(childItemId.Value))
-                    {
-                        if (!string.IsNullOrEmpty(linkedChild.Path) && pathToIdMap.TryGetValue(linkedChild.Path, out var resolvedId))
-                        {
-                            childItemId = resolvedId;
-                        }
-                        else if (Guid.TryParse(linkedChild.LibraryItemId, out var libraryItemId) && !libraryItemId.IsEmpty())
-                        {
-                            childItemId = libraryItemId;
-                        }
-                    }
+            var childItemId = linkedChild.ItemId;
+            childItemId = ResolveUnknownChildId(childItemId, linkedChild, knownChildIds, pathToIdMap);
 #pragma warning restore CS0618
 
-                    if (childItemId.HasValue && !childItemId.Value.IsEmpty())
-                    {
-                        resolvedChildren.Add((linkedChild, childItemId.Value));
-                    }
-                }
-
-                // Playlists may legitimately contain the same item multiple times (e.g. a song repeated
-                // in an .m3u file). Every other container type keeps a single entry per child.
-                var isPlaylist = folder is Playlist;
-                if (!isPlaylist)
-                {
-                    resolvedChildren = resolvedChildren
-                        .GroupBy(c => c.ChildId)
-                        .Select(g => g.Last())
-                        .ToList();
-                }
-
-                var childIdsToCheck = resolvedChildren.Select(c => c.ChildId).Distinct().ToList();
-                var existingChildIds = childIdsToCheck.Count > 0
-                    ? context.BaseItems
-                        .WhereOneOrMany(childIdsToCheck, e => e.Id)
-                        .Select(e => e.Id)
-                        .ToHashSet()
-                    : [];
-
-                var sortOrder = 0;
-                foreach (var (linkedChild, childId) in resolvedChildren)
-                {
-                    if (!existingChildIds.Contains(childId))
-                    {
-#pragma warning disable CS0618 // Type or member is obsolete - legacy path is logged for diagnostics
-                        _logger.LogWarning(
-                            "Skipping LinkedChild for parent {ParentName} ({ParentId}): child item {ChildId} (path {ChildPath}) does not exist in database",
-                            item.Item.Name,
-                            item.Item.Id,
-                            childId,
-                            linkedChild.Path ?? "unknown");
-#pragma warning restore CS0618
-                        continue;
-                    }
-
-                    context.LinkedChildren.Add(new LinkedChildEntity()
-                    {
-                        ParentId = item.Item.Id,
-                        ChildId = childId,
-                        ChildType = (DbLinkedChildType)linkedChild.Type,
-                        SortOrder = sortOrder
-                    });
-
-                    sortOrder++;
-                }
-            }
-
-            if (item.Item is Video video)
+            if (childItemId.HasValue && !childItemId.Value.IsEmpty())
             {
-                var newLinkedChildren = new List<(Guid ChildId, LinkedChildType Type)>();
-
-                if (video.LocalAlternateVersions.Length > 0)
-                {
-                    var pathsToResolve = video.LocalAlternateVersions.Where(p => !string.IsNullOrEmpty(p)).ToList();
-                    if (pathsToResolve.Count > 0)
-                    {
-                        var pathToIdMap = context.BaseItems
-                            .Where(e => e.Path != null && pathsToResolve.Contains(e.Path))
-                            .Select(e => new { e.Path, e.Id })
-                            .GroupBy(e => e.Path!)
-                            .ToDictionary(g => g.Key, g => g.First().Id);
-
-                        foreach (var path in pathsToResolve)
-                        {
-                            if (pathToIdMap.TryGetValue(path, out var childId))
-                            {
-                                newLinkedChildren.Add((childId, LinkedChildType.LocalAlternateVersion));
-                            }
-                        }
-                    }
-                }
-
-                if (video.LinkedAlternateVersions.Length > 0)
-                {
-                    foreach (var linkedChild in video.LinkedAlternateVersions)
-                    {
-                        if (linkedChild.ItemId.HasValue && !linkedChild.ItemId.Value.IsEmpty())
-                        {
-                            newLinkedChildren.Add((linkedChild.ItemId.Value, LinkedChildType.LinkedAlternateVersion));
-                        }
-                    }
-                }
-
-                // Deduplicate; local (file-based) relationships take priority over linked (user-merged)
-                // ones, matching the LinkedChildren migration.
-                newLinkedChildren = newLinkedChildren
-                    .GroupBy(c => c.ChildId)
-                    .Select(g => g.OrderBy(c => c.Type == LinkedChildType.LocalAlternateVersion ? 0 : 1).First())
-                    .ToList();
-
-                var childIdsToCheck = newLinkedChildren.Select(c => c.ChildId).ToList();
-                var existingChildIds = childIdsToCheck.Count > 0
-                    ? context.BaseItems
-                        .Where(e => childIdsToCheck.Contains(e.Id))
-                        .Select(e => e.Id)
-                        .ToHashSet()
-                    : [];
-
-                var sortOrder = 0;
-                foreach (var (childId, childType) in newLinkedChildren)
-                {
-                    if (!existingChildIds.Contains(childId))
-                    {
-                        _logger.LogWarning(
-                            "Skipping alternate version for video {VideoName} ({VideoId}): child item {ChildId} does not exist in database",
-                            video.Name,
-                            video.Id,
-                            childId);
-                        continue;
-                    }
-
-                    context.LinkedChildren.Add(new LinkedChildEntity
-                    {
-                        ParentId = video.Id,
-                        ChildId = childId,
-                        ChildType = (DbLinkedChildType)childType,
-                        SortOrder = sortOrder
-                    });
-
-                    sortOrder++;
-                }
-
-                var linkedChildIds = newLinkedChildren
-                    .Select(c => c.ChildId)
-                    // A video listed among its own versions would be pointed at itself.
-                    .Where(childId => existingChildIds.Contains(childId) && !childId.Equals(video.Id))
-                    .Where(childId => !childId.Equals(video.PrimaryVersionId))
-                    .ToList();
-                if (linkedChildIds.Count > 0)
-                {
-                    var demotedChildren = context.BaseItems
-                        .Where(e => linkedChildIds.Contains(e.Id)
-                            && (e.PrimaryVersionId == null || e.PrimaryVersionId != video.Id))
-                        .ToList();
-
-                    foreach (var child in demotedChildren)
-                    {
-                        child.PrimaryVersionId = video.Id;
-
-                        // Mirrors Video.CreatePresentationUniqueKey, so presentation-key grouping
-                        // collapses the version onto its primary as well.
-                        child.PresentationUniqueKey = video.Id.ToString("N", CultureInfo.InvariantCulture);
-                    }
-
-                    if (demotedChildren.Count > 0)
-                    {
-                        _logger.LogInformation(
-                            "Set PrimaryVersionId on {Count} alternate versions of video {VideoName} ({VideoId})",
-                            demotedChildren.Count,
-                            video.Name,
-                            video.Id);
-                    }
-                }
-
-                // A previously-linked LocalAlternateVersion that is no longer present becomes orphaned;
-                var previousLinkedChildren = allLinkedChildrenByParent.GetValueOrDefault(video.Id);
-                if (previousLinkedChildren is { Count: > 0 })
-                {
-                    var newChildIds = newLinkedChildren.Select(c => c.ChildId).ToHashSet();
-                    var orphanedLocalVersionIds = previousLinkedChildren
-                        .Where(e => e.ChildType == DbLinkedChildType.LocalAlternateVersion && !newChildIds.Contains(e.ChildId))
-                        .Select(e => e.ChildId)
-                        .ToList();
-
-                    if (orphanedLocalVersionIds.Count > 0)
-                    {
-                        var orphanedItems = context.BaseItems
-                            .Where(e => orphanedLocalVersionIds.Contains(e.Id) && e.OwnerId == video.Id)
-                            .ToList();
-
-                        if (orphanedItems.Count > 0)
-                        {
-                            _logger.LogInformation(
-                                "Deleting {Count} orphaned LocalAlternateVersion items for video {VideoName} ({VideoId})",
-                                orphanedItems.Count,
-                                video.Name,
-                                video.Id);
-                            context.BaseItems.RemoveRange(orphanedItems);
-                        }
-                    }
-                }
+                resolvedChildren.Add((linkedChild, childItemId.Value));
             }
         }
 
-        context.SaveChanges();
-        transaction.Commit();
+        return resolvedChildren;
+    }
+
+    private static Guid? ResolveUnknownChildId(Guid? childItemId, LinkedChild linkedChild, HashSet<Guid> knownChildIds, Dictionary<string, Guid> pathToIdMap)
+    {
+#pragma warning disable CS0618 // Type or member is obsolete - legacy path resolution for old data
+        if (IsUnknownLinkedChild(childItemId, knownChildIds))
+        {
+            if (!string.IsNullOrEmpty(linkedChild.Path) && pathToIdMap.TryGetValue(linkedChild.Path, out var resolvedId))
+            {
+                childItemId = resolvedId;
+            }
+            else if (Guid.TryParse(linkedChild.LibraryItemId, out var libraryItemId) && !libraryItemId.IsEmpty())
+            {
+                childItemId = libraryItemId;
+            }
+        }
+#pragma warning restore CS0618
+
+        return childItemId;
+    }
+
+    private static bool IsUnknownLinkedChild(Guid? itemId, HashSet<Guid> knownChildIds)
+    {
+        return !itemId.HasValue || itemId.Value.IsEmpty() || !knownChildIds.Contains(itemId.Value);
+    }
+
+    private void AddResolvedLinkedChildren(JellyfinDbContext context, (BaseItemDto Item, List<Guid>? AncestorIds, BaseItemDto TopParent, IEnumerable<string> UserDataKey, List<string> InheritedTags) item, List<(LinkedChild Child, Guid ChildId)> resolvedChildren, HashSet<Guid> existingChildIds)
+    {
+        var sortOrder = 0;
+        foreach (var (linkedChild, childId) in resolvedChildren)
+        {
+            if (!existingChildIds.Contains(childId))
+            {
+#pragma warning disable CS0618 // Type or member is obsolete - legacy path is logged for diagnostics
+                _logger.LogWarning(
+                    "Skipping LinkedChild for parent {ParentName} ({ParentId}): child item {ChildId} (path {ChildPath}) does not exist in database",
+                    item.Item.Name,
+                    item.Item.Id,
+                    childId,
+                    linkedChild.Path ?? "unknown");
+#pragma warning restore CS0618
+                continue;
+            }
+
+            context.LinkedChildren.Add(new LinkedChildEntity()
+            {
+                ParentId = item.Item.Id,
+                ChildId = childId,
+                ChildType = (DbLinkedChildType)linkedChild.Type,
+                SortOrder = sortOrder
+            });
+
+            sortOrder++;
+        }
+    }
+
+    private void SyncVideoAlternateVersions(JellyfinDbContext context, (BaseItemDto Item, List<Guid>? AncestorIds, BaseItemDto TopParent, IEnumerable<string> UserDataKey, List<string> InheritedTags) item, Dictionary<Guid, List<LinkedChildEntity>> allLinkedChildrenByParent)
+    {
+        if (item.Item is Video video)
+        {
+            var newLinkedChildren = CollectAlternateVersionLinks(context, video);
+
+            var childIdsToCheck = newLinkedChildren.Select(c => c.ChildId).ToList();
+            var existingChildIds = childIdsToCheck.Count > 0
+                ? context.BaseItems
+                    .Where(e => childIdsToCheck.Contains(e.Id))
+                    .Select(e => e.Id)
+                    .ToHashSet()
+                : [];
+
+            AddAlternateVersionLinks(context, video, newLinkedChildren, existingChildIds);
+
+            DemoteAlternateVersions(context, video, newLinkedChildren, existingChildIds);
+
+            DeleteOrphanedAlternateVersions(context, video, newLinkedChildren, allLinkedChildrenByParent);
+        }
+    }
+
+    private static List<(Guid ChildId, LinkedChildType Type)> CollectAlternateVersionLinks(JellyfinDbContext context, Video video)
+    {
+        var newLinkedChildren = new List<(Guid ChildId, LinkedChildType Type)>();
+
+        AddLocalAlternateVersionLinks(context, video, newLinkedChildren);
+
+        AddLinkedAlternateVersionLinks(video, newLinkedChildren);
+
+        // Deduplicate; local (file-based) relationships take priority over linked (user-merged)
+        // ones, matching the LinkedChildren migration.
+        newLinkedChildren = newLinkedChildren
+            .GroupBy(c => c.ChildId)
+            .Select(g => g.OrderBy(c => c.Type == LinkedChildType.LocalAlternateVersion ? 0 : 1).First())
+            .ToList();
+
+        return newLinkedChildren;
+    }
+
+    private static void AddLocalAlternateVersionLinks(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren)
+    {
+        if (video.LocalAlternateVersions.Length <= 0)
+        {
+            return;
+        }
+
+        var pathsToResolve = video.LocalAlternateVersions.Where(p => !string.IsNullOrEmpty(p)).ToList();
+        if (pathsToResolve.Count <= 0)
+        {
+            return;
+        }
+
+        var pathToIdMap = context.BaseItems
+            .Where(e => e.Path != null && pathsToResolve.Contains(e.Path))
+            .Select(e => new { e.Path, e.Id })
+            .GroupBy(e => e.Path!)
+            .ToDictionary(g => g.Key, g => g.First().Id);
+
+        foreach (var path in pathsToResolve)
+        {
+            if (pathToIdMap.TryGetValue(path, out var childId))
+            {
+                newLinkedChildren.Add((childId, LinkedChildType.LocalAlternateVersion));
+            }
+        }
+    }
+
+    private static void AddLinkedAlternateVersionLinks(Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren)
+    {
+        if (video.LinkedAlternateVersions.Length > 0)
+        {
+            foreach (var linkedChild in video.LinkedAlternateVersions)
+            {
+                if (linkedChild.ItemId.HasValue && !linkedChild.ItemId.Value.IsEmpty())
+                {
+                    newLinkedChildren.Add((linkedChild.ItemId.Value, LinkedChildType.LinkedAlternateVersion));
+                }
+            }
+        }
+    }
+
+    private void AddAlternateVersionLinks(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren, HashSet<Guid> existingChildIds)
+    {
+        var sortOrder = 0;
+        foreach (var (childId, childType) in newLinkedChildren)
+        {
+            if (!existingChildIds.Contains(childId))
+            {
+                _logger.LogWarning(
+                    "Skipping alternate version for video {VideoName} ({VideoId}): child item {ChildId} does not exist in database",
+                    video.Name,
+                    video.Id,
+                    childId);
+                continue;
+            }
+
+            context.LinkedChildren.Add(new LinkedChildEntity
+            {
+                ParentId = video.Id,
+                ChildId = childId,
+                ChildType = (DbLinkedChildType)childType,
+                SortOrder = sortOrder
+            });
+
+            sortOrder++;
+        }
+    }
+
+    private void DemoteAlternateVersions(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren, HashSet<Guid> existingChildIds)
+    {
+        var linkedChildIds = newLinkedChildren
+            .Select(c => c.ChildId)
+            // A video listed among its own versions would be pointed at itself.
+            .Where(childId => existingChildIds.Contains(childId) && !childId.Equals(video.Id))
+            .Where(childId => !childId.Equals(video.PrimaryVersionId))
+            .ToList();
+        if (linkedChildIds.Count > 0)
+        {
+            var demotedChildren = context.BaseItems
+                .Where(e => linkedChildIds.Contains(e.Id)
+                    && (e.PrimaryVersionId == null || e.PrimaryVersionId != video.Id))
+                .ToList();
+
+            foreach (var child in demotedChildren)
+            {
+                child.PrimaryVersionId = video.Id;
+
+                // Mirrors Video.CreatePresentationUniqueKey, so presentation-key grouping
+                // collapses the version onto its primary as well.
+                child.PresentationUniqueKey = video.Id.ToString("N", CultureInfo.InvariantCulture);
+            }
+
+            if (demotedChildren.Count > 0)
+            {
+                _logger.LogInformation(
+                    "Set PrimaryVersionId on {Count} alternate versions of video {VideoName} ({VideoId})",
+                    demotedChildren.Count,
+                    video.Name,
+                    video.Id);
+            }
+        }
+    }
+
+    private void DeleteOrphanedAlternateVersions(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren, Dictionary<Guid, List<LinkedChildEntity>> allLinkedChildrenByParent)
+    {
+        // A previously-linked LocalAlternateVersion that is no longer present becomes orphaned;
+        var previousLinkedChildren = allLinkedChildrenByParent.GetValueOrDefault(video.Id);
+        if (previousLinkedChildren is { Count: > 0 })
+        {
+            var newChildIds = newLinkedChildren.Select(c => c.ChildId).ToHashSet();
+            var orphanedLocalVersionIds = previousLinkedChildren
+                .Where(e => e.ChildType == DbLinkedChildType.LocalAlternateVersion && !newChildIds.Contains(e.ChildId))
+                .Select(e => e.ChildId)
+                .ToList();
+
+            if (orphanedLocalVersionIds.Count > 0)
+            {
+                var orphanedItems = context.BaseItems
+                    .Where(e => orphanedLocalVersionIds.Contains(e.Id) && e.OwnerId == video.Id)
+                    .ToList();
+
+                if (orphanedItems.Count > 0)
+                {
+                    _logger.LogInformation(
+                        "Deleting {Count} orphaned LocalAlternateVersion items for video {VideoName} ({VideoId})",
+                        orphanedItems.Count,
+                        video.Name,
+                        video.Id);
+                    context.BaseItems.RemoveRange(orphanedItems);
+                }
+            }
+        }
     }
 
     private static List<(ItemValueType MagicNumber, string Value)> GetItemValuesToSave(BaseItemDto item, List<string> inheritedTags)
@@ -813,4 +918,6 @@ public class ItemPersistenceService : IItemPersistenceService
 
         return list;
     }
+
+    private readonly record struct ItemUserKeys(BaseItemDto Item, IReadOnlyList<string> UserKeys);
 }

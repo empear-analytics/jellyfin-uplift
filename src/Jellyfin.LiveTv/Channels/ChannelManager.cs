@@ -40,7 +40,7 @@ namespace Jellyfin.LiveTv.Channels
     /// <summary>
     /// The LiveTV channel manager.
     /// </summary>
-    public class ChannelManager : IChannelManager, IDisposable
+    public partial class ChannelManager : IChannelManager, IDisposable
     {
         private readonly IUserManager _userManager;
         private readonly IUserDataManager _userDataManager;
@@ -160,54 +160,11 @@ namespace Jellyfin.LiveTv.Channels
                 .ToListAsync()
                 .ConfigureAwait(false);
 
-            if (query.IsRecordingsFolder.HasValue)
-            {
-                var val = query.IsRecordingsFolder.Value;
-                channels = channels.Where(i =>
-                {
-                    try
-                    {
-                        return (GetChannelProvider(i) is IHasFolderAttributes hasAttributes
-                            && hasAttributes.Attributes.Contains("Recordings", StringComparison.OrdinalIgnoreCase)) == val;
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                }).ToList();
-            }
+            channels = FilterByRecordingsFolder(channels, query);
 
-            if (query.SupportsLatestItems.HasValue)
-            {
-                var val = query.SupportsLatestItems.Value;
-                channels = channels.Where(i =>
-                {
-                    try
-                    {
-                        return GetChannelProvider(i) is ISupportsLatestMedia == val;
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                }).ToList();
-            }
+            channels = FilterBySupportsLatestItems(channels, query);
 
-            if (query.SupportsMediaDeletion.HasValue)
-            {
-                var val = query.SupportsMediaDeletion.Value;
-                channels = channels.Where(i =>
-                {
-                    try
-                    {
-                        return GetChannelProvider(i) is ISupportsDelete == val;
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                }).ToList();
-            }
+            channels = FilterBySupportsMediaDeletion(channels, query);
 
             if (query.IsFavorite.HasValue)
             {
@@ -216,26 +173,7 @@ namespace Jellyfin.LiveTv.Channels
                     .ToList();
             }
 
-            if (user is not null)
-            {
-                var userId = user.Id.ToString("N", CultureInfo.InvariantCulture);
-                channels = channels.Where(i =>
-                {
-                    if (!i.IsVisible(user))
-                    {
-                        return false;
-                    }
-
-                    try
-                    {
-                        return GetChannelProvider(i).IsEnabledFor(userId);
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                }).ToList();
-            }
+            channels = FilterByUserVisibility(channels, user);
 
             var all = channels;
             var totalCount = all.Count;
@@ -244,13 +182,7 @@ namespace Jellyfin.LiveTv.Channels
             int count = (query.Limit ?? 0) > 0 ? Math.Min(query.Limit.Value, totalCount - startIndex) : totalCount - startIndex;
             all = all.GetRange(query.StartIndex ?? 0, count);
 
-            if (query.RefreshLatestChannelItems)
-            {
-                foreach (var item in all)
-                {
-                    await RefreshLatestChannelItems(GetChannelProvider(item), CancellationToken.None).ConfigureAwait(false);
-                }
-            }
+            await RefreshLatestChannelItemsOfChannels(query, all).ConfigureAwait(false);
 
             return new QueryResult<Channel>(
                 query.StartIndex,
@@ -721,9 +653,7 @@ namespace Jellyfin.LiveTv.Channels
             var itemsResult = await GetChannelItems(
                 channelProvider,
                 query.User,
-                parentItem is Channel ? null : parentItem.ExternalId,
-                null,
-                false,
+                new ChannelFolderSort(parentItem is Channel ? null : parentItem.ExternalId, null, false),
                 cancellationToken)
                 .ConfigureAwait(false);
 
@@ -753,29 +683,34 @@ namespace Jellyfin.LiveTv.Channels
                         cancellationToken).ConfigureAwait(false)).Id;
                 }
 
-                var existingIds = _libraryManager.GetItemIds(query);
-                var deadIds = existingIds.Except(internalItems)
-                    .ToArray();
-
-                foreach (var deadId in deadIds)
-                {
-                    var deadItem = _libraryManager.GetItemById(deadId);
-                    if (deadItem is not null)
-                    {
-                        _libraryManager.DeleteItem(
-                            deadItem,
-                            new DeleteOptions
-                            {
-                                DeleteFileLocation = false,
-                                DeleteFromExternalProvider = false
-                            },
-                            parentItem,
-                            false);
-                    }
-                }
+                DeleteDeadChannelItems(query, internalItems, parentItem);
             }
 
             return _libraryManager.GetItemsResult(query);
+        }
+
+        private void DeleteDeadChannelItems(InternalItemsQuery query, Guid[] internalItems, BaseItem parentItem)
+        {
+            var existingIds = _libraryManager.GetItemIds(query);
+            var deadIds = existingIds.Except(internalItems)
+                .ToArray();
+
+            foreach (var deadId in deadIds)
+            {
+                var deadItem = _libraryManager.GetItemById(deadId);
+                if (deadItem is not null)
+                {
+                    _libraryManager.DeleteItem(
+                        deadItem,
+                        new DeleteOptions
+                        {
+                            DeleteFileLocation = false,
+                            DeleteFromExternalProvider = false
+                        },
+                        parentItem,
+                        false);
+                }
+            }
         }
 
         /// <inheritdoc />
@@ -796,75 +731,35 @@ namespace Jellyfin.LiveTv.Channels
         private async Task<ChannelItemResult> GetChannelItems(
             IChannel channel,
             User user,
-            string externalFolderId,
-            ChannelItemSortField? sortField,
-            bool sortDescending,
+            ChannelFolderSort folderSort,
             CancellationToken cancellationToken)
         {
             var userId = user?.Id.ToString("N", CultureInfo.InvariantCulture);
 
             var cacheLength = CacheLength;
-            var cachePath = GetChannelDataCachePath(channel, userId, externalFolderId, sortField, sortDescending);
+            var cachePath = GetChannelDataCachePath(channel, userId, folderSort);
 
-            try
+            if (await IsCachedResultCurrentAsync(cachePath, cacheLength, cancellationToken).ConfigureAwait(false))
             {
-                if (_fileSystem.GetLastWriteTimeUtc(cachePath).Add(cacheLength) > DateTime.UtcNow)
-                {
-                    var jsonStream = AsyncFile.OpenRead(cachePath);
-                    await using (jsonStream.ConfigureAwait(false))
-                    {
-                        var cachedResult = await JsonSerializer
-                            .DeserializeAsync<ChannelItemResult>(jsonStream, _jsonOptions, cancellationToken)
-                            .ConfigureAwait(false);
-                        if (cachedResult is not null)
-                        {
-                            return null;
-                        }
-                    }
-                }
-            }
-            catch (FileNotFoundException)
-            {
-            }
-            catch (IOException)
-            {
+                return null;
             }
 
             using (await _resourcePool.LockAsync(cancellationToken).ConfigureAwait(false))
             {
-                try
+                if (await IsCachedResultCurrentAsync(cachePath, cacheLength, cancellationToken).ConfigureAwait(false))
                 {
-                    if (_fileSystem.GetLastWriteTimeUtc(cachePath).Add(cacheLength) > DateTime.UtcNow)
-                    {
-                        var jsonStream = AsyncFile.OpenRead(cachePath);
-                        await using (jsonStream.ConfigureAwait(false))
-                        {
-                            var cachedResult = await JsonSerializer
-                                .DeserializeAsync<ChannelItemResult>(jsonStream, _jsonOptions, cancellationToken)
-                                .ConfigureAwait(false);
-                            if (cachedResult is not null)
-                            {
-                                return null;
-                            }
-                        }
-                    }
-                }
-                catch (FileNotFoundException)
-                {
-                }
-                catch (IOException)
-                {
+                    return null;
                 }
 
                 var query = new InternalChannelItemQuery
                 {
                     UserId = user?.Id ?? Guid.Empty,
-                    SortBy = sortField,
-                    SortDescending = sortDescending,
-                    FolderId = externalFolderId
+                    SortBy = folderSort.SortField,
+                    SortDescending = folderSort.SortDescending,
+                    FolderId = folderSort.ExternalFolderId
                 };
 
-                query.FolderId = externalFolderId;
+                query.FolderId = folderSort.ExternalFolderId;
 
                 var result = await channel.GetChannelItems(query, cancellationToken).ConfigureAwait(false);
 
@@ -877,6 +772,35 @@ namespace Jellyfin.LiveTv.Channels
 
                 return result;
             }
+        }
+
+        private async Task<bool> IsCachedResultCurrentAsync(string cachePath, TimeSpan cacheLength, CancellationToken cancellationToken)
+        {
+            try
+            {
+                if (_fileSystem.GetLastWriteTimeUtc(cachePath).Add(cacheLength) > DateTime.UtcNow)
+                {
+                    var jsonStream = AsyncFile.OpenRead(cachePath);
+                    await using (jsonStream.ConfigureAwait(false))
+                    {
+                        var cachedResult = await JsonSerializer
+                            .DeserializeAsync<ChannelItemResult>(jsonStream, _jsonOptions, cancellationToken)
+                            .ConfigureAwait(false);
+                        if (cachedResult is not null)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch (FileNotFoundException)
+            {
+            }
+            catch (IOException)
+            {
+            }
+
+            return false;
         }
 
         private async Task CacheResponse(ChannelItemResult result, string path)
@@ -900,9 +824,7 @@ namespace Jellyfin.LiveTv.Channels
         private string GetChannelDataCachePath(
             IChannel channel,
             string userId,
-            string externalFolderId,
-            ChannelItemSortField? sortField,
-            bool sortDescending)
+            ChannelFolderSort folderSort)
         {
             var channelId = GetInternalChannelId(channel.Name).ToString("N", CultureInfo.InvariantCulture);
 
@@ -913,17 +835,17 @@ namespace Jellyfin.LiveTv.Channels
                 userCacheKey = hasCacheKey.GetCacheKey(userId) ?? string.Empty;
             }
 
-            var filename = string.IsNullOrEmpty(externalFolderId) ? "root" : externalFolderId.GetMD5().ToString("N", CultureInfo.InvariantCulture);
+            var filename = string.IsNullOrEmpty(folderSort.ExternalFolderId) ? "root" : folderSort.ExternalFolderId.GetMD5().ToString("N", CultureInfo.InvariantCulture);
             filename += userCacheKey;
 
             var version = ((channel.DataVersion ?? string.Empty) + "2").GetMD5().ToString("N", CultureInfo.InvariantCulture);
 
-            if (sortField.HasValue)
+            if (folderSort.SortField.HasValue)
             {
-                filename += "-sortField-" + sortField.Value;
+                filename += "-sortField-" + folderSort.SortField.Value;
             }
 
-            if (sortDescending)
+            if (folderSort.SortDescending)
             {
                 filename += "-sortDescending";
             }
@@ -975,221 +897,83 @@ namespace Jellyfin.LiveTv.Channels
             return item;
         }
 
-        private async Task<BaseItem> GetChannelItemEntityAsync(ChannelItemInfo info, IChannel channelProvider, Guid internalChannelId, BaseItem parentFolder, CancellationToken cancellationToken)
+        private List<Channel> FilterBySupportsLatestItems(List<Channel> channels, ChannelQuery query)
         {
-            var parentFolderId = parentFolder.Id;
-
-            BaseItem item;
-            bool isNew;
-            bool forceUpdate = false;
-
-            if (info.Type == ChannelItemType.Folder)
+            if (query.SupportsLatestItems.HasValue)
             {
-                item = info.FolderType switch
+                var val = query.SupportsLatestItems.Value;
+                channels = channels.Where(i =>
                 {
-                    ChannelFolderType.MusicAlbum => GetItemById<MusicAlbum>(info.Id, channelProvider.Name, out isNew),
-                    ChannelFolderType.MusicArtist => GetItemById<MusicArtist>(info.Id, channelProvider.Name, out isNew),
-                    ChannelFolderType.PhotoAlbum => GetItemById<PhotoAlbum>(info.Id, channelProvider.Name, out isNew),
-                    ChannelFolderType.Series => GetItemById<Series>(info.Id, channelProvider.Name, out isNew),
-                    ChannelFolderType.Season => GetItemById<Season>(info.Id, channelProvider.Name, out isNew),
-                    _ => GetItemById<Folder>(info.Id, channelProvider.Name, out isNew)
-                };
+                    try
+                    {
+                        return GetChannelProvider(i) is ISupportsLatestMedia == val;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }).ToList();
             }
-            else if (info.MediaType == ChannelMediaType.Audio)
+
+            return channels;
+        }
+
+        private List<Channel> FilterBySupportsMediaDeletion(List<Channel> channels, ChannelQuery query)
+        {
+            if (query.SupportsMediaDeletion.HasValue)
             {
-                item = info.ContentType == ChannelMediaContentType.Podcast
-                    ? GetItemById<AudioBook>(info.Id, channelProvider.Name, out isNew)
-                    : GetItemById<Audio>(info.Id, channelProvider.Name, out isNew);
-            }
-            else
-            {
-                item = info.ContentType switch
+                var val = query.SupportsMediaDeletion.Value;
+                channels = channels.Where(i =>
                 {
-                    ChannelMediaContentType.Episode => GetItemById<Episode>(info.Id, channelProvider.Name, out isNew),
-                    ChannelMediaContentType.Movie => GetItemById<Movie>(info.Id, channelProvider.Name, out isNew),
-                    var x when x == ChannelMediaContentType.Trailer || info.ExtraType == ExtraType.Trailer
-                    => GetItemById<Trailer>(info.Id, channelProvider.Name, out isNew),
-                    _ => GetItemById<Video>(info.Id, channelProvider.Name, out isNew)
-                };
+                    try
+                    {
+                        return GetChannelProvider(i) is ISupportsDelete == val;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }).ToList();
             }
 
-            var enableMediaProbe = channelProvider is ISupportsMediaProbe;
+            return channels;
+        }
 
-            if (info.IsLiveStream)
+        private List<Channel> FilterByUserVisibility(List<Channel> channels, User user)
+        {
+            if (user is not null)
             {
-                item.RunTimeTicks = null;
-            }
-            else if (isNew || !enableMediaProbe)
-            {
-                item.RunTimeTicks = info.RunTimeTicks;
-            }
-
-            if (isNew)
-            {
-                item.Name = info.Name;
-                item.Genres = info.Genres.ToArray();
-                item.Studios = info.Studios.ToArray();
-                item.CommunityRating = info.CommunityRating;
-                item.Overview = info.Overview;
-                item.IndexNumber = info.IndexNumber;
-                item.ParentIndexNumber = info.ParentIndexNumber;
-                item.PremiereDate = info.PremiereDate;
-                item.ProductionYear = info.ProductionYear;
-                item.ProviderIds = info.ProviderIds;
-                item.OfficialRating = info.OfficialRating;
-                item.DateCreated = info.DateCreated ?? DateTime.UtcNow;
-                item.Tags = info.Tags.ToArray();
-                item.OriginalTitle = info.OriginalTitle;
-            }
-            else if (info.Type == ChannelItemType.Folder && info.FolderType == ChannelFolderType.Container)
-            {
-                // At least update names of container folders
-                if (item.Name != info.Name)
+                var userId = user.Id.ToString("N", CultureInfo.InvariantCulture);
+                channels = channels.Where(i =>
                 {
-                    item.Name = info.Name;
-                    forceUpdate = true;
+                    if (!i.IsVisible(user))
+                    {
+                        return false;
+                    }
+
+                    try
+                    {
+                        return GetChannelProvider(i).IsEnabledFor(userId);
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }).ToList();
+            }
+
+            return channels;
+        }
+
+        private async Task RefreshLatestChannelItemsOfChannels(ChannelQuery query, List<Channel> all)
+        {
+            if (query.RefreshLatestChannelItems)
+            {
+                foreach (var item in all)
+                {
+                    await RefreshLatestChannelItems(GetChannelProvider(item), CancellationToken.None).ConfigureAwait(false);
                 }
             }
-
-            if (item is IHasArtist hasArtists)
-            {
-                hasArtists.Artists = info.Artists.ToArray();
-            }
-
-            if (item is IHasAlbumArtist hasAlbumArtists)
-            {
-                hasAlbumArtists.AlbumArtists = info.AlbumArtists.ToArray();
-            }
-
-            if (item is Trailer trailer)
-            {
-                if (!info.TrailerTypes.SequenceEqual(trailer.TrailerTypes))
-                {
-                    _logger.LogDebug("Forcing update due to TrailerTypes {0}", item.Name);
-                    forceUpdate = true;
-                }
-
-                trailer.TrailerTypes = info.TrailerTypes.ToArray();
-            }
-
-            if (info.DateModified > item.DateModified)
-            {
-                item.DateModified = info.DateModified;
-                _logger.LogDebug("Forcing update due to DateModified {0}", item.Name);
-                forceUpdate = true;
-            }
-
-            if (!internalChannelId.Equals(item.ChannelId))
-            {
-                forceUpdate = true;
-                _logger.LogDebug("Forcing update due to ChannelId {0}", item.Name);
-            }
-
-            item.ChannelId = internalChannelId;
-
-            if (!item.ParentId.Equals(parentFolderId))
-            {
-                forceUpdate = true;
-                _logger.LogDebug("Forcing update due to parent folder Id {0}", item.Name);
-            }
-
-            item.ParentId = parentFolderId;
-
-            if (item is IHasSeries hasSeries)
-            {
-                if (!string.Equals(hasSeries.SeriesName, info.SeriesName, StringComparison.OrdinalIgnoreCase))
-                {
-                    forceUpdate = true;
-                    _logger.LogDebug("Forcing update due to SeriesName {0}", item.Name);
-                }
-
-                hasSeries.SeriesName = info.SeriesName;
-            }
-
-            if (!string.Equals(item.ExternalId, info.Id, StringComparison.OrdinalIgnoreCase))
-            {
-                forceUpdate = true;
-                _logger.LogDebug("Forcing update due to ExternalId {0}", item.Name);
-            }
-
-            item.ExternalId = info.Id;
-
-            if (item is Audio channelAudioItem)
-            {
-                channelAudioItem.ExtraType = info.ExtraType;
-
-                var mediaSource = info.MediaSources.FirstOrDefault();
-                item.Path = mediaSource?.Path;
-            }
-
-            if (item is Video channelVideoItem)
-            {
-                channelVideoItem.ExtraType = info.ExtraType;
-
-                var mediaSource = info.MediaSources.FirstOrDefault();
-                item.Path = mediaSource?.Path;
-            }
-
-            if (!string.IsNullOrEmpty(info.ImageUrl) && !item.HasImage(ImageType.Primary))
-            {
-                item.SetImagePath(ImageType.Primary, info.ImageUrl);
-                _logger.LogDebug("Forcing update due to ImageUrl {0}", item.Name);
-                forceUpdate = true;
-            }
-
-            if (!info.IsLiveStream)
-            {
-                if (item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
-                {
-                    item.Tags = item.Tags.Except(new[] { "livestream" }, StringComparer.OrdinalIgnoreCase).ToArray();
-                    _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
-                    forceUpdate = true;
-                }
-            }
-            else
-            {
-                if (!item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
-                {
-                    item.Tags = [.. item.Tags, "livestream"];
-                    _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
-                    forceUpdate = true;
-                }
-            }
-
-            item.OnMetadataChanged();
-
-            if (isNew)
-            {
-                _libraryManager.CreateItem(item, parentFolder);
-
-                if (info.People is not null && info.People.Count > 0)
-                {
-                    await _libraryManager.UpdatePeopleAsync(item, info.People, cancellationToken).ConfigureAwait(false);
-                }
-            }
-            else if (forceUpdate)
-            {
-                await item.UpdateToRepositoryAsync(ItemUpdateType.None, cancellationToken).ConfigureAwait(false);
-            }
-
-            if ((isNew || forceUpdate) && info.Type == ChannelItemType.Media)
-            {
-                if (enableMediaProbe && !info.IsLiveStream && item.HasPathProtocol)
-                {
-                    await SaveMediaSources(item, new List<MediaSourceInfo>()).ConfigureAwait(false);
-                }
-                else
-                {
-                    await SaveMediaSources(item, info.MediaSources).ConfigureAwait(false);
-                }
-            }
-
-            if (isNew || forceUpdate || item.DateLastRefreshed == DateTime.MinValue)
-            {
-                _providerManager.QueueRefresh(item.Id, new MetadataRefreshOptions(new DirectoryService(_fileSystem)), RefreshPriority.Normal);
-            }
-
-            return item;
         }
 
         internal IChannel GetChannelProvider(Channel channel)
@@ -1232,5 +1016,7 @@ namespace Jellyfin.LiveTv.Channels
 
             _disposed = true;
         }
+
+        private readonly record struct ChannelFolderSort(string ExternalFolderId, ChannelItemSortField? SortField, bool SortDescending);
     }
 }

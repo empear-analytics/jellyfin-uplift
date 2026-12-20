@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -484,52 +485,7 @@ namespace Jellyfin.Server.Implementations.Users
                         : castReceiverApplications.FirstOrDefault(c => string.Equals(c.Id, user.CastReceiverId, StringComparison.Ordinal))?.Id
                           ?? castReceiverApplications.FirstOrDefault()?.Id
                 },
-                Policy = new UserPolicy
-                {
-                    MaxParentalRating = user.MaxParentalRatingScore,
-                    MaxParentalSubRating = user.MaxParentalRatingSubScore,
-                    EnableUserPreferenceAccess = user.EnableUserPreferenceAccess,
-                    RemoteClientBitrateLimit = user.RemoteClientBitrateLimit ?? 0,
-                    AuthenticationProviderId = user.AuthenticationProviderId,
-                    PasswordResetProviderId = user.PasswordResetProviderId,
-                    InvalidLoginAttemptCount = user.InvalidLoginAttemptCount,
-                    LoginAttemptsBeforeLockout = user.LoginAttemptsBeforeLockout ?? -1,
-                    MaxActiveSessions = user.MaxActiveSessions,
-                    IsAdministrator = user.HasPermission(PermissionKind.IsAdministrator),
-                    IsHidden = user.HasPermission(PermissionKind.IsHidden),
-                    IsDisabled = user.HasPermission(PermissionKind.IsDisabled),
-                    EnableSharedDeviceControl = user.HasPermission(PermissionKind.EnableSharedDeviceControl),
-                    EnableRemoteAccess = user.HasPermission(PermissionKind.EnableRemoteAccess),
-                    EnableLiveTvManagement = user.HasPermission(PermissionKind.EnableLiveTvManagement),
-                    EnableLiveTvAccess = user.HasPermission(PermissionKind.EnableLiveTvAccess),
-                    EnableMediaPlayback = user.HasPermission(PermissionKind.EnableMediaPlayback),
-                    EnableAudioPlaybackTranscoding = user.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding),
-                    EnableVideoPlaybackTranscoding = user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding),
-                    EnableContentDeletion = user.HasPermission(PermissionKind.EnableContentDeletion),
-                    EnableContentDownloading = user.HasPermission(PermissionKind.EnableContentDownloading),
-                    EnableSyncTranscoding = user.HasPermission(PermissionKind.EnableSyncTranscoding),
-                    EnableMediaConversion = user.HasPermission(PermissionKind.EnableMediaConversion),
-                    EnableAllChannels = user.HasPermission(PermissionKind.EnableAllChannels),
-                    EnableAllDevices = user.HasPermission(PermissionKind.EnableAllDevices),
-                    EnableAllFolders = user.HasPermission(PermissionKind.EnableAllFolders),
-                    EnableRemoteControlOfOtherUsers = user.HasPermission(PermissionKind.EnableRemoteControlOfOtherUsers),
-                    EnablePlaybackRemuxing = user.HasPermission(PermissionKind.EnablePlaybackRemuxing),
-                    ForceRemoteSourceTranscoding = user.HasPermission(PermissionKind.ForceRemoteSourceTranscoding),
-                    EnablePublicSharing = user.HasPermission(PermissionKind.EnablePublicSharing),
-                    EnableCollectionManagement = user.HasPermission(PermissionKind.EnableCollectionManagement),
-                    EnableSubtitleManagement = user.HasPermission(PermissionKind.EnableSubtitleManagement),
-                    AccessSchedules = user.AccessSchedules.ToArray(),
-                    BlockedTags = user.GetPreference(PreferenceKind.BlockedTags),
-                    AllowedTags = user.GetPreference(PreferenceKind.AllowedTags),
-                    EnabledChannels = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledChannels),
-                    EnabledDevices = user.GetPreference(PreferenceKind.EnabledDevices),
-                    EnabledFolders = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders),
-                    EnableContentDeletionFromFolders = user.GetPreference(PreferenceKind.EnableContentDeletionFromFolders),
-                    SyncPlayAccess = user.SyncPlayAccess,
-                    BlockedChannels = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedChannels),
-                    BlockedMediaFolders = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedMediaFolders),
-                    BlockUnratedItems = user.GetPreferenceValues<UnratedItem>(PreferenceKind.BlockUnratedItems)
-                }
+                Policy = GetUserPolicy(user)
             };
         }
 
@@ -555,62 +511,28 @@ namespace Jellyfin.Server.Implementations.Users
                 // Reload the user now that we hold the lock so the RowVersion is current.
                 // GetUserByName uses AsNoTracking and the snapshot may be stale if another
                 // write (e.g. a concurrent login) incremented RowVersion after our initial load.
-                if (user is not null)
-                {
-                    user = await UserQuery(dbContext).FirstOrDefaultAsync(e => e.Id == user.Id).ConfigureAwait(false) ?? user;
-                }
+                user = await ReloadLockedUserAsync(dbContext, user).ConfigureAwait(false);
 
                 var authResult = await AuthenticateLocalUser(username, password, user)
                     .ConfigureAwait(false);
                 var authenticationProvider = authResult.AuthenticationProvider;
                 success = authResult.Success;
 
-                if (success && user is not null)
-                {
-                    // refresh the user if the auth provider might have updated it in the auth method.
-                    // this is a hack, this needs removal once the LDAP plugin uses the correct interface to get the user we hand in here and update that one instead.
-                    user = await UserQuery(dbContext).FirstOrDefaultAsync(e => e.Id == user.Id).ConfigureAwait(false);
-                }
+                user = await RefreshUserAfterAuthenticationAsync(dbContext, success, user).ConfigureAwait(false);
 
                 if (user is null)
                 {
                     string updatedUsername = authResult.Username;
 
-                    if (success
-                        && authenticationProvider is not null
-                        && authenticationProvider is not DefaultAuthenticationProvider)
+                    if (IsExternalProviderLogin(success, authenticationProvider))
                     {
-                        // Trust the username returned by the authentication provider
-                        username = updatedUsername;
-
-                        // Search the database for the user again
-                        // the authentication provider might have created it
-#pragma warning disable CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
-                        user = await UserQuery(dbContext)
-                            .FirstOrDefaultAsync(e => e.NormalizedUsername == username.ToUpperInvariant()).ConfigureAwait(false);
-
-                        if (authenticationProvider is IHasNewUserPolicy hasNewUserPolicy && user is not null)
-                        {
-                            await UpdatePolicyAsync(user.Id, hasNewUserPolicy.GetNewUserPolicy()).ConfigureAwait(false);
-                            user = await UserQuery(dbContext)
-                                .FirstOrDefaultAsync(e => e.NormalizedUsername == username.ToUpperInvariant()).ConfigureAwait(false);
-#pragma warning restore CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
-                        }
+                        var resolved = await FindProviderCreatedUserAsync(dbContext, authenticationProvider, updatedUsername, new ProviderCreatedUser(user, username)).ConfigureAwait(false);
+                        user = resolved.User;
+                        username = resolved.Username;
                     }
                 }
 
-                if (success && user is not null && authenticationProvider is not null)
-                {
-                    var providerId = authenticationProvider.GetType().FullName;
-
-                    if (providerId is not null && !string.Equals(providerId, user.AuthenticationProviderId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        await dbContext.Users
-                            .Where(e => e.Id == user.Id)
-                            .ExecuteUpdateAsync(e => e.SetProperty(f => f.AuthenticationProviderId, providerId))
-                            .ConfigureAwait(false);
-                    }
-                }
+                await UpdateAuthenticationProviderIdAsync(dbContext, success, user, authenticationProvider).ConfigureAwait(false);
 
                 if (user is null)
                 {
@@ -621,55 +543,12 @@ namespace Jellyfin.Server.Implementations.Users
                     throw new AuthenticationException("Invalid username or password entered.");
                 }
 
-                if (user.HasPermission(PermissionKind.IsDisabled))
-                {
-                    _logger.LogInformation(
-                        "Authentication request for {UserName} has been denied because this account is currently disabled (IP: {IP}).",
-                        username,
-                        remoteEndPoint);
-                    throw new SecurityException(
-                        $"The {user.Username} account is currently disabled. Please consult with your administrator.");
-                }
-
-                if (!user.HasPermission(PermissionKind.EnableRemoteAccess) &&
-                    !_networkManager.IsInLocalNetwork(remoteEndPoint))
-                {
-                    _logger.LogInformation(
-                        "Authentication request for {UserName} forbidden: remote access disabled and user not in local network (IP: {IP}).",
-                        username,
-                        remoteEndPoint);
-                    throw new SecurityException("Forbidden.");
-                }
-
-                if (!user.IsParentalScheduleAllowed())
-                {
-                    _logger.LogInformation(
-                        "Authentication request for {UserName} is not allowed at this time due parental restrictions (IP: {IP}).",
-                        username,
-                        remoteEndPoint);
-                    throw new SecurityException("User is not allowed access at this time.");
-                }
+                ThrowIfLoginForbidden(user, username, remoteEndPoint);
 
                 // Update LastActivityDate and LastLoginDate, then save
                 if (success)
                 {
-                    if (isUserSession)
-                    {
-                        var date = DateTime.UtcNow;
-                        await dbContext.Users
-                            .Where(e => e.Id == user.Id)
-                            .ExecuteUpdateAsync(e => e
-                                .SetProperty(f => f.LastActivityDate, date)
-                                .SetProperty(f => f.LastLoginDate, date))
-                            .ConfigureAwait(false);
-
-                        // ExecuteUpdateAsync bypasses the change tracker, so keep the
-                        // returned entity in sync. Otherwise SessionManager.LogSessionActivity
-                        // saves this (stale) entity in full and reverts LastLoginDate.
-                        user.LastActivityDate = date;
-                        user.LastLoginDate = date;
-                    }
-
+                    await UpdateSessionLoginDatesAsync(dbContext, user, isUserSession).ConfigureAwait(false);
                     await dbContext.Users
                         .Where(e => e.Id == user.Id)
                         .ExecuteUpdateAsync(e => e.SetProperty(f => f.InvalidLoginAttemptCount, 0))
@@ -678,30 +557,7 @@ namespace Jellyfin.Server.Implementations.Users
                 }
                 else
                 {
-                    user.InvalidLoginAttemptCount++;
-                    int? maxInvalidLogins = user.LoginAttemptsBeforeLockout;
-                    if (maxInvalidLogins.HasValue && user.InvalidLoginAttemptCount >= maxInvalidLogins)
-                    {
-                        user.SetPermission(PermissionKind.IsDisabled, true);
-                        dbContext.Update(user);
-                        await dbContext.SaveChangesAsync()
-                            .ConfigureAwait(false);
-                        await _eventManager.PublishAsync(new UserLockedOutEventArgs(user)).ConfigureAwait(false);
-                        _logger.LogWarning(
-                            "Disabling user {Username} due to {Attempts} unsuccessful login attempts.",
-                            user.Username,
-                            user.InvalidLoginAttemptCount);
-                    }
-
-                    await dbContext.Users
-                        .Where(e => e.Id == user.Id)
-                        .ExecuteUpdateAsync(e => e.SetProperty(f => f.InvalidLoginAttemptCount, f => f.InvalidLoginAttemptCount + 1))
-                        .ConfigureAwait(false);
-
-                    _logger.LogInformation(
-                        "Authentication request for {UserName} has been denied (IP: {IP}).",
-                        user.Username,
-                        remoteEndPoint);
+                    await RecordFailedLoginAsync(dbContext, user, remoteEndPoint).ConfigureAwait(false);
                 }
             }
 
@@ -861,63 +717,7 @@ namespace Jellyfin.Server.Implementations.Users
                         .ConfigureAwait(false)
                         ?? throw new ArgumentException("No user exists with given Id!");
 
-                    // The default number of login attempts is 3, but for some god forsaken reason it's sent to the server as "0"
-                    int? maxLoginAttempts = policy.LoginAttemptsBeforeLockout switch
-                    {
-                        -1 => null,
-                        0 => 3,
-                        _ => policy.LoginAttemptsBeforeLockout
-                    };
-
-                    user.MaxParentalRatingScore = policy.MaxParentalRating;
-                    user.MaxParentalRatingSubScore = policy.MaxParentalSubRating;
-                    user.EnableUserPreferenceAccess = policy.EnableUserPreferenceAccess;
-                    user.RemoteClientBitrateLimit = policy.RemoteClientBitrateLimit;
-                    user.AuthenticationProviderId = policy.AuthenticationProviderId;
-                    user.PasswordResetProviderId = policy.PasswordResetProviderId;
-                    user.InvalidLoginAttemptCount = policy.InvalidLoginAttemptCount;
-                    user.LoginAttemptsBeforeLockout = maxLoginAttempts;
-                    user.MaxActiveSessions = policy.MaxActiveSessions;
-                    user.SyncPlayAccess = policy.SyncPlayAccess;
-                    user.SetPermission(PermissionKind.IsAdministrator, policy.IsAdministrator);
-                    user.SetPermission(PermissionKind.IsHidden, policy.IsHidden);
-                    user.SetPermission(PermissionKind.IsDisabled, policy.IsDisabled);
-                    user.SetPermission(PermissionKind.EnableSharedDeviceControl, policy.EnableSharedDeviceControl);
-                    user.SetPermission(PermissionKind.EnableRemoteAccess, policy.EnableRemoteAccess);
-                    user.SetPermission(PermissionKind.EnableLiveTvManagement, policy.EnableLiveTvManagement);
-                    user.SetPermission(PermissionKind.EnableLiveTvAccess, policy.EnableLiveTvAccess);
-                    user.SetPermission(PermissionKind.EnableMediaPlayback, policy.EnableMediaPlayback);
-                    user.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, policy.EnableAudioPlaybackTranscoding);
-                    user.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding, policy.EnableVideoPlaybackTranscoding);
-                    user.SetPermission(PermissionKind.EnableContentDeletion, policy.EnableContentDeletion);
-                    user.SetPermission(PermissionKind.EnableContentDownloading, policy.EnableContentDownloading);
-                    user.SetPermission(PermissionKind.EnableSyncTranscoding, policy.EnableSyncTranscoding);
-                    user.SetPermission(PermissionKind.EnableMediaConversion, policy.EnableMediaConversion);
-                    user.SetPermission(PermissionKind.EnableAllChannels, policy.EnableAllChannels);
-                    user.SetPermission(PermissionKind.EnableAllDevices, policy.EnableAllDevices);
-                    user.SetPermission(PermissionKind.EnableAllFolders, policy.EnableAllFolders);
-                    user.SetPermission(PermissionKind.EnableRemoteControlOfOtherUsers, policy.EnableRemoteControlOfOtherUsers);
-                    user.SetPermission(PermissionKind.EnablePlaybackRemuxing, policy.EnablePlaybackRemuxing);
-                    user.SetPermission(PermissionKind.EnableCollectionManagement, policy.EnableCollectionManagement);
-                    user.SetPermission(PermissionKind.EnableSubtitleManagement, policy.EnableSubtitleManagement);
-                    user.SetPermission(PermissionKind.EnableLyricManagement, policy.EnableLyricManagement);
-                    user.SetPermission(PermissionKind.ForceRemoteSourceTranscoding, policy.ForceRemoteSourceTranscoding);
-                    user.SetPermission(PermissionKind.EnablePublicSharing, policy.EnablePublicSharing);
-
-                    user.AccessSchedules.Clear();
-                    foreach (var policyAccessSchedule in policy.AccessSchedules)
-                    {
-                        user.AccessSchedules.Add(policyAccessSchedule);
-                    }
-
-                    // TODO: fix this at some point
-                    user.SetPreference(PreferenceKind.BlockUnratedItems, policy.BlockUnratedItems ?? Array.Empty<UnratedItem>());
-                    user.SetPreference(PreferenceKind.BlockedTags, policy.BlockedTags);
-                    user.SetPreference(PreferenceKind.AllowedTags, policy.AllowedTags);
-                    user.SetPreference(PreferenceKind.EnabledChannels, policy.EnabledChannels);
-                    user.SetPreference(PreferenceKind.EnabledDevices, policy.EnabledDevices);
-                    user.SetPreference(PreferenceKind.EnabledFolders, policy.EnabledFolders);
-                    user.SetPreference(PreferenceKind.EnableContentDeletionFromFolders, policy.EnableContentDeletionFromFolders);
+                    ApplyPolicyToUser(user, policy);
 
                     dbContext.Update(user);
                     await dbContext.SaveChangesAsync().ConfigureAwait(false);
@@ -964,7 +764,7 @@ namespace Jellyfin.Server.Implementations.Users
 
         internal static void ThrowIfInvalidUsername(string name)
         {
-            if (!string.IsNullOrWhiteSpace(name) && ValidUsernameRegex().IsMatch(name) && !string.Equals(name, ".", StringComparison.Ordinal) && !string.Equals(name, "..", StringComparison.Ordinal))
+            if (IsValidUsername(name))
             {
                 return;
             }
@@ -1116,6 +916,278 @@ namespace Jellyfin.Server.Implementations.Users
                 _userLock.Dispose();
             }
         }
+
+        private async Task UpdateAuthenticationProviderIdAsync(JellyfinDbContext dbContext, bool success, User? user, IAuthenticationProvider? authenticationProvider)
+        {
+            if (IsAuthenticatedWithProvider(success, user, authenticationProvider))
+            {
+                var providerId = authenticationProvider.GetType().FullName;
+
+                if (providerId is not null && !string.Equals(providerId, user.AuthenticationProviderId, StringComparison.OrdinalIgnoreCase))
+                {
+                    await dbContext.Users
+                        .Where(e => e.Id == user.Id)
+                        .ExecuteUpdateAsync(e => e.SetProperty(f => f.AuthenticationProviderId, providerId))
+                        .ConfigureAwait(false);
+                }
+            }
+        }
+
+        private void ThrowIfLoginForbidden(User user, string username, string remoteEndPoint)
+        {
+            if (user.HasPermission(PermissionKind.IsDisabled))
+            {
+                _logger.LogInformation(
+                    "Authentication request for {UserName} has been denied because this account is currently disabled (IP: {IP}).",
+                    username,
+                    remoteEndPoint);
+                throw new SecurityException(
+                    $"The {user.Username} account is currently disabled. Please consult with your administrator.");
+            }
+
+            if (!user.HasPermission(PermissionKind.EnableRemoteAccess) &&
+                !_networkManager.IsInLocalNetwork(remoteEndPoint))
+            {
+                _logger.LogInformation(
+                    "Authentication request for {UserName} forbidden: remote access disabled and user not in local network (IP: {IP}).",
+                    username,
+                    remoteEndPoint);
+                throw new SecurityException("Forbidden.");
+            }
+
+            if (!user.IsParentalScheduleAllowed())
+            {
+                _logger.LogInformation(
+                    "Authentication request for {UserName} is not allowed at this time due parental restrictions (IP: {IP}).",
+                    username,
+                    remoteEndPoint);
+                throw new SecurityException("User is not allowed access at this time.");
+            }
+        }
+
+        private async Task UpdateSessionLoginDatesAsync(JellyfinDbContext dbContext, User user, bool isUserSession)
+        {
+            if (isUserSession)
+            {
+                var date = DateTime.UtcNow;
+                await dbContext.Users
+                    .Where(e => e.Id == user.Id)
+                    .ExecuteUpdateAsync(e => e
+                        .SetProperty(f => f.LastActivityDate, date)
+                        .SetProperty(f => f.LastLoginDate, date))
+                    .ConfigureAwait(false);
+
+                // ExecuteUpdateAsync bypasses the change tracker, so keep the
+                // returned entity in sync. Otherwise SessionManager.LogSessionActivity
+                // saves this (stale) entity in full and reverts LastLoginDate.
+                user.LastActivityDate = date;
+                user.LastLoginDate = date;
+            }
+        }
+
+        private async Task RecordFailedLoginAsync(JellyfinDbContext dbContext, User user, string remoteEndPoint)
+        {
+            user.InvalidLoginAttemptCount++;
+            int? maxInvalidLogins = user.LoginAttemptsBeforeLockout;
+            if (maxInvalidLogins.HasValue && user.InvalidLoginAttemptCount >= maxInvalidLogins)
+            {
+                user.SetPermission(PermissionKind.IsDisabled, true);
+                dbContext.Update(user);
+                await dbContext.SaveChangesAsync()
+                    .ConfigureAwait(false);
+                await _eventManager.PublishAsync(new UserLockedOutEventArgs(user)).ConfigureAwait(false);
+                _logger.LogWarning(
+                    "Disabling user {Username} due to {Attempts} unsuccessful login attempts.",
+                    user.Username,
+                    user.InvalidLoginAttemptCount);
+            }
+
+            await dbContext.Users
+                .Where(e => e.Id == user.Id)
+                .ExecuteUpdateAsync(e => e.SetProperty(f => f.InvalidLoginAttemptCount, f => f.InvalidLoginAttemptCount + 1))
+                .ConfigureAwait(false);
+
+            _logger.LogInformation(
+                "Authentication request for {UserName} has been denied (IP: {IP}).",
+                user.Username,
+                remoteEndPoint);
+        }
+
+        private static bool IsExternalProviderLogin(bool success, IAuthenticationProvider? authenticationProvider)
+        {
+            return success
+                && authenticationProvider is not null
+                && authenticationProvider is not DefaultAuthenticationProvider;
+        }
+
+        private static bool IsValidUsername(string name)
+        {
+            return !string.IsNullOrWhiteSpace(name) && ValidUsernameRegex().IsMatch(name) && !string.Equals(name, ".", StringComparison.Ordinal) && !string.Equals(name, "..", StringComparison.Ordinal);
+        }
+
+        private static UserPolicy GetUserPolicy(User user)
+        {
+            return new UserPolicy
+            {
+                MaxParentalRating = user.MaxParentalRatingScore,
+                MaxParentalSubRating = user.MaxParentalRatingSubScore,
+                EnableUserPreferenceAccess = user.EnableUserPreferenceAccess,
+                RemoteClientBitrateLimit = user.RemoteClientBitrateLimit ?? 0,
+                AuthenticationProviderId = user.AuthenticationProviderId,
+                PasswordResetProviderId = user.PasswordResetProviderId,
+                InvalidLoginAttemptCount = user.InvalidLoginAttemptCount,
+                LoginAttemptsBeforeLockout = user.LoginAttemptsBeforeLockout ?? -1,
+                MaxActiveSessions = user.MaxActiveSessions,
+                IsAdministrator = user.HasPermission(PermissionKind.IsAdministrator),
+                IsHidden = user.HasPermission(PermissionKind.IsHidden),
+                IsDisabled = user.HasPermission(PermissionKind.IsDisabled),
+                EnableSharedDeviceControl = user.HasPermission(PermissionKind.EnableSharedDeviceControl),
+                EnableRemoteAccess = user.HasPermission(PermissionKind.EnableRemoteAccess),
+                EnableLiveTvManagement = user.HasPermission(PermissionKind.EnableLiveTvManagement),
+                EnableLiveTvAccess = user.HasPermission(PermissionKind.EnableLiveTvAccess),
+                EnableMediaPlayback = user.HasPermission(PermissionKind.EnableMediaPlayback),
+                EnableAudioPlaybackTranscoding = user.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding),
+                EnableVideoPlaybackTranscoding = user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding),
+                EnableContentDeletion = user.HasPermission(PermissionKind.EnableContentDeletion),
+                EnableContentDownloading = user.HasPermission(PermissionKind.EnableContentDownloading),
+                EnableSyncTranscoding = user.HasPermission(PermissionKind.EnableSyncTranscoding),
+                EnableMediaConversion = user.HasPermission(PermissionKind.EnableMediaConversion),
+                EnableAllChannels = user.HasPermission(PermissionKind.EnableAllChannels),
+                EnableAllDevices = user.HasPermission(PermissionKind.EnableAllDevices),
+                EnableAllFolders = user.HasPermission(PermissionKind.EnableAllFolders),
+                EnableRemoteControlOfOtherUsers = user.HasPermission(PermissionKind.EnableRemoteControlOfOtherUsers),
+                EnablePlaybackRemuxing = user.HasPermission(PermissionKind.EnablePlaybackRemuxing),
+                ForceRemoteSourceTranscoding = user.HasPermission(PermissionKind.ForceRemoteSourceTranscoding),
+                EnablePublicSharing = user.HasPermission(PermissionKind.EnablePublicSharing),
+                EnableCollectionManagement = user.HasPermission(PermissionKind.EnableCollectionManagement),
+                EnableSubtitleManagement = user.HasPermission(PermissionKind.EnableSubtitleManagement),
+                AccessSchedules = user.AccessSchedules.ToArray(),
+                BlockedTags = user.GetPreference(PreferenceKind.BlockedTags),
+                AllowedTags = user.GetPreference(PreferenceKind.AllowedTags),
+                EnabledChannels = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledChannels),
+                EnabledDevices = user.GetPreference(PreferenceKind.EnabledDevices),
+                EnabledFolders = user.GetPreferenceValues<Guid>(PreferenceKind.EnabledFolders),
+                EnableContentDeletionFromFolders = user.GetPreference(PreferenceKind.EnableContentDeletionFromFolders),
+                SyncPlayAccess = user.SyncPlayAccess,
+                BlockedChannels = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedChannels),
+                BlockedMediaFolders = user.GetPreferenceValues<Guid>(PreferenceKind.BlockedMediaFolders),
+                BlockUnratedItems = user.GetPreferenceValues<UnratedItem>(PreferenceKind.BlockUnratedItems)
+            };
+        }
+
+        private static void ApplyPolicyToUser(User user, UserPolicy policy)
+        {
+            // The default number of login attempts is 3, but for some god forsaken reason it's sent to the server as "0"
+            int? maxLoginAttempts = policy.LoginAttemptsBeforeLockout switch
+            {
+                -1 => null,
+                0 => 3,
+                _ => policy.LoginAttemptsBeforeLockout
+            };
+
+            user.MaxParentalRatingScore = policy.MaxParentalRating;
+            user.MaxParentalRatingSubScore = policy.MaxParentalSubRating;
+            user.EnableUserPreferenceAccess = policy.EnableUserPreferenceAccess;
+            user.RemoteClientBitrateLimit = policy.RemoteClientBitrateLimit;
+            user.AuthenticationProviderId = policy.AuthenticationProviderId;
+            user.PasswordResetProviderId = policy.PasswordResetProviderId;
+            user.InvalidLoginAttemptCount = policy.InvalidLoginAttemptCount;
+            user.LoginAttemptsBeforeLockout = maxLoginAttempts;
+            user.MaxActiveSessions = policy.MaxActiveSessions;
+            user.SyncPlayAccess = policy.SyncPlayAccess;
+            user.SetPermission(PermissionKind.IsAdministrator, policy.IsAdministrator);
+            user.SetPermission(PermissionKind.IsHidden, policy.IsHidden);
+            user.SetPermission(PermissionKind.IsDisabled, policy.IsDisabled);
+            user.SetPermission(PermissionKind.EnableSharedDeviceControl, policy.EnableSharedDeviceControl);
+            user.SetPermission(PermissionKind.EnableRemoteAccess, policy.EnableRemoteAccess);
+            user.SetPermission(PermissionKind.EnableLiveTvManagement, policy.EnableLiveTvManagement);
+            user.SetPermission(PermissionKind.EnableLiveTvAccess, policy.EnableLiveTvAccess);
+            user.SetPermission(PermissionKind.EnableMediaPlayback, policy.EnableMediaPlayback);
+            user.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, policy.EnableAudioPlaybackTranscoding);
+            user.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding, policy.EnableVideoPlaybackTranscoding);
+            user.SetPermission(PermissionKind.EnableContentDeletion, policy.EnableContentDeletion);
+            user.SetPermission(PermissionKind.EnableContentDownloading, policy.EnableContentDownloading);
+            user.SetPermission(PermissionKind.EnableSyncTranscoding, policy.EnableSyncTranscoding);
+            user.SetPermission(PermissionKind.EnableMediaConversion, policy.EnableMediaConversion);
+            user.SetPermission(PermissionKind.EnableAllChannels, policy.EnableAllChannels);
+            user.SetPermission(PermissionKind.EnableAllDevices, policy.EnableAllDevices);
+            user.SetPermission(PermissionKind.EnableAllFolders, policy.EnableAllFolders);
+            user.SetPermission(PermissionKind.EnableRemoteControlOfOtherUsers, policy.EnableRemoteControlOfOtherUsers);
+            user.SetPermission(PermissionKind.EnablePlaybackRemuxing, policy.EnablePlaybackRemuxing);
+            user.SetPermission(PermissionKind.EnableCollectionManagement, policy.EnableCollectionManagement);
+            user.SetPermission(PermissionKind.EnableSubtitleManagement, policy.EnableSubtitleManagement);
+            user.SetPermission(PermissionKind.EnableLyricManagement, policy.EnableLyricManagement);
+            user.SetPermission(PermissionKind.ForceRemoteSourceTranscoding, policy.ForceRemoteSourceTranscoding);
+            user.SetPermission(PermissionKind.EnablePublicSharing, policy.EnablePublicSharing);
+
+            user.AccessSchedules.Clear();
+            foreach (var policyAccessSchedule in policy.AccessSchedules)
+            {
+                user.AccessSchedules.Add(policyAccessSchedule);
+            }
+
+            // TODO: fix this at some point
+            user.SetPreference(PreferenceKind.BlockUnratedItems, policy.BlockUnratedItems ?? Array.Empty<UnratedItem>());
+            user.SetPreference(PreferenceKind.BlockedTags, policy.BlockedTags);
+            user.SetPreference(PreferenceKind.AllowedTags, policy.AllowedTags);
+            user.SetPreference(PreferenceKind.EnabledChannels, policy.EnabledChannels);
+            user.SetPreference(PreferenceKind.EnabledDevices, policy.EnabledDevices);
+            user.SetPreference(PreferenceKind.EnabledFolders, policy.EnabledFolders);
+            user.SetPreference(PreferenceKind.EnableContentDeletionFromFolders, policy.EnableContentDeletionFromFolders);
+        }
+
+        private async Task<ProviderCreatedUser> FindProviderCreatedUserAsync(JellyfinDbContext dbContext, IAuthenticationProvider? authenticationProvider, string updatedUsername, ProviderCreatedUser current)
+        {
+            var user = current.User;
+            var username = current.Username;
+            // Trust the username returned by the authentication provider
+            username = updatedUsername;
+
+            // Search the database for the user again
+            // the authentication provider might have created it
+#pragma warning disable CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
+            user = await UserQuery(dbContext)
+                .FirstOrDefaultAsync(e => e.NormalizedUsername == username.ToUpperInvariant()).ConfigureAwait(false);
+
+            if (authenticationProvider is IHasNewUserPolicy hasNewUserPolicy && user is not null)
+            {
+                await UpdatePolicyAsync(user.Id, hasNewUserPolicy.GetNewUserPolicy()).ConfigureAwait(false);
+                user = await UserQuery(dbContext)
+                    .FirstOrDefaultAsync(e => e.NormalizedUsername == username.ToUpperInvariant()).ConfigureAwait(false);
+#pragma warning restore CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
+            }
+
+            return new ProviderCreatedUser(user, username);
+        }
+
+        private async Task<User?> ReloadLockedUserAsync(JellyfinDbContext dbContext, User? user)
+        {
+            if (user is not null)
+            {
+                user = await UserQuery(dbContext).FirstOrDefaultAsync(e => e.Id == user.Id).ConfigureAwait(false) ?? user;
+            }
+
+            return user;
+        }
+
+        private static bool IsAuthenticatedWithProvider(bool success, [NotNullWhen(true)] User? user, [NotNullWhen(true)] IAuthenticationProvider? authenticationProvider)
+        {
+            return success && user is not null && authenticationProvider is not null;
+        }
+
+        private async Task<User?> RefreshUserAfterAuthenticationAsync(JellyfinDbContext dbContext, bool success, User? user)
+        {
+            if (success && user is not null)
+            {
+                // refresh the user if the auth provider might have updated it in the auth method.
+                // this is a hack, this needs removal once the LDAP plugin uses the correct interface to get the user we hand in here and update that one instead.
+                user = await UserQuery(dbContext).FirstOrDefaultAsync(e => e.Id == user.Id).ConfigureAwait(false);
+            }
+
+            return user;
+        }
+
+        private readonly record struct ProviderCreatedUser(User? User, string Username);
 
         internal sealed class LockHelper : IDisposable
         {
