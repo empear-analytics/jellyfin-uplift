@@ -774,21 +774,9 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 {
                     StartProcess(processWrapper);
 
-                    var timeoutMs = _configurationManager.Configuration.ImageExtractionTimeoutMs;
-                    if (timeoutMs <= 0)
-                    {
-                        timeoutMs = enableHdrExtraction ? DefaultHdrImageExtractionTimeout : DefaultSdrImageExtractionTimeout;
-                    }
+                    var timeoutMs = GetImageExtractionTimeoutMs(enableHdrExtraction);
 
-                    try
-                    {
-                        await process.WaitForExitAsync(TimeSpan.FromMilliseconds(timeoutMs)).ConfigureAwait(false);
-                    }
-                    catch (OperationCanceledException ex)
-                    {
-                        process.Kill(true);
-                        throw new FfmpegException(string.Format(CultureInfo.InvariantCulture, "ffmpeg image extraction timed out for {0} after {1}ms", inputPath, timeoutMs), ex);
-                    }
+                    await WaitForImageExtractionAsync(process, inputPath, timeoutMs).ConfigureAwait(false);
                 }
 
                 var file = _fileSystem.GetFileInfo(tempExtractPath);
@@ -799,6 +787,30 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 }
 
                 return tempExtractPath;
+            }
+        }
+
+        private int GetImageExtractionTimeoutMs(bool enableHdrExtraction)
+        {
+            var timeoutMs = _configurationManager.Configuration.ImageExtractionTimeoutMs;
+            if (timeoutMs <= 0)
+            {
+                timeoutMs = enableHdrExtraction ? DefaultHdrImageExtractionTimeout : DefaultSdrImageExtractionTimeout;
+            }
+
+            return timeoutMs;
+        }
+
+        private static async Task WaitForImageExtractionAsync(Process process, string inputPath, int timeoutMs)
+        {
+            try
+            {
+                await process.WaitForExitAsync(TimeSpan.FromMilliseconds(timeoutMs)).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException ex)
+            {
+                process.Kill(true);
+                throw new FfmpegException(string.Format(CultureInfo.InvariantCulture, "ffmpeg image extraction timed out for {0} after {1}ms", inputPath, timeoutMs), ex);
             }
         }
 
