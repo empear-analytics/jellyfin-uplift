@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -46,55 +47,7 @@ public class CollectionPostScanTask : ILibraryPostScanTask
     /// <returns>Task.</returns>
     public async Task Run(IProgress<double> progress, CancellationToken cancellationToken)
     {
-        var collectionNameMoviesMap = new Dictionary<string, HashSet<Guid>>();
-
-        foreach (var library in _libraryManager.RootFolder.Children)
-        {
-            if (!_libraryManager.GetLibraryOptions(library).AutomaticallyAddToCollection)
-            {
-                continue;
-            }
-
-            var startIndex = 0;
-            var pagesize = 1000;
-
-            while (true)
-            {
-                var movies = _libraryManager.GetItemList(new InternalItemsQuery
-                {
-                    MediaTypes = [MediaType.Video],
-                    IncludeItemTypes = [BaseItemKind.Movie],
-                    IsVirtualItem = false,
-                    OrderBy = [(ItemSortBy.SortName, SortOrder.Ascending)],
-                    Parent = library,
-                    StartIndex = startIndex,
-                    Limit = pagesize,
-                    Recursive = true
-                });
-
-                foreach (var m in movies)
-                {
-                    if (m is Movie movie && !string.IsNullOrEmpty(movie.CollectionName) && !movie.PrimaryVersionId.HasValue)
-                    {
-                        if (collectionNameMoviesMap.TryGetValue(movie.CollectionName, out var movieList))
-                        {
-                            movieList.Add(movie.Id);
-                        }
-                        else
-                        {
-                            collectionNameMoviesMap[movie.CollectionName] = new HashSet<Guid> { movie.Id };
-                        }
-                    }
-                }
-
-                if (movies.Count < pagesize)
-                {
-                    break;
-                }
-
-                startIndex += pagesize;
-            }
-        }
+        var collectionNameMoviesMap = CollectMoviesByCollectionName();
 
         var numComplete = 0;
         var count = collectionNameMoviesMap.Count;
@@ -149,5 +102,76 @@ public class CollectionPostScanTask : ILibraryPostScanTask
         }
 
         progress.Report(100);
+    }
+
+    private static bool IsCollectionMovie(BaseItem m, [NotNullWhen(true)] out Movie? movie)
+    {
+        movie = m as Movie;
+        return movie is not null && !string.IsNullOrEmpty(movie.CollectionName) && !movie.PrimaryVersionId.HasValue;
+    }
+
+    private static void AddMovieToCollectionMap(BaseItem m, Dictionary<string, HashSet<Guid>> collectionNameMoviesMap)
+    {
+        if (IsCollectionMovie(m, out var movie))
+        {
+            if (collectionNameMoviesMap.TryGetValue(movie.CollectionName, out var movieList))
+            {
+                movieList.Add(movie.Id);
+            }
+            else
+            {
+                collectionNameMoviesMap[movie.CollectionName] = new HashSet<Guid> { movie.Id };
+            }
+        }
+    }
+
+    private Dictionary<string, HashSet<Guid>> CollectMoviesByCollectionName()
+    {
+        var collectionNameMoviesMap = new Dictionary<string, HashSet<Guid>>();
+
+        foreach (var library in _libraryManager.RootFolder.Children)
+        {
+            if (!_libraryManager.GetLibraryOptions(library).AutomaticallyAddToCollection)
+            {
+                continue;
+            }
+
+            AddLibraryMoviesToCollectionMap(library, collectionNameMoviesMap);
+        }
+
+        return collectionNameMoviesMap;
+    }
+
+    private void AddLibraryMoviesToCollectionMap(BaseItem library, Dictionary<string, HashSet<Guid>> collectionNameMoviesMap)
+    {
+        var startIndex = 0;
+        var pagesize = 1000;
+
+        while (true)
+        {
+            var movies = _libraryManager.GetItemList(new InternalItemsQuery
+            {
+                MediaTypes = [MediaType.Video],
+                IncludeItemTypes = [BaseItemKind.Movie],
+                IsVirtualItem = false,
+                OrderBy = [(ItemSortBy.SortName, SortOrder.Ascending)],
+                Parent = library,
+                StartIndex = startIndex,
+                Limit = pagesize,
+                Recursive = true
+            });
+
+            foreach (var m in movies)
+            {
+                AddMovieToCollectionMap(m, collectionNameMoviesMap);
+            }
+
+            if (movies.Count < pagesize)
+            {
+                break;
+            }
+
+            startIndex += pagesize;
+        }
     }
 }

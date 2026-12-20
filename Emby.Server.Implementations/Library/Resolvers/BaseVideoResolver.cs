@@ -70,24 +70,12 @@ namespace Emby.Server.Implementations.Library.Resolvers
                     {
                         if (IsDvdDirectory(child.FullName, filename, DirectoryService))
                         {
-                            var videoTmp = new TVideoType
-                            {
-                                Path = args.Path,
-                                VideoType = VideoType.Dvd
-                            };
-                            Set3DFormat(videoTmp);
-                            return videoTmp;
+                            return CreateDiscVideo<TVideoType>(args, VideoType.Dvd);
                         }
 
                         if (IsBluRayDirectory(filename))
                         {
-                            var videoTmp = new TVideoType
-                            {
-                                Path = args.Path,
-                                VideoType = VideoType.BluRay
-                            };
-                            Set3DFormat(videoTmp);
-                            return videoTmp;
+                            return CreateDiscVideo<TVideoType>(args, VideoType.BluRay);
                         }
                     }
                     else if (IsDvdFile(filename))
@@ -109,11 +97,34 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 videoInfo = VideoResolver.Resolve(args.Path, false, NamingOptions, parseName);
             }
 
-            if (videoInfo is null || (!videoInfo.IsStub && !VideoResolver.IsVideoFile(args.Path, NamingOptions)))
+            if (IsNotVideo(args, videoInfo))
             {
                 return null;
             }
 
+            return BuildVideo<TVideoType>(args, videoInfo, videoType);
+        }
+
+        private bool IsNotVideo(ItemResolveArgs args, VideoFileInfo videoInfo)
+        {
+            return videoInfo is null || (!videoInfo.IsStub && !VideoResolver.IsVideoFile(args.Path, NamingOptions));
+        }
+
+        private TVideoType CreateDiscVideo<TVideoType>(ItemResolveArgs args, VideoType discType)
+            where TVideoType : Video, new()
+        {
+            var videoTmp = new TVideoType
+            {
+                Path = args.Path,
+                VideoType = discType
+            };
+            Set3DFormat(videoTmp);
+            return videoTmp;
+        }
+
+        private TVideoType BuildVideo<TVideoType>(ItemResolveArgs args, VideoFileInfo videoInfo, VideoType? videoType)
+            where TVideoType : Video, new()
+        {
             var video = new TVideoType
             {
                 Name = videoInfo.Name,
@@ -164,76 +175,93 @@ namespace Emby.Server.Implementations.Library.Resolvers
 
         protected void SetIsoType(Video video)
         {
-            if (video.VideoType == VideoType.Iso)
+            if (video.VideoType != VideoType.Iso)
             {
-                if (video.Path.Contains("dvd", StringComparison.OrdinalIgnoreCase))
+                return;
+            }
+
+            if (video.Path.Contains("dvd", StringComparison.OrdinalIgnoreCase))
+            {
+                video.IsoType = IsoType.Dvd;
+            }
+            else if (video.Path.Contains("bluray", StringComparison.OrdinalIgnoreCase))
+            {
+                video.IsoType = IsoType.BluRay;
+            }
+            else
+            {
+                ReadIsoTypeFromImage(video);
+            }
+        }
+
+        private void ReadIsoTypeFromImage(Video video)
+        {
+            try
+            {
+                // use disc-utils, both DVDs and BDs use UDF filesystem
+                using var videoFileStream = File.Open(video.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using UdfReader udfReader = new UdfReader(videoFileStream);
+                if (udfReader.DirectoryExists("VIDEO_TS"))
                 {
                     video.IsoType = IsoType.Dvd;
                 }
-                else if (video.Path.Contains("bluray", StringComparison.OrdinalIgnoreCase))
+                else if (udfReader.DirectoryExists("BDMV"))
                 {
                     video.IsoType = IsoType.BluRay;
                 }
-                else
-                {
-                    try
-                    {
-                        // use disc-utils, both DVDs and BDs use UDF filesystem
-                        using var videoFileStream = File.Open(video.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                        using UdfReader udfReader = new UdfReader(videoFileStream);
-                        if (udfReader.DirectoryExists("VIDEO_TS"))
-                        {
-                            video.IsoType = IsoType.Dvd;
-                        }
-                        else if (udfReader.DirectoryExists("BDMV"))
-                        {
-                            video.IsoType = IsoType.BluRay;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error opening UDF/ISO image: {Value}", video.Path ?? video.Name);
-                    }
-                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error opening UDF/ISO image: {Value}", video.Path ?? video.Name);
             }
         }
 
         protected void Set3DFormat(Video video, bool is3D, string format3D)
         {
-            if (is3D)
+            if (!is3D)
             {
-                if (string.Equals(format3D, "fsbs", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.FullSideBySide;
-                }
-                else if (string.Equals(format3D, "ftab", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.FullTopAndBottom;
-                }
-                else if (string.Equals(format3D, "hsbs", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.HalfSideBySide;
-                }
-                else if (string.Equals(format3D, "htab", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
-                }
-                else if (string.Equals(format3D, "sbs", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.HalfSideBySide;
-                }
-                else if (string.Equals(format3D, "sbs3d", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.HalfSideBySide;
-                }
-                else if (string.Equals(format3D, "tab", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
-                }
-                else if (string.Equals(format3D, "mvc", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.MVC;
-                }
+                return;
+            }
+
+            if (string.Equals(format3D, "fsbs", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.FullSideBySide;
+            }
+            else if (string.Equals(format3D, "ftab", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.FullTopAndBottom;
+            }
+            else if (string.Equals(format3D, "hsbs", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfSideBySide;
+            }
+            else if (string.Equals(format3D, "htab", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
+            }
+            else
+            {
+                SetShortFormat3D(video, format3D);
+            }
+        }
+
+        private static void SetShortFormat3D(Video video, string format3D)
+        {
+            if (string.Equals(format3D, "sbs", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfSideBySide;
+            }
+            else if (string.Equals(format3D, "sbs3d", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfSideBySide;
+            }
+            else if (string.Equals(format3D, "tab", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
+            }
+            else if (string.Equals(format3D, "mvc", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.MVC;
             }
         }
 

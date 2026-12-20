@@ -82,45 +82,13 @@ public class ChapterImagesTask : IScheduledTask
     /// <inheritdoc />
     public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
-        var videos = _libraryManager.GetItemList(new InternalItemsQuery
-        {
-            MediaTypes = [MediaType.Video],
-            IsFolder = false,
-            Recursive = true,
-            DtoOptions = new DtoOptions(false)
-            {
-                EnableImages = false
-            },
-            SourceTypes = [SourceType.Library],
-            IsVirtualItem = false,
-            IncludeOwnedItems = true
-        })
-        .OfType<Video>()
-        .ToList();
+        var videos = GetVideos();
 
         var numComplete = 0;
 
         var failHistoryPath = Path.Combine(_appPaths.CachePath, "chapter-failures.txt");
 
-        List<string> previouslyFailedImages;
-
-        if (File.Exists(failHistoryPath))
-        {
-            try
-            {
-                previouslyFailedImages = (await File.ReadAllTextAsync(failHistoryPath, cancellationToken).ConfigureAwait(false))
-                    .Split('|', StringSplitOptions.RemoveEmptyEntries)
-                    .ToList();
-            }
-            catch (IOException)
-            {
-                previouslyFailedImages = [];
-            }
-        }
-        else
-        {
-            previouslyFailedImages = [];
-        }
+        var previouslyFailedImages = await ReadPreviouslyFailedImagesAsync(failHistoryPath, cancellationToken).ConfigureAwait(false);
 
         var directoryService = new DirectoryService(_fileSystem);
 
@@ -165,5 +133,49 @@ public class ChapterImagesTask : IScheduledTask
                 break;
             }
         }
+    }
+
+    private List<Video> GetVideos()
+    {
+        return _libraryManager.GetItemList(new InternalItemsQuery
+        {
+            MediaTypes = [MediaType.Video],
+            IsFolder = false,
+            Recursive = true,
+            DtoOptions = new DtoOptions(false)
+            {
+                EnableImages = false
+            },
+            SourceTypes = [SourceType.Library],
+            IsVirtualItem = false,
+            IncludeOwnedItems = true
+        })
+        .OfType<Video>()
+        .ToList();
+    }
+
+    private static async Task<List<string>> ReadPreviouslyFailedImagesAsync(string failHistoryPath, CancellationToken cancellationToken)
+    {
+        List<string> previouslyFailedImages;
+
+        if (File.Exists(failHistoryPath))
+        {
+            try
+            {
+                previouslyFailedImages = (await File.ReadAllTextAsync(failHistoryPath, cancellationToken).ConfigureAwait(false))
+                    .Split('|', StringSplitOptions.RemoveEmptyEntries)
+                    .ToList();
+            }
+            catch (IOException)
+            {
+                previouslyFailedImages = [];
+            }
+        }
+        else
+        {
+            previouslyFailedImages = [];
+        }
+
+        return previouslyFailedImages;
     }
 }

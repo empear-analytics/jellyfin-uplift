@@ -50,66 +50,82 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
         /// <returns>Series.</returns>
         protected override Series Resolve(ItemResolveArgs args)
         {
-            if (args.IsDirectory)
+            if (!args.IsDirectory)
             {
-                if (args.HasParent<Series>() || args.HasParent<Season>())
-                {
-                    return null;
-                }
+                return null;
+            }
 
+            if (args.HasParent<Series>() || args.HasParent<Season>())
+            {
+                return null;
+            }
+
+            if (args.Parent is not null && args.Parent.IsRoot)
+            {
+                return null;
+            }
+
+            var seriesInfo = Naming.TV.SeriesResolver.Resolve(_namingOptions, args.Path);
+
+            var collectionType = args.GetCollectionType();
+            if (collectionType == CollectionType.tvshows)
+            {
+                return ResolveTvShowsSeries(args, seriesInfo);
+            }
+            else if (collectionType is null)
+            {
+                return ResolveUntypedSeries(args, seriesInfo);
+            }
+
+            return null;
+        }
+
+        private static Series ResolveTvShowsSeries(ItemResolveArgs args, SeriesInfo seriesInfo)
+        {
+            // TODO refactor into separate class or something, this is copied from LibraryManager.GetConfiguredContentType
+            var configuredContentType = args.GetConfiguredContentType();
+            if (configuredContentType != CollectionType.tvshows)
+            {
+                return new Series
+                {
+                    Path = args.Path,
+                    Name = seriesInfo.Name,
+                    ProductionYear = seriesInfo.Year
+                };
+            }
+
+            return null;
+        }
+
+        private Series ResolveUntypedSeries(ItemResolveArgs args, SeriesInfo seriesInfo)
+        {
+            if (args.ContainsFileSystemEntryByName("tvshow.nfo"))
+            {
                 if (args.Parent is not null && args.Parent.IsRoot)
                 {
+                    // For now, return null, but if we want to allow this in the future then add some additional checks to guard against a misplaced tvshow.nfo
                     return null;
                 }
 
-                var seriesInfo = Naming.TV.SeriesResolver.Resolve(_namingOptions, args.Path);
-
-                var collectionType = args.GetCollectionType();
-                if (collectionType == CollectionType.tvshows)
+                return new Series
                 {
-                    // TODO refactor into separate class or something, this is copied from LibraryManager.GetConfiguredContentType
-                    var configuredContentType = args.GetConfiguredContentType();
-                    if (configuredContentType != CollectionType.tvshows)
-                    {
-                        return new Series
-                        {
-                            Path = args.Path,
-                            Name = seriesInfo.Name,
-                            ProductionYear = seriesInfo.Year
-                        };
-                    }
-                }
-                else if (collectionType is null)
+                    Path = args.Path,
+                    Name = seriesInfo.Name
+                };
+            }
+
+            if (args.Parent is not null && args.Parent.IsRoot)
+            {
+                return null;
+            }
+
+            if (IsSeriesFolder(args.Path, args.FileSystemChildren, false))
+            {
+                return new Series
                 {
-                    if (args.ContainsFileSystemEntryByName("tvshow.nfo"))
-                    {
-                        if (args.Parent is not null && args.Parent.IsRoot)
-                        {
-                            // For now, return null, but if we want to allow this in the future then add some additional checks to guard against a misplaced tvshow.nfo
-                            return null;
-                        }
-
-                        return new Series
-                        {
-                            Path = args.Path,
-                            Name = seriesInfo.Name
-                        };
-                    }
-
-                    if (args.Parent is not null && args.Parent.IsRoot)
-                    {
-                        return null;
-                    }
-
-                    if (IsSeriesFolder(args.Path, args.FileSystemChildren, false))
-                    {
-                        return new Series
-                        {
-                            Path = args.Path,
-                            Name = seriesInfo.Name
-                        };
-                    }
-                }
+                    Path = args.Path,
+                    Name = seriesInfo.Name
+                };
             }
 
             return null;
@@ -130,30 +146,37 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
                         return true;
                     }
                 }
-                else
+                else if (IsEpisodeVideoChild(child, path, isTvContentType))
                 {
-                    string fullName = child.FullName;
-                    if (VideoResolver.IsVideoFile(path, _namingOptions))
-                    {
-                        if (isTvContentType)
-                        {
-                            return true;
-                        }
-
-                        var namingOptions = _namingOptions;
-
-                        var episodeResolver = new Naming.TV.EpisodeResolver(namingOptions);
-
-                        var episodeInfo = episodeResolver.Resolve(fullName, false, true, false, fillExtendedInfo: false);
-                        if (episodeInfo is not null && episodeInfo.EpisodeNumber.HasValue)
-                        {
-                            return true;
-                        }
-                    }
+                    return true;
                 }
             }
 
             _logger.LogDebug("{Path} is not a series folder.", path);
+            return false;
+        }
+
+        private bool IsEpisodeVideoChild(FileSystemMetadata child, string path, bool isTvContentType)
+        {
+            string fullName = child.FullName;
+            if (VideoResolver.IsVideoFile(path, _namingOptions))
+            {
+                if (isTvContentType)
+                {
+                    return true;
+                }
+
+                var namingOptions = _namingOptions;
+
+                var episodeResolver = new Naming.TV.EpisodeResolver(namingOptions);
+
+                var episodeInfo = episodeResolver.Resolve(fullName, false, true, false, fillExtendedInfo: false);
+                if (episodeInfo is not null && episodeInfo.EpisodeNumber.HasValue)
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
 
