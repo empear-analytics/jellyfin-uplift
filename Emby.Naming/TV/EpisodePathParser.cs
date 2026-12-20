@@ -127,8 +127,7 @@ namespace Emby.Naming.TV
             // Invalidate match when the season is 200 through 1927 or above 2500
             // because it is an error unless the TV show is intentionally using false season numbers.
             // It avoids erroneous parsing of something like "Series Special (1920x1080).mkv" as being season 1920 episode 1080.
-            if ((result.SeasonNumber >= 200 && result.SeasonNumber < 1928)
-                || result.SeasonNumber > 2500)
+            if (IsImplausibleSeasonNumber(result))
             {
                 result.Success = false;
             }
@@ -180,6 +179,12 @@ namespace Emby.Naming.TV
 
             // TODO: Only consider success if date successfully parsed?
             result.Success = true;
+        }
+
+        private static bool IsImplausibleSeasonNumber(EpisodePathParserResult result)
+        {
+            return (result.SeasonNumber >= 200 && result.SeasonNumber < 1928)
+                || result.SeasonNumber > 2500;
         }
     }
 }
