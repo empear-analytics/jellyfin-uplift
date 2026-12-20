@@ -1040,9 +1040,9 @@ namespace Jellyfin.LiveTv.Channels
                 await item.UpdateToRepositoryAsync(ItemUpdateType.None, cancellationToken).ConfigureAwait(false);
             }
 
-            if ((isNew || forceUpdate) && info.Type == ChannelItemType.Media)
+            if (IsMediaSourceSaveNeeded(info, isNew, forceUpdate))
             {
-                if (enableMediaProbe && !info.IsLiveStream && item.HasPathProtocol)
+                if (IsMediaProbedPathItem(item, info, enableMediaProbe))
                 {
                     await SaveMediaSources(item, new List<MediaSourceInfo>()).ConfigureAwait(false);
                 }
@@ -1052,7 +1052,7 @@ namespace Jellyfin.LiveTv.Channels
                 }
             }
 
-            if (isNew || forceUpdate || item.DateLastRefreshed == DateTime.MinValue)
+            if (IsRefreshNeeded(item, isNew, forceUpdate))
             {
                 _providerManager.QueueRefresh(item.Id, new MetadataRefreshOptions(new DirectoryService(_fileSystem)), RefreshPriority.Normal);
             }
@@ -1266,6 +1266,21 @@ namespace Jellyfin.LiveTv.Channels
             item.ParentId = parentFolderId;
 
             return forceUpdate;
+        }
+
+        private static bool IsMediaSourceSaveNeeded(ChannelItemInfo info, bool isNew, bool forceUpdate)
+        {
+            return (isNew || forceUpdate) && info.Type == ChannelItemType.Media;
+        }
+
+        private static bool IsMediaProbedPathItem(BaseItem item, ChannelItemInfo info, bool enableMediaProbe)
+        {
+            return enableMediaProbe && !info.IsLiveStream && item.HasPathProtocol;
+        }
+
+        private static bool IsRefreshNeeded(BaseItem item, bool isNew, bool forceUpdate)
+        {
+            return isNew || forceUpdate || item.DateLastRefreshed == DateTime.MinValue;
         }
 
         internal IChannel GetChannelProvider(Channel channel)
