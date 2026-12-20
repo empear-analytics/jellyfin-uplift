@@ -315,36 +315,7 @@ internal partial class MigrateLibraryDb
             {
                 foreach (SqliteDataReader reader in connection.Query(personsQuery))
                 {
-                    var itemId = reader.GetGuid(0);
-                    if (!baseItemIds.Contains(itemId))
-                    {
-                        _logger.LogError("Not saving person {0} because it's not in use by any BaseItem", reader.GetString(1));
-                        continue;
-                    }
-
-                    var entity = GetPerson(reader);
-                    if (!peopleCache.TryGetValue(entity.Name + "|" + entity.PersonType, out var personCache))
-                    {
-                        peopleCache[entity.Name + "|" + entity.PersonType] = personCache = (entity, []);
-                    }
-
-                    if (reader.TryGetString(2, out var role))
-                    {
-                    }
-
-                    int? sortOrder = reader.IsDBNull(4) ? null : reader.GetInt32(4);
-                    int? listOrder = reader.IsDBNull(5) ? null : reader.GetInt32(5);
-
-                    personCache.Items.Add(new PeopleBaseItemMap()
-                    {
-                        Item = null!,
-                        ItemId = itemId,
-                        People = null!,
-                        PeopleId = personCache.Person.Id,
-                        ListOrder = listOrder,
-                        SortOrder = sortOrder,
-                        Role = role
-                    });
+                    AddPersonMap(reader, baseItemIds, peopleCache);
                 }
 
                 foreach (var item in peopleCache)
@@ -361,6 +332,40 @@ internal partial class MigrateLibraryDb
                 operation.JellyfinDbContext.SaveChanges();
             }
         }
+    }
+
+    private void AddPersonMap(SqliteDataReader reader, HashSet<Guid> baseItemIds, Dictionary<string, (People Person, List<PeopleBaseItemMap> Items)> peopleCache)
+    {
+        var itemId = reader.GetGuid(0);
+        if (!baseItemIds.Contains(itemId))
+        {
+            _logger.LogError("Not saving person {0} because it's not in use by any BaseItem", reader.GetString(1));
+            return;
+        }
+
+        var entity = GetPerson(reader);
+        if (!peopleCache.TryGetValue(entity.Name + "|" + entity.PersonType, out var personCache))
+        {
+            peopleCache[entity.Name + "|" + entity.PersonType] = personCache = (entity, []);
+        }
+
+        if (reader.TryGetString(2, out var role))
+        {
+        }
+
+        int? sortOrder = reader.IsDBNull(4) ? null : reader.GetInt32(4);
+        int? listOrder = reader.IsDBNull(5) ? null : reader.GetInt32(5);
+
+        personCache.Items.Add(new PeopleBaseItemMap()
+        {
+            Item = null!,
+            ItemId = itemId,
+            People = null!,
+            PeopleId = personCache.Person.Id,
+            ListOrder = listOrder,
+            SortOrder = sortOrder,
+            Role = role
+        });
     }
 
     private void MoveChapters(SqliteConnection connection, HashSet<Guid> baseItemIds)
