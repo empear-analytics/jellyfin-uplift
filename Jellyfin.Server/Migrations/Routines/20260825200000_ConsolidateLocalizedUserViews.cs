@@ -291,35 +291,7 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
         {
             var values = preference.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var rewritten = new List<string>(values.Length);
-            var seen = new HashSet<Guid>();
-            var touched = false;
-
-            foreach (var value in values)
-            {
-                // Clients write these in both the dashed and the plain form, so compare them parsed.
-                if (!Guid.TryParse(value, out var parsed))
-                {
-                    rewritten.Add(value);
-                    continue;
-                }
-
-                var isStale = stale.Contains(parsed);
-                if (isStale)
-                {
-                    parsed = canonicalId;
-                    touched = true;
-                }
-
-                // The same view can be listed twice once both of its ids point at the same place.
-                if (!seen.Add(parsed))
-                {
-                    continue;
-                }
-
-                rewritten.Add(isStale
-                    ? parsed.ToString(value.Contains('-', StringComparison.Ordinal) ? "D" : "N", CultureInfo.InvariantCulture)
-                    : value);
-            }
+            var touched = RewriteViewValues(values, stale, canonicalId, rewritten);
 
             if (!touched)
             {
@@ -331,6 +303,41 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
         }
 
         return changed;
+    }
+
+    private static bool RewriteViewValues(string[] values, HashSet<Guid> stale, Guid canonicalId, List<string> rewritten)
+    {
+        var seen = new HashSet<Guid>();
+        var touched = false;
+
+        foreach (var value in values)
+        {
+            // Clients write these in both the dashed and the plain form, so compare them parsed.
+            if (!Guid.TryParse(value, out var parsed))
+            {
+                rewritten.Add(value);
+                continue;
+            }
+
+            var isStale = stale.Contains(parsed);
+            if (isStale)
+            {
+                parsed = canonicalId;
+                touched = true;
+            }
+
+            // The same view can be listed twice once both of its ids point at the same place.
+            if (!seen.Add(parsed))
+            {
+                continue;
+            }
+
+            rewritten.Add(isStale
+                ? parsed.ToString(value.Contains('-', StringComparison.Ordinal) ? "D" : "N", CultureInfo.InvariantCulture)
+                : value);
+        }
+
+        return touched;
     }
 
     private static async Task MoveAncestorsAsync(
