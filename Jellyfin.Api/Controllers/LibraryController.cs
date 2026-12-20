@@ -665,19 +665,10 @@ public class LibraryController : BaseJellyfinApiController
             return NotFound();
         }
 
-        if (user is not null)
+        var canDownload = user is not null ? item.CanDownload(user) : item.CanDownload();
+        if (!canDownload)
         {
-            if (!item.CanDownload(user))
-            {
-                throw new ArgumentException("Item does not support downloading");
-            }
-        }
-        else
-        {
-            if (!item.CanDownload())
-            {
-                throw new ArgumentException("Item does not support downloading");
-            }
+            throw new ArgumentException("Item does not support downloading");
         }
 
         if (user is not null)
