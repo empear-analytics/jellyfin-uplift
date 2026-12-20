@@ -200,6 +200,13 @@ namespace Emby.Server.Implementations.QuickConnect
             // All requests before this timestamp have expired
             var minTime = DateTime.UtcNow.AddMinutes(-Timeout);
 
+            ExpireStaleRequests(minTime, expireAll);
+
+            ExpireStaleSecrets(minTime, expireAll);
+        }
+
+        private void ExpireStaleRequests(DateTime minTime, bool expireAll)
+        {
             // Expire stale connection requests
             foreach (var (_, currentRequest) in _currentRequests)
             {
@@ -214,7 +221,10 @@ namespace Emby.Server.Implementations.QuickConnect
                     }
                 }
             }
+        }
 
+        private void ExpireStaleSecrets(DateTime minTime, bool expireAll)
+        {
             foreach (var (secret, (timestamp, _)) in _authorizedSecrets)
             {
                 if (expireAll || timestamp < minTime)
