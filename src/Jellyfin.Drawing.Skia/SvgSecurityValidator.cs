@@ -85,9 +85,7 @@ internal static class SvgSecurityValidator
                     case XmlNodeType.DocumentType:
                         {
                             var subset = reader.Value;
-                            if (!string.IsNullOrEmpty(subset)
-                                && (subset.Contains("SYSTEM", StringComparison.OrdinalIgnoreCase)
-                                    || subset.Contains("PUBLIC", StringComparison.OrdinalIgnoreCase)))
+                            if (HasExternalDtdKeyword(subset))
                             {
                                 return "The document declares an external DTD entity";
                             }
@@ -128,6 +126,13 @@ internal static class SvgSecurityValidator
             // Malformed markup, a forbidden DTD construct or an unresolved external entity: refuse to render.
             return "The document could not be safely parsed: " + ex.Message;
         }
+    }
+
+    private static bool HasExternalDtdKeyword(string subset)
+    {
+        return !string.IsNullOrEmpty(subset)
+            && (subset.Contains("SYSTEM", StringComparison.OrdinalIgnoreCase)
+                || subset.Contains("PUBLIC", StringComparison.OrdinalIgnoreCase));
     }
 
     private static string? ValidateAttributes(XmlReader reader, int depth)
