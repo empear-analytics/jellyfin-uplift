@@ -62,6 +62,11 @@ namespace Emby.Naming.ExternalFiles
                 return pathInfo;
             }
 
+            return ApplyFlagDelimiters(pathInfo, extraString);
+        }
+
+        private ExternalPathParserResult ApplyFlagDelimiters(ExternalPathParserResult pathInfo, string extraString)
+        {
             foreach (var separator in _namingOptions.MediaFlagDelimiters)
             {
                 var languageString = extraString;
