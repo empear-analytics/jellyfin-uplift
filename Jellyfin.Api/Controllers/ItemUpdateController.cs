@@ -294,20 +294,14 @@ public class ItemUpdateController : BaseJellyfinApiController
             video.Video3DFormat = request.Video3DFormat;
         }
 
-        if (request.AlbumArtists is not null)
+        if (request.AlbumArtists is not null && item is IHasAlbumArtist hasAlbumArtists)
         {
-            if (item is IHasAlbumArtist hasAlbumArtists)
-            {
-                hasAlbumArtists.AlbumArtists = Array.ConvertAll(request.AlbumArtists, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            }
+            hasAlbumArtists.AlbumArtists = Array.ConvertAll(request.AlbumArtists, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
-        if (request.ArtistItems is not null)
+        if (request.ArtistItems is not null && item is IHasArtist hasArtists)
         {
-            if (item is IHasArtist hasArtists)
-            {
-                hasArtists.Artists = Array.ConvertAll(request.ArtistItems, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            }
+            hasArtists.Artists = Array.ConvertAll(request.ArtistItems, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
         ApplyAlbumAndSeriesFields(item, request);
