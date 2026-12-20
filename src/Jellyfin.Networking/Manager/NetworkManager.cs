@@ -479,18 +479,7 @@ public class NetworkManager : INetworkManager, IDisposable
             var startupOverrideKey = _startupConfig[AddressOverrideKey];
             if (!string.IsNullOrEmpty(startupOverrideKey))
             {
-                publishedServerUrls.Add(
-                    new PublishedServerUriOverride(
-                        new IPData(IPAddress.Any, NetworkConstants.IPv4Any),
-                        startupOverrideKey,
-                        true,
-                        true));
-                publishedServerUrls.Add(
-                    new PublishedServerUriOverride(
-                        new IPData(IPAddress.IPv6Any, NetworkConstants.IPv6Any),
-                        startupOverrideKey,
-                        true,
-                        true));
+                AddAnyAddressOverrides(publishedServerUrls, startupOverrideKey, true, true);
                 WarnIfPublishedUrlBasePathDiffers(publishedServerUrls, config.BaseUrl);
                 _publishedServerUrls = publishedServerUrls;
                 return;
@@ -512,34 +501,12 @@ public class NetworkManager : INetworkManager, IDisposable
                 {
                     // Drop any other overrides in case an "all" override exists
                     publishedServerUrls.Clear();
-                    publishedServerUrls.Add(
-                        new PublishedServerUriOverride(
-                            new IPData(IPAddress.Any, NetworkConstants.IPv4Any),
-                            replacement,
-                            true,
-                            true));
-                    publishedServerUrls.Add(
-                        new PublishedServerUriOverride(
-                            new IPData(IPAddress.IPv6Any, NetworkConstants.IPv6Any),
-                            replacement,
-                            true,
-                            true));
+                    AddAnyAddressOverrides(publishedServerUrls, replacement, true, true);
                     break;
                 }
                 else if (string.Equals(identifier, "external", StringComparison.OrdinalIgnoreCase))
                 {
-                    publishedServerUrls.Add(
-                        new PublishedServerUriOverride(
-                            new IPData(IPAddress.Any, NetworkConstants.IPv4Any),
-                            replacement,
-                            false,
-                            true));
-                    publishedServerUrls.Add(
-                        new PublishedServerUriOverride(
-                            new IPData(IPAddress.IPv6Any, NetworkConstants.IPv6Any),
-                            replacement,
-                            false,
-                            true));
+                    AddAnyAddressOverrides(publishedServerUrls, replacement, false, true);
                 }
                 else if (string.Equals(identifier, "internal", StringComparison.OrdinalIgnoreCase))
                 {
@@ -584,6 +551,22 @@ public class NetworkManager : INetworkManager, IDisposable
             WarnIfPublishedUrlBasePathDiffers(publishedServerUrls, config.BaseUrl);
             _publishedServerUrls = publishedServerUrls;
         }
+    }
+
+    private static void AddAnyAddressOverrides(List<PublishedServerUriOverride> publishedServerUrls, string uri, bool isInternalOverride, bool isExternalOverride)
+    {
+        publishedServerUrls.Add(
+            new PublishedServerUriOverride(
+                new IPData(IPAddress.Any, NetworkConstants.IPv4Any),
+                uri,
+                isInternalOverride,
+                isExternalOverride));
+        publishedServerUrls.Add(
+            new PublishedServerUriOverride(
+                new IPData(IPAddress.IPv6Any, NetworkConstants.IPv6Any),
+                uri,
+                isInternalOverride,
+                isExternalOverride));
     }
 
     /// <summary>
