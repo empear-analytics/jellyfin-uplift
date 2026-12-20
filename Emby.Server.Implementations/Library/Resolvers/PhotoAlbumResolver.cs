@@ -47,8 +47,7 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 // Must be an image file within a photo collection
                 var collectionType = args.GetCollectionType();
 
-                if (collectionType == CollectionType.photos
-                    || (collectionType == CollectionType.homevideos && args.LibraryOptions.EnablePhotos))
+                if (IsPhotoCollection(collectionType, args))
                 {
                     if (HasPhotos(args))
                     {
@@ -61,6 +60,12 @@ namespace Emby.Server.Implementations.Library.Resolvers
             }
 
             return null;
+        }
+
+        private static bool IsPhotoCollection(CollectionType? collectionType, ItemResolveArgs args)
+        {
+            return collectionType == CollectionType.photos
+                || (collectionType == CollectionType.homevideos && args.LibraryOptions.EnablePhotos);
         }
 
         private bool HasPhotos(ItemResolveArgs args)
