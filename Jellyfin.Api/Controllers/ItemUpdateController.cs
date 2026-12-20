@@ -164,13 +164,7 @@ public class ItemUpdateController : BaseJellyfinApiController
                 .ToArray()
         };
 
-        if (!item.IsVirtualItem
-            && item is not ICollectionFolder
-            && item is not UserView
-            && item is not AggregateFolder
-            && item is not LiveTvChannel
-            && item is not IItemByName
-            && item.SourceType == SourceType.Library)
+        if (IsContentTypeEditable(item))
         {
             var inheritedContentType = _libraryManager.GetInheritedContentType(item);
             var configuredContentType = _libraryManager.GetConfiguredContentType(item);
@@ -180,14 +174,10 @@ public class ItemUpdateController : BaseJellyfinApiController
                 info.ContentTypeOptions = GetContentTypeOptions(true).ToArray();
                 info.ContentType = configuredContentType;
 
-                if (inheritedContentType is null
-                    || inheritedContentType == CollectionType.tvshows
-                    || inheritedContentType == CollectionType.movies)
+                if (IsUnknownOrTvShowsOrMovies(inheritedContentType))
                 {
                     info.ContentTypeOptions = info.ContentTypeOptions
-                        .Where(i => string.IsNullOrWhiteSpace(i.Value)
-                                    || string.Equals(i.Value, "TvShows", StringComparison.OrdinalIgnoreCase)
-                                    || string.Equals(i.Value, "Movies", StringComparison.OrdinalIgnoreCase))
+                        .Where(i => IsBlankOrTvShowsOrMovies(i.Value))
                         .ToArray();
                 }
             }
@@ -479,6 +469,31 @@ public class ItemUpdateController : BaseJellyfinApiController
                     break;
                 }
         }
+    }
+
+    private static bool IsContentTypeEditable(BaseItem item)
+    {
+        return !item.IsVirtualItem
+            && item is not ICollectionFolder
+            && item is not UserView
+            && item is not AggregateFolder
+            && item is not LiveTvChannel
+            && item is not IItemByName
+            && item.SourceType == SourceType.Library;
+    }
+
+    private static bool IsUnknownOrTvShowsOrMovies(CollectionType? inheritedContentType)
+    {
+        return inheritedContentType is null
+            || inheritedContentType == CollectionType.tvshows
+            || inheritedContentType == CollectionType.movies;
+    }
+
+    private static bool IsBlankOrTvShowsOrMovies(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value)
+            || string.Equals(value, "TvShows", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(value, "Movies", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
