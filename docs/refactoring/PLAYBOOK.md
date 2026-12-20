@@ -2697,6 +2697,112 @@ reported for review.
 
 ---
 
+## Recipe TB - Split the Branches of a Try Method Into Try Helpers
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* on a `bool` method with an `out` parameter, whose last
+statements are `if (c) { A } else { B }` followed by `return false;` (or `if (c) { A }` alone), where each
+branch holds an `if` that assigns the `out` parameter and returns `true`, and otherwise falls through to
+that `return false;`.
+
+**Not covered by:** Recipe ETO, whose moved block returns on every path (here a branch falls through);
+Recipe EH, whose helper may not assign the method's `out` parameter in the block (EH's one-constant form
+has no `out` result); Recipe MN, which merges an `if` with no `else` and nothing else in the outer block;
+Recipe XF, whose block writes locals read later.
+
+**How:**
+
+1. Move each branch (`A`, then `B`) to its own `private` method `bool TryFoo(<what it reads>, out <T> result)`,
+   with the same name, type and attributes for `result` as the original's `out` parameter, placed after the
+   original. The helper starts with a copy of the statement that gave the original's `out` parameter its
+   starting value (`result = string.Empty;`), then the declarations that only that branch reads, then the
+   branch's statements unchanged (each `return true;` stays), and ends with `return false;`.
+2. The `if` / `else` becomes two statements of the form
+   `if (c && TryFoo(<args>, out result)) { return true; }` for `A` and
+   `if (!c && TryBar(<args>, out result)) { return true; }` for `B`; for a lone `if (c) { A }` only the first.
+   The final `return false;` of the original stays.
+3. The inner `if` of a branch, with its fall-through logging, moves with the branch (they are part of
+   the branch's statements).
+
+**Only when:** `c` is a `bool` parameter or a local that neither branch assigns, evaluated without a side
+effect (so `c` and `!c` are each evaluated at most once per path as before, and the two conditions are
+exact complements); the original assigns the `out` parameter only inside the branches, after the
+starting value, so that on a path that falls through its value is still the starting value that each
+helper assigns first; nothing between the end of a branch and the final `return false;` of the original;
+no `await`, `yield`, `ref` or second `out` in the branches; each helper has at most four parameters
+besides `result`; every public signature stays as it was. The guard runs as for Recipe E.
+
+**Before** (`NetworkManager.MatchesBindInterface`):
+
+```csharp
+result = string.Empty;
+// ... early returns ...
+IPAddress? bindAddress = null;
+if (isInExternalSubnet)
+{
+    var externalInterfaces = ...;
+    if (externalInterfaces.Count > 0)
+    {
+        bindAddress = ...;
+        result = NetworkUtils.FormatIPString(bindAddress);
+        _logger.LogDebug("...", source, result);
+        return true;
+    }
+
+    _logger.LogDebug("... trying internal addresses", source);
+}
+else
+{
+    bindAddress = ...;
+    if (bindAddress is not null)
+    {
+        result = NetworkUtils.FormatIPString(bindAddress);
+        _logger.LogDebug("...", source, result);
+        return true;
+    }
+}
+
+return false;
+```
+
+**After:**
+
+```csharp
+if (isInExternalSubnet && TryMatchExternalBindInterface(source, out result))
+{
+    return true;
+}
+
+if (!isInExternalSubnet && TryMatchInternalBindInterface(source, out result))
+{
+    return true;
+}
+
+return false;
+
+private bool TryMatchExternalBindInterface(IPAddress source, out string result)
+{
+    result = string.Empty;
+    IPAddress? bindAddress = null;
+    // ... the external branch, unchanged ...
+    return false;
+}
+```
+
+**Careful:** an `out` argument writes the caller's own variable, so a value assigned before an exception is
+the one the caller sees, as before. Nothing may read `result` between the two calls: the first helper
+leaves it at the starting value when it returns `false`. Keep a statement such as the early
+`return false;` guards of the original where they were. Measured on `MatchesBindInterface`: 9.24 to 9.38.
+
+**Evidence:** compiled under warnings as errors in a scratch project and compared with the original on
+30,000 random inputs (a list of interface records, both values of `c`, a branch with a fall-through log, a
+branch that throws after assigning `result`, a seeded `out` value; result, return value, exception and
+effect log): 0 failures.
+
+**Provenance:** 2026-12-20, `NetworkManager.MatchesBindInterface` (two bumps, the external and the internal
+branch). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review.
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2918,3 +3024,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe P (amendment): the trailing terms of an `&&` chain may become a predicate when the leading terms (including a pattern variable such as `raw is long ts`) stay at the call site and the moved terms read that variable. | `MigrateLibraryDb.ReadDateTimeFromColumn` (`rawValue is long unixTimestamp && unixTimestamp > 0 && unixTimestamp <= ...`; a pattern variable of a struct type, which the existing pattern-variable form excludes; 9.68 to 10.00). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (a leading effect term, `long`, `int`, `string` and null values, an effect log of every term evaluated), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe DF (new): copies identical apart from one value-returning call and the assigned member merge into a generic helper that takes a `Func<TIn, T>` for the call. | `ItemsController.ApplyArtistNames` and `ApplyStudioNames` (6.64 to 7.05, the duplication group cleared). Compiled under warnings as errors and compared with the original on 25,000 random inputs (two derived result types, a service that throws at a random call and logs every call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe DO (new): copies that create a state object, hand it to one shared call and make one `void` call on it merge into a generic helper that takes the object and an `Action<TState>`. | `PlayingGroupState.HandleRequest` (seven overloads; Recipe D's `Action<T>` form needs a looked-up object and one overload, 8.28 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (four request types with overloaded handlers, three state types, an early return, an exception at a random call; effect log and exception): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe TB (new): the branches of `if (c) { A } else { B }` before the final `return false;` of a Try method each become a Try helper with the same `out` parameter, and the call site is `if (c && TryA(..., out result)) { return true; }` and `if (!c && TryB(..., out result)) { return true; }`. | `NetworkManager.MatchesBindInterface`: two bumps (9.24 to 9.38); ETO needs every path to return, EH has no `out` result, MN needs no `else`. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (both values of the condition, a fall-through branch with a log, a throw after assigning `result`, a seeded `out` value): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
