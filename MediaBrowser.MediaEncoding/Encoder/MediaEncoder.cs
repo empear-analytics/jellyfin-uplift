@@ -591,24 +591,29 @@ namespace MediaBrowser.MediaEncoding.Encoder
                     throw new FfmpegException("ffprobe failed - streams and format are both null.");
                 }
 
-                if (result.Streams is not null)
-                {
-                    // Normalize aspect ratio if invalid
-                    foreach (var stream in result.Streams)
-                    {
-                        if (string.Equals(stream.DisplayAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
-                        {
-                            stream.DisplayAspectRatio = string.Empty;
-                        }
-
-                        if (string.Equals(stream.SampleAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
-                        {
-                            stream.SampleAspectRatio = string.Empty;
-                        }
-                    }
-                }
+                NormalizeAspectRatios(result);
 
                 return new ProbeResultNormalizer(_logger, _localization).GetMediaInfo(result, videoType, isAudio, primaryPath, protocol);
+            }
+        }
+
+        private static void NormalizeAspectRatios(InternalMediaInfoResult result)
+        {
+            if (result.Streams is not null)
+            {
+                // Normalize aspect ratio if invalid
+                foreach (var stream in result.Streams)
+                {
+                    if (string.Equals(stream.DisplayAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
+                    {
+                        stream.DisplayAspectRatio = string.Empty;
+                    }
+
+                    if (string.Equals(stream.SampleAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
+                    {
+                        stream.SampleAspectRatio = string.Empty;
+                    }
+                }
             }
         }
 
