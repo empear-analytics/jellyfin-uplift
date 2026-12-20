@@ -599,18 +599,7 @@ namespace Jellyfin.Server.Implementations.Users
                     }
                 }
 
-                if (success && user is not null && authenticationProvider is not null)
-                {
-                    var providerId = authenticationProvider.GetType().FullName;
-
-                    if (providerId is not null && !string.Equals(providerId, user.AuthenticationProviderId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        await dbContext.Users
-                            .Where(e => e.Id == user.Id)
-                            .ExecuteUpdateAsync(e => e.SetProperty(f => f.AuthenticationProviderId, providerId))
-                            .ConfigureAwait(false);
-                    }
-                }
+                await UpdateAuthenticationProviderIdAsync(dbContext, success, user, authenticationProvider).ConfigureAwait(false);
 
                 if (user is null)
                 {
@@ -1114,6 +1103,22 @@ namespace Jellyfin.Server.Implementations.Users
             if (disposing)
             {
                 _userLock.Dispose();
+            }
+        }
+
+        private async Task UpdateAuthenticationProviderIdAsync(JellyfinDbContext dbContext, bool success, User? user, IAuthenticationProvider? authenticationProvider)
+        {
+            if (success && user is not null && authenticationProvider is not null)
+            {
+                var providerId = authenticationProvider.GetType().FullName;
+
+                if (providerId is not null && !string.Equals(providerId, user.AuthenticationProviderId, StringComparison.OrdinalIgnoreCase))
+                {
+                    await dbContext.Users
+                        .Where(e => e.Id == user.Id)
+                        .ExecuteUpdateAsync(e => e.SetProperty(f => f.AuthenticationProviderId, providerId))
+                        .ConfigureAwait(false);
+                }
             }
         }
 
