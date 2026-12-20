@@ -220,37 +220,22 @@ namespace Emby.Server.Implementations.Dto
 
         private void AddParentLogoArtAndThumbImages(BaseItemDto dto, BaseItem parent, ItemImageInfo[] allImages, ParentImageContext context)
         {
-            if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto))
+            if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto) && allImages.FirstOrDefault(i => i.Type == ImageType.Logo) is { } logoImage)
             {
-                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
-
-                if (image is not null)
-                {
-                    dto.ParentLogoItemId = parent.Id;
-                    dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                }
+                dto.ParentLogoItemId = parent.Id;
+                dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, logoImage);
             }
 
-            if (NeedsParentArt(context.ImageTags, context.ArtLimit, dto))
+            if (NeedsParentArt(context.ImageTags, context.ArtLimit, dto) && allImages.FirstOrDefault(i => i.Type == ImageType.Art) is { } artImage)
             {
-                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Art);
-
-                if (image is not null)
-                {
-                    dto.ParentArtItemId = parent.Id;
-                    dto.ParentArtImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                }
+                dto.ParentArtItemId = parent.Id;
+                dto.ParentArtImageTag = GetTagAndFillBlurhash(dto, parent, artImage);
             }
 
-            if (NeedsParentThumb(context.ImageTags, context.ThumbLimit, dto, parent))
+            if (NeedsParentThumb(context.ImageTags, context.ThumbLimit, dto, parent) && allImages.FirstOrDefault(i => i.Type == ImageType.Thumb) is { } thumbImage)
             {
-                var image = allImages.FirstOrDefault(i => i.Type == ImageType.Thumb);
-
-                if (image is not null)
-                {
-                    dto.ParentThumbItemId = parent.Id;
-                    dto.ParentThumbImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                }
+                dto.ParentThumbItemId = parent.Id;
+                dto.ParentThumbImageTag = GetTagAndFillBlurhash(dto, parent, thumbImage);
             }
         }
 
