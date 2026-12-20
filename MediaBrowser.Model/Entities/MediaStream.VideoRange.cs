@@ -30,62 +30,9 @@ namespace MediaBrowser.Model.Entities
             var isDoViProfile = dvProfile is 5 or 7 or 8 or 10;
             var isDoViFlag = rpuPresentFlag && blPresentFlag && dvBlCompatId is 0 or 1 or 4 or 2 or 6;
 
-            if ((isDoViProfile && isDoViFlag)
-                || string.Equals(codecTag, "dovi", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(codecTag, "dvh1", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(codecTag, "dvhe", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(codecTag, "dav1", StringComparison.OrdinalIgnoreCase))
+            if (IsDolbyVision(isDoViProfile, isDoViFlag, codecTag))
             {
-                var dvRangeSet = dvProfile switch
-                {
-                    5 => (VideoRange.HDR, VideoRangeType.DOVI),
-                    8 => dvBlCompatId switch
-                    {
-                        1 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10),
-                        4 => (VideoRange.HDR, VideoRangeType.DOVIWithHLG),
-                        2 => (VideoRange.SDR, VideoRangeType.DOVIWithSDR),
-                        // Out of Dolby Spec files should be marked as invalid
-                        _ => (baseVideoRange, VideoRangeType.DOVIInvalid)
-                    },
-                    7 => (VideoRange.HDR, VideoRangeType.DOVIWithEL),
-                    10 => dvBlCompatId switch
-                    {
-                        0 => (VideoRange.HDR, VideoRangeType.DOVI),
-                        1 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10),
-                        2 => (VideoRange.SDR, VideoRangeType.DOVIWithSDR),
-                        4 => (VideoRange.HDR, VideoRangeType.DOVIWithHLG),
-                        // Out of Dolby Spec files should be marked as invalid
-                        _ => (baseVideoRange, VideoRangeType.DOVIInvalid)
-                    },
-                    _ => (VideoRange.SDR, VideoRangeType.SDR)
-                };
-
-                var expectedTransfer = dvRangeSet.Item2 switch
-                {
-                    VideoRangeType.DOVIWithHDR10 or VideoRangeType.DOVIWithEL => "smpte2084",
-                    VideoRangeType.DOVIWithHLG => "arib-std-b67",
-                    _ => null
-                };
-
-                if (expectedTransfer is not null
-                    && (!string.Equals(ColorSpace, "bt2020nc", StringComparison.OrdinalIgnoreCase)
-                        || !string.Equals(ColorTransfer, expectedTransfer, StringComparison.OrdinalIgnoreCase)
-                        || !string.Equals(ColorPrimaries, "bt2020", StringComparison.OrdinalIgnoreCase)))
-                {
-                    return (baseVideoRange, VideoRangeType.DOVIInvalid);
-                }
-
-                if (Hdr10PlusPresentFlag == true)
-                {
-                    return dvRangeSet.Item2 switch
-                    {
-                        VideoRangeType.DOVIWithHDR10 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10Plus),
-                        VideoRangeType.DOVIWithEL => (VideoRange.HDR, VideoRangeType.DOVIWithELHDR10Plus),
-                        _ => dvRangeSet
-                    };
-                }
-
-                return dvRangeSet;
+                return GetDolbyVisionColorRange(baseVideoRange, dvProfile, dvBlCompatId);
             }
 
             if (isPq)
@@ -98,6 +45,69 @@ namespace MediaBrowser.Model.Entities
             }
 
             return (VideoRange.SDR, VideoRangeType.SDR);
+        }
+
+        private static bool IsDolbyVision(bool isDoViProfile, bool isDoViFlag, string codecTag)
+        {
+            return (isDoViProfile && isDoViFlag)
+                || string.Equals(codecTag, "dovi", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(codecTag, "dvh1", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(codecTag, "dvhe", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(codecTag, "dav1", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private (VideoRange VideoRange, VideoRangeType VideoRangeType) GetDolbyVisionColorRange(VideoRange baseVideoRange, int? dvProfile, int? dvBlCompatId)
+        {
+            var dvRangeSet = dvProfile switch
+            {
+                5 => (VideoRange.HDR, VideoRangeType.DOVI),
+                8 => dvBlCompatId switch
+                {
+                    1 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10),
+                    4 => (VideoRange.HDR, VideoRangeType.DOVIWithHLG),
+                    2 => (VideoRange.SDR, VideoRangeType.DOVIWithSDR),
+                    // Out of Dolby Spec files should be marked as invalid
+                    _ => (baseVideoRange, VideoRangeType.DOVIInvalid)
+                },
+                7 => (VideoRange.HDR, VideoRangeType.DOVIWithEL),
+                10 => dvBlCompatId switch
+                {
+                    0 => (VideoRange.HDR, VideoRangeType.DOVI),
+                    1 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10),
+                    2 => (VideoRange.SDR, VideoRangeType.DOVIWithSDR),
+                    4 => (VideoRange.HDR, VideoRangeType.DOVIWithHLG),
+                    // Out of Dolby Spec files should be marked as invalid
+                    _ => (baseVideoRange, VideoRangeType.DOVIInvalid)
+                },
+                _ => (VideoRange.SDR, VideoRangeType.SDR)
+            };
+
+            var expectedTransfer = dvRangeSet.Item2 switch
+            {
+                VideoRangeType.DOVIWithHDR10 or VideoRangeType.DOVIWithEL => "smpte2084",
+                VideoRangeType.DOVIWithHLG => "arib-std-b67",
+                _ => null
+            };
+
+            if (expectedTransfer is not null
+                && (!string.Equals(ColorSpace, "bt2020nc", StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(ColorTransfer, expectedTransfer, StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(ColorPrimaries, "bt2020", StringComparison.OrdinalIgnoreCase)))
+            {
+                return (baseVideoRange, VideoRangeType.DOVIInvalid);
+            }
+
+            if (Hdr10PlusPresentFlag == true)
+            {
+                return dvRangeSet.Item2 switch
+                {
+                    VideoRangeType.DOVIWithHDR10 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10Plus),
+                    VideoRangeType.DOVIWithEL => (VideoRange.HDR, VideoRangeType.DOVIWithELHDR10Plus),
+                    _ => dvRangeSet
+                };
+            }
+
+            return dvRangeSet;
         }
     }
 }
