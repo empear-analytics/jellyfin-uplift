@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json.Serialization;
@@ -164,7 +165,7 @@ namespace MediaBrowser.Controller.Entities.TV
             var list = base.GetUserDataKeys();
 
             var series = Series;
-            if (series is not null && ParentIndexNumber.HasValue && IndexNumber.HasValue)
+            if (HasSeriesAndEpisodeNumbers(series, ParentIndexNumber, IndexNumber))
             {
                 var seriesUserDataKeys = series.GetUserDataKeys();
                 var take = seriesUserDataKeys.Count;
@@ -185,6 +186,11 @@ namespace MediaBrowser.Controller.Entities.TV
             }
 
             return list;
+        }
+
+        private static bool HasSeriesAndEpisodeNumbers([NotNullWhen(true)] Series series, [NotNullWhen(true)] int? parentIndexNumber, [NotNullWhen(true)] int? indexNumber)
+        {
+            return series is not null && parentIndexNumber.HasValue && indexNumber.HasValue;
         }
 
         public string FindSeriesPresentationUniqueKey()
