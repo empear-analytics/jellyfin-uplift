@@ -485,11 +485,7 @@ namespace Emby.Server.Implementations.Updates
                     }
                     else
                     {
-                        // Append all of destination to the end of source.
-                        while (d < dLength)
-                        {
-                            source.Add(dest[d++]);
-                        }
+                        AppendRemaining(source, dest, d, dLength);
 
                         break;
                     }
@@ -505,6 +501,15 @@ namespace Emby.Server.Implementations.Updates
                     sLength++;
                     destVersion = dest[d].VersionNumber;
                 }
+            }
+        }
+
+        private static void AppendRemaining(IList<VersionInfo> source, IList<VersionInfo> dest, int d, int dLength)
+        {
+            // Append all of destination to the end of source.
+            while (d < dLength)
+            {
+                source.Add(dest[d++]);
             }
         }
 
