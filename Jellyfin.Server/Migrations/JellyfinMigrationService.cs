@@ -476,7 +476,7 @@ internal class JellyfinMigrationService
             logger.LogInformation("Jellyfin database has been backed up as {BackupPath}", _backupKey.JellyfinDb);
         }
 
-        if (_backupService is not null && (backupInstruction.Metadata || backupInstruction.Subtitles || backupInstruction.Trickplay))
+        if (RequiresSystemBackup(backupInstruction))
         {
             logger.LogInformation("A migration will attempt to modify system resources. Will attempt to create backup now.");
             _backupKey = (_backupKey.LibraryDb, _backupKey.JellyfinDb, await _backupService.CreateBackupAsync(new BackupOptionsDto()
@@ -488,6 +488,12 @@ internal class JellyfinMigrationService
             }).ConfigureAwait(false));
             logger.LogInformation("Pre-Migration backup successfully created as {BackupKey}", _backupKey.FullBackup.Path);
         }
+    }
+
+    [MemberNotNullWhen(true, nameof(_backupService))]
+    private bool RequiresSystemBackup(JellyfinMigrationBackupAttribute backupInstruction)
+    {
+        return _backupService is not null && (backupInstruction.Metadata || backupInstruction.Subtitles || backupInstruction.Trickplay);
     }
 
     private void BackupLegacyLibraryDb(ILogger logger)
