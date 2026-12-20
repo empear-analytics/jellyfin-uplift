@@ -171,18 +171,7 @@ namespace Jellyfin.Server.Implementations.Security
             // Temporary. TODO - allow clients to specify that the token has been shared with a casting device
             var allowTokenInfoUpdate = !authInfo.Client.Contains("chromecast", StringComparison.OrdinalIgnoreCase);
 
-            if (string.IsNullOrWhiteSpace(authInfo.Device))
-            {
-                authInfo.Device = device.DeviceName;
-            }
-            else if (!string.Equals(authInfo.Device, device.DeviceName, StringComparison.OrdinalIgnoreCase))
-            {
-                if (allowTokenInfoUpdate)
-                {
-                    updateToken = true;
-                    device.DeviceName = authInfo.Device;
-                }
-            }
+            updateToken = ApplyDeviceName(authInfo, device, allowTokenInfoUpdate, updateToken);
 
             if (string.IsNullOrWhiteSpace(authInfo.Version))
             {
@@ -209,6 +198,24 @@ namespace Jellyfin.Server.Implementations.Security
             {
                 await _deviceManager.UpdateDevice(device).ConfigureAwait(false);
             }
+        }
+
+        private static bool ApplyDeviceName(AuthorizationInfo authInfo, Jellyfin.Database.Implementations.Entities.Security.Device device, bool allowTokenInfoUpdate, bool updateToken)
+        {
+            if (string.IsNullOrWhiteSpace(authInfo.Device))
+            {
+                authInfo.Device = device.DeviceName;
+            }
+            else if (!string.Equals(authInfo.Device, device.DeviceName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (allowTokenInfoUpdate)
+                {
+                    updateToken = true;
+                    device.DeviceName = authInfo.Device;
+                }
+            }
+
+            return updateToken;
         }
 
         private async Task ApplyApiKeyAuthorization(JellyfinDbContext dbContext, AuthorizationInfo authInfo, string? token)
