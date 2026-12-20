@@ -117,21 +117,9 @@ namespace Jellyfin.Server
             StartupHelpers.LogEnvironmentInfo(_logger, appPaths);
 
             // If hosting the web client, validate the client content path
-            if (startupConfig.HostWebClient())
+            if (IsWebClientContentInvalid(startupConfig, appPaths))
             {
-                var webContentPath = appPaths.WebPath;
-                if (!Directory.Exists(webContentPath) || !Directory.EnumerateFiles(webContentPath).Any())
-                {
-                    _logger.LogError(
-                        "The server is expected to host the web client, but the provided content directory is either " +
-                        "invalid or empty: {WebContentPath}. If you do not want to host the web client with the " +
-                        "server, you may set the '--nowebclient' command line flag, or set" +
-                        "'{ConfigKey}=false' in your config settings",
-                        webContentPath,
-                        HostWebClientKey);
-                    Environment.ExitCode = 1;
-                    return;
-                }
+                return;
             }
 
             SetupServer.ReportActivity(StartupActivity.CheckingStorage);
@@ -163,6 +151,28 @@ namespace Jellyfin.Server
             } while (_restartOnShutdown);
 
             _setupServer.Dispose();
+        }
+
+        private static bool IsWebClientContentInvalid(IConfiguration startupConfig, ServerApplicationPaths appPaths)
+        {
+            if (startupConfig.HostWebClient())
+            {
+                var webContentPath = appPaths.WebPath;
+                if (!Directory.Exists(webContentPath) || !Directory.EnumerateFiles(webContentPath).Any())
+                {
+                    _logger.LogError(
+                        "The server is expected to host the web client, but the provided content directory is either " +
+                        "invalid or empty: {WebContentPath}. If you do not want to host the web client with the " +
+                        "server, you may set the '--nowebclient' command line flag, or set" +
+                        "'{ConfigKey}=false' in your config settings",
+                        webContentPath,
+                        HostWebClientKey);
+                    Environment.ExitCode = 1;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static async Task StartServer(IServerApplicationPaths appPaths, StartupOptions options, IConfiguration startupConfig)
