@@ -182,13 +182,7 @@ namespace Jellyfin.LiveTv.Channels
             int count = (query.Limit ?? 0) > 0 ? Math.Min(query.Limit.Value, totalCount - startIndex) : totalCount - startIndex;
             all = all.GetRange(query.StartIndex ?? 0, count);
 
-            if (query.RefreshLatestChannelItems)
-            {
-                foreach (var item in all)
-                {
-                    await RefreshLatestChannelItems(GetChannelProvider(item), CancellationToken.None).ConfigureAwait(false);
-                }
-            }
+            await RefreshLatestChannelItemsOfChannels(query, all).ConfigureAwait(false);
 
             return new QueryResult<Channel>(
                 query.StartIndex,
@@ -969,6 +963,17 @@ namespace Jellyfin.LiveTv.Channels
             }
 
             return channels;
+        }
+
+        private async Task RefreshLatestChannelItemsOfChannels(ChannelQuery query, List<Channel> all)
+        {
+            if (query.RefreshLatestChannelItems)
+            {
+                foreach (var item in all)
+                {
+                    await RefreshLatestChannelItems(GetChannelProvider(item), CancellationToken.None).ConfigureAwait(false);
+                }
+            }
         }
 
         internal IChannel GetChannelProvider(Channel channel)
