@@ -138,8 +138,7 @@ public class BackupService : IBackupService
                         continue;
                     }
 
-                    if (!sourcePath.StartsWith(fullSourcePath, StringComparison.Ordinal)
-                        || !targetPath.StartsWith(fullTargetRoot, StringComparison.Ordinal)
+                    if (IsOutsideRestoreRoots(new RestoreRoot(sourcePath, fullSourcePath), new RestoreRoot(targetPath, fullTargetRoot))
                         || Path.EndsInDirectorySeparator(item.FullName))
                     {
                         continue;
@@ -170,6 +169,12 @@ public class BackupService : IBackupService
     private static bool IsExcludedEntry(string[]? excludePaths, ZipArchiveEntry item)
     {
         return excludePaths is not null && excludePaths.Any(e => item.FullName.StartsWith(e, StringComparison.Ordinal));
+    }
+
+    private static bool IsOutsideRestoreRoots(RestoreRoot source, RestoreRoot target)
+    {
+        return !source.Path.StartsWith(source.FullRoot, StringComparison.Ordinal)
+            || !target.Path.StartsWith(target.FullRoot, StringComparison.Ordinal);
     }
 
     private bool HasCustomMetadataPath()
@@ -663,4 +668,6 @@ public class BackupService : IBackupService
     /// <returns>The normalized path. </returns>
     private static string NormalizePathSeparator(string path)
         => path.Replace('\\', '/');
+
+    private readonly record struct RestoreRoot(string Path, string FullRoot);
 }
