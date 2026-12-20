@@ -947,7 +947,9 @@ that writes locals read after it (it may take a context struct for its inputs).
    `Where(m => ids.Contains(m.Id))`) is not read as `context.X` there: the helper copies it into a local of
    the same name as its first statement (`var ids = context.Ids;`), so that the lambda keeps its text and
    the provider sees the same closure variable as before. The copy reads a field of a `readonly record
-   struct` and has no side effect.
+   struct` and has no side effect. The member's declared type is exactly the static type of the
+   original local (`List<Guid>` against `IEnumerable<Guid>` would bind `Contains` to another overload and
+   change the expression tree).
 
 **Only when:**
 
@@ -1391,8 +1393,8 @@ after it.
 7. The `if` inside an `else` branch (`else { if (c) { ... } }`, or the inner block of an `else if`
    branch) is a block of its own: replacing it gives `else if (Helper(...)) { return; }`.
 8. **Null-sentinel form, anywhere in the method.** When every `return e;` of the block returns a freshly
-   constructed object that cannot be null (`new T()`, or a call of a method whose body is `new T { ... }` and
-   returns it), the helper returns that object, and `null` at its end; the call site is
+   constructed object that cannot be null (`new T()`, or a call of a non-virtual method whose every `return` is a freshly
+   constructed object; an overridable callee could return null), the helper returns that object, and `null` at its end; the call site is
    `var found = Helper(...); if (found is not null) { return found; }` (or `return` of a value built from
    `found`, as the original block's `return` did). Only when the method's return type is a reference type.
 
@@ -1594,7 +1596,9 @@ returns one value and moves no `return` out of the method.
 is void), or the value form of step 7 applies; the block contains no `break`, `continue`, `goto` or `yield`
 that leaves the block (a loop inside it may use its own); each written local is
 definitely assigned before the block, and none is captured by a lambda or local function, or passed
-as `ref` or `out`; the struct has at most three members.
+as `ref` or `out`; the struct has at most three members (four in the value form of step 7: the two
+written values, `Value` and `Returned`); `Value` is `null` or `default` on the fall-through path only when
+the method's return type admits it.
 
 **Before** (`FFProbeVideoInfo.ProbeVideo`, two locals assigned in a chain of two branches, each with an
 early `return ItemUpdateType.MetadataImport;`):
@@ -1945,8 +1949,10 @@ read later.
    `.ConfigureAwait(false)` kept (Recipe E step 5).
 
 **Only when:** the body contains no `break` that targets the loop, no `return`, `yield` or `goto`, and
-assigns no local declared outside the loop (it may change objects it is passed, such as a list or a
-dictionary, as Recipe E step 8 allows); a `foreach` loop variable is read only.
+assigns no local declared outside the loop body (it may change objects it is passed, such as a list or a
+dictionary, as Recipe E step 8 allows); a `foreach` loop variable is read only; a body that reads a `ref` struct, `Span` or `in`/`ref` local
+cannot move into an `async` helper; the call-site `await` takes the `ConfigureAwait` value of the body's
+awaits (`false` when all of them are `false`) and never introduces a `true` or default hop.
 
 **Before** (`AudioResolver.ResolveMultipleAudio`, the loop body that Recipe CI moved with a call-site
 `continue`; `MovieSimilarItemsProvider.ApplyDimensionScores`, a nested loop body):
@@ -2208,3 +2214,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe CX, step 9: a value read inside an EF-translated lambda is copied into a local of the same name at the top of the helper, instead of being read as `context.X`. | `MovieSimilarItemsProvider.ComputeBatchScoresAsync` (a struct of the id list, the database context and the hidden-version subquery; the EF lambdas stay textually unchanged, which a unit test cannot verify, so the closure shape is kept). Wording and plumbing only: no statement changes and nothing new moves; a struct field copied into a local is the same reference. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe XF (amendment): the value form (paths that return different expressions carry them in a `Value` member, flag `Returned`, four members at most), and a loop standing wholly inside the block may keep its own `break`/`continue`. | `BaseVideoResolver.ResolveVideo`: the loop over the children writes `videoInfo` and `videoType` and returns a freshly built disc video on two paths; Recipes E, EH, XR and XF (constants only) each refused it. Compiled under warnings as errors and compared with the original on 30,000 random inputs (children lists of files and directories, three return paths, a logged resolver call, a null result): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe EH (amendment, step 8): a null-sentinel form for a block whose returns all build a fresh non-null object. | `BaseVideoResolver.ScanChildrenForVideo`: two `return CreateDiscVideo(...)` paths inside a loop, in a helper still at cc 9 (9.68; with the form 10.00). Compiled under warnings as errors and compared with the original on 30,000 random inputs (a loop with a guard, two returning paths, logged side effects at each call, a fall-through): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipes LB, CX step 9, XF value form, EH step 8: wording. LB names the call-site `ConfigureAwait`, `async` limits and "outside the loop body"; CX step 9 requires the exact static type; XF's member limit reads four in the value form and `Value` is null/default only where the return type admits it; EH step 8 requires a non-virtual callee. | Independent review of the first uses (`InstallationManager`, `MovieSimilarItemsProvider`, `BaseVideoResolver`): the uses all comply; the text left gaps. Wording only. |
