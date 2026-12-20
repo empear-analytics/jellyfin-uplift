@@ -215,6 +215,13 @@ namespace Jellyfin.LiveTv.Channels
                 forceUpdate = true;
             }
 
+            forceUpdate = ApplyLiveStreamTag(item, info, forceUpdate);
+
+            return forceUpdate;
+        }
+
+        private bool ApplyLiveStreamTag(BaseItem item, ChannelItemInfo info, bool forceUpdate)
+        {
             if (!info.IsLiveStream)
             {
                 if (item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
