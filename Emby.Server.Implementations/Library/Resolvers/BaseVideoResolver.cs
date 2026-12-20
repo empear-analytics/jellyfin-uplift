@@ -12,6 +12,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.IO;
 using Microsoft.Extensions.Logging;
 
 namespace Emby.Server.Implementations.Library.Resolvers
@@ -112,14 +113,10 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 var filename = child.Name;
                 if (child.IsDirectory)
                 {
-                    if (IsDvdDirectory(child.FullName, filename, DirectoryService))
+                    var discVideo = FindDiscVideo<TVideoType>(args, child, filename);
+                    if (discVideo is not null)
                     {
-                        return new DirectoryScan<TVideoType>(videoInfo, videoType, CreateDiscVideo<TVideoType>(args.Path, VideoType.Dvd), true);
-                    }
-
-                    if (IsBluRayDirectory(filename))
-                    {
-                        return new DirectoryScan<TVideoType>(videoInfo, videoType, CreateDiscVideo<TVideoType>(args.Path, VideoType.BluRay), true);
+                        return new DirectoryScan<TVideoType>(videoInfo, videoType, discVideo, true);
                     }
                 }
                 else if (IsDvdFile(filename))
@@ -139,12 +136,28 @@ namespace Emby.Server.Implementations.Library.Resolvers
             return new DirectoryScan<TVideoType>(videoInfo, videoType, null, false);
         }
 
-        private TVideoType CreateDiscVideo<TVideoType>(string path, VideoType videoType)
+        private TVideoType FindDiscVideo<TVideoType>(ItemResolveArgs args, FileSystemMetadata child, string filename)
+            where TVideoType : Video, new()
+        {
+            if (IsDvdDirectory(child.FullName, filename, DirectoryService))
+            {
+                return CreateDiscVideo<TVideoType>(args, VideoType.Dvd);
+            }
+
+            if (IsBluRayDirectory(filename))
+            {
+                return CreateDiscVideo<TVideoType>(args, VideoType.BluRay);
+            }
+
+            return null;
+        }
+
+        private TVideoType CreateDiscVideo<TVideoType>(ItemResolveArgs args, VideoType videoType)
             where TVideoType : Video, new()
         {
             var videoTmp = new TVideoType
             {
-                Path = path,
+                Path = args.Path,
                 VideoType = videoType
             };
             Set3DFormat(videoTmp);
