@@ -528,6 +528,11 @@ namespace MediaBrowser.LocalMetadata.Savers
                 }
             }
 
+            return ResolveItemPaths(idsToResolve);
+        }
+
+        private Dictionary<Guid, string?>? ResolveItemPaths(HashSet<Guid> idsToResolve)
+        {
             Dictionary<Guid, string?>? pathById = null;
             if (idsToResolve.Count > 0)
             {
