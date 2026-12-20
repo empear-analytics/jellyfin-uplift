@@ -506,7 +506,7 @@ namespace Jellyfin.LiveTv
             };
 
             // Convert internal server id's to external tv provider id's
-            if (!isNew && !string.IsNullOrEmpty(dto.Id) && string.IsNullOrEmpty(info.Id))
+            if (IsExternalIdUnresolved(isNew, dto.Id, info.Id))
             {
                 var timer = await liveTv.GetSeriesTimer(dto.Id, cancellationToken).ConfigureAwait(false);
 
@@ -546,6 +546,11 @@ namespace Jellyfin.LiveTv
             return info;
         }
 
+        private static bool IsExternalIdUnresolved(bool isNew, string dtoId, string infoId)
+        {
+            return !isNew && !string.IsNullOrEmpty(dtoId) && string.IsNullOrEmpty(infoId);
+        }
+
         public async Task<SeriesTimerInfo> GetSeriesTimerInfo(SeriesTimerInfoDto dto, bool isNew, LiveTvManager liveTv, CancellationToken cancellationToken)
         {
             var info = new SeriesTimerInfo
@@ -572,7 +577,7 @@ namespace Jellyfin.LiveTv
             };
 
             // Convert internal server id's to external tv provider id's
-            if (!isNew && !string.IsNullOrEmpty(dto.Id) && string.IsNullOrEmpty(info.Id))
+            if (IsExternalIdUnresolved(isNew, dto.Id, info.Id))
             {
                 var timer = await liveTv.GetSeriesTimer(dto.Id, cancellationToken).ConfigureAwait(false);
 
