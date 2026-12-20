@@ -189,6 +189,11 @@ namespace MediaBrowser.Controller.Entities.Movies
                 return false;
             }
 
+            return IsVisibleUnderParentalControls(user, linkedItems);
+        }
+
+        private bool IsVisibleUnderParentalControls(User user, List<BaseItem> linkedItems)
+        {
             // If user has parental controls, hide the BoxSet when all children are restricted
             if (user.MaxParentalRatingScore.HasValue)
             {
