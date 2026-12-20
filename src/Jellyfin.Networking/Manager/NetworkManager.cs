@@ -960,6 +960,13 @@ public class NetworkManager : INetworkManager, IDisposable
             return result;
         }
 
+        return GetMatchingInterfaceBindAddress(source, availableInterfaces);
+    }
+
+    private string GetMatchingInterfaceBindAddress(IPAddress source, List<IPData> availableInterfaces)
+    {
+        string result;
+
         // Does the request originate in one of the interface subnets?
         // (For systems with multiple internal network cards, and multiple subnets)
         foreach (var intf in availableInterfaces)
