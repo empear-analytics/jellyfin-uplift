@@ -152,7 +152,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
             {
                 var directory = Directory.CreateDirectory(outputFolder);
                 var fileNames = directory.GetFiles("*", SearchOption.TopDirectoryOnly).Select(f => f.Name).ToHashSet();
-                var missingFiles = mediaSource.MediaAttachments.Where(a => a.FileName is not null && !fileNames.Contains(a.FileName) && !string.Equals(a.Codec, "mjpeg", StringComparison.OrdinalIgnoreCase));
+                var missingFiles = mediaSource.MediaAttachments.Where(a => IsMissingAttachmentFile(a, fileNames));
                 if (!missingFiles.Any())
                 {
                     // Skip extraction if all files already exist
@@ -184,6 +184,11 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
                 ThrowIfExtractionFailed(failed, inputPath, outputFolder);
             }
+        }
+
+        private static bool IsMissingAttachmentFile(MediaAttachment a, HashSet<string> fileNames)
+        {
+            return a.FileName is not null && !fileNames.Contains(a.FileName) && !string.Equals(a.Codec, "mjpeg", StringComparison.OrdinalIgnoreCase);
         }
     }
 }
