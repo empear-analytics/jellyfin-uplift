@@ -97,7 +97,7 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 videoInfo = VideoResolver.Resolve(args.Path, false, NamingOptions, parseName);
             }
 
-            if (videoInfo is null || (!videoInfo.IsStub && !VideoResolver.IsVideoFile(args.Path, NamingOptions)))
+            if (IsNotAVideo(videoInfo, args))
             {
                 return null;
             }
@@ -134,6 +134,11 @@ namespace Emby.Server.Implementations.Library.Resolvers
             };
             Set3DFormat(videoTmp);
             return videoTmp;
+        }
+
+        private bool IsNotAVideo(VideoFileInfo videoInfo, ItemResolveArgs args)
+        {
+            return videoInfo is null || (!videoInfo.IsStub && !VideoResolver.IsVideoFile(args.Path, NamingOptions));
         }
 
         protected void SetVideoType(Video video, VideoFileInfo videoInfo)
