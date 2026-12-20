@@ -259,14 +259,6 @@ remaining terms staying at the call site in their original order (`P(a || b || c
 operators are associative and short-circuit left to right, so the order of evaluation is the same.
 Never take a run from the middle or the end of the chain.
 
-**A trailing run, when the leading terms declare a pattern variable.** A chain `A && x is long t && b(t) && c(t)`
-may also give its trailing terms to a predicate, `A && x is long t && IsFoo(t)`, when the terms that stay at
-the call site (here `A && x is long t`) come first and unchanged, the moved terms read the pattern variable
-only (it becomes a parameter of the predicate, with its own type) and the same locals, and each moved term is
-copied character for character. `&&` is associative and short-circuits left to right, so the same terms run in
-the same cases, in the same order. A trailing run that reads nothing the leading terms declare is not covered:
-take the whole chain, or a leading run. *Added 2026-12-20: see the changes table.*
-
 If the build then fails with CS8602 or CS8629, because the code after the condition relied
 on a null check inside it, see
 [Nullable flow analysis](#nullable-flow-analysis-recipes-e-and-p).
@@ -1453,13 +1445,6 @@ after it.
    constructed object; an overridable callee could return null), the helper returns that object, and `null` at its end; the call site is
    `var found = Helper(...); if (found is not null) { return found; }` (or `return` of a value built from
    `found`, as the original block's `return` did). Only when the method's return type is a reference type.
-   The same holds when every `return e;` of the block returns a value that cannot be null for another
-   reason: a string literal, or a local that the block has just tested (`if (reason is not null) { return
-   reason; }`, the test directly before the `return`). The helper then returns `string?`, `null` at its
-   end, and the call site is `var reason = Helper(...); if (reason is not null) { return reason; }`
-   (`SvgSecurityValidator.Validate`: the node `switch` of a reader loop, returning a literal or the
-   `reason` of a `ValidateCss` call). A `return null;` in the block, or any `e` that may be null, is not
-   covered: the call site could not tell it from the fall-through. *Added 2026-12-20: see the changes table.*
 
 **Only when:** the block contains no `break`, `goto`, `yield` or `await`, no `continue` other than in
 the third form, and assigns no local that is read after it (then Recipe XR or nothing applies); the
@@ -2238,7 +2223,6 @@ carries `extInf` and continues on three paths, so Recipes LB, CI and XR refused 
 helper). Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
-
 ## Recipe EA - Extract an Exit Helper That Awaits
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on an
@@ -2331,7 +2315,6 @@ refuses a block with `await`, and the block does not write a local, so Recipe XF
 a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
-
 ## Recipe DX - Deduplicate Copies Whose Differing Values Travel in a Struct
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Large Method* on a method that
@@ -2411,7 +2394,6 @@ the children are processed; final state and the effect log of every change and u
 propagation; 6.53 to 7.24). Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
-
 ## Recipe MN - Merge Nested Ifs
 
 **Use when:** CodeScene reports *Bumpy Road Ahead* or *Deep, Nested Complexity*, and the nesting comes
@@ -2468,7 +2450,6 @@ per run; effect log and final state): 0 failures.
 a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
-
 ## Recipe LA - Lift an Async Lambda Body Into a Private Method
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on a
@@ -2547,6 +2528,90 @@ with the number of calls; final state and effect log): 0 failures.
 
 **Provenance:** 2026-12-20, `GuideManager.PreCacheImages` (7.31 to 7.37). Added by a task agent (Claude
 Code, Claude Sonnet 5.5).
+
+---
+## Recipe DF - Deduplicate Copies That Differ in One Value-Returning Call
+
+**Use when:** CodeScene reports *Code Duplication* on two or more `private` methods whose bodies are
+identical apart from one call that produces a value (`_libraryManager.GetArtist(i, new DtoOptions(false))`
+against `_libraryManager.GetStudio(i)`) and the member that receives the result.
+
+**Not covered by:** Recipe D, whose single differing value is a constant, a type or a statement
+that returns `void` (the `Action<T>` form), and whose type form needs the same call in every copy;
+Recipe DX, for copies that differ in four or more values; Recipe LL, which lifts a lambda body
+without merging copies.
+
+**How:**
+
+1. Add one `private` method (`private static` when the copies use no instance member apart from the
+   one the lambda captures), placed after the last copy, with the parts common to all copies. It takes
+   the input the copies work on and a `Func<TIn, T>` for the differing call, and returns what the
+   copies computed (`Guid[]`). `T` is a generic parameter with the constraint that provides exactly the
+   members the common part reads (`where T : BaseItem` for `.Id`). The body is the common part
+   character for character, with the call replaced by `resolve(i)`.
+2. Each copy keeps its own guard and its own assignment (`query.ArtistIds = ...;`), and calls the helper
+   with a lambda that makes exactly the call its copy made, once per element, with the same arguments
+   (`i => _libraryManager.GetArtist(i, new DtoOptions(false))`). The lambda captures `this` only; it
+   captures no local that changes.
+3. A `try` / `catch` around the call in the copies stays in the helper, around `resolve(i)`, so each
+   exception is caught exactly where it was.
+
+**Only when:** the copies are identical character for character apart from the call and the member
+assigned; each lambda makes the same single call its copy made (same member, same overload, same
+arguments); the call is made at the same moment (inside the same `Select`) as before, so a lazy query
+stays lazy and the order of the calls is unchanged; the result type of every call derives from the
+constraint type, and each public signature stays as it was. The guard runs with `--dedup`.
+
+**Before** (`ItemsController`, `ApplyArtistNames` and `ApplyStudioNames`):
+
+```csharp
+query.ArtistIds = artists.Select(i =>
+{
+    try
+    {
+        return _libraryManager.GetArtist(i, new DtoOptions(false));
+    }
+    catch
+    {
+        return null;
+    }
+}).Where(i => i is not null).Select(i => i!.Id).ToArray();
+// ... the same with GetStudio(i) assigned to query.StudioIds
+```
+
+**After:**
+
+```csharp
+query.ArtistIds = GetIdsOfNamedItems(artists, i => _libraryManager.GetArtist(i, new DtoOptions(false)));
+query.StudioIds = GetIdsOfNamedItems(studios, i => _libraryManager.GetStudio(i));
+
+private static Guid[] GetIdsOfNamedItems<T>(string[] names, Func<string, T> resolve)
+    where T : BaseItem
+{
+    return names.Select(i =>
+    {
+        try
+        {
+            return resolve(i);
+        }
+        catch
+        {
+            return null;
+        }
+    }).Where(i => i is not null).Select(i => i!.Id).ToArray();
+}
+```
+
+**Careful:** the helper is generic, so each call site binds `T` to the return type of its call
+(`MusicArtist`, `Studio`); the call-site lambdas are not `static` when they read a field. Measured on
+`ItemsController`: 6.64 to 7.05 (the whole *Code Duplication* group cleared, two pairs of methods).
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs
+(zero to five names, two derived result types, a service that throws at a random call and logs every
+call; resulting id arrays and the call log): 0 failures.
+
+**Provenance:** 2026-12-20, `ItemsController.ApplyArtistNames` and `ApplyStudioNames` (Code Duplication).
+Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
 
@@ -2769,3 +2834,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe EA: the fresh-object form of lane I's duplicate EA is folded into this recipe (step 7), and *Only when* refuses mixed `ConfigureAwait` values, `ref`/`out` parameters of the enclosing method, locals read in `catch`/`finally`/lambdas, and a side-effecting local initializer. Recipe LV (lane I's duplicate, 'Updates One Local') is dropped: its only use scored WORSE; the other LV stays. | Two lanes added an EA and an LV independently; independent review of both found the same gaps. The fresh-object form was used in `M3UTunerHost.GetChannelStream` and `ChannelManager.GetChannelItems` (`Recipe: EA`), judged behaviour-preserving by review. |
 | 2026-12-20 | Recipe EH (amendment, step 8): the null-sentinel form also admits blocks whose every `return e;` returns a string literal or a local tested `is not null` just before. | `SvgSecurityValidator.Validate` (cc 10, the node `switch` of the reader loop returns a literal or the `reason` of a validator; 9.38 to 9.68). Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs (a loop of node kinds with a `when` section, stacked labels, an effect log of every call; result and log), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe P (amendment): the trailing terms of an `&&` chain may become a predicate when the leading terms (including a pattern variable such as `raw is long ts`) stay at the call site and the moved terms read that variable. | `MigrateLibraryDb.ReadDateTimeFromColumn` (`rawValue is long unixTimestamp && unixTimestamp > 0 && unixTimestamp <= ...`; a pattern variable of a struct type, which the existing pattern-variable form excludes; 9.68 to 10.00). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (a leading effect term, `long`, `int`, `string` and null values, an effect log of every term evaluated), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe DF (new): copies identical apart from one value-returning call and the assigned member merge into a generic helper that takes a `Func<TIn, T>` for the call. | `ItemsController.ApplyArtistNames` and `ApplyStudioNames` (6.64 to 7.05, the duplication group cleared). Compiled under warnings as errors and compared with the original on 25,000 random inputs (two derived result types, a service that throws at a random call and logs every call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |

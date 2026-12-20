@@ -70,24 +70,12 @@ namespace Emby.Server.Implementations.Images
         {
             if (i is Episode episode)
             {
-                var series = episode.Series;
-                if (series is not null)
-                {
-                    return series;
-                }
-
-                return episode;
+                return GetSeriesOrItself(episode, episode.Series);
             }
 
             if (i is Season season)
             {
-                var series = season.Series;
-                if (series is not null)
-                {
-                    return series;
-                }
-
-                return season;
+                return GetSeriesOrItself(season, season.Series);
             }
 
             if (i is Audio audio)
@@ -100,6 +88,16 @@ namespace Emby.Server.Implementations.Images
             }
 
             return i;
+        }
+
+        private static BaseItem GetSeriesOrItself(BaseItem item, BaseItem series)
+        {
+            if (series is not null)
+            {
+                return series;
+            }
+
+            return item;
         }
 
         protected override bool Supports(BaseItem item)

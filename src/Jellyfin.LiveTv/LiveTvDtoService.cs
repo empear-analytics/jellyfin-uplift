@@ -188,38 +188,48 @@ namespace Jellyfin.LiveTv
 
             if (program is not null)
             {
-                var image = program.GetImageInfo(ImageType.Primary, 0);
+                FillParentPrimaryImage(dto, program);
+
+                FillParentBackdropImage(dto, program);
+            }
+        }
+
+        private void FillParentPrimaryImage(BaseItemDto dto, BaseItem program)
+        {
+            var image = program.GetImageInfo(ImageType.Primary, 0);
+            if (image is not null)
+            {
+                try
+                {
+                    dto.ParentPrimaryImageTag = _imageProcessor.GetImageCacheTag(program, image);
+                    dto.ParentPrimaryImageItemId = program.Id;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error");
+                }
+            }
+        }
+
+        private void FillParentBackdropImage(BaseItemDto dto, BaseItem program)
+        {
+            if (dto.ParentBackdropImageTags is null || dto.ParentBackdropImageTags.Length == 0)
+            {
+                var image = program.GetImageInfo(ImageType.Backdrop, 0);
                 if (image is not null)
                 {
                     try
                     {
-                        dto.ParentPrimaryImageTag = _imageProcessor.GetImageCacheTag(program, image);
-                        dto.ParentPrimaryImageItemId = program.Id;
+                        dto.ParentBackdropImageTags = new string[]
+                        {
+                            _imageProcessor.GetImageCacheTag(program, image)
+                        };
+
+                        dto.ParentBackdropItemId = program.Id;
                     }
                     catch (Exception ex)
                     {
                         _logger.LogError(ex, "Error");
-                    }
-                }
-
-                if (dto.ParentBackdropImageTags is null || dto.ParentBackdropImageTags.Length == 0)
-                {
-                    image = program.GetImageInfo(ImageType.Backdrop, 0);
-                    if (image is not null)
-                    {
-                        try
-                        {
-                            dto.ParentBackdropImageTags = new string[]
-                            {
-                                _imageProcessor.GetImageCacheTag(program, image)
-                            };
-
-                            dto.ParentBackdropItemId = program.Id;
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogError(ex, "Error");
-                        }
                     }
                 }
             }
@@ -376,25 +386,37 @@ namespace Jellyfin.LiveTv
         {
             DayPattern? pattern = null;
 
-            if (days.Length > 0)
+            if (days.Length <= 0)
             {
-                if (days.Length == 7)
+                return pattern;
+            }
+
+            if (days.Length == 7)
+            {
+                pattern = DayPattern.Daily;
+            }
+            else if (days.Length == 2)
+            {
+                if (ContainsBothWeekendDays(days))
                 {
-                    pattern = DayPattern.Daily;
+                    pattern = DayPattern.Weekends;
                 }
-                else if (days.Length == 2)
+            }
+            else
+            {
+                pattern = GetWeekdaysPattern(days, pattern);
+            }
+
+            return pattern;
+        }
+
+        private static DayPattern? GetWeekdaysPattern(DayOfWeek[] days, DayPattern? pattern)
+        {
+            if (days.Length == 5)
+            {
+                if (ContainsAllWeekdays(days))
                 {
-                    if (ContainsBothWeekendDays(days))
-                    {
-                        pattern = DayPattern.Weekends;
-                    }
-                }
-                else if (days.Length == 5)
-                {
-                    if (ContainsAllWeekdays(days))
-                    {
-                        pattern = DayPattern.Weekdays;
-                    }
+                    pattern = DayPattern.Weekdays;
                 }
             }
 

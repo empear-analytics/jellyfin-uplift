@@ -50,33 +50,40 @@ namespace MediaBrowser.Controller.IO
 
             var shortcutContext = new ShortcutContext(fileSystem, appHost, logger, args, dict);
 
+            var scan = new EntryScan(directoryService, flattenFolderDepth, resolveShortcuts);
+
             foreach (var entry in entries)
             {
-                var isDirectory = entry.IsDirectory;
-
-                var fullName = entry.FullName;
-
-                if (resolveShortcuts && fileSystem.IsShortcut(fullName))
-                {
-                    if (ResolveShortcut(shortcutContext, fullName))
-                    {
-                        continue;
-                    }
-                }
-                else if (flattenFolderDepth > 0 && isDirectory)
-                {
-                    foreach (var child in GetFilteredFileSystemEntries(directoryService, fullName, fileSystem, appHost, logger, args, flattenFolderDepth: flattenFolderDepth - 1, resolveShortcuts: resolveShortcuts))
-                    {
-                        dict[child.FullName] = child;
-                    }
-                }
-                else
-                {
-                    dict[fullName] = entry;
-                }
+                AddFilteredEntry(entry, shortcutContext, scan);
             }
 
             return ToEntryArray(dict);
+        }
+
+        private static void AddFilteredEntry(FileSystemMetadata entry, ShortcutContext context, EntryScan scan)
+        {
+            var isDirectory = entry.IsDirectory;
+
+            var fullName = entry.FullName;
+
+            if (scan.ResolveShortcuts && context.FileSystem.IsShortcut(fullName))
+            {
+                if (ResolveShortcut(context, fullName))
+                {
+                    return;
+                }
+            }
+            else if (scan.FlattenFolderDepth > 0 && isDirectory)
+            {
+                foreach (var child in GetFilteredFileSystemEntries(scan.DirectoryService, fullName, context.FileSystem, context.AppHost, context.Logger, context.Args, flattenFolderDepth: scan.FlattenFolderDepth - 1, resolveShortcuts: scan.ResolveShortcuts))
+                {
+                    context.Dict[child.FullName] = child;
+                }
+            }
+            else
+            {
+                context.Dict[fullName] = entry;
+            }
         }
 
         private static bool ResolveShortcut(ShortcutContext context, string fullName)
@@ -123,5 +130,7 @@ namespace MediaBrowser.Controller.IO
         }
 
         private readonly record struct ShortcutContext(IFileSystem FileSystem, IServerApplicationHost AppHost, ILogger Logger, ItemResolveArgs Args, Dictionary<string, FileSystemMetadata> Dict);
+
+        private readonly record struct EntryScan(IDirectoryService DirectoryService, int FlattenFolderDepth, bool ResolveShortcuts);
     }
 }

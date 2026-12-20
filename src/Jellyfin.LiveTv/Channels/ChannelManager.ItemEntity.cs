@@ -29,9 +29,9 @@ namespace Jellyfin.LiveTv.Channels
     /// </summary>
     public partial class ChannelManager
     {
-        private async Task<BaseItem> GetChannelItemEntityAsync(ChannelItemInfo info, IChannel channelProvider, Guid internalChannelId, BaseItem parentFolder, CancellationToken cancellationToken)
+        private async Task<BaseItem> GetChannelItemEntityAsync(ChannelItemInfo info, IChannel channelProvider, ChannelParent parent, CancellationToken cancellationToken)
         {
-            var parentFolderId = parentFolder.Id;
+            var parentFolderId = parent.ParentFolder.Id;
 
             bool forceUpdate = false;
 
@@ -49,7 +49,7 @@ namespace Jellyfin.LiveTv.Channels
 
             forceUpdate = ApplyDateModified(item, info, forceUpdate);
 
-            forceUpdate = ApplyChannelAndParent(item, internalChannelId, parentFolderId, forceUpdate);
+            forceUpdate = ApplyChannelAndParent(item, parent.InternalChannelId, parentFolderId, forceUpdate);
 
             forceUpdate = ApplySeriesNameAndExternalId(item, info, forceUpdate);
 
@@ -61,7 +61,7 @@ namespace Jellyfin.LiveTv.Channels
 
             if (isNew)
             {
-                _libraryManager.CreateItem(item, parentFolder);
+                _libraryManager.CreateItem(item, parent.ParentFolder);
 
                 if (info.People is not null && info.People.Count > 0)
                 {
@@ -215,23 +215,44 @@ namespace Jellyfin.LiveTv.Channels
                 forceUpdate = true;
             }
 
+            forceUpdate = ApplyLiveStreamTag(item, info, forceUpdate);
+
+            return forceUpdate;
+        }
+
+        private bool ApplyLiveStreamTag(BaseItem item, ChannelItemInfo info, bool forceUpdate)
+        {
             if (!info.IsLiveStream)
             {
-                if (item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
-                {
-                    item.Tags = item.Tags.Except(new[] { "livestream" }, StringComparer.OrdinalIgnoreCase).ToArray();
-                    _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
-                    forceUpdate = true;
-                }
+                forceUpdate = RemoveLiveStreamTag(item, forceUpdate);
             }
             else
             {
-                if (!item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
-                {
-                    item.Tags = [.. item.Tags, "livestream"];
-                    _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
-                    forceUpdate = true;
-                }
+                forceUpdate = AddLiveStreamTag(item, forceUpdate);
+            }
+
+            return forceUpdate;
+        }
+
+        private bool RemoveLiveStreamTag(BaseItem item, bool forceUpdate)
+        {
+            if (item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
+            {
+                item.Tags = item.Tags.Except(new[] { "livestream" }, StringComparer.OrdinalIgnoreCase).ToArray();
+                _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
+                forceUpdate = true;
+            }
+
+            return forceUpdate;
+        }
+
+        private bool AddLiveStreamTag(BaseItem item, bool forceUpdate)
+        {
+            if (!item.Tags.Contains("livestream", StringComparison.OrdinalIgnoreCase))
+            {
+                item.Tags = [.. item.Tags, "livestream"];
+                _logger.LogDebug("Forcing update due to Tags {0}", item.Name);
+                forceUpdate = true;
             }
 
             return forceUpdate;
@@ -373,6 +394,8 @@ namespace Jellyfin.LiveTv.Channels
         {
             return isNew || forceUpdate || item.DateLastRefreshed == DateTime.MinValue;
         }
+
+        private readonly record struct ChannelParent(Guid InternalChannelId, BaseItem ParentFolder);
 
         private readonly record struct ChannelItemLookup(BaseItem Item, bool IsNew);
     }

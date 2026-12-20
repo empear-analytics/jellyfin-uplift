@@ -342,20 +342,10 @@ public partial class TrickplayManager : ITrickplayManager
                 return;
             }
 
-            if (!libraryOptions.EnableTrickplayImageExtraction || replace)
+            var cleanup = new TrickplayCleanup(libraryOptions, video, trickplayDirectory, replace);
+            if (await PruneExistingTrickplayAsync(dbContext, cleanup, cancellationToken).ConfigureAwait(false))
             {
-                // Prune existing data
-                ClearTrickplayDirectory(trickplayDirectory);
-
-                await dbContext.TrickplayInfos
-                        .Where(i => i.ItemId.Equals(video.Id))
-                        .ExecuteDeleteAsync(cancellationToken)
-                        .ConfigureAwait(false);
-
-                if (!replace)
-                {
-                    return;
-                }
+                return;
             }
 
             _logger.LogDebug("Trickplay refresh for {ItemId} (replace existing: {Replace})", video.Id, replace);
@@ -385,6 +375,28 @@ public partial class TrickplayManager : ITrickplayManager
                 RemoveTrickplayFolders(video, foldersToRemove);
             }
         }
+    }
+
+    private async Task<bool> PruneExistingTrickplayAsync(JellyfinDbContext dbContext, TrickplayCleanup cleanup, CancellationToken cancellationToken)
+    {
+        var video = cleanup.Video;
+        if (!cleanup.LibraryOptions.EnableTrickplayImageExtraction || cleanup.Replace)
+        {
+            // Prune existing data
+            ClearTrickplayDirectory(cleanup.TrickplayDirectory);
+
+            await dbContext.TrickplayInfos
+                    .Where(i => i.ItemId.Equals(video.Id))
+                    .ExecuteDeleteAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
+            if (!cleanup.Replace)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void EnsureMinimumTrickplayInterval(TrickplayOptions options)
@@ -505,17 +517,8 @@ public partial class TrickplayManager : ITrickplayManager
                 }
 
                 var mediaPath = mediaSource.Path;
-                if (!File.Exists(mediaPath))
+                if (IsUnusableTrickplayMedia(video, mediaPath))
                 {
-                    _logger.LogWarning("Media not found at {Path} for item {ItemID}", mediaPath, video.Id);
-                    return;
-                }
-
-                // We support video backdrops, but we should not generate trickplay images for them
-                var parentDirectory = Directory.GetParent(video.Path);
-                if (parentDirectory is not null && string.Equals(parentDirectory.Name, "backdrops", StringComparison.OrdinalIgnoreCase))
-                {
-                    _logger.LogDebug("Ignoring backdrop media found at {Path} for item {ItemID}", video.Path, video.Id);
                     return;
                 }
 
@@ -559,10 +562,7 @@ public partial class TrickplayManager : ITrickplayManager
                     throw new InvalidOperationException("Null or invalid directory from media encoder.");
                 }
 
-                var images = _fileSystem.GetFiles(imgTempDir, _trickplayImgExtensions, false, false)
-                    .Select(i => i.FullName)
-                    .OrderBy(i => i)
-                    .ToList();
+                var images = GetTrickplayImagePaths(imgTempDir);
 
                 // Create tiles
                 var trickplayInfo = CreateTiles(images, actualWidth, refresh.Options, outputDir.FullName);
@@ -582,6 +582,33 @@ public partial class TrickplayManager : ITrickplayManager
                 }
             }
         }
+    }
+
+    private List<string> GetTrickplayImagePaths(string imgTempDir)
+    {
+        return _fileSystem.GetFiles(imgTempDir, _trickplayImgExtensions, false, false)
+            .Select(i => i.FullName)
+            .OrderBy(i => i)
+            .ToList();
+    }
+
+    private bool IsUnusableTrickplayMedia(Video video, string mediaPath)
+    {
+        if (!File.Exists(mediaPath))
+        {
+            _logger.LogWarning("Media not found at {Path} for item {ItemID}", mediaPath, video.Id);
+            return true;
+        }
+
+        // We support video backdrops, but we should not generate trickplay images for them
+        var parentDirectory = Directory.GetParent(video.Path);
+        if (parentDirectory is not null && string.Equals(parentDirectory.Name, "backdrops", StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.LogDebug("Ignoring backdrop media found at {Path} for item {ItemID}", video.Path, video.Id);
+            return true;
+        }
+
+        return false;
     }
 
     private async Task ImportExistingTrickplayTilesAsync(Video video, int width, TrickplayOptions options, FileInfo[] existingFiles)
@@ -977,6 +1004,8 @@ public partial class TrickplayManager : ITrickplayManager
     }
 
     private readonly record struct DiscoveredThumbnails(int Interval, int ThumbnailCount);
+
+    private readonly record struct TrickplayCleanup(LibraryOptions LibraryOptions, Video Video, string TrickplayDirectory, bool Replace);
 
     private readonly record struct TrickplayRefreshSettings(bool Replace, int Width, TrickplayOptions Options, bool SaveWithMedia);
 }
