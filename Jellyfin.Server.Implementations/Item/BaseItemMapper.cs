@@ -323,6 +323,18 @@ public static class BaseItemMapper
         entity.TotalBitrate = dto.TotalBitrate;
         entity.ExternalId = dto.ExternalId;
         entity.Size = dto.Size;
+        MapDatesAndDimensionsToEntity(entity, dto);
+        MapCollectionFieldsToEntity(entity, dto);
+
+        MapTypeSpecificFieldsToEntity(entity, dto);
+
+        MapImagesAndFolderFieldsToEntity(entity, dto);
+
+        return entity;
+    }
+
+    private static void MapDatesAndDimensionsToEntity(BaseItemEntity entity, BaseItemDto dto)
+    {
         entity.Genres = string.Join('|', dto.Genres.Distinct(StringComparer.OrdinalIgnoreCase));
         entity.DateCreated = dto.DateCreated == DateTime.MinValue ? null : dto.DateCreated;
         entity.DateModified = dto.DateModified == DateTime.MinValue ? null : dto.DateModified;
@@ -332,6 +344,10 @@ public static class BaseItemMapper
         entity.OwnerId = dto.OwnerId == Guid.Empty ? null : dto.OwnerId;
         entity.Width = dto.Width;
         entity.Height = dto.Height;
+    }
+
+    private static void MapCollectionFieldsToEntity(BaseItemEntity entity, BaseItemDto dto)
+    {
         entity.Provider = dto.ProviderIds.Select(e => new BaseItemProvider()
         {
             Item = entity,
@@ -360,7 +376,10 @@ public static class BaseItemMapper
                 ItemId = entity.Id
             })
             .ToArray() : null;
+    }
 
+    private static void MapTypeSpecificFieldsToEntity(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (dto is IHasProgramAttributes hasProgramAttributes)
         {
             entity.IsMovie = hasProgramAttributes.IsMovie;
@@ -406,7 +425,10 @@ public static class BaseItemMapper
         {
             entity.ShowId = program.ShowId;
         }
+    }
 
+    private static void MapImagesAndFolderFieldsToEntity(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (dto.ImageInfos is not null)
         {
             entity.Images = dto.ImageInfos.Select(f => MapImageToEntity(dto.Id, f)).ToArray();
@@ -438,8 +460,6 @@ public static class BaseItemMapper
             entity.DateLastMediaAdded = folder.DateLastMediaAdded == DateTime.MinValue ? null : folder.DateLastMediaAdded;
             entity.IsFolder = folder.IsFolder;
         }
-
-        return entity;
     }
 
     /// <summary>
