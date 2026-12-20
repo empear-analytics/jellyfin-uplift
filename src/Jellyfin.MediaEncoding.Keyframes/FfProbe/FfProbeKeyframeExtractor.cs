@@ -74,6 +74,22 @@ public static class FfProbeKeyframeExtractor
         }
     }
 
+    private static void AddPacketKeyframe(ReadOnlySpan<char> rest, List<long> keyframes)
+    {
+        // Split time and flags from the packet line. Example line: packet,7169.079000,K_
+        var secondComma = rest.IndexOf(',');
+        var ptsTime = rest[..secondComma];
+        var flags = rest[(secondComma + 1)..];
+        if (flags.StartsWith("K_"))
+        {
+            if (double.TryParse(ptsTime, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var keyframe))
+            {
+                // Have to manually convert to ticks to avoid rounding errors as TimeSpan is only precise down to 1 ms when converting double.
+                keyframes.Add(Convert.ToInt64(keyframe * TimeSpan.TicksPerSecond));
+            }
+        }
+    }
+
     internal static KeyframeData ParseStream(StreamReader reader)
     {
         var keyframes = new List<long>();
@@ -95,18 +111,7 @@ public static class FfProbeKeyframeExtractor
                 var rest = line[(firstComma + 1)..];
                 if (lineType.Equals("packet", StringComparison.OrdinalIgnoreCase))
                 {
-                    // Split time and flags from the packet line. Example line: packet,7169.079000,K_
-                    var secondComma = rest.IndexOf(',');
-                    var ptsTime = rest[..secondComma];
-                    var flags = rest[(secondComma + 1)..];
-                    if (flags.StartsWith("K_"))
-                    {
-                        if (double.TryParse(ptsTime, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var keyframe))
-                        {
-                            // Have to manually convert to ticks to avoid rounding errors as TimeSpan is only precise down to 1 ms when converting double.
-                            keyframes.Add(Convert.ToInt64(keyframe * TimeSpan.TicksPerSecond));
-                        }
-                    }
+                    AddPacketKeyframe(rest, keyframes);
                 }
                 else if (lineType.Equals("stream", StringComparison.OrdinalIgnoreCase))
                 {
