@@ -534,6 +534,42 @@ Only when the copies are identical apart from the type and that one call, each l
 made (same member, same overload, same arguments, nothing captured, so `static`), the helper has at most four
 parameters, and each public signature stays as it was. The guard runs with `--dedup`.
 
+**An identical lookup-and-guard prefix** (the Try-helper form named in the changes table on
+2026-12-20, written out). Two or more methods that start with the same lookups, each followed by
+`if (x is null) { return <the same value>; }`, and then go different ways, may share one `private`
+`bool TryFoo(<inputs>, [NotNullWhen(true)] out T1? x, [NotNullWhen(true)] out T2? y)` that holds the
+lookups in their order: each `out` is assigned (a default where the helper returns early, never evaluated
+before an earlier guard would have returned) before the test on it, `x = null`-style defaults go
+where the helper returns early, `[NotNullWhen(true)]` only on an `out` whose `is null` guard the original had, a parameter the prefix assigns is assigned inside the helper (its
+callers must not read it afterwards), and it returns `false` where a guard returned. Each method
+starts with `if (!TryFoo(args, out var x, out var y)) { return <the same value>; }`. Only when every
+lookup keeps its order and arguments, each guard's `return` value is the same in all copies, no caller
+reads an assigned parameter later, the helper has at most four parameters, and it is not `async`. *Written out 2026-12-20.*
+
+**The one call is a statement on a field or on `this`** (three controller actions that look a plugin up,
+return `NotFound()` when it is missing, call `_pluginManager.EnablePlugin(plugin)`,
+`_pluginManager.DisablePlugin(plugin)` or `_installationManager.UninstallPlugin(plugin)`, and return
+`NoContent()`). The helper is a `private` instance method that takes the `Action<T>` and keeps everything else
+character for character; each copy becomes `return Helper(args, plugin => <the statement>);`. The lambda
+here captures `this`, so it is not `static` (the rule above for a `static` lambda is for helpers that
+need no instance), and it makes exactly the call its copy made, once, after the same guard.
+Only when the statement is the single differing one and returns `void` (an expression lambda converted
+to `Action<T>` would silently discard a returned `Task` or value), contains no `await`, no `ref` or `out`
+local and no captured mutable local, nothing else is captured, the helper has at most
+four parameters, and every public signature stays as it was. *Added 2026-12-20: see the changes table.*
+
+**Identical blocks that each return from the method on one path.** Two or more blocks identical
+character for character apart from one value (the directory searched), each of the form `if (v is not null)
+{ <statements>; if (<cond>) { return <expr>; } }` and falling through otherwise, may become one `private
+static bool TryFoo(<the value>, <the inputs they read>, out <T> result)` that holds the block: it starts with
+`result = default;`, each `return <expr>;` becomes `result = <expr>; return true;`, and the end returns
+`false`. Each block becomes `if (TryFoo(v, ..., out var first)) { return first; }`, with a new name per
+call site, in the order of the blocks, so every effect (a lookup between the blocks, say) happens when
+it did. Only when the blocks are the only statements of their kind in sequence (no statement between
+two blocks other than ones the original also had), `<expr>` is the same expression in every block, and
+the helper has at most four parameters. The value passed in moves to the call sites, so the guard runs
+with `--dedup`. *Added 2026-12-20: see the changes table.*
+
 Removing a copy removes its literals, so check this recipe with
 `python tools/refactor_guard.py --dedup <file>`: a literal may occur fewer times, as long as
 it still occurs, and no value new to the file may appear.
@@ -1132,6 +1168,11 @@ signatures alone; Recipe D, which merges code, not parameters.
    another method that takes the same struct, it may pass the struct itself (`parts`) instead of
    building a new one: a `readonly record struct` is copied by value, so the callee sees the same
    values.
+   Overloads of one name whose runs differ only in the type of one parameter (a name and a value:
+   `(string name, int? value)`, `(string name, bool value)`) share one **generic** struct
+   (`NamedValue<T>(string Name, T Value)`); each overload takes the instance of its own type
+   argument, and each call site writes `new NamedValue<T>(...)` with the `T` of the overload the
+   original call bound to, so no call can bind to another overload.
 7. The method keeps its name, return type and accessibility.
 
 **Only when:**
@@ -1255,7 +1296,11 @@ method.
    `new FooResult(percent, position)`.
 4. The call site is `var result = Foo(..., new FooResult(percent, position));` followed by one
    assignment per local (`percent = result.Percent;`), in the struct's order.
-5. Every other local the block writes must be declared inside it and not read after it.
+5. Every other local the block writes must be declared inside it and not read after it, with one
+   exception: a local declared inside the block, assigned on every path through it and read after it
+   (the bitmap a `switch` picks) may be a member too, as in step 7, in a block with no `continue` or
+   `break` as well. The current value passed in for it is `default` (`null`), never read; the call site
+   declares it from the result (`var currentImage = next.Image;`) after the assignments of the others.
 6. **In a loop, the whole body.** When the block is the **whole body** of the loop, each `continue;`
    becomes `return new FooResult(...current values...);`, the end of the body returns the same, and
    the call site is the assignment of each local from the result, with nothing after it in the body.
@@ -1380,6 +1425,10 @@ after it.
    end of the helper is `return false;`, and the call site is `if (Helper(...)) { return; }`.
 3. **One constant:** every `return` in the block returns the same constant (`null`, a literal or a
    `const`): as above, and the call site is `if (Helper(...)) { return <constant>; }`.
+   The same holds when every `return` returns the same expression `e` that only builds a result from
+   values the call site has (`NotFound()`, `new ContentResult()`, `Unauthorized("...")`): the call site
+   is `if (Helper(...)) { return e; }`. `e` is evaluated once, at the point where the `return` stood
+   (right after the helper's last statement), and uses no local declared inside the block.
 4. **Any expressions, as the last statement of a loop body:** here a `continue;` that targets the
    enclosing loop counts as falling through. The helper returns a
    `private readonly record struct FooExit(bool Returned, T Value)`, where `T` is the method's return
@@ -2010,6 +2059,83 @@ step, compared by exception type, message and log): 50,000 comparisons, 0 failur
 Recipe CI, leaving a redundant `if (...) { continue; }` as the last statement of the loop). Added by a task
 agent (Claude Code, Claude Sonnet 5.5).
 
+## Recipe PA - Replace Guarded Identical Actions by a Predicate
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* on a method whose `if` / `else if` chain (or
+`switch`) holds branches that each contain one nested `if (c) { A }` with the same action `A`, so every
+branch is a bump and Recipe XL would only move the chain.
+
+**Not covered by:** Recipe XL, which moves the tail of a chain but keeps the nested `if`s (the bumps
+move with it); Recipe P, which names a condition that already stands alone; Recipe EH, whose block
+leaves the method with `return` instead of performing an action on the paths that match.
+
+**How:**
+
+1. The method (the `void` method that holds the chain, or the chain moved there by Recipe E) keeps its
+   name and gets one new `private` method `bool IsFooMet(...)` that takes the values the chain's
+   conditions read.
+2. In `IsFooMet` each branch becomes `if (<outer condition>) { return <inner condition>; }`, in the
+   chain's order, and the method ends with `return false;`.
+3. The original method body becomes `if (IsFooMet(...)) { A }`.
+4. A branch of the chain that does not have the shape `if (c) { A }` with the same `A` stays out
+   of the chain as it is: the chain is cut at that branch (Recipe XL).
+
+**Only when:** the chain is the whole body, or the last statements, of the method; every branch holds exactly one nested `if` with no `else` and nothing else, no condition contains `await` or `yield`, `A` uses no variable that a condition declares (pattern or `out var`), the `A` of all branches is
+the same statement (same text, same arguments), the outer conditions are the chain's own (each is
+evaluated at most once, in order, as before), the helper has at most four parameters (or a Recipe
+CX context), and the original has no final `else`.
+
+**Before** (`SyncPlayAccessHandler`, `HandleGroupRequirement`):
+
+```csharp
+if (requirement.RequiredAccess == SyncPlayAccessRequirementType.CreateGroup)
+{
+    if (user.SyncPlayAccess == SyncPlayUserAccessType.CreateAndJoinGroups)
+    {
+        context.Succeed(requirement);
+    }
+}
+else if (requirement.RequiredAccess == SyncPlayAccessRequirementType.JoinGroup)
+{
+    if (CanJoinGroups(user))
+    {
+        context.Succeed(requirement);
+    }
+}
+// ... one more branch
+```
+
+**After:**
+
+```csharp
+if (IsGroupRequirementMet(requirement, user, userId))
+{
+    context.Succeed(requirement);
+}
+
+private bool IsGroupRequirementMet(SyncPlayAccessRequirement requirement, User user, Guid userId)
+{
+    if (requirement.RequiredAccess == SyncPlayAccessRequirementType.CreateGroup)
+    {
+        return user.SyncPlayAccess == SyncPlayUserAccessType.CreateAndJoinGroups;
+    }
+    // ... the other branches, then
+    return false;
+}
+```
+
+**Careful:** when an outer condition is true and its inner condition is false the original does nothing
+and does not look at later branches; the helper returns the inner condition's value, so it does not either.
+Each condition is evaluated exactly as often as before. The action `A` now runs after the helper
+returns, with no statement in between.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 20,000 random inputs
+(three branches with non-exclusive outer conditions, an effect log of every condition evaluated and
+every action): 0 failures. Measured on `SyncPlayAccessHandler.HandleGroupRequirement`: 9.84 to 10.00.
+
+**Provenance:** 2026-12-20, `SyncPlayAccessHandler.HandleGroupRequirement` (Bumpy Road Ahead, three bumps,
+which Recipes XL and EH did not reach). Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
 ---
 
 ## Choosing the next step
@@ -2215,3 +2341,11 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe XF (amendment): the value form (paths that return different expressions carry them in a `Value` member, flag `Returned`, four members at most), and a loop standing wholly inside the block may keep its own `break`/`continue`. | `BaseVideoResolver.ResolveVideo`: the loop over the children writes `videoInfo` and `videoType` and returns a freshly built disc video on two paths; Recipes E, EH, XR and XF (constants only) each refused it. Compiled under warnings as errors and compared with the original on 30,000 random inputs (children lists of files and directories, three return paths, a logged resolver call, a null result): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe EH (amendment, step 8): a null-sentinel form for a block whose returns all build a fresh non-null object. | `BaseVideoResolver.ScanChildrenForVideo`: two `return CreateDiscVideo(...)` paths inside a loop, in a helper still at cc 9 (9.68; with the form 10.00). Compiled under warnings as errors and compared with the original on 30,000 random inputs (a loop with a guard, two returning paths, logged side effects at each call, a fall-through): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipes LB, CX step 9, XF value form, EH step 8: wording. LB names the call-site `ConfigureAwait`, `async` limits and "outside the loop body"; CX step 9 requires the exact static type; XF's member limit reads four in the value form and `Value` is null/default only where the return type admits it; EH step 8 requires a non-virtual callee. | Independent review of the first uses (`InstallationManager`, `MovieSimilarItemsProvider`, `BaseVideoResolver`): the uses all comply; the text left gaps. Wording only. |
+| 2026-12-20 | Recipe D (amendment): identical blocks that each return from the method on one path become one Try-helper with an `out` result. | `SeriesNfoSeasonProvider.GetXmlFile` (two `tvshow.nfo` lookups, season then series path): 9.53 to 9.68. Compared with the originals on 20,000 random inputs (random paths, a set of existing files, a trace of the lookups, `Exists` and `GetFile` calls: 20,000 comparisons of result and effect log), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe XR (amendment): a local declared inside the block, assigned on every path and read after it, may be a result member in a block without a `continue` or `break` that targets an enclosing loop (a `break` of a `switch` inside the block is fine). | `SplashscreenBuilder.CreateSplashscreen` (a `switch` that picks a poster or a backdrop: the bitmap read after the block and two indexes written). Compared with the original on 20,000 random inputs (counter, indexes, a stand-in image source with a call trace: result, both indexes and trace), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe PO (amendment): overloads whose runs differ only in the type of one parameter share one generic struct, each call site naming the type argument of the overload it bound to. | `XmlTvProgramEtag` (`AppendValue(builder, name, value)` for `string?`, `DateTime`, `DateTime?`, `bool`, `bool?`, `int?`, `float?`): 9.38 to 10.00. Compared with the originals on 20,000 random inputs (strings including null and separators, dates, nullable bools, ints and floats; 140,000 appended values compared as text), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe D (amendment): copies that differ in one statement on a field or on `this` merge into a private instance helper taking an `Action<T>`; the lambda captures `this`. | `PluginsController.EnablePlugin`, `DisablePlugin`, `UninstallPluginByVersion`: 9.09 to 9.38. Compared with the originals on 20,000 random inputs times three actions (known and unknown ids, a throwing action; 60,000 comparisons of result, exception and effect log), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. It builds on the existing D text (lane D's Try-helper form stays as it is). |
+| 2026-12-20 | Recipe D (amendment): text for the identical lookup-and-guard prefix as a Try-helper with one or more `[NotNullWhen(true)] out` values, which may also assign a parameter of the prefix. | `UserLibraryController` (eight actions starting with the same user and item lookups and two `NotFound()` guards). Compared with the originals on 20,000 random inputs (null and empty ids, known and unknown users and items; result and effect log), 0 failures; compiled under warnings as errors. Builds on, and does not replace, lane D's row. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe EH (amendment): step 3 also admits a block whose every `return` returns the same result-building expression (`NotFound()`, `new ContentResult()`), evaluated at the call site. | `ImageController.GetImageResult` (the not-modified checks, `return new ContentResult();` twice) and `EnvironmentController.ValidatePath`. Compared with the originals on 20,000 random inputs (branch flags and counters, effect log including the evaluation of the returned expression), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe PA (new): a chain of branches that each hold one nested `if (c) { A }` with the same action becomes a predicate returning the inner conditions, and the original runs `A` once. | `SyncPlayAccessHandler.HandleGroupRequirement`: Bumpy Road Ahead (3 bumps), 9.84 to 10.00. Compiled under warnings as errors and compared with the original on 20,000 random inputs (non-exclusive outer conditions, effect log of every evaluation and action), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipes PA, D (Action<T> form, Try-helper prefix), XR amendment: preconditions tightened (chain is the method's tail, nested `if` has no `else`, `A` uses no condition variable, no `await` in a condition; `Action<T>` statement returns `void` and has no `await`/`ref`/`out`/mutable capture; Try-helper not `async`, `[NotNullWhen]` only where the original guarded; XR `break` rule targets an enclosing loop). | Independent review of the first uses (`SyncPlayAccessHandler`, `PluginsController`, `UserLibraryController`, `LibraryController`, `SplashscreenBuilder`): the uses all comply; the text left gaps. Wording only. |

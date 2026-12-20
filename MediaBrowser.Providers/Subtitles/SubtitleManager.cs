@@ -68,15 +68,7 @@ namespace MediaBrowser.Providers.Subtitles
         /// <inheritdoc />
         public async Task<RemoteSubtitleInfo[]> SearchSubtitles(SubtitleSearchRequest request, CancellationToken cancellationToken)
         {
-            if (request.Language is not null)
-            {
-                var culture = _localization.FindLanguageInfo(request.Language);
-
-                if (culture is not null)
-                {
-                    request.TwoLetterISOLanguageName = culture.TwoLetterISOLanguageName;
-                }
-            }
+            SetTwoLetterIsoLanguageName(request);
 
             var contentType = request.ContentType;
             var providers = _subtitleProviders
@@ -134,6 +126,19 @@ namespace MediaBrowser.Providers.Subtitles
             var results = await Task.WhenAll(tasks).ConfigureAwait(false);
 
             return results.SelectMany(i => i).ToArray();
+        }
+
+        private void SetTwoLetterIsoLanguageName(SubtitleSearchRequest request)
+        {
+            if (request.Language is not null)
+            {
+                var culture = _localization.FindLanguageInfo(request.Language);
+
+                if (culture is not null)
+                {
+                    request.TwoLetterISOLanguageName = culture.TwoLetterISOLanguageName;
+                }
+            }
         }
 
         /// <inheritdoc />

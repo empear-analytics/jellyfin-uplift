@@ -1844,28 +1844,9 @@ public class ImageController : BaseJellyfinApiController
         BaseItem? item,
         ItemImageInfo? imageInfo = null)
     {
-        if (percentPlayed.HasValue)
-        {
-            if (percentPlayed.Value <= 0)
-            {
-                percentPlayed = null;
-            }
-            else if (percentPlayed.Value >= 100)
-            {
-                percentPlayed = null;
-            }
-        }
-
-        if (percentPlayed.HasValue)
-        {
-            unplayedCount = null;
-        }
-
-        if (unplayedCount.HasValue
-            && unplayedCount.Value <= 0)
-        {
-            unplayedCount = null;
-        }
+        var played = NormalizePlayedOptions(new PlayedOptions(percentPlayed, unplayedCount));
+        percentPlayed = played.PercentPlayed;
+        unplayedCount = played.UnplayedCount;
 
         if (imageInfo is null)
         {
@@ -1922,6 +1903,80 @@ public class ImageController : BaseJellyfinApiController
             cacheDuration,
             responseHeaders,
             tag).ConfigureAwait(false);
+    }
+
+    private static PlayedOptions NormalizePlayedOptions(PlayedOptions current)
+    {
+        var percentPlayed = current.PercentPlayed;
+        var unplayedCount = current.UnplayedCount;
+        if (percentPlayed.HasValue)
+        {
+            if (percentPlayed.Value <= 0)
+            {
+                percentPlayed = null;
+            }
+            else if (percentPlayed.Value >= 100)
+            {
+                percentPlayed = null;
+            }
+        }
+
+        if (percentPlayed.HasValue)
+        {
+            unplayedCount = null;
+        }
+
+        if (unplayedCount.HasValue
+            && unplayedCount.Value <= 0)
+        {
+            unplayedCount = null;
+        }
+
+        return new PlayedOptions(percentPlayed, unplayedCount);
+    }
+
+    private bool ApplyCacheHeadersAndCheckNotModified(TimeSpan? cacheDuration, string? tag, DateTime dateImageModified, bool hasTag)
+    {
+        if (cacheDuration.HasValue)
+        {
+            // When tag is provided, the URL is effectively immutable - the tag changes when the image changes
+            Response.Headers.Append(HeaderNames.CacheControl, "public, max-age=" + cacheDuration.Value.TotalSeconds + ", immutable");
+        }
+        else
+        {
+            Response.Headers.Append(HeaderNames.CacheControl, "public");
+        }
+
+        Response.Headers.Append(HeaderNames.LastModified, dateImageModified.ToUniversalTime().ToString("ddd, dd MMM yyyy HH:mm:ss \"GMT\"", CultureInfo.InvariantCulture));
+
+        // Add ETag header for stronger cache validation when tag is provided
+        if (hasTag)
+        {
+            Response.Headers.Append(HeaderNames.ETag, $"\"{tag}\"");
+
+            // Check If-None-Match header for ETag-based validation (preferred over If-Modified-Since)
+            var ifNoneMatch = Request.Headers[HeaderNames.IfNoneMatch].ToString();
+            if (!string.IsNullOrEmpty(ifNoneMatch)
+                && (string.Equals(ifNoneMatch, $"\"{tag}\"", StringComparison.Ordinal)
+                    || string.Equals(ifNoneMatch, tag, StringComparison.Ordinal)))
+            {
+                Response.StatusCode = StatusCodes.Status304NotModified;
+                return true;
+            }
+        }
+
+        // Check If-Modified-Since header for time-based validation
+        if (DateTime.TryParse(Request.Headers[HeaderNames.IfModifiedSince], CultureInfo.InvariantCulture, out var ifModifiedSinceHeader))
+        {
+            // Return 304 if the image has not been modified since the client's cached version
+            if (dateImageModified <= ifModifiedSinceHeader)
+            {
+                Response.StatusCode = StatusCodes.Status304NotModified;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private ImageFormat[] GetOutputFormats(ImageFormat? format)
@@ -2024,46 +2079,9 @@ public class ImageController : BaseJellyfinApiController
             Response.Headers.Append(HeaderNames.CacheControl, "no-cache, no-store, must-revalidate");
             Response.Headers.Append(HeaderNames.Pragma, "no-cache, no-store, must-revalidate");
         }
-        else
+        else if (ApplyCacheHeadersAndCheckNotModified(cacheDuration, tag, dateImageModified, hasTag))
         {
-            if (cacheDuration.HasValue)
-            {
-                // When tag is provided, the URL is effectively immutable - the tag changes when the image changes
-                Response.Headers.Append(HeaderNames.CacheControl, "public, max-age=" + cacheDuration.Value.TotalSeconds + ", immutable");
-            }
-            else
-            {
-                Response.Headers.Append(HeaderNames.CacheControl, "public");
-            }
-
-            Response.Headers.Append(HeaderNames.LastModified, dateImageModified.ToUniversalTime().ToString("ddd, dd MMM yyyy HH:mm:ss \"GMT\"", CultureInfo.InvariantCulture));
-
-            // Add ETag header for stronger cache validation when tag is provided
-            if (hasTag)
-            {
-                Response.Headers.Append(HeaderNames.ETag, $"\"{tag}\"");
-
-                // Check If-None-Match header for ETag-based validation (preferred over If-Modified-Since)
-                var ifNoneMatch = Request.Headers[HeaderNames.IfNoneMatch].ToString();
-                if (!string.IsNullOrEmpty(ifNoneMatch)
-                    && (string.Equals(ifNoneMatch, $"\"{tag}\"", StringComparison.Ordinal)
-                        || string.Equals(ifNoneMatch, tag, StringComparison.Ordinal)))
-                {
-                    Response.StatusCode = StatusCodes.Status304NotModified;
-                    return new ContentResult();
-                }
-            }
-
-            // Check If-Modified-Since header for time-based validation
-            if (DateTime.TryParse(Request.Headers[HeaderNames.IfModifiedSince], CultureInfo.InvariantCulture, out var ifModifiedSinceHeader))
-            {
-                // Return 304 if the image has not been modified since the client's cached version
-                if (dateImageModified <= ifModifiedSinceHeader)
-                {
-                    Response.StatusCode = StatusCodes.Status304NotModified;
-                    return new ContentResult();
-                }
-            }
+            return new ContentResult();
         }
 
         return PhysicalFile(imagePath, imageContentType ?? MediaTypeNames.Text.Plain);
@@ -2087,4 +2105,6 @@ public class ImageController : BaseJellyfinApiController
 
         return false;
     }
+
+    private readonly record struct PlayedOptions(double? PercentPlayed, int? UnplayedCount);
 }
