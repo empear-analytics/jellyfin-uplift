@@ -933,14 +933,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 }
             }
 
-            // A new EncodingOptions instance must be used as to not disable HW acceleration for all of Jellyfin.
-            // Additionally, we must set a few fields without defaults to prevent null pointer exceptions.
-            if (!allowHwAccel)
-            {
-                options.EnableHardwareEncoding = false;
-                options.HardwareAccelerationType = HardwareAccelerationType.none;
-                options.EnableTonemapping = false;
-            }
+            ApplySoftwareOnlyOptions(allowHwAccel, options);
 
             ResetStretchedImageHeight(imageStream);
 
@@ -968,26 +961,11 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 inputArg = "-threads " + threads + " " + inputArg; // HW accel args set a different input thread count, only set if disabled
             }
 
-            if (options.HardwareAccelerationType == HardwareAccelerationType.videotoolbox && _isLowPriorityHwDecodeSupported)
-            {
-                // VideoToolbox supports low priority decoding, which is useful for trickplay
-                inputArg = "-hwaccel_flags +low_priority " + inputArg;
-            }
+            inputArg = PrependLowPriorityDecodeFlag(inputArg, options);
 
-            // Force the video stream, otherwise ffmpeg may pick a cover image.
-            var streamIndex = EncodingHelper.FindIndex(mediaSource.MediaStreams, imageStream);
-            if (streamIndex < 0)
-            {
-                throw new InvalidOperationException($"Unable to locate requested stream {imageStream.Title}");
-            }
+            inputArg = AppendImageStreamMap(inputArg, mediaSource, imageStream);
 
-            inputArg += " -map 0:" + streamIndex;
-
-            var filterParam = encodingHelper.GetVideoProcessingFilterParam(jobState, options, vidEncoder).Trim();
-            if (string.IsNullOrWhiteSpace(filterParam))
-            {
-                throw new InvalidOperationException("EncodingHelper returned empty or invalid filter parameters.");
-            }
+            var filterParam = GetValidatedFilterParam(encodingHelper, jobState, options, vidEncoder);
 
             filterParam = NormalizeNonKeyFramePts(filterParam, imageStream, enableKeyFrameOnlyExtraction);
 
@@ -1013,6 +991,54 @@ namespace MediaBrowser.MediaEncoding.Encoder
             }
 
             return await ExtractVideoImagesOnIntervalInternal(inputArg, filterParam, vidEncoder, threads, qualityScale, priority, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static void ApplySoftwareOnlyOptions(bool allowHwAccel, EncodingOptions options)
+        {
+            // A new EncodingOptions instance must be used as to not disable HW acceleration for all of Jellyfin.
+            // Additionally, we must set a few fields without defaults to prevent null pointer exceptions.
+            if (!allowHwAccel)
+            {
+                options.EnableHardwareEncoding = false;
+                options.HardwareAccelerationType = HardwareAccelerationType.none;
+                options.EnableTonemapping = false;
+            }
+        }
+
+        private static string GetValidatedFilterParam(EncodingHelper encodingHelper, EncodingJobInfo jobState, EncodingOptions options, string vidEncoder)
+        {
+            var filterParam = encodingHelper.GetVideoProcessingFilterParam(jobState, options, vidEncoder).Trim();
+            if (string.IsNullOrWhiteSpace(filterParam))
+            {
+                throw new InvalidOperationException("EncodingHelper returned empty or invalid filter parameters.");
+            }
+
+            return filterParam;
+        }
+
+        private static string AppendImageStreamMap(string inputArg, MediaSourceInfo mediaSource, MediaStream imageStream)
+        {
+            // Force the video stream, otherwise ffmpeg may pick a cover image.
+            var streamIndex = EncodingHelper.FindIndex(mediaSource.MediaStreams, imageStream);
+            if (streamIndex < 0)
+            {
+                throw new InvalidOperationException($"Unable to locate requested stream {imageStream.Title}");
+            }
+
+            inputArg += " -map 0:" + streamIndex;
+
+            return inputArg;
+        }
+
+        private string PrependLowPriorityDecodeFlag(string inputArg, EncodingOptions options)
+        {
+            if (options.HardwareAccelerationType == HardwareAccelerationType.videotoolbox && _isLowPriorityHwDecodeSupported)
+            {
+                // VideoToolbox supports low priority decoding, which is useful for trickplay
+                inputArg = "-hwaccel_flags +low_priority " + inputArg;
+            }
+
+            return inputArg;
         }
 
         private static void ResetStretchedImageHeight(MediaStream imageStream)
