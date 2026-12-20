@@ -486,27 +486,27 @@ namespace Emby.Server.Implementations.Localization
                             .Trim();
 
             // Use rating system matching the language
-            if (!string.IsNullOrEmpty(countryCode))
-            {
-                var ratingsDictionary = GetParentalRatingsDictionary(countryCode);
-                if (ratingsDictionary is not null && ratingsDictionary.TryGetValue(rating, out ParentalRatingScore? value))
-                {
-                    return value;
-                }
-
-                if (TryGetCountryPrefixedRating(ratingsDictionary, rating, countryCode, out var normalizedValue))
-                {
-                    return normalizedValue;
-                }
-            }
-            else
+            if (string.IsNullOrEmpty(countryCode))
             {
                 // Fall back to server default language for ratings check
-                var ratingsDictionary = GetParentalRatingsDictionary();
-                if (ratingsDictionary is not null && ratingsDictionary.TryGetValue(rating, out ParentalRatingScore? value))
+                var defaultRatingsDictionary = GetParentalRatingsDictionary();
+                if (defaultRatingsDictionary is not null && defaultRatingsDictionary.TryGetValue(rating, out ParentalRatingScore? defaultValue))
                 {
-                    return value;
+                    return defaultValue;
                 }
+
+                return GetRatingScoreFromAnySystem(rating, logUnknownRating);
+            }
+
+            var ratingsDictionary = GetParentalRatingsDictionary(countryCode);
+            if (ratingsDictionary is not null && ratingsDictionary.TryGetValue(rating, out ParentalRatingScore? value))
+            {
+                return value;
+            }
+
+            if (TryGetCountryPrefixedRating(ratingsDictionary, rating, countryCode, out var normalizedValue))
+            {
+                return normalizedValue;
             }
 
             return GetRatingScoreFromAnySystem(rating, logUnknownRating);
