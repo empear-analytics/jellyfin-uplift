@@ -375,6 +375,29 @@ public class NetworkManager : INetworkManager, IDisposable
     /// <returns>A list of all locally known up addresses and submasks that are to be considered usable.</returns>
     public static IReadOnlyList<IPData> FilterBindSettings(NetworkConfiguration config, IList<IPData> interfaces, bool isIPv4Enabled, bool isIPv6Enabled)
     {
+        interfaces = ApplyExplicitBindAddresses(config, interfaces);
+
+        RemoveVirtualInterfaces(config, interfaces);
+
+        // Remove all IPv4 interfaces if IPv4 is disabled
+        if (!isIPv4Enabled)
+        {
+            interfaces.RemoveAll(x => x.AddressFamily == AddressFamily.InterNetwork);
+        }
+
+        // Remove all IPv6 interfaces if IPv6 is disabled
+        if (!isIPv6Enabled)
+        {
+            interfaces.RemoveAll(x => x.AddressFamily == AddressFamily.InterNetworkV6);
+        }
+
+        // Users may have complex networking configuration that multiple interfaces sharing the same IP address
+        // Only return one IP for binding, and let the OS handle the rest
+        return interfaces.DistinctBy(iface => iface.Address).ToList();
+    }
+
+    private static IList<IPData> ApplyExplicitBindAddresses(NetworkConfiguration config, IList<IPData> interfaces)
+    {
         // Respect explicit bind addresses
         var localNetworkAddresses = config.LocalNetworkAddresses;
         if (localNetworkAddresses.Length > 0 && !string.IsNullOrWhiteSpace(localNetworkAddresses[0]))
@@ -399,6 +422,11 @@ public class NetworkManager : INetworkManager, IDisposable
             }
         }
 
+        return interfaces;
+    }
+
+    private static void RemoveVirtualInterfaces(NetworkConfiguration config, IList<IPData> interfaces)
+    {
         // Remove all interfaces matching any virtual machine interface prefix
         if (config.IgnoreVirtualInterfaces)
         {
@@ -415,22 +443,6 @@ public class NetworkManager : INetworkManager, IDisposable
                 }
             }
         }
-
-        // Remove all IPv4 interfaces if IPv4 is disabled
-        if (!isIPv4Enabled)
-        {
-            interfaces.RemoveAll(x => x.AddressFamily == AddressFamily.InterNetwork);
-        }
-
-        // Remove all IPv6 interfaces if IPv6 is disabled
-        if (!isIPv6Enabled)
-        {
-            interfaces.RemoveAll(x => x.AddressFamily == AddressFamily.InterNetworkV6);
-        }
-
-        // Users may have complex networking configuration that multiple interfaces sharing the same IP address
-        // Only return one IP for binding, and let the OS handle the rest
-        return interfaces.DistinctBy(iface => iface.Address).ToList();
     }
 
     /// <summary>
