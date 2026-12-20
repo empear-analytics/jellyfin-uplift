@@ -228,26 +228,35 @@ namespace Jellyfin.LiveTv.TunerHosts
             }
             else
             {
-                if (string.IsNullOrWhiteSpace(mediaUrl))
-                {
-                    numberString = null;
-                }
-                else
-                {
-                    try
-                    {
-                        numberString = Path.GetFileNameWithoutExtension(mediaUrl.AsSpan().RightPart('/')).ToString();
+                numberString = GetChannelNumberFromUrl(mediaUrl);
+            }
 
-                        if (!IsValidChannelNumber(numberString))
-                        {
-                            numberString = null;
-                        }
-                    }
-                    catch
+            return numberString;
+        }
+
+        private static string GetChannelNumberFromUrl(string mediaUrl)
+        {
+            string numberString;
+
+            if (string.IsNullOrWhiteSpace(mediaUrl))
+            {
+                numberString = null;
+            }
+            else
+            {
+                try
+                {
+                    numberString = Path.GetFileNameWithoutExtension(mediaUrl.AsSpan().RightPart('/')).ToString();
+
+                    if (!IsValidChannelNumber(numberString))
                     {
-                        // Seeing occasional argument exception here
                         numberString = null;
                     }
+                }
+                catch
+                {
+                    // Seeing occasional argument exception here
+                    numberString = null;
                 }
             }
 
