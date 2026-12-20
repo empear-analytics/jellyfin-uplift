@@ -421,17 +421,22 @@ internal class JellyfinMigrationService
                 }
             }
 
-            if (_backupKey.FullBackup is not null)
+            CleanupFullBackup(logger);
+        }
+    }
+
+    private void CleanupFullBackup(ILogger logger)
+    {
+        if (_backupKey.FullBackup is not null)
+        {
+            logger.LogInformation("Attempt to cleanup from migration backup.");
+            try
             {
-                logger.LogInformation("Attempt to cleanup from migration backup.");
-                try
-                {
-                    File.Delete(_backupKey.FullBackup.Path);
-                }
-                catch (Exception inner)
-                {
-                    logger.LogCritical(inner, "Could not cleanup backup {Backup}.", _backupKey.FullBackup.Path);
-                }
+                File.Delete(_backupKey.FullBackup.Path);
+            }
+            catch (Exception inner)
+            {
+                logger.LogCritical(inner, "Could not cleanup backup {Backup}.", _backupKey.FullBackup.Path);
             }
         }
     }
