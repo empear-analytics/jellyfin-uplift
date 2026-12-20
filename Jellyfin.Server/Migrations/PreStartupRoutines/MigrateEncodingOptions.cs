@@ -55,41 +55,17 @@ public class MigrateEncodingOptions : IMigrationRoutine
             return;
         }
 
-        var hardwareAccelerationType = HardwareAccelerationType.none;
-        if (Enum.TryParse<HardwareAccelerationType>(oldConfig.HardwareAccelerationType, true, out var parsedHardwareAccelerationType))
-        {
-            hardwareAccelerationType = parsedHardwareAccelerationType;
-        }
+        var hardwareAccelerationType = ParseEnumOrDefault(oldConfig.HardwareAccelerationType, HardwareAccelerationType.none);
 
-        var tonemappingAlgorithm = TonemappingAlgorithm.none;
-        if (Enum.TryParse<TonemappingAlgorithm>(oldConfig.TonemappingAlgorithm, true, out var parsedTonemappingAlgorithm))
-        {
-            tonemappingAlgorithm = parsedTonemappingAlgorithm;
-        }
+        var tonemappingAlgorithm = ParseEnumOrDefault(oldConfig.TonemappingAlgorithm, TonemappingAlgorithm.none);
 
-        var tonemappingMode = TonemappingMode.auto;
-        if (Enum.TryParse<TonemappingMode>(oldConfig.TonemappingMode, true, out var parsedTonemappingMode))
-        {
-            tonemappingMode = parsedTonemappingMode;
-        }
+        var tonemappingMode = ParseEnumOrDefault(oldConfig.TonemappingMode, TonemappingMode.auto);
 
-        var tonemappingRange = TonemappingRange.auto;
-        if (Enum.TryParse<TonemappingRange>(oldConfig.TonemappingRange, true, out var parsedTonemappingRange))
-        {
-            tonemappingRange = parsedTonemappingRange;
-        }
+        var tonemappingRange = ParseEnumOrDefault(oldConfig.TonemappingRange, TonemappingRange.auto);
 
-        var encoderPreset = EncoderPreset.auto;
-        if (Enum.TryParse<EncoderPreset>(oldConfig.EncoderPreset, true, out var parsedEncoderPreset))
-        {
-            encoderPreset = parsedEncoderPreset;
-        }
+        var encoderPreset = ParseEnumOrDefault(oldConfig.EncoderPreset, EncoderPreset.auto);
 
-        var deinterlaceMethod = DeinterlaceMethod.yadif;
-        if (Enum.TryParse<DeinterlaceMethod>(oldConfig.TonemappingRange, true, out var parsedDeinterlaceMethod))
-        {
-            deinterlaceMethod = parsedDeinterlaceMethod;
-        }
+        var deinterlaceMethod = ParseEnumOrDefault(oldConfig.TonemappingRange, DeinterlaceMethod.yadif);
 
         var encodingOptions = new EncodingOptions()
         {
@@ -143,6 +119,18 @@ public class MigrateEncodingOptions : IMigrationRoutine
         var xmlWriterSettings = new XmlWriterSettings { Indent = true };
         using var xmlWriter = XmlWriter.Create(path, xmlWriterSettings);
         newSerializer.Serialize(xmlWriter, encodingOptions);
+    }
+
+    private static T ParseEnumOrDefault<T>(string? value, T defaultValue)
+        where T : struct
+    {
+        var result = defaultValue;
+        if (Enum.TryParse<T>(value, true, out var parsed))
+        {
+            result = parsed;
+        }
+
+        return result;
     }
 
 #pragma warning disable
