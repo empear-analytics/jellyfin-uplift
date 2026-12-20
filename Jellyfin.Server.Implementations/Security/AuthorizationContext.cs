@@ -183,6 +183,21 @@ namespace Jellyfin.Server.Implementations.Security
             // Temporary. TODO - allow clients to specify that the token has been shared with a casting device
             var allowTokenInfoUpdate = !authInfo.Client.Contains("chromecast", StringComparison.OrdinalIgnoreCase);
 
+            updateToken |= SyncDeviceNameAndVersion(authInfo, device, allowTokenInfoUpdate);
+
+            if ((DateTime.UtcNow - device.DateLastActivity).TotalMinutes > 3)
+            {
+                device.DateLastActivity = DateTime.UtcNow;
+                updateToken = true;
+            }
+
+            return updateToken;
+        }
+
+        private static bool SyncDeviceNameAndVersion(AuthorizationInfo authInfo, Device device, bool allowTokenInfoUpdate)
+        {
+            var updateToken = false;
+
             if (string.IsNullOrWhiteSpace(authInfo.Device))
             {
                 authInfo.Device = device.DeviceName;
@@ -207,12 +222,6 @@ namespace Jellyfin.Server.Implementations.Security
                     updateToken = true;
                     device.AppVersion = authInfo.Version;
                 }
-            }
-
-            if ((DateTime.UtcNow - device.DateLastActivity).TotalMinutes > 3)
-            {
-                device.DateLastActivity = DateTime.UtcNow;
-                updateToken = true;
             }
 
             return updateToken;
