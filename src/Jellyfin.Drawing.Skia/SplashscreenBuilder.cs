@@ -76,21 +76,10 @@ public class SplashscreenBuilder
 
                 while (currentWidthPos < WallWidth)
                 {
-                    SKBitmap? currentImage;
-
-                    switch (imageCounter)
-                    {
-                        case 0:
-                        case 2:
-                        case 3:
-                            currentImage = SkiaHelper.GetNextValidImage(_skiaEncoder, posters, posterIndex, out int newPosterIndex);
-                            posterIndex = newPosterIndex;
-                            break;
-                        default:
-                            currentImage = SkiaHelper.GetNextValidImage(_skiaEncoder, backdrops, backdropIndex, out int newBackdropIndex);
-                            backdropIndex = newBackdropIndex;
-                            break;
-                    }
+                    var next = PickNextImage(posters, backdrops, imageCounter, new NextImage(posterIndex, backdropIndex, null));
+                    posterIndex = next.PosterIndex;
+                    backdropIndex = next.BackdropIndex;
+                    var currentImage = next.Image;
 
                     if (currentImage is null)
                     {
@@ -124,6 +113,29 @@ public class SplashscreenBuilder
             bitmap?.Dispose();
             throw;
         }
+    }
+
+    private NextImage PickNextImage(IReadOnlyList<string> posters, IReadOnlyList<string> backdrops, int imageCounter, NextImage current)
+    {
+        var posterIndex = current.PosterIndex;
+        var backdropIndex = current.BackdropIndex;
+        SKBitmap? currentImage;
+
+        switch (imageCounter)
+        {
+            case 0:
+            case 2:
+            case 3:
+                currentImage = SkiaHelper.GetNextValidImage(_skiaEncoder, posters, posterIndex, out int newPosterIndex);
+                posterIndex = newPosterIndex;
+                break;
+            default:
+                currentImage = SkiaHelper.GetNextValidImage(_skiaEncoder, backdrops, backdropIndex, out int newBackdropIndex);
+                backdropIndex = newBackdropIndex;
+                break;
+        }
+
+        return new NextImage(posterIndex, backdropIndex, currentImage);
     }
 
     private static int NextImageCounter(int imageCounter)
@@ -178,4 +190,6 @@ public class SplashscreenBuilder
             throw;
         }
     }
+
+    private readonly record struct NextImage(int PosterIndex, int BackdropIndex, SKBitmap? Image);
 }
