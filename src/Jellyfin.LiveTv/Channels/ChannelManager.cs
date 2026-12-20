@@ -162,21 +162,7 @@ namespace Jellyfin.LiveTv.Channels
 
             channels = FilterByRecordingsFolder(channels, query);
 
-            if (query.SupportsLatestItems.HasValue)
-            {
-                var val = query.SupportsLatestItems.Value;
-                channels = channels.Where(i =>
-                {
-                    try
-                    {
-                        return GetChannelProvider(i) is ISupportsLatestMedia == val;
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                }).ToList();
-            }
+            channels = FilterBySupportsLatestItems(channels, query);
 
             if (query.SupportsMediaDeletion.HasValue)
             {
@@ -958,6 +944,27 @@ namespace Jellyfin.LiveTv.Channels
 
             item.Id = id;
             return item;
+        }
+
+        private List<Channel> FilterBySupportsLatestItems(List<Channel> channels, ChannelQuery query)
+        {
+            if (query.SupportsLatestItems.HasValue)
+            {
+                var val = query.SupportsLatestItems.Value;
+                channels = channels.Where(i =>
+                {
+                    try
+                    {
+                        return GetChannelProvider(i) is ISupportsLatestMedia == val;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }).ToList();
+            }
+
+            return channels;
         }
 
         internal IChannel GetChannelProvider(Channel channel)
