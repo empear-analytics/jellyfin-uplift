@@ -168,14 +168,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             // Loop through each child file/folder and see if we find a video
             foreach (var child in fileSystemEntries)
             {
-                if (child.IsDirectory)
-                {
-                    leftOver.Add(child);
-                }
-                else
-                {
-                    files.Add(child);
-                }
+                SortFileOrDirectory(child, files, leftOver);
             }
 
             var resolver = new AudioBookListResolver(_namingOptions);
@@ -200,6 +193,18 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
             result.ExtraFiles.AddRange(files.Where(i => !ContainsFile(resolverResult, i)));
 
             return result;
+        }
+
+        private static void SortFileOrDirectory(FileSystemMetadata child, List<FileSystemMetadata> files, List<FileSystemMetadata> leftOver)
+        {
+            if (child.IsDirectory)
+            {
+                leftOver.Add(child);
+            }
+            else
+            {
+                files.Add(child);
+            }
         }
 
         private static bool AddAudioBookUnlessSkipped(AudioBookInfo resolvedItem, bool isInMixedFolder, bool parseName, MultiItemResolverResult result)
