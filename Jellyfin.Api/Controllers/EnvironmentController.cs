@@ -80,32 +80,28 @@ public class EnvironmentController : BaseJellyfinApiController
     {
         if (validatePathDto.IsFile.HasValue)
         {
-            if (validatePathDto.IsFile.Value)
-            {
-                if (!System.IO.File.Exists(validatePathDto.Path))
-                {
-                    return NotFound();
-                }
-            }
-            else
-            {
-                if (!Directory.Exists(validatePathDto.Path))
-                {
-                    return NotFound();
-                }
-            }
-        }
-        else
-        {
-            if (!System.IO.File.Exists(validatePathDto.Path) && !Directory.Exists(validatePathDto.Path))
+            if (!(validatePathDto.IsFile.Value ? System.IO.File.Exists(validatePathDto.Path) : Directory.Exists(validatePathDto.Path)))
             {
                 return NotFound();
             }
-
-            CheckPathWritable(validatePathDto);
+        }
+        else if (IsMissingOrUnwritablePath(validatePathDto))
+        {
+            return NotFound();
         }
 
         return NoContent();
+    }
+
+    private static bool IsMissingOrUnwritablePath(ValidatePathDto validatePathDto)
+    {
+        if (!System.IO.File.Exists(validatePathDto.Path) && !Directory.Exists(validatePathDto.Path))
+        {
+            return true;
+        }
+
+        CheckPathWritable(validatePathDto);
+        return false;
     }
 
     private static void CheckPathWritable(ValidatePathDto validatePathDto)
