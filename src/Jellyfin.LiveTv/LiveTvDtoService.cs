@@ -283,36 +283,8 @@ namespace Jellyfin.LiveTv
 
             if (librarySeries is not null)
             {
-                var image = librarySeries.GetImageInfo(ImageType.Thumb, 0);
-                if (image is not null)
-                {
-                    try
-                    {
-                        dto.ParentThumbImageTag = _imageProcessor.GetImageCacheTag(librarySeries, image);
-                        dto.ParentThumbItemId = librarySeries.Id.ToString("N", CultureInfo.InvariantCulture);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error");
-                    }
-                }
-
-                image = librarySeries.GetImageInfo(ImageType.Backdrop, 0);
-                if (image is not null)
-                {
-                    try
-                    {
-                        dto.ParentBackdropImageTags = new string[]
-                            {
-                                _imageProcessor.GetImageCacheTag(librarySeries, image)
-                            };
-                        dto.ParentBackdropItemId = librarySeries.Id.ToString("N", CultureInfo.InvariantCulture);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error");
-                    }
-                }
+                FillParentThumbFromSeries(dto, librarySeries);
+                FillParentBackdropFromSeries(dto, librarySeries);
             }
 
             var program = _libraryManager.GetItemList(new InternalItemsQuery
@@ -339,37 +311,83 @@ namespace Jellyfin.LiveTv
 
             if (program is not null)
             {
-                var image = program.GetImageInfo(ImageType.Primary, 0);
+                FillParentPrimaryFromProgram(dto, program);
+                FillParentBackdropFromProgram(dto, program);
+            }
+        }
+
+        private void FillParentThumbFromSeries(SeriesTimerInfoDto dto, BaseItem librarySeries)
+        {
+            var image = librarySeries.GetImageInfo(ImageType.Thumb, 0);
+            if (image is not null)
+            {
+                try
+                {
+                    dto.ParentThumbImageTag = _imageProcessor.GetImageCacheTag(librarySeries, image);
+                    dto.ParentThumbItemId = librarySeries.Id.ToString("N", CultureInfo.InvariantCulture);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error");
+                }
+            }
+        }
+
+        private void FillParentBackdropFromSeries(SeriesTimerInfoDto dto, BaseItem librarySeries)
+        {
+            var image = librarySeries.GetImageInfo(ImageType.Backdrop, 0);
+            if (image is not null)
+            {
+                try
+                {
+                    dto.ParentBackdropImageTags = new string[]
+                        {
+                            _imageProcessor.GetImageCacheTag(librarySeries, image)
+                        };
+                    dto.ParentBackdropItemId = librarySeries.Id.ToString("N", CultureInfo.InvariantCulture);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error");
+                }
+            }
+        }
+
+        private void FillParentPrimaryFromProgram(SeriesTimerInfoDto dto, BaseItem program)
+        {
+            var image = program.GetImageInfo(ImageType.Primary, 0);
+            if (image is not null)
+            {
+                try
+                {
+                    dto.ParentPrimaryImageTag = _imageProcessor.GetImageCacheTag(program, image);
+                    dto.ParentPrimaryImageItemId = program.Id;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "GetImageCacheTag raised an exception in LiveTvDtoService.FillImages.");
+                }
+            }
+        }
+
+        private void FillParentBackdropFromProgram(SeriesTimerInfoDto dto, BaseItem program)
+        {
+            if (dto.ParentBackdropImageTags is null || dto.ParentBackdropImageTags.Length == 0)
+            {
+                var image = program.GetImageInfo(ImageType.Backdrop, 0);
                 if (image is not null)
                 {
                     try
                     {
-                        dto.ParentPrimaryImageTag = _imageProcessor.GetImageCacheTag(program, image);
-                        dto.ParentPrimaryImageItemId = program.Id;
+                        dto.ParentBackdropImageTags = new[]
+                        {
+                                _imageProcessor.GetImageCacheTag(program, image)
+                        };
+                        dto.ParentBackdropItemId = program.Id.ToString("N", CultureInfo.InvariantCulture);
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogDebug(ex, "GetImageCacheTag raised an exception in LiveTvDtoService.FillImages.");
-                    }
-                }
-
-                if (dto.ParentBackdropImageTags is null || dto.ParentBackdropImageTags.Length == 0)
-                {
-                    image = program.GetImageInfo(ImageType.Backdrop, 0);
-                    if (image is not null)
-                    {
-                        try
-                        {
-                            dto.ParentBackdropImageTags = new[]
-                            {
-                                    _imageProcessor.GetImageCacheTag(program, image)
-                            };
-                            dto.ParentBackdropItemId = program.Id.ToString("N", CultureInfo.InvariantCulture);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogError(ex, "Error");
-                        }
+                        _logger.LogError(ex, "Error");
                     }
                 }
             }
