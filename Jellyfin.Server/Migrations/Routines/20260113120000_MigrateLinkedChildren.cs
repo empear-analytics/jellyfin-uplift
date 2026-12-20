@@ -183,19 +183,21 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
     private static LinkedChildType ParseLinkedChildType(JsonElement childElement)
     {
         var childType = LinkedChildType.Manual;
-        if (childElement.TryGetProperty("Type", out var typeProp))
+        if (!childElement.TryGetProperty("Type", out var typeProp))
         {
-            if (typeProp.ValueKind == JsonValueKind.Number)
+            return childType;
+        }
+
+        if (typeProp.ValueKind == JsonValueKind.Number)
+        {
+            childType = (LinkedChildType)typeProp.GetInt32();
+        }
+        else if (typeProp.ValueKind == JsonValueKind.String)
+        {
+            var typeStr = typeProp.GetString();
+            if (Enum.TryParse<LinkedChildType>(typeStr, out var parsedType))
             {
-                childType = (LinkedChildType)typeProp.GetInt32();
-            }
-            else if (typeProp.ValueKind == JsonValueKind.String)
-            {
-                var typeStr = typeProp.GetString();
-                if (Enum.TryParse<LinkedChildType>(typeStr, out var parsedType))
-                {
-                    childType = parsedType;
-                }
+                childType = parsedType;
             }
         }
 
