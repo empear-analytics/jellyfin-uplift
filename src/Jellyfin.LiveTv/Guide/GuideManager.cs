@@ -390,6 +390,30 @@ public class GuideManager : IGuideManager
         }
     }
 
+    private static bool UpdateChannelImage(LiveTvChannel item, ChannelInfo channelInfo, bool forceUpdate)
+    {
+        var currentPrimary = item.GetImageInfo(ImageType.Primary, 0);
+        var imageUrlIsNull = string.IsNullOrWhiteSpace(channelInfo.ImageUrl);
+
+        // Update channel image if image URL has changed
+        if (currentPrimary is null
+            || (!imageUrlIsNull && !string.Equals(currentPrimary.Path, channelInfo.ImageUrl, StringComparison.Ordinal)))
+        {
+            if (!string.IsNullOrWhiteSpace(channelInfo.ImagePath))
+            {
+                item.SetImagePath(ImageType.Primary, channelInfo.ImagePath);
+                forceUpdate = true;
+            }
+            else if (!imageUrlIsNull)
+            {
+                item.SetImagePath(ImageType.Primary, channelInfo.ImageUrl);
+                forceUpdate = true;
+            }
+        }
+
+        return forceUpdate;
+    }
+
     private async Task<LiveTvChannel> GetChannel(
         ChannelInfo channelInfo,
         string serviceName,
@@ -462,24 +486,7 @@ public class GuideManager : IGuideManager
 
         item.Name = channelInfo.Name;
 
-        var currentPrimary = item.GetImageInfo(ImageType.Primary, 0);
-        var imageUrlIsNull = string.IsNullOrWhiteSpace(channelInfo.ImageUrl);
-
-        // Update channel image if image URL has changed
-        if (currentPrimary is null
-            || (!imageUrlIsNull && !string.Equals(currentPrimary.Path, channelInfo.ImageUrl, StringComparison.Ordinal)))
-        {
-            if (!string.IsNullOrWhiteSpace(channelInfo.ImagePath))
-            {
-                item.SetImagePath(ImageType.Primary, channelInfo.ImagePath);
-                forceUpdate = true;
-            }
-            else if (!imageUrlIsNull)
-            {
-                item.SetImagePath(ImageType.Primary, channelInfo.ImageUrl);
-                forceUpdate = true;
-            }
-        }
+        forceUpdate = UpdateChannelImage(item, channelInfo, forceUpdate);
 
         if (isNew)
         {
