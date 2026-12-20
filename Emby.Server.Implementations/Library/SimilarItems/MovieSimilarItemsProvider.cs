@@ -144,21 +144,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             }
 
             // Phase 2: One access filter for all candidates
-            var filter = new InternalItemsQuery(query.User)
-            {
-                IncludeItemTypes = [.. includeItemTypes],
-                ExcludeItemIds = [.. query.ExcludeItemIds],
-                DtoOptions = dtoOptions,
-                EnableGroupByMetadataKey = true,
-                EnableTotalRecordCount = false,
-                IsMovie = true,
-                IsPlayed = false
-            };
-
-            if (query.User is not null)
-            {
-                _libraryManager.ConfigureUserAccess(filter, query.User);
-            }
+            var filter = CreateAccessFilter(query, includeItemTypes, dtoOptions);
 
             _queryHelpers.PrepareFilterQuery(filter);
             var baseQuery = _queryHelpers.PrepareItemQuery(context, filter);
@@ -222,6 +208,27 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
 
             return result;
         }
+    }
+
+    private InternalItemsQuery CreateAccessFilter(SimilarItemsQuery query, List<BaseItemKind> includeItemTypes, DtoOptions dtoOptions)
+    {
+        var filter = new InternalItemsQuery(query.User)
+        {
+            IncludeItemTypes = [.. includeItemTypes],
+            ExcludeItemIds = [.. query.ExcludeItemIds],
+            DtoOptions = dtoOptions,
+            EnableGroupByMetadataKey = true,
+            EnableTotalRecordCount = false,
+            IsMovie = true,
+            IsPlayed = false
+        };
+
+        if (query.User is not null)
+        {
+            _libraryManager.ConfigureUserAccess(filter, query.User);
+        }
+
+        return filter;
     }
 
     private static HashSet<Guid> CollectTopCandidateIds(Dictionary<Guid, Dictionary<Guid, int>> perSourceScores, int limit)
