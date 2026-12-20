@@ -2830,6 +2830,101 @@ branch). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use repor
 
 ---
 
+## Recipe TG - Move a Lookup-and-Guard Prefix Into a Try Helper
+
+**Use when:** CodeScene reports *Complex Method* (or *Bumpy Road Ahead*) on a method, usually a loop body,
+that starts with two or more guards that leave it (`continue;`, `return;` or one constant) after lookups that
+bind a local the rest of the method reads, and no second copy of the prefix exists for Recipe D to merge.
+
+**Not covered by:** Recipe D (Try-helper prefix), which needs two or more identical copies; Recipe CI, whose
+block writes no local read after it; Recipe EH, whose block is not a prefix that binds a local read later;
+Recipe ETO, whose original method already has an `out` parameter; Recipe TB, which splits the branches of a
+Try method.
+
+**How:**
+
+1. The prefix is the first statements of the method (or of the loop body), a run of lookups (`TryGetValue`,
+   `GetValueOrDefault`, an `as` cast) each followed by `if (<null test or failed lookup>) { continue; }`
+   (`return;`, or one constant), with nothing between them but the lookups.
+2. Move the prefix into a new `private static bool Try<Name>(<the values it reads>, out <T> x)` (instance
+   method when it reads an instance member), placed after the current method. `x` is the last local the
+   prefix binds that the rest of the method reads, declared `[NotNullWhen(true)] out T? x` for a reference
+   type and starting the helper with `x = null;` (`default` for a struct).
+3. Locals the prefix binds that nothing after it reads (the intermediate `id`) are declared inside the helper.
+4. Each guard's `continue;` becomes `return false;`; the end of the prefix is `return true;`.
+5. The prefix at the call site becomes `if (!Try<Name>(..., out var x)) { continue; }` (`return;` or the
+   same constant for a method), which leaves the same way the first failed guard left.
+6. The helper is `static` when it reads no instance member, takes at most four parameters, and the lookups
+   keep their order and arguments.
+
+**Only when:** the prefix contains no `await`, `ref` or `out` local and no side effect other than the
+lookups (the lookups are pure or the same calls run in the same order); exactly one local bound by the
+prefix is read afterwards; `x`'s null-state after the guards is the only fact the rest of the method uses
+(the helper returns `true` only when `x` is not null, which is exactly the original's
+fall-through state).
+
+**Before** (`NextUpService.CollectNextPlayed`):
+
+```csharp
+foreach (var seriesKey in query.SeriesKeys)
+{
+    if (!lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId))
+    {
+        continue;
+    }
+
+    var lastByDateEntity = lastWatchedEpisodes.GetValueOrDefault(lastByDateId);
+    if (lastByDateEntity is null)
+    {
+        continue;
+    }
+
+    // ... the rest reads lastByDateEntity
+```
+
+**After:**
+
+```csharp
+foreach (var seriesKey in query.SeriesKeys)
+{
+    if (!TryGetLastWatchedEpisode(lastWatchedByDateInfo, lastWatchedEpisodes, seriesKey, out var lastByDateEntity))
+    {
+        continue;
+    }
+
+    // ... the rest reads lastByDateEntity
+}
+
+private static bool TryGetLastWatchedEpisode(Dictionary<string, Guid> lastWatchedByDateInfo, Dictionary<Guid, BaseItemEntity> lastWatchedEpisodes, string seriesKey, [NotNullWhen(true)] out BaseItemEntity? lastByDateEntity)
+{
+    lastByDateEntity = null;
+    if (!lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId))
+    {
+        return false;
+    }
+
+    lastByDateEntity = lastWatchedEpisodes.GetValueOrDefault(lastByDateId);
+    if (lastByDateEntity is null)
+    {
+        return false;
+    }
+
+    return true;
+}
+```
+
+**Careful:** `x = null;` first is required (CS0177) and is the value the caller sees only when the call
+returned `false`, where the caller leaves the method or the iteration without reading `x`. In a file with
+`#nullable disable`, write `out T x` without `?`.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 30,000 random inputs
+(missing key, missing entity, null entity; an effect log of every surviving iteration): 0 failures.
+Measured on `NextUpService.CollectNextPlayed`: 9.63 to 9.68.
+
+**Provenance:** 2026-12-21, `NextUpService.CollectNextPlayed` (the anonymous-type candidates list keeps
+the loop body out of Recipes LB and LV). Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -3055,3 +3150,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe EA, step 8 (amendment): a block that is the last statement of a loop body may end some paths in `continue;` of that loop; each becomes `return false;` in the helper. | `HdHomerunManager.StartStreaming`: the target-setting block of the tuner loop returns on success and `continue`s after releasing the lock (9.09 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (an `async` loop with three earlier `continue` paths, an awaited release, a `finally`, an exception at a random await; result, log and a field assigned before the loop exit): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-21 | Recipe EH (amendment, step 8): a value-type sentinel form for a block of a `T?` method whose every `return e;` returns a `T`. | `MigrateLinkedChildren.ResolveChildIdFromPathOrLibraryItem` (`Guid?`; the relative-path block returns `idByAbsolutePath` on one path and falls through otherwise). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (null and rooted paths, null folders, random path maps, a `\0` path that throws, an effect log; result, exception type and log), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-21 | Nullable flow analysis, case 4 (amendment): a private instance predicate that null-checks fields of its own object carries `[MemberNotNullWhen(true, nameof(...))]` for exactly those fields. | `JellyfinMigrationService.RollbackMigrationAsync` (`_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null`, 8.15 to 8.41; the file is not `#nullable disable`). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (default and non-default tuples, null and non-null fields; result of the guarded body), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Recipe TG (new): a prefix of lookups and guards that leave the method or the iteration becomes a `Try` helper with a `[NotNullWhen(true)] out` value, called as `if (!TryX(..., out var x)) { continue; }`. | `NextUpService.CollectNextPlayed` (9.63 to 9.68): the loop body cannot move whole because its candidates are an anonymous-type list; Recipe D's Try prefix needs two copies. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (missing keys, missing and null entities; an effect log): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
