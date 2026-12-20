@@ -189,36 +189,11 @@ internal partial class MigrateLibraryDb
                 var users = operation.JellyfinDbContext.Users.AsNoTracking().ToArray();
                 var userIdBlacklist = new HashSet<int>();
 
+                var import = new UserDataImport(users, userIdBlacklist, legacyBaseItemWithUserKeys, baseItemIds);
+
                 foreach (var entity in queryResult)
                 {
-                    var userData = GetUserData(users, entity, userIdBlacklist, _logger);
-                    if (userData is null)
-                    {
-                        var userDataId = entity.GetString(0);
-                        var internalUserId = entity.GetInt32(1);
-
-                        if (!userIdBlacklist.Contains(internalUserId))
-                        {
-                            _logger.LogError("Was not able to migrate user data with key {0} because its id {InternalId} does not match any existing user.", userDataId, internalUserId);
-                            userIdBlacklist.Add(internalUserId);
-                        }
-
-                        continue;
-                    }
-
-                    if (!legacyBaseItemWithUserKeys.TryGetValue(userData.CustomDataKey!, out var refItem))
-                    {
-                        _logger.LogError("Was not able to migrate user data with key {0} because it does not reference a valid BaseItem.", entity.GetString(0));
-                        continue;
-                    }
-
-                    if (!baseItemIds.Contains(refItem.Id))
-                    {
-                        continue;
-                    }
-
-                    userData.ItemId = refItem.Id;
-                    operation.JellyfinDbContext.UserData.Add(userData);
+                    AddUserData(entity, operation, import);
                 }
             }
 
@@ -229,6 +204,38 @@ internal partial class MigrateLibraryDb
                 operation.JellyfinDbContext.SaveChanges();
             }
         }
+    }
+
+    private void AddUserData(SqliteDataReader entity, DatabaseMigrationStep operation, UserDataImport import)
+    {
+        var userData = GetUserData(import.Users, entity, import.UserIdBlacklist, _logger);
+        if (userData is null)
+        {
+            var userDataId = entity.GetString(0);
+            var internalUserId = entity.GetInt32(1);
+
+            if (!import.UserIdBlacklist.Contains(internalUserId))
+            {
+                _logger.LogError("Was not able to migrate user data with key {0} because its id {InternalId} does not match any existing user.", userDataId, internalUserId);
+                import.UserIdBlacklist.Add(internalUserId);
+            }
+
+            return;
+        }
+
+        if (!import.LegacyBaseItemWithUserKeys.TryGetValue(userData.CustomDataKey!, out var refItem))
+        {
+            _logger.LogError("Was not able to migrate user data with key {0} because it does not reference a valid BaseItem.", entity.GetString(0));
+            return;
+        }
+
+        if (!import.BaseItemIds.Contains(refItem.Id))
+        {
+            return;
+        }
+
+        userData.ItemId = refItem.Id;
+        operation.JellyfinDbContext.UserData.Add(userData);
     }
 
     private void MoveMediaStreamInfos(SqliteConnection connection, HashSet<Guid> baseItemIds)
@@ -443,4 +450,6 @@ internal partial class MigrateLibraryDb
             cmd.ExecuteNonQuery();
         }
     }
+
+    private readonly record struct UserDataImport(User[] Users, HashSet<int> UserIdBlacklist, Dictionary<string, BaseItemEntity> LegacyBaseItemWithUserKeys, HashSet<Guid> BaseItemIds);
 }
