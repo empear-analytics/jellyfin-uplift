@@ -77,12 +77,17 @@ namespace Emby.Naming.TV
                     info.EndingEpisodeNumber = result.EndingEpisodeNumber;
                 }
 
-                if (!string.IsNullOrEmpty(info.SeriesName)
-                    && (!info.EpisodeNumber.HasValue || info.EndingEpisodeNumber.HasValue))
+                if (IsSeriesAndEpisodeRangeKnown(info))
                 {
                     break;
                 }
             }
+        }
+
+        private static bool IsSeriesAndEpisodeRangeKnown(EpisodePathParserResult info)
+        {
+            return !string.IsNullOrEmpty(info.SeriesName)
+                && (!info.EpisodeNumber.HasValue || info.EndingEpisodeNumber.HasValue);
         }
     }
 }
