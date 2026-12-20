@@ -281,6 +281,15 @@ public class NetworkManager : INetworkManager, IDisposable
             logger.LogError(ex, "Error obtaining interfaces.");
         }
 
+        AddLoopbackFallbackIfEmpty(logger, interfaces, isIPv4Enabled, isIPv6Enabled);
+
+        logger.LogDebug("Discovered {NumberOfInterfaces} interfaces.", interfaces.Count);
+        logger.LogDebug("Interfaces addresses: {Addresses}", interfaces.OrderByDescending(s => s.AddressFamily == AddressFamily.InterNetwork).Select(s => s.Address.ToString()));
+        return interfaces;
+    }
+
+    private static void AddLoopbackFallbackIfEmpty(ILogger logger, List<IPData> interfaces, bool isIPv4Enabled, bool isIPv6Enabled)
+    {
         // If no interfaces are found, fallback to loopback interfaces.
         if (interfaces.Count == 0)
         {
@@ -296,10 +305,6 @@ public class NetworkManager : INetworkManager, IDisposable
                 interfaces.Add(new IPData(IPAddress.IPv6Loopback, NetworkConstants.IPv6RFC4291Loopback, "lo"));
             }
         }
-
-        logger.LogDebug("Discovered {NumberOfInterfaces} interfaces.", interfaces.Count);
-        logger.LogDebug("Interfaces addresses: {Addresses}", interfaces.OrderByDescending(s => s.AddressFamily == AddressFamily.InterNetwork).Select(s => s.Address.ToString()));
-        return interfaces;
     }
 
     /// <summary>
