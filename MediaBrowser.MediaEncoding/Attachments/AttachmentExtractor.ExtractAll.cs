@@ -73,7 +73,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
                 var failed = false;
 
-                if (exitCode != 0 && (hasVideoOrAudioStream || exitCode != 1))
+                if (IsExtractionFailure(exitCode, hasVideoOrAudioStream))
                 {
                     failed = true;
 
@@ -256,6 +256,11 @@ namespace MediaBrowser.MediaEncoding.Attachments
             }
 
             return failed;
+        }
+
+        private static bool IsExtractionFailure(int exitCode, bool hasVideoOrAudioStream)
+        {
+            return exitCode != 0 && (hasVideoOrAudioStream || exitCode != 1);
         }
     }
 }
