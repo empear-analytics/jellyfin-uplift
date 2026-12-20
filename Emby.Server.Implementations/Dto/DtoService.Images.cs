@@ -281,7 +281,7 @@ namespace Emby.Server.Implementations.Dto
 
         private void AddParentBackdropImages(BaseItemDto dto, BaseItem parent, ItemImageInfo[] allImages, int backdropLimit)
         {
-            if (backdropLimit > 0 && !((dto.BackdropImageTags is not null && dto.BackdropImageTags.Length > 0) || (dto.ParentBackdropImageTags is not null && dto.ParentBackdropImageTags.Length > 0)))
+            if (backdropLimit > 0 && !HasAnyBackdropImageTags(dto))
             {
                 var images = allImages.Where(i => i.Type == ImageType.Backdrop).Take(backdropLimit).ToList();
 
@@ -291,6 +291,11 @@ namespace Emby.Server.Implementations.Dto
                     dto.ParentBackdropImageTags = GetTagsAndFillBlurhashes(dto, parent, ImageType.Backdrop, images);
                 }
             }
+        }
+
+        private static bool HasAnyBackdropImageTags(BaseItemDto dto)
+        {
+            return (dto.BackdropImageTags is not null && dto.BackdropImageTags.Length > 0) || (dto.ParentBackdropImageTags is not null && dto.ParentBackdropImageTags.Length > 0);
         }
 
         private void AddPlaylistsViewParentPrimaryImage(BaseItemDto dto, BaseItem item, DtoOptions options)
