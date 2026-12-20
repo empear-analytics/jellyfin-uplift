@@ -77,6 +77,48 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
         var fullOperationTimer = new Stopwatch();
         fullOperationTimer.Start();
 
+        CleanupDatabase();
+
+        // notify the other migration to just silently abort because the fix has been applied here already.
+        ReseedFolderFlag.RerunGuardFlag = true;
+
+        var legacyBaseItemWithUserKeys = new Dictionary<string, BaseItemEntity>();
+        connection.Open();
+
+        var baseItemIds = new HashSet<Guid>();
+        MoveTypedBaseItems(connection, baseItemIds, legacyBaseItemWithUserKeys);
+
+        MoveItemValues(connection, baseItemIds);
+
+        MoveUserData(connection, baseItemIds, legacyBaseItemWithUserKeys);
+
+        MoveMediaStreamInfos(connection, baseItemIds);
+
+        MoveAttachmentStreamInfos(connection, baseItemIds);
+
+        MovePeople(connection, baseItemIds);
+
+        MoveChapters(connection, baseItemIds);
+
+        MoveAncestorIds(connection, baseItemIds);
+
+        connection.Close();
+
+        _logger.LogInformation("Migration of the Library.db done.");
+        _logger.LogInformation("Migrating Library db took {0}.", fullOperationTimer.Elapsed);
+
+        SqliteConnection.ClearAllPools();
+
+        CheckpointLibraryDb(libraryDbPath);
+
+        SqliteConnection.ClearAllPools();
+
+        _logger.LogInformation("Move {0} to {1}.", libraryDbPath, libraryDbPath + ".old");
+        File.Move(libraryDbPath, libraryDbPath + ".old", true);
+    }
+
+    private void CleanupDatabase()
+    {
         using (var operation = GetPreparedDbContext("Cleanup database"))
         {
             operation.JellyfinDbContext.AttachmentStreamInfos.ExecuteDelete();
@@ -89,14 +131,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             operation.JellyfinDbContext.Chapters.ExecuteDelete();
             operation.JellyfinDbContext.AncestorIds.ExecuteDelete();
         }
+    }
 
-        // notify the other migration to just silently abort because the fix has been applied here already.
-        ReseedFolderFlag.RerunGuardFlag = true;
-
-        var legacyBaseItemWithUserKeys = new Dictionary<string, BaseItemEntity>();
-        connection.Open();
-
-        var baseItemIds = new HashSet<Guid>();
+    private void MoveTypedBaseItems(SqliteConnection connection, HashSet<Guid> baseItemIds, Dictionary<string, BaseItemEntity> legacyBaseItemWithUserKeys)
+    {
         using (var operation = GetPreparedDbContext("Moving TypedBaseItem"))
         {
             IDictionary<Guid, (BaseItemEntity BaseItem, string[] Keys)> allItemsLookup = new Dictionary<Guid, (BaseItemEntity BaseItem, string[] Keys)>();
@@ -169,7 +207,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
 
             allItemsLookup.Clear();
         }
+    }
 
+    private void MoveItemValues(SqliteConnection connection, HashSet<Guid> baseItemIds)
+    {
         using (var operation = GetPreparedDbContext("Moving ItemValues"))
         {
             // do not migrate inherited types as they are now properly mapped in search and lookup.
@@ -219,7 +260,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
                 operation.JellyfinDbContext.SaveChanges();
             }
         }
+    }
 
+    private void MoveUserData(SqliteConnection connection, HashSet<Guid> baseItemIds, Dictionary<string, BaseItemEntity> legacyBaseItemWithUserKeys)
+    {
         using (var operation = GetPreparedDbContext("Moving UserData"))
         {
             var queryResult = connection.Query(
@@ -274,7 +318,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
                 operation.JellyfinDbContext.SaveChanges();
             }
         }
+    }
 
+    private void MoveMediaStreamInfos(SqliteConnection connection, HashSet<Guid> baseItemIds)
+    {
         using (var operation = GetPreparedDbContext("Moving MediaStreamInfos"))
         {
             const string mediaStreamQuery =
@@ -307,7 +354,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
                 operation.JellyfinDbContext.SaveChanges();
             }
         }
+    }
 
+    private void MoveAttachmentStreamInfos(SqliteConnection connection, HashSet<Guid> baseItemIds)
+    {
         using (var operation = GetPreparedDbContext("Moving AttachmentStreamInfos"))
         {
             const string mediaAttachmentQuery =
@@ -336,7 +386,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
                 operation.JellyfinDbContext.SaveChanges();
             }
         }
+    }
 
+    private void MovePeople(SqliteConnection connection, HashSet<Guid> baseItemIds)
+    {
         using (var operation = GetPreparedDbContext("Moving People"))
         {
             const string personsQuery =
@@ -397,7 +450,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
                 operation.JellyfinDbContext.SaveChanges();
             }
         }
+    }
 
+    private void MoveChapters(SqliteConnection connection, HashSet<Guid> baseItemIds)
+    {
         using (var operation = GetPreparedDbContext("Moving Chapters"))
         {
             const string chapterQuery =
@@ -425,7 +481,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
                 operation.JellyfinDbContext.SaveChanges();
             }
         }
+    }
 
+    private void MoveAncestorIds(SqliteConnection connection, HashSet<Guid> baseItemIds)
+    {
         using (var operation = GetPreparedDbContext("Moving AncestorIds"))
         {
             const string ancestorIdsQuery =
@@ -456,14 +515,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
                 operation.JellyfinDbContext.SaveChanges();
             }
         }
+    }
 
-        connection.Close();
-
-        _logger.LogInformation("Migration of the Library.db done.");
-        _logger.LogInformation("Migrating Library db took {0}.", fullOperationTimer.Elapsed);
-
-        SqliteConnection.ClearAllPools();
-
+    private void CheckpointLibraryDb(string libraryDbPath)
+    {
         using (var checkpointConnection = new SqliteConnection($"Filename={libraryDbPath}"))
         {
             checkpointConnection.Open();
@@ -471,11 +526,6 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
             cmd.ExecuteNonQuery();
         }
-
-        SqliteConnection.ClearAllPools();
-
-        _logger.LogInformation("Move {0} to {1}.", libraryDbPath, libraryDbPath + ".old");
-        File.Move(libraryDbPath, libraryDbPath + ".old", true);
     }
 
     private DatabaseMigrationStep GetPreparedDbContext(string operationName)
