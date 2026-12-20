@@ -135,11 +135,7 @@ namespace Jellyfin.Server.Migrations.Routines
                 return;
             }
 
-            var chromecastVersion = dto.CustomPrefs.TryGetValue("chromecastVersion", out var version)
-                                    && !string.IsNullOrEmpty(version)
-                ? state.ChromecastDict[version]
-                : ChromecastVersion.Stable;
-            dto.CustomPrefs.Remove("chromecastVersion");
+            var chromecastVersion = TakeChromecastVersion(dto, state);
 
             var displayPreferences = new DisplayPreferences(dtoUserId, itemId, client)
             {
@@ -191,6 +187,16 @@ namespace Jellyfin.Server.Migrations.Routines
             }
 
             dbContext.Add(displayPreferences);
+        }
+
+        private static ChromecastVersion TakeChromecastVersion(DisplayPreferencesDto dto, MigrationState state)
+        {
+            var chromecastVersion = dto.CustomPrefs.TryGetValue("chromecastVersion", out var version)
+                                    && !string.IsNullOrEmpty(version)
+                ? state.ChromecastDict[version]
+                : ChromecastVersion.Stable;
+            dto.CustomPrefs.Remove("chromecastVersion");
+            return chromecastVersion;
         }
 
         private readonly record struct MigrationState(HomeSectionType[] Defaults, Dictionary<string, ChromecastVersion> ChromecastDict, HashSet<string> DisplayPrefs, HashSet<string> CustomDisplayPrefs);
