@@ -1094,20 +1094,7 @@ public class NetworkManager : INetworkManager, IDisposable
                 .ToList();
         }
 
-        foreach (var data in validPublishedServerUrls)
-        {
-            // Get interface matching override subnet
-            var intf = _interfaces.OrderBy(x => x.Index).FirstOrDefault(x => NetworkUtils.SubnetContainsAddress(data.Data.Subnet, x.Address));
-
-            if (intf?.Address is not null
-                || (data.Data.AddressFamily == AddressFamily.InterNetwork && data.Data.Address.Equals(IPAddress.Any))
-                || (data.Data.AddressFamily == AddressFamily.InterNetworkV6 && data.Data.Address.Equals(IPAddress.IPv6Any)))
-            {
-                // If matching interface is found, use override
-                bindPreference = data.OverrideUri;
-                break;
-            }
-        }
+        bindPreference = FindMatchingOverrideUri(validPublishedServerUrls);
 
         if (string.IsNullOrEmpty(bindPreference))
         {
@@ -1128,6 +1115,32 @@ public class NetworkManager : INetworkManager, IDisposable
         }
 
         return true;
+    }
+
+    private string FindMatchingOverrideUri(List<PublishedServerUriOverride> validPublishedServerUrls)
+    {
+        var bindPreference = string.Empty;
+        foreach (var data in validPublishedServerUrls)
+        {
+            // Get interface matching override subnet
+            var intf = _interfaces.OrderBy(x => x.Index).FirstOrDefault(x => NetworkUtils.SubnetContainsAddress(data.Data.Subnet, x.Address));
+
+            if (IsUsableOverride(intf, data))
+            {
+                // If matching interface is found, use override
+                bindPreference = data.OverrideUri;
+                break;
+            }
+        }
+
+        return bindPreference;
+    }
+
+    private static bool IsUsableOverride(IPData? intf, PublishedServerUriOverride data)
+    {
+        return intf?.Address is not null
+            || (data.Data.AddressFamily == AddressFamily.InterNetwork && data.Data.Address.Equals(IPAddress.Any))
+            || (data.Data.AddressFamily == AddressFamily.InterNetworkV6 && data.Data.Address.Equals(IPAddress.IPv6Any));
     }
 
     /// <summary>
