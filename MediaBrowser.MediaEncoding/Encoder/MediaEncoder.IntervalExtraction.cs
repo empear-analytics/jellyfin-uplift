@@ -199,20 +199,8 @@ namespace MediaBrowser.MediaEncoding.Encoder
             return filterParam;
         }
 
-        private async Task<string> ExtractVideoImagesOnIntervalInternal(
-            string inputArg,
-            string filterParam,
-            string vidEncoder,
-            int? outputThreads,
-            int? qualityScale,
-            ProcessPriorityClass? priority,
-            CancellationToken cancellationToken)
+        private static EncoderQuality GetEncoderQuality(int? qualityScale, string vidEncoder)
         {
-            if (string.IsNullOrWhiteSpace(inputArg))
-            {
-                throw new InvalidOperationException("Empty or invalid input argument.");
-            }
-
             // ffmpeg qscale is a value from 1-31, with 1 being best quality and 31 being worst
             // jpeg quality is a value from 0-100, with 0 being worst quality and 100 being best
             var encoderQuality = Math.Clamp(qualityScale ?? 4, 1, 31);
@@ -239,6 +227,25 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 encoderQualityOption = "-qp_init:v ";
             }
 
+            return new EncoderQuality(encoderQuality, encoderQualityOption);
+        }
+
+        private async Task<string> ExtractVideoImagesOnIntervalInternal(
+            string inputArg,
+            string filterParam,
+            string vidEncoder,
+            int? outputThreads,
+            int? qualityScale,
+            ProcessPriorityClass? priority,
+            CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(inputArg))
+            {
+                throw new InvalidOperationException("Empty or invalid input argument.");
+            }
+
+            var quality = GetEncoderQuality(qualityScale, vidEncoder);
+
             // Output arguments
             var targetDirectory = Path.Combine(_configurationManager.ApplicationPaths.TempDirectory, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(targetDirectory);
@@ -252,7 +259,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 filterParam,
                 outputThreads.GetValueOrDefault(_threads),
                 vidEncoder,
-                encoderQualityOption + encoderQuality + " ",
+                quality.Option + quality.Value + " ",
                 vidEncoder.Contains("videotoolbox", StringComparison.InvariantCultureIgnoreCase) ? "-allow_sw 1 " : string.Empty, // allow_sw fallback for some intel macs
                 EncodingHelper.GetVideoSyncOption("0", EncoderVersion).Trim() + " ", // passthrough timestamp
                 "image2",
@@ -357,5 +364,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 return targetDirectory;
             }
         }
+
+        private readonly record struct EncoderQuality(int Value, string Option);
     }
 }
