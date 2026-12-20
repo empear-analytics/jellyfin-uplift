@@ -106,21 +106,7 @@ namespace MediaBrowser.Providers.MediaInfo
                         IncludeOwnedItems = true
                     };
 
-                    if (skipIfAudioTrackMatches)
-                    {
-                        query.HasNoAudioTrackWithLanguage = lang;
-                    }
-
-                    if (skipIfEmbeddedSubtitlesPresent)
-                    {
-                        // Exclude if it already has any subtitles of the same language
-                        query.HasNoSubtitleTrackWithLanguage = lang;
-                    }
-                    else
-                    {
-                        // Exclude if it already has external subtitles of the same language
-                        query.HasNoExternalSubtitleTrackWithLanguage = lang;
-                    }
+                    ApplyLanguageFilters(query, lang, skipIfAudioTrackMatches, skipIfEmbeddedSubtitlesPresent);
 
                     var videosByLanguage = _libraryManager.GetItemList(query);
 
@@ -158,6 +144,25 @@ namespace MediaBrowser.Providers.MediaInfo
                 percent /= videos.Count;
 
                 progress.Report(100 * percent);
+            }
+        }
+
+        private static void ApplyLanguageFilters(InternalItemsQuery query, string lang, bool skipIfAudioTrackMatches, bool skipIfEmbeddedSubtitlesPresent)
+        {
+            if (skipIfAudioTrackMatches)
+            {
+                query.HasNoAudioTrackWithLanguage = lang;
+            }
+
+            if (skipIfEmbeddedSubtitlesPresent)
+            {
+                // Exclude if it already has any subtitles of the same language
+                query.HasNoSubtitleTrackWithLanguage = lang;
+            }
+            else
+            {
+                // Exclude if it already has external subtitles of the same language
+                query.HasNoExternalSubtitleTrackWithLanguage = lang;
             }
         }
 
