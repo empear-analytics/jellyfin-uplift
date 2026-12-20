@@ -171,24 +171,7 @@ internal class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationRoutine
             var inEntry = false;
             while (reader.Read())
             {
-                if (reader.NodeType != XmlNodeType.Element)
-                {
-                    continue;
-                }
-
-                if (string.Equals(reader.Name, "PlaylistItem", StringComparison.Ordinal))
-                {
-                    inEntry = true;
-                }
-                else if (inEntry && string.Equals(reader.Name, "Path", StringComparison.Ordinal))
-                {
-                    inEntry = false;
-                    var value = reader.ReadElementContentAsString();
-                    if (!string.IsNullOrWhiteSpace(value))
-                    {
-                        paths.Add(value.Trim());
-                    }
-                }
+                inEntry = ReadEntryNode(reader, inEntry, paths);
             }
         }
         catch (Exception ex) when (ex is XmlException or IOException or UnauthorizedAccessException)
@@ -197,5 +180,29 @@ internal class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationRoutine
         }
 
         return paths;
+    }
+
+    private static bool ReadEntryNode(XmlReader reader, bool inEntry, List<string> paths)
+    {
+        if (reader.NodeType != XmlNodeType.Element)
+        {
+            return inEntry;
+        }
+
+        if (string.Equals(reader.Name, "PlaylistItem", StringComparison.Ordinal))
+        {
+            inEntry = true;
+        }
+        else if (inEntry && string.Equals(reader.Name, "Path", StringComparison.Ordinal))
+        {
+            inEntry = false;
+            var value = reader.ReadElementContentAsString();
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                paths.Add(value.Trim());
+            }
+        }
+
+        return inEntry;
     }
 }
