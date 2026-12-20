@@ -89,5 +89,18 @@ namespace Emby.Naming.TV
             return !string.IsNullOrEmpty(info.SeriesName)
                 && (!info.EpisodeNumber.HasValue || info.EndingEpisodeNumber.HasValue);
         }
+
+        private void FillExtendedInfo(string path, EpisodePathParserResult result)
+        {
+            FillAdditional(path, result);
+
+            if (!string.IsNullOrEmpty(result.SeriesName))
+            {
+                result.SeriesName = result.SeriesName
+                    .Trim()
+                    .Trim('_', '.', '-')
+                    .Trim();
+            }
+        }
     }
 }

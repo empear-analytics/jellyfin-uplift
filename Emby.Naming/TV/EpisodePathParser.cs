@@ -79,15 +79,7 @@ namespace Emby.Naming.TV
 
             if (result is not null && fillExtendedInfo)
             {
-                FillAdditional(path, result);
-
-                if (!string.IsNullOrEmpty(result.SeriesName))
-                {
-                    result.SeriesName = result.SeriesName
-                        .Trim()
-                        .Trim('_', '.', '-')
-                        .Trim();
-                }
+                FillExtendedInfo(path, result);
             }
 
             return result ?? new EpisodePathParserResult();
