@@ -500,8 +500,8 @@ public class LibraryStructureController : BaseJellyfinApiController
 
     private static void AddRewrittenValue(List<string> rewritten, string value, Guid parsed, bool isReplaced)
     {
-            var format = value.Contains('-', StringComparison.Ordinal) ? "D" : "N";
-            rewritten.Add(isReplaced ? parsed.ToString(format, CultureInfo.InvariantCulture) : value);
+        var format = value.Contains('-', StringComparison.Ordinal) ? "D" : "N";
+        rewritten.Add(isReplaced ? parsed.ToString(format, CultureInfo.InvariantCulture) : value);
     }
 
     private static bool IsMissingDirectory([NotNullWhen(false)] string? currentPath)
