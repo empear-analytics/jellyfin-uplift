@@ -87,18 +87,24 @@ namespace Emby.Naming.Book
             return match.Groups.TryGetValue(groupName, out Group? group) && group.Success && int.TryParse(group.Value, out value);
         }
 
+        private static bool TryGetIntSpanGroup(Match match, string groupName, out int value)
+        {
+            value = default;
+            return match.Groups.TryGetValue(groupName, out Group? group) && group.Success && int.TryParse(group.ValueSpan, out value);
+        }
+
         private static void FillFromNameGroup(Group nameGroup, BookFileNameParserResult result)
         {
             var comicMatch = ComicRegex().Match(nameGroup.Value.Trim());
 
             if (comicMatch.Success)
             {
-                if (comicMatch.Groups.TryGetValue("volume", out Group? volumeGroup) && volumeGroup.Success && int.TryParse(volumeGroup.ValueSpan, out var volume))
+                if (TryGetIntSpanGroup(comicMatch, "volume", out var volume))
                 {
                     result.ParentIndex = volume;
                 }
 
-                if (comicMatch.Groups.TryGetValue("chapter", out Group? chapterGroup) && chapterGroup.Success && int.TryParse(chapterGroup.ValueSpan, out var chapter))
+                if (TryGetIntSpanGroup(comicMatch, "chapter", out var chapter))
                 {
                     result.Index = chapter;
                 }
