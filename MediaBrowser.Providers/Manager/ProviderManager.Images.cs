@@ -124,7 +124,7 @@ namespace MediaBrowser.Providers.Manager
         /// <inheritdoc/>
         public Task SaveImage(BaseItem item, Stream source, string mimeType, ImageType type, int? imageIndex, CancellationToken cancellationToken)
         {
-            return new ImageSaver(_configurationManager, _libraryMonitor, _fileSystem, _logger).SaveImage(item, source, mimeType, type, imageIndex, cancellationToken);
+            return new ImageSaver(_configurationManager, _libraryMonitor, _fileSystem, _logger).SaveImage(item, source, mimeType, new ImageSaver.ImageSaveTarget(type, imageIndex, cancellationToken));
         }
 
         /// <inheritdoc/>
@@ -139,7 +139,7 @@ namespace MediaBrowser.Providers.Manager
             {
                 var fileStream = AsyncFile.OpenRead(source);
                 await new ImageSaver(_configurationManager, _libraryMonitor, _fileSystem, _logger)
-                    .SaveImage(item, fileStream, mimeType, type, imageIndex, saveLocallyWithMedia, cancellationToken)
+                    .SaveImage(item, fileStream, mimeType, new ImageSaver.ImageSaveOptions(type, imageIndex, saveLocallyWithMedia, cancellationToken))
                     .ConfigureAwait(false);
             }
             finally
