@@ -333,38 +333,7 @@ namespace MediaBrowser.Controller.Entities.TV
             {
                 if (SourceType == SourceType.Library || SourceType == SourceType.LiveTV)
                 {
-                    var libraryOptions = LibraryManager.GetLibraryOptions(this);
-                    if (libraryOptions.EnableEmbeddedEpisodeInfos && string.Equals(Container, "mp4", StringComparison.OrdinalIgnoreCase))
-                    {
-                        try
-                        {
-                            var mediaInfo = MediaEncoder.GetMediaInfo(
-                                new MediaInfoRequest
-                                {
-                                    MediaSource = GetMediaSources(false)[0],
-                                    MediaType = DlnaProfileType.Video
-                                },
-                                CancellationToken.None).GetAwaiter().GetResult();
-                            if (mediaInfo.ParentIndexNumber > 0)
-                            {
-                                ParentIndexNumber = mediaInfo.ParentIndexNumber;
-                            }
-
-                            if (mediaInfo.IndexNumber > 0)
-                            {
-                                IndexNumber = mediaInfo.IndexNumber;
-                            }
-
-                            if (!string.IsNullOrEmpty(mediaInfo.ShowName))
-                            {
-                                SeriesName = mediaInfo.ShowName;
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Logger.LogError(ex, "Error reading the episode information with ffprobe. Episode: {EpisodeInfo}", Path);
-                        }
-                    }
+                    ReadEmbeddedEpisodeInfo();
 
                     try
                     {
@@ -381,6 +350,42 @@ namespace MediaBrowser.Controller.Entities.TV
             }
 
             return hasChanges;
+        }
+
+        private void ReadEmbeddedEpisodeInfo()
+        {
+            var libraryOptions = LibraryManager.GetLibraryOptions(this);
+            if (libraryOptions.EnableEmbeddedEpisodeInfos && string.Equals(Container, "mp4", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    var mediaInfo = MediaEncoder.GetMediaInfo(
+                        new MediaInfoRequest
+                        {
+                            MediaSource = GetMediaSources(false)[0],
+                            MediaType = DlnaProfileType.Video
+                        },
+                        CancellationToken.None).GetAwaiter().GetResult();
+                    if (mediaInfo.ParentIndexNumber > 0)
+                    {
+                        ParentIndexNumber = mediaInfo.ParentIndexNumber;
+                    }
+
+                    if (mediaInfo.IndexNumber > 0)
+                    {
+                        IndexNumber = mediaInfo.IndexNumber;
+                    }
+
+                    if (!string.IsNullOrEmpty(mediaInfo.ShowName))
+                    {
+                        SeriesName = mediaInfo.ShowName;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "Error reading the episode information with ffprobe. Episode: {EpisodeInfo}", Path);
+                }
+            }
         }
     }
 }
