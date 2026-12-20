@@ -150,7 +150,7 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
         bool autoOrient = autoOrientation.AutoOrient;
         ImageOrientation? orientation = autoOrientation.Orientation;
 
-        if (options.HasDefaultOptions(originalImagePath, originalImageSize) && (!autoOrient || !options.RequiresAutoOrientation))
+        if (IsOriginalSufficient(options, originalImagePath, originalImageSize, autoOrient))
         {
             // Just spit out the original file if all the options are default
             return (originalImagePath, MimeTypes.GetMimeType(originalImagePath), dateModified);
@@ -202,6 +202,11 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
             _logger.LogError(ex, "Error encoding image");
             return (originalImagePath, MimeTypes.GetMimeType(originalImagePath), dateModified);
         }
+    }
+
+    private static bool IsOriginalSufficient(ImageProcessingOptions options, string originalImagePath, ImageDimensions? originalImageSize, bool autoOrient)
+    {
+        return options.HasDefaultOptions(originalImagePath, originalImageSize) && (!autoOrient || !options.RequiresAutoOrientation);
     }
 
     private static AutoOrientation GetAutoOrientation(BaseItem item)
