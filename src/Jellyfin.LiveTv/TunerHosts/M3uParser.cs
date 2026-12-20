@@ -180,9 +180,30 @@ namespace Jellyfin.LiveTv.TunerHosts
                 numberString = attributeValue;
             }
 
+            numberString = GetFallbackChannelNumber(attributes, nameInExtInf, numberString);
+
             if (!IsValidChannelNumber(numberString))
             {
-                if (attributes.TryGetValue("tvg-id", out attributeValue))
+                numberString = null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(numberString))
+            {
+                numberString = numberString.Trim();
+            }
+            else
+            {
+                numberString = GetChannelNumberFromUrl(mediaUrl);
+            }
+
+            return numberString;
+        }
+
+        private static string GetFallbackChannelNumber(Dictionary<string, string> attributes, ReadOnlySpan<char> nameInExtInf, string numberString)
+        {
+            if (!IsValidChannelNumber(numberString))
+            {
+                if (attributes.TryGetValue("tvg-id", out var attributeValue))
                 {
                     if (double.TryParse(attributeValue, CultureInfo.InvariantCulture, out _))
                     {
@@ -215,20 +236,6 @@ namespace Jellyfin.LiveTv.TunerHosts
                         }
                     }
                 }
-            }
-
-            if (!IsValidChannelNumber(numberString))
-            {
-                numberString = null;
-            }
-
-            if (!string.IsNullOrWhiteSpace(numberString))
-            {
-                numberString = numberString.Trim();
-            }
-            else
-            {
-                numberString = GetChannelNumberFromUrl(mediaUrl);
             }
 
             return numberString;
