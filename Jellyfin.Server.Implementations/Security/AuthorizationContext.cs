@@ -6,6 +6,7 @@ using System.Net;
 using System.Threading.Tasks;
 using Jellyfin.Data.Queries;
 using Jellyfin.Database.Implementations;
+using Jellyfin.Database.Implementations.Entities.Security;
 using Jellyfin.Extensions;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Configuration;
@@ -90,25 +91,7 @@ namespace Jellyfin.Server.Implementations.Security
                 auth.TryGetValue("Token", out token);
             }
 
-            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
-            {
-                token = headers["X-Emby-Token"];
-            }
-
-            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
-            {
-                token = headers["X-MediaBrowser-Token"];
-            }
-
-            if (string.IsNullOrEmpty(token))
-            {
-                token = queryString["ApiKey"];
-            }
-
-            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
-            {
-                token = queryString["api_key"];
-            }
+            token = ResolveToken(token, headers, queryString);
 
             var authInfo = new AuthorizationInfo
             {
@@ -135,53 +118,7 @@ namespace Jellyfin.Server.Implementations.Security
                 if (device is not null)
                 {
                     authInfo.IsAuthenticated = true;
-                    var updateToken = false;
-
-                    // TODO: Remove these checks for IsNullOrWhiteSpace
-                    if (string.IsNullOrWhiteSpace(authInfo.Client))
-                    {
-                        authInfo.Client = device.AppName;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
-                    {
-                        authInfo.DeviceId = device.DeviceId;
-                    }
-
-                    // Temporary. TODO - allow clients to specify that the token has been shared with a casting device
-                    var allowTokenInfoUpdate = !authInfo.Client.Contains("chromecast", StringComparison.OrdinalIgnoreCase);
-
-                    if (string.IsNullOrWhiteSpace(authInfo.Device))
-                    {
-                        authInfo.Device = device.DeviceName;
-                    }
-                    else if (!string.Equals(authInfo.Device, device.DeviceName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (allowTokenInfoUpdate)
-                        {
-                            updateToken = true;
-                            device.DeviceName = authInfo.Device;
-                        }
-                    }
-
-                    if (string.IsNullOrWhiteSpace(authInfo.Version))
-                    {
-                        authInfo.Version = device.AppVersion;
-                    }
-                    else if (!string.Equals(authInfo.Version, device.AppVersion, StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (allowTokenInfoUpdate)
-                        {
-                            updateToken = true;
-                            device.AppVersion = authInfo.Version;
-                        }
-                    }
-
-                    if ((DateTime.UtcNow - device.DateLastActivity).TotalMinutes > 3)
-                    {
-                        device.DateLastActivity = DateTime.UtcNow;
-                        updateToken = true;
-                    }
+                    var updateToken = SyncDeviceInfo(authInfo, device);
 
                     authInfo.User = _userManager.GetUserById(device.UserId);
 
@@ -195,30 +132,122 @@ namespace Jellyfin.Server.Implementations.Security
                     var key = await dbContext.ApiKeys.FirstOrDefaultAsync(apiKey => apiKey.AccessToken == token).ConfigureAwait(false);
                     if (key is not null)
                     {
-                        authInfo.IsAuthenticated = true;
-                        authInfo.Client = key.Name;
-                        authInfo.Token = key.AccessToken;
-                        if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
-                        {
-                            authInfo.DeviceId = _serverApplicationHost.SystemId;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(authInfo.Device))
-                        {
-                            authInfo.Device = _serverApplicationHost.Name;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(authInfo.Version))
-                        {
-                            authInfo.Version = _serverApplicationHost.ApplicationVersionString;
-                        }
-
-                        authInfo.IsApiKey = true;
+                        ApplyApiKey(authInfo, key);
                     }
                 }
 
                 return authInfo;
             }
+        }
+
+        private string? ResolveToken(string? token, IHeaderDictionary headers, IQueryCollection queryString)
+        {
+            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
+            {
+                token = headers["X-Emby-Token"];
+            }
+
+            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
+            {
+                token = headers["X-MediaBrowser-Token"];
+            }
+
+            if (string.IsNullOrEmpty(token))
+            {
+                token = queryString["ApiKey"];
+            }
+
+            if (_configurationManager.Configuration.EnableLegacyAuthorization && string.IsNullOrEmpty(token))
+            {
+                token = queryString["api_key"];
+            }
+
+            return token;
+        }
+
+        private static bool SyncDeviceInfo(AuthorizationInfo authInfo, Device device)
+        {
+            var updateToken = false;
+
+            // TODO: Remove these checks for IsNullOrWhiteSpace
+            if (string.IsNullOrWhiteSpace(authInfo.Client))
+            {
+                authInfo.Client = device.AppName;
+            }
+
+            if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
+            {
+                authInfo.DeviceId = device.DeviceId;
+            }
+
+            // Temporary. TODO - allow clients to specify that the token has been shared with a casting device
+            var allowTokenInfoUpdate = !authInfo.Client.Contains("chromecast", StringComparison.OrdinalIgnoreCase);
+
+            updateToken |= SyncDeviceNameAndVersion(authInfo, device, allowTokenInfoUpdate);
+
+            if ((DateTime.UtcNow - device.DateLastActivity).TotalMinutes > 3)
+            {
+                device.DateLastActivity = DateTime.UtcNow;
+                updateToken = true;
+            }
+
+            return updateToken;
+        }
+
+        private static bool SyncDeviceNameAndVersion(AuthorizationInfo authInfo, Device device, bool allowTokenInfoUpdate)
+        {
+            var updateToken = false;
+
+            if (string.IsNullOrWhiteSpace(authInfo.Device))
+            {
+                authInfo.Device = device.DeviceName;
+            }
+            else if (!string.Equals(authInfo.Device, device.DeviceName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (allowTokenInfoUpdate)
+                {
+                    updateToken = true;
+                    device.DeviceName = authInfo.Device;
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(authInfo.Version))
+            {
+                authInfo.Version = device.AppVersion;
+            }
+            else if (!string.Equals(authInfo.Version, device.AppVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                if (allowTokenInfoUpdate)
+                {
+                    updateToken = true;
+                    device.AppVersion = authInfo.Version;
+                }
+            }
+
+            return updateToken;
+        }
+
+        private void ApplyApiKey(AuthorizationInfo authInfo, ApiKey key)
+        {
+            authInfo.IsAuthenticated = true;
+            authInfo.Client = key.Name;
+            authInfo.Token = key.AccessToken;
+            if (string.IsNullOrWhiteSpace(authInfo.DeviceId))
+            {
+                authInfo.DeviceId = _serverApplicationHost.SystemId;
+            }
+
+            if (string.IsNullOrWhiteSpace(authInfo.Device))
+            {
+                authInfo.Device = _serverApplicationHost.Name;
+            }
+
+            if (string.IsNullOrWhiteSpace(authInfo.Version))
+            {
+                authInfo.Version = _serverApplicationHost.ApplicationVersionString;
+            }
+
+            authInfo.IsApiKey = true;
         }
 
         /// <summary>

@@ -62,56 +62,9 @@ public class ActivityManager : IActivityManager
                 u => u.Id,
                 (a, u) => new ExpandedActivityLog { ActivityLog = a, Username = u == null ? null : u.Username });
 
-            if (query.HasUserId is not null)
-            {
-                entries = entries.Where(e => e.ActivityLog.UserId.Equals(default) != query.HasUserId.Value);
-            }
-
-            if (query.MinDate is not null)
-            {
-                entries = entries.Where(e => e.ActivityLog.DateCreated >= query.MinDate.Value);
-            }
-
-            if (query.MaxDate is not null)
-            {
-                entries = entries.Where(e => e.ActivityLog.DateCreated <= query.MaxDate.Value);
-            }
-
-            if (!string.IsNullOrEmpty(query.Name))
-            {
-                entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.Name, $"%{query.Name}%"));
-            }
-
-            if (!string.IsNullOrEmpty(query.Overview))
-            {
-                entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.Overview, $"%{query.Overview}%"));
-            }
-
-            if (!string.IsNullOrEmpty(query.ShortOverview))
-            {
-                entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.ShortOverview, $"%{query.ShortOverview}%"));
-            }
-
-            if (!string.IsNullOrEmpty(query.Type))
-            {
-                entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.Type, $"%{query.Type}%"));
-            }
-
-            if (!query.ItemId.IsNullOrEmpty())
-            {
-                var itemId = query.ItemId.Value.ToString("N");
-                entries = entries.Where(e => e.ActivityLog.ItemId == itemId);
-            }
-
-            if (!string.IsNullOrEmpty(query.Username))
-            {
-                entries = entries.Where(e => EF.Functions.Like(e.Username, $"%{query.Username}%"));
-            }
-
-            if (query.Severity is not null)
-            {
-                entries = entries.Where(e => e.ActivityLog.LogSeverity == query.Severity);
-            }
+            entries = ApplyDateFilters(entries, query);
+            entries = ApplyTextFilters(entries, query);
+            entries = ApplyItemAndSeverityFilters(entries, query);
 
             return new QueryResult<ActivityLogEntry>(
                 query.Skip,
@@ -157,6 +110,72 @@ public class ActivityManager : IActivityManager
             Date = entry.DateCreated,
             Severity = entry.LogSeverity
         };
+    }
+
+    private static IQueryable<ExpandedActivityLog> ApplyDateFilters(IQueryable<ExpandedActivityLog> entries, ActivityLogQuery query)
+    {
+        if (query.HasUserId is not null)
+        {
+            entries = entries.Where(e => e.ActivityLog.UserId.Equals(default) != query.HasUserId.Value);
+        }
+
+        if (query.MinDate is not null)
+        {
+            entries = entries.Where(e => e.ActivityLog.DateCreated >= query.MinDate.Value);
+        }
+
+        if (query.MaxDate is not null)
+        {
+            entries = entries.Where(e => e.ActivityLog.DateCreated <= query.MaxDate.Value);
+        }
+
+        return entries;
+    }
+
+    private static IQueryable<ExpandedActivityLog> ApplyTextFilters(IQueryable<ExpandedActivityLog> entries, ActivityLogQuery query)
+    {
+        if (!string.IsNullOrEmpty(query.Name))
+        {
+            entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.Name, $"%{query.Name}%"));
+        }
+
+        if (!string.IsNullOrEmpty(query.Overview))
+        {
+            entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.Overview, $"%{query.Overview}%"));
+        }
+
+        if (!string.IsNullOrEmpty(query.ShortOverview))
+        {
+            entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.ShortOverview, $"%{query.ShortOverview}%"));
+        }
+
+        if (!string.IsNullOrEmpty(query.Type))
+        {
+            entries = entries.Where(e => EF.Functions.Like(e.ActivityLog.Type, $"%{query.Type}%"));
+        }
+
+        return entries;
+    }
+
+    private static IQueryable<ExpandedActivityLog> ApplyItemAndSeverityFilters(IQueryable<ExpandedActivityLog> entries, ActivityLogQuery query)
+    {
+        if (!query.ItemId.IsNullOrEmpty())
+        {
+            var itemId = query.ItemId.Value.ToString("N");
+            entries = entries.Where(e => e.ActivityLog.ItemId == itemId);
+        }
+
+        if (!string.IsNullOrEmpty(query.Username))
+        {
+            entries = entries.Where(e => EF.Functions.Like(e.Username, $"%{query.Username}%"));
+        }
+
+        if (query.Severity is not null)
+        {
+            entries = entries.Where(e => e.ActivityLog.LogSeverity == query.Severity);
+        }
+
+        return entries;
     }
 
     private IOrderedQueryable<ExpandedActivityLog> ApplyOrdering(IQueryable<ExpandedActivityLog> query, IReadOnlyCollection<(ActivityLogSortBy, SortOrder)>? sorting)
