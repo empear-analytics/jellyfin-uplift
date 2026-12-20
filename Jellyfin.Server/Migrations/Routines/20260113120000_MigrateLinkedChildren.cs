@@ -402,23 +402,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var accessiblePaths = new List<string>();
         var inaccessiblePaths = new List<string>();
 
-        foreach (var folder in virtualFolders)
-        {
-            foreach (var location in folder.Locations)
-            {
-                if (Directory.Exists(location) && Directory.EnumerateFileSystemEntries(location).Any())
-                {
-                    accessiblePaths.Add(location);
-                }
-                else
-                {
-                    inaccessiblePaths.Add(location);
-                    _logger.LogWarning(
-                        "Library location {Path} is inaccessible or empty, skipping file existence checks for items under this path.",
-                        location);
-                }
-            }
-        }
+        PartitionLibraryLocations(virtualFolders, accessiblePaths, inaccessiblePaths);
 
         var allLibraryPaths = accessiblePaths.Concat(inaccessiblePaths).ToList();
 
@@ -508,30 +492,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             // Otherwise: item is under an inaccessible location — skip (storage may be offline)
         }
 
-        if (skippedMissingLibraryItems > 0)
-        {
-            _logger.LogWarning(
-                "Keeping {Count} items whose library definition is missing from {Path}. Restore the definition or recreate the library; the items are kept meanwhile.",
-                skippedMissingLibraryItems,
-                _appPaths.DefaultUserViewsPath);
-        }
-
-        if (skippedUnrootedItems > 0)
-        {
-            if (allLibraryPaths.Count == 0)
-            {
-                _logger.LogWarning(
-                    "Keeping {Count} items that are outside every library location because this server resolved no library locations at all.",
-                    skippedUnrootedItems);
-            }
-            else
-            {
-                _logger.LogWarning(
-                    "Keeping {Count} items that are outside every library location because {LocationCount} library location(s) are currently unavailable.",
-                    skippedUnrootedItems,
-                    inaccessiblePaths.Count);
-            }
-        }
+        LogSkippedItems(skippedMissingLibraryItems, skippedUnrootedItems, allLibraryPaths.Count, inaccessiblePaths.Count);
 
         if (staleIds.Count == 0)
         {
@@ -549,6 +510,55 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var deleted = ResolveAndDeleteItems(staleIds, "items with missing files");
 
         _logger.LogInformation("Removed {Count} stale items.", deleted);
+    }
+
+    private void PartitionLibraryLocations(IReadOnlyList<VirtualFolderInfo> virtualFolders, List<string> accessiblePaths, List<string> inaccessiblePaths)
+    {
+        foreach (var folder in virtualFolders)
+        {
+            foreach (var location in folder.Locations)
+            {
+                if (Directory.Exists(location) && Directory.EnumerateFileSystemEntries(location).Any())
+                {
+                    accessiblePaths.Add(location);
+                }
+                else
+                {
+                    inaccessiblePaths.Add(location);
+                    _logger.LogWarning(
+                        "Library location {Path} is inaccessible or empty, skipping file existence checks for items under this path.",
+                        location);
+                }
+            }
+        }
+    }
+
+    private void LogSkippedItems(int skippedMissingLibraryItems, int skippedUnrootedItems, int allLibraryPathCount, int inaccessiblePathCount)
+    {
+        if (skippedMissingLibraryItems > 0)
+        {
+            _logger.LogWarning(
+                "Keeping {Count} items whose library definition is missing from {Path}. Restore the definition or recreate the library; the items are kept meanwhile.",
+                skippedMissingLibraryItems,
+                _appPaths.DefaultUserViewsPath);
+        }
+
+        if (skippedUnrootedItems > 0)
+        {
+            if (allLibraryPathCount == 0)
+            {
+                _logger.LogWarning(
+                    "Keeping {Count} items that are outside every library location because this server resolved no library locations at all.",
+                    skippedUnrootedItems);
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "Keeping {Count} items that are outside every library location because {LocationCount} library location(s) are currently unavailable.",
+                    skippedUnrootedItems,
+                    inaccessiblePathCount);
+            }
+        }
     }
 
     // Items under a library whose definition folder is gone. Their locations cannot be resolved, so
