@@ -9,6 +9,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Audio;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Lyrics;
+using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Globalization;
 using MediaBrowser.Model.Lyrics;
@@ -108,36 +109,7 @@ public class LyricScheduledTask : IScheduledTask
 
                     try
                     {
-                        if (audioItem.GetMediaStreams().All(s => s.Type != MediaStreamType.Lyric))
-                        {
-                            _logger.LogDebug("Searching for lyrics for {Path}", audioItem.Path);
-                            var lyricResults = await _lyricManager.SearchLyricsAsync(
-                                    new LyricSearchRequest
-                                    {
-                                        MediaPath = audioItem.Path,
-                                        SongName = audioItem.Name,
-                                        AlbumName = audioItem.Album,
-                                        AlbumArtistsNames = audioItem.AlbumArtists,
-                                        ArtistNames = audioItem.Artists,
-                                        Duration = audioItem.RunTimeTicks,
-                                        IsAutomated = true,
-                                        DisabledLyricFetchers = libraryOptions.DisabledLyricFetchers,
-                                        LyricFetcherOrder = libraryOptions.LyricFetcherOrder
-                                    },
-                                    cancellationToken)
-                                .ConfigureAwait(false);
-
-                            if (lyricResults.Count != 0)
-                            {
-                                _logger.LogDebug("Saving lyrics for {Path}", audioItem.Path);
-                                await _lyricManager.DownloadLyricsAsync(
-                                        audioItem,
-                                        libraryOptions,
-                                        lyricResults[0].Id,
-                                        cancellationToken)
-                                    .ConfigureAwait(false);
-                            }
-                        }
+                        await DownloadMissingLyricsAsync(audioItem, libraryOptions, cancellationToken).ConfigureAwait(false);
                     }
                     catch (Exception ex)
                     {
@@ -167,5 +139,39 @@ public class LyricScheduledTask : IScheduledTask
                 IntervalTicks = TimeSpan.FromHours(24).Ticks
             }
         ];
+    }
+
+    private async Task DownloadMissingLyricsAsync(Audio audioItem, LibraryOptions libraryOptions, CancellationToken cancellationToken)
+    {
+        if (audioItem.GetMediaStreams().All(s => s.Type != MediaStreamType.Lyric))
+        {
+            _logger.LogDebug("Searching for lyrics for {Path}", audioItem.Path);
+            var lyricResults = await _lyricManager.SearchLyricsAsync(
+                    new LyricSearchRequest
+                    {
+                        MediaPath = audioItem.Path,
+                        SongName = audioItem.Name,
+                        AlbumName = audioItem.Album,
+                        AlbumArtistsNames = audioItem.AlbumArtists,
+                        ArtistNames = audioItem.Artists,
+                        Duration = audioItem.RunTimeTicks,
+                        IsAutomated = true,
+                        DisabledLyricFetchers = libraryOptions.DisabledLyricFetchers,
+                        LyricFetcherOrder = libraryOptions.LyricFetcherOrder
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            if (lyricResults.Count != 0)
+            {
+                _logger.LogDebug("Saving lyrics for {Path}", audioItem.Path);
+                await _lyricManager.DownloadLyricsAsync(
+                        audioItem,
+                        libraryOptions,
+                        lyricResults[0].Id,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
     }
 }

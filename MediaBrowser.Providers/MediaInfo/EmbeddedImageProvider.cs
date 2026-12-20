@@ -24,7 +24,7 @@ namespace MediaBrowser.Providers.MediaInfo
     /// <summary>
     /// Uses <see cref="IMediaEncoder"/> to extract embedded images.
     /// </summary>
-    public class EmbeddedImageProvider : IDynamicImageProvider, IHasOrder
+    public partial class EmbeddedImageProvider : IDynamicImageProvider, IHasOrder
     {
         private static readonly string[] _primaryImageFileNames =
         {
@@ -119,13 +119,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 Protocol = item.PathProtocol ?? MediaProtocol.File,
             };
 
-            string[] imageFileNames = type switch
-            {
-                ImageType.Primary => _primaryImageFileNames,
-                ImageType.Backdrop => _backdropImageFileNames,
-                ImageType.Logo => _logoImageFileNames,
-                _ => Array.Empty<string>()
-            };
+            string[] imageFileNames = GetImageFileNames(type);
 
             if (imageFileNames.Length == 0)
             {
@@ -157,9 +151,7 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             // Extract first stream containing an element of imageFileNames
-            var imageStream = imageStreams
-                .FirstOrDefault(stream => !string.IsNullOrEmpty(stream.Comment)
-                    && imageFileNames.Any(name => stream.Comment.Contains(name, StringComparison.OrdinalIgnoreCase)));
+            var imageStream = FindImageStreamByComment(imageStreams, imageFileNames);
 
             // Primary type only: default to first image if none found by label
             if (imageStream is null)
@@ -175,15 +167,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            var format = imageStream.Codec switch
-            {
-                "bmp" => ImageFormat.Bmp,
-                "gif" => ImageFormat.Gif,
-                "mjpeg" => ImageFormat.Jpg,
-                "png" => ImageFormat.Png,
-                "webp" => ImageFormat.Webp,
-                _ => ImageFormat.Jpg
-            };
+            var format = GetCodecImageFormat(imageStream.Codec);
 
             string extractedImagePath =
                 await _mediaEncoder.ExtractVideoImage(item.Path, item.Container, mediaSource, imageStream, imageStream.Index, format, cancellationToken)
@@ -194,34 +178,6 @@ namespace MediaBrowser.Providers.MediaInfo
                 Format = format,
                 HasImage = true,
                 Path = extractedImagePath,
-                Protocol = MediaProtocol.File
-            };
-        }
-
-        private async Task<DynamicImageResponse> ExtractAttachment(Video item, MediaAttachment attachmentStream, MediaSourceInfo mediaSource, CancellationToken cancellationToken)
-        {
-            var extension = string.IsNullOrEmpty(attachmentStream.MimeType)
-                ? Path.GetExtension(attachmentStream.FileName)
-                : MimeTypes.ToExtension(attachmentStream.MimeType);
-
-            ImageFormat format = extension switch
-            {
-                ".bmp" => ImageFormat.Bmp,
-                ".gif" => ImageFormat.Gif,
-                ".png" => ImageFormat.Png,
-                ".webp" => ImageFormat.Webp,
-                _ => ImageFormat.Jpg
-            };
-
-            string extractedAttachmentPath =
-                await _mediaEncoder.ExtractVideoImage(item.Path, item.Container, mediaSource, null, attachmentStream.Index, format, cancellationToken)
-                    .ConfigureAwait(false);
-
-            return new DynamicImageResponse
-            {
-                Format = format,
-                HasImage = true,
-                Path = extractedAttachmentPath,
                 Protocol = MediaProtocol.File
             };
         }

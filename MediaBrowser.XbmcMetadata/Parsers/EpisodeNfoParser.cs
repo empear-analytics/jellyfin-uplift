@@ -171,32 +171,41 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                     break;
-                case "airsbefore_episode":
-                case "displayepisode":
+                case "showtitle":
+                    item.SeriesName = reader.ReadNormalizedString();
+                    break;
+                default:
+                    FetchAirsDataFromXmlNode(reader, itemResult);
+                    break;
+            }
+        }
+
+        private void FetchAirsDataFromXmlNode(XmlReader reader, MetadataResult<Episode> itemResult)
+        {
+            var item = itemResult.Item;
+
+            switch (reader.Name)
+            {
+                case "airsbefore_episode" or "displayepisode":
                     if (reader.TryReadInt(out var airsBeforeEpisode))
                     {
                         item.AirsBeforeEpisodeNumber = airsBeforeEpisode;
                     }
 
                     break;
-                case "airsafter_season":
-                case "displayafterseason":
+                case "airsafter_season" or "displayafterseason":
                     if (reader.TryReadInt(out var airsAfterSeason))
                     {
                         item.AirsAfterSeasonNumber = airsAfterSeason;
                     }
 
                     break;
-                case "airsbefore_season":
-                case "displayseason":
+                case "airsbefore_season" or "displayseason":
                     if (reader.TryReadInt(out var airsBeforeSeason))
                     {
                         item.AirsBeforeSeasonNumber = airsBeforeSeason;
                     }
 
-                    break;
-                case "showtitle":
-                    item.SeriesName = reader.ReadNormalizedString();
                     break;
                 default:
                     base.FetchDataFromXmlNode(reader, itemResult);

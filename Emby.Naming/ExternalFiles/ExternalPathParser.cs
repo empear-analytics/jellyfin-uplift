@@ -62,6 +62,11 @@ namespace Emby.Naming.ExternalFiles
                 return pathInfo;
             }
 
+            return ApplyFlagDelimiters(pathInfo, extraString);
+        }
+
+        private ExternalPathParserResult ApplyFlagDelimiters(ExternalPathParserResult pathInfo, string extraString)
+        {
             foreach (var separator in _namingOptions.MediaFlagDelimiters)
             {
                 var languageString = extraString;
@@ -103,10 +108,15 @@ namespace Emby.Naming.ExternalFiles
                     languageString = languageString[..lastSeparator];
                 }
 
-                pathInfo.Title = titleString.Length >= SeparatorLength ? titleString[SeparatorLength..] : null;
+                pathInfo.Title = GetTitleWithoutSeparator(titleString, SeparatorLength);
             }
 
             return pathInfo;
+        }
+
+        private static string? GetTitleWithoutSeparator(string titleString, int separatorLength)
+        {
+            return titleString.Length >= separatorLength ? titleString[separatorLength..] : null;
         }
 
         private bool IsUnsupportedExtension(bool isVobSubIndex, ReadOnlySpan<char> extension)
