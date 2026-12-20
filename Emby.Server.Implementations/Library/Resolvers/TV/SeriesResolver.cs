@@ -87,7 +87,17 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
                     };
                 }
             }
-            else if (collectionType is null)
+            else
+            {
+                return ResolveUntypedCollection(args, seriesInfo, collectionType);
+            }
+
+            return null;
+        }
+
+        private Series ResolveUntypedCollection(ItemResolveArgs args, SeriesInfo seriesInfo, CollectionType? collectionType)
+        {
+            if (collectionType is null)
             {
                 if (args.ContainsFileSystemEntryByName("tvshow.nfo"))
                 {
