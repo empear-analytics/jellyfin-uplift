@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 using Jellyfin.Data;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Controller.Authentication;
 using MediaBrowser.Controller.Library;
@@ -64,15 +66,20 @@ public class SessionInfoWebSocketListener : BasePeriodicWebSocketListener<IEnume
         var sessions = _sessionManager.Sessions;
 
         // For non-admin users, filter the sessions to only include their own sessions
-        if (connection.AuthorizationInfo?.User is not null &&
-            !connection.AuthorizationInfo.IsApiKey &&
-            !connection.AuthorizationInfo.User.HasPermission(PermissionKind.IsAdministrator))
+        if (IsNonAdministratorUser(connection.AuthorizationInfo.User, connection.AuthorizationInfo.IsApiKey))
         {
             var userId = connection.AuthorizationInfo.User.Id;
             sessions = sessions.Where(s => s.UserId.Equals(userId) || s.ContainsUser(userId));
         }
 
         return Task.FromResult(sessions.Select(_sessionManager.ToSessionInfoDto));
+    }
+
+    private static bool IsNonAdministratorUser([NotNullWhen(true)] User? user, bool isApiKey)
+    {
+        return user is not null &&
+            !isApiKey &&
+            !user.HasPermission(PermissionKind.IsAdministrator);
     }
 
     /// <inheritdoc />
