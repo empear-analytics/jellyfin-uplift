@@ -450,17 +450,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
         process.Exited += (_, _) => OnFfMpegProcessExited(process, transcodingJob, state);
 
-        try
-        {
-            process.Start();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error starting FFmpeg");
-            OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
-
-            throw;
-        }
+        StartFfMpegProcess(process, outputPath, transcodingJobType, state);
 
         _logger.LogDebug("Launched FFmpeg process");
         state.TranscodingJob = transcodingJob;
@@ -555,6 +545,21 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
         }
 
         return logFilePrefix;
+    }
+
+    private void StartFfMpegProcess(Process process, string outputPath, TranscodingJobType transcodingJobType, StreamState state)
+    {
+        try
+        {
+            process.Start();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error starting FFmpeg");
+            OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
+
+            throw;
+        }
     }
 
     private void StartThrottler(StreamState state, TranscodingJob transcodingJob)
