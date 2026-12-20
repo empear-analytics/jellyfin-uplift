@@ -100,35 +100,7 @@ internal class JellyfinMigrationService
             : new ServerConfiguration();
         if (!serverConfig.IsStartupWizardCompleted || startupOptions.StartupMode is Configuration.StartupMode.SeedSystem)
         {
-            logger.LogInformation("System initialization detected. Seed data. Startup mode is: {StartupMode}", startupOptions.StartupMode ?? Configuration.StartupMode.MediaServer);
-            var flatApplyMigrations = Migrations.SelectMany(e => e.Where(f => !f.Metadata.RunMigrationOnSetup)).ToArray();
-
-            var dbContext = await _dbContextFactory.CreateDbContextAsync().ConfigureAwait(false);
-            await using (dbContext.ConfigureAwait(false))
-            {
-                var databaseCreator = dbContext.Database.GetService<IDatabaseCreator>() as IRelationalDatabaseCreator
-                    ?? throw new InvalidOperationException("Jellyfin does only support relational databases.");
-                if (!await databaseCreator.ExistsAsync().ConfigureAwait(false))
-                {
-                    await databaseCreator.CreateAsync().ConfigureAwait(false);
-                }
-
-                var historyRepository = dbContext.GetService<IHistoryRepository>();
-
-                await historyRepository.CreateIfNotExistsAsync().ConfigureAwait(false);
-                var appliedMigrations = await dbContext.Database.GetAppliedMigrationsAsync().ConfigureAwait(false);
-                var startupScripts = flatApplyMigrations
-                    .Where(e => !appliedMigrations.Any(f => f != e.BuildCodeMigrationId()))
-                    .Select(e => (Migration: e.Metadata, Script: historyRepository.GetInsertScript(new HistoryRow(e.BuildCodeMigrationId(), GetJellyfinVersion()))))
-                    .ToArray();
-                foreach (var item in startupScripts)
-                {
-                    logger.LogInformation("Seed migration {Key}-{Name}.", item.Migration.Key, item.Migration.Name);
-                    await dbContext.Database.ExecuteSqlRawAsync(item.Script).ConfigureAwait(false);
-                }
-            }
-
-            logger.LogInformation("Migration system initialisation completed.");
+            await SeedMigrationHistoryAsync(logger, startupOptions).ConfigureAwait(false);
         }
         else
         {
@@ -145,48 +117,86 @@ internal class JellyfinMigrationService
             var migrationOptions = File.Exists(migrationConfigPath)
                  ? (MigrationOptions)xmlSerializer.DeserializeFromFile(typeof(MigrationOptions), migrationConfigPath)!
                  : null;
-            if (migrationOptions is not null && migrationOptions.Applied.Count > 0)
+            await MigrateLegacyMigrationOptionsAsync(logger, migrationOptions, migrationConfigPath).ConfigureAwait(false);
+        }
+    }
+
+    private async Task SeedMigrationHistoryAsync(ILogger logger, StartupOptions startupOptions)
+    {
+        logger.LogInformation("System initialization detected. Seed data. Startup mode is: {StartupMode}", startupOptions.StartupMode ?? Configuration.StartupMode.MediaServer);
+        var flatApplyMigrations = Migrations.SelectMany(e => e.Where(f => !f.Metadata.RunMigrationOnSetup)).ToArray();
+
+        var dbContext = await _dbContextFactory.CreateDbContextAsync().ConfigureAwait(false);
+        await using (dbContext.ConfigureAwait(false))
+        {
+            var databaseCreator = dbContext.Database.GetService<IDatabaseCreator>() as IRelationalDatabaseCreator
+                ?? throw new InvalidOperationException("Jellyfin does only support relational databases.");
+            if (!await databaseCreator.ExistsAsync().ConfigureAwait(false))
             {
-                logger.LogInformation("Old migration style migration.xml detected. Migrate now.");
-                try
+                await databaseCreator.CreateAsync().ConfigureAwait(false);
+            }
+
+            var historyRepository = dbContext.GetService<IHistoryRepository>();
+
+            await historyRepository.CreateIfNotExistsAsync().ConfigureAwait(false);
+            var appliedMigrations = await dbContext.Database.GetAppliedMigrationsAsync().ConfigureAwait(false);
+            var startupScripts = flatApplyMigrations
+                .Where(e => !appliedMigrations.Any(f => f != e.BuildCodeMigrationId()))
+                .Select(e => (Migration: e.Metadata, Script: historyRepository.GetInsertScript(new HistoryRow(e.BuildCodeMigrationId(), GetJellyfinVersion()))))
+                .ToArray();
+            foreach (var item in startupScripts)
+            {
+                logger.LogInformation("Seed migration {Key}-{Name}.", item.Migration.Key, item.Migration.Name);
+                await dbContext.Database.ExecuteSqlRawAsync(item.Script).ConfigureAwait(false);
+            }
+        }
+
+        logger.LogInformation("Migration system initialisation completed.");
+    }
+
+    private async Task MigrateLegacyMigrationOptionsAsync(ILogger logger, MigrationOptions? migrationOptions, string migrationConfigPath)
+    {
+        if (migrationOptions is not null && migrationOptions.Applied.Count > 0)
+        {
+            logger.LogInformation("Old migration style migration.xml detected. Migrate now.");
+            try
+            {
+                var dbContext = await _dbContextFactory.CreateDbContextAsync().ConfigureAwait(false);
+                await using (dbContext.ConfigureAwait(false))
                 {
-                    var dbContext = await _dbContextFactory.CreateDbContextAsync().ConfigureAwait(false);
-                    await using (dbContext.ConfigureAwait(false))
+                    var historyRepository = dbContext.GetService<IHistoryRepository>();
+                    var appliedMigrations = await dbContext.Database.GetAppliedMigrationsAsync().ConfigureAwait(false);
+                    var lastOldAppliedMigration = Migrations
+                        .SelectMany(e => e.Where(e => e.Metadata.Key is not null)) // only consider migrations that have the key set as its the reference marker for legacy migrations.
+                        .Where(e => migrationOptions.Applied.Any(f => f.Id.Equals(e.Metadata.Key!.Value)))
+                        .Where(e => !appliedMigrations.Contains(e.BuildCodeMigrationId()))
+                        .OrderBy(e => e.BuildCodeMigrationId())
+                        .Last(); // this is the latest migration applied in the old migration.xml
+
+                    IReadOnlyList<CodeMigration> oldMigrations = [
+                        .. Migrations
+                        .SelectMany(e => e)
+                        .OrderBy(e => e.BuildCodeMigrationId())
+                        .TakeWhile(e => e.BuildCodeMigrationId() != lastOldAppliedMigration.BuildCodeMigrationId()),
+                        lastOldAppliedMigration
+                    ];
+                    // those are all migrations that had to run in the old migration system, even if not noted in the migration.xml file.
+
+                    var startupScripts = oldMigrations.Select(e => (Migration: e.Metadata, Script: historyRepository.GetInsertScript(new HistoryRow(e.BuildCodeMigrationId(), GetJellyfinVersion()))));
+                    foreach (var item in startupScripts)
                     {
-                        var historyRepository = dbContext.GetService<IHistoryRepository>();
-                        var appliedMigrations = await dbContext.Database.GetAppliedMigrationsAsync().ConfigureAwait(false);
-                        var lastOldAppliedMigration = Migrations
-                            .SelectMany(e => e.Where(e => e.Metadata.Key is not null)) // only consider migrations that have the key set as its the reference marker for legacy migrations.
-                            .Where(e => migrationOptions.Applied.Any(f => f.Id.Equals(e.Metadata.Key!.Value)))
-                            .Where(e => !appliedMigrations.Contains(e.BuildCodeMigrationId()))
-                            .OrderBy(e => e.BuildCodeMigrationId())
-                            .Last(); // this is the latest migration applied in the old migration.xml
-
-                        IReadOnlyList<CodeMigration> oldMigrations = [
-                            .. Migrations
-                            .SelectMany(e => e)
-                            .OrderBy(e => e.BuildCodeMigrationId())
-                            .TakeWhile(e => e.BuildCodeMigrationId() != lastOldAppliedMigration.BuildCodeMigrationId()),
-                            lastOldAppliedMigration
-                        ];
-                        // those are all migrations that had to run in the old migration system, even if not noted in the migration.xml file.
-
-                        var startupScripts = oldMigrations.Select(e => (Migration: e.Metadata, Script: historyRepository.GetInsertScript(new HistoryRow(e.BuildCodeMigrationId(), GetJellyfinVersion()))));
-                        foreach (var item in startupScripts)
-                        {
-                            logger.LogInformation("Migrate migration {Key}-{Name}.", item.Migration.Key, item.Migration.Name);
-                            await dbContext.Database.ExecuteSqlRawAsync(item.Script).ConfigureAwait(false);
-                        }
-
-                        logger.LogInformation("Rename old migration.xml to migration.xml.backup");
-                        File.Move(migrationConfigPath, Path.ChangeExtension(migrationConfigPath, ".xml.backup"), true);
+                        logger.LogInformation("Migrate migration {Key}-{Name}.", item.Migration.Key, item.Migration.Name);
+                        await dbContext.Database.ExecuteSqlRawAsync(item.Script).ConfigureAwait(false);
                     }
+
+                    logger.LogInformation("Rename old migration.xml to migration.xml.backup");
+                    File.Move(migrationConfigPath, Path.ChangeExtension(migrationConfigPath, ".xml.backup"), true);
                 }
-                catch (Exception ex)
-                {
-                    logger.LogCritical(ex, "Failed to apply migrations");
-                    throw;
-                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogCritical(ex, "Failed to apply migrations");
+                throw;
             }
         }
     }
