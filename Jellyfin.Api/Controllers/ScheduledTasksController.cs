@@ -45,9 +45,17 @@ public class ScheduledTasksController : BaseJellyfinApiController
 
         foreach (var task in tasks)
         {
-            if (IsExcludedByFilters(task, isHidden, isEnabled))
+            if (task.ScheduledTask is IConfigurableScheduledTask scheduledTask)
             {
-                continue;
+                if (isHidden.HasValue && isHidden.Value != scheduledTask.IsHidden)
+                {
+                    continue;
+                }
+
+                if (isEnabled.HasValue && isEnabled.Value != scheduledTask.IsEnabled)
+                {
+                    continue;
+                }
             }
 
             yield return ScheduledTaskHelpers.GetTaskInfo(task);
@@ -89,7 +97,16 @@ public class ScheduledTasksController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult StartTask([FromRoute, Required] string taskId)
     {
-        return RunOnTask(taskId, task => _taskManager.Execute(task, new TaskOptions()));
+        var task = _taskManager.ScheduledTasks.FirstOrDefault(o =>
+            o.Id.Equals(taskId, StringComparison.OrdinalIgnoreCase));
+
+        if (task is null)
+        {
+            return NotFound();
+        }
+
+        _taskManager.Execute(task, new TaskOptions());
+        return NoContent();
     }
 
     /// <summary>
@@ -104,7 +121,16 @@ public class ScheduledTasksController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult StopTask([FromRoute, Required] string taskId)
     {
-        return RunOnTask(taskId, task => _taskManager.Cancel(task));
+        var task = _taskManager.ScheduledTasks.FirstOrDefault(o =>
+            o.Id.Equals(taskId, StringComparison.OrdinalIgnoreCase));
+
+        if (task is null)
+        {
+            return NotFound();
+        }
+
+        _taskManager.Cancel(task);
+        return NoContent();
     }
 
     /// <summary>
@@ -122,38 +148,14 @@ public class ScheduledTasksController : BaseJellyfinApiController
         [FromRoute, Required] string taskId,
         [FromBody, Required] TaskTriggerInfo[] triggerInfos)
     {
-        return RunOnTask(taskId, task => task.Triggers = triggerInfos);
-    }
-
-    private ActionResult RunOnTask(string taskId, Action<IScheduledTaskWorker> action)
-    {
         var task = _taskManager.ScheduledTasks.FirstOrDefault(o =>
             o.Id.Equals(taskId, StringComparison.OrdinalIgnoreCase));
-
         if (task is null)
         {
             return NotFound();
         }
 
-        action(task);
+        task.Triggers = triggerInfos;
         return NoContent();
-    }
-
-    private static bool IsExcludedByFilters(IScheduledTaskWorker task, bool? isHidden, bool? isEnabled)
-    {
-        if (task.ScheduledTask is IConfigurableScheduledTask scheduledTask)
-        {
-            if (isHidden.HasValue && isHidden.Value != scheduledTask.IsHidden)
-            {
-                return true;
-            }
-
-            if (isEnabled.HasValue && isEnabled.Value != scheduledTask.IsEnabled)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
