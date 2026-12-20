@@ -1948,6 +1948,85 @@ Recipes E and ET could not reach). Added by a task agent (Claude Code, Claude So
 
 ---
 
+## Recipe PA - Replace Guarded Identical Actions by a Predicate
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* on a method whose `if` / `else if` chain (or
+`switch`) holds branches that each contain one nested `if (c) { A }` with the same action `A`, so every
+branch is a bump and Recipe XL would only move the chain.
+
+**Not covered by:** Recipe XL, which moves the tail of a chain but keeps the nested `if`s (the bumps
+move with it); Recipe P, which names a condition that already stands alone; Recipe EH, whose block
+leaves the method with `return` instead of performing an action on the paths that match.
+
+**How:**
+
+1. The method (the `void` method that holds the chain, or the chain moved there by Recipe E) keeps its
+   name and gets one new `private` method `bool IsFooMet(...)` that takes the values the chain's
+   conditions read.
+2. In `IsFooMet` each branch becomes `if (<outer condition>) { return <inner condition>; }`, in the
+   chain's order, and the method ends with `return false;`.
+3. The original method body becomes `if (IsFooMet(...)) { A }`.
+4. A branch of the chain that does not have the shape `if (c) { A }` with the same `A` stays out
+   of the chain as it is: the chain is cut at that branch (Recipe XL).
+
+**Only when:** every branch holds exactly one nested `if` and nothing else, the `A` of all branches is
+the same statement (same text, same arguments), the outer conditions are the chain's own (each is
+evaluated at most once, in order, as before), the helper has at most four parameters (or a Recipe
+CX context), and the original has no final `else`.
+
+**Before** (`SyncPlayAccessHandler`, `HandleGroupRequirement`):
+
+```csharp
+if (requirement.RequiredAccess == SyncPlayAccessRequirementType.CreateGroup)
+{
+    if (user.SyncPlayAccess == SyncPlayUserAccessType.CreateAndJoinGroups)
+    {
+        context.Succeed(requirement);
+    }
+}
+else if (requirement.RequiredAccess == SyncPlayAccessRequirementType.JoinGroup)
+{
+    if (CanJoinGroups(user))
+    {
+        context.Succeed(requirement);
+    }
+}
+// ... one more branch
+```
+
+**After:**
+
+```csharp
+if (IsGroupRequirementMet(requirement, user, userId))
+{
+    context.Succeed(requirement);
+}
+
+private bool IsGroupRequirementMet(SyncPlayAccessRequirement requirement, User user, Guid userId)
+{
+    if (requirement.RequiredAccess == SyncPlayAccessRequirementType.CreateGroup)
+    {
+        return user.SyncPlayAccess == SyncPlayUserAccessType.CreateAndJoinGroups;
+    }
+    // ... the other branches, then
+    return false;
+}
+```
+
+**Careful:** when an outer condition is true and its inner condition is false the original does nothing
+and does not look at later branches; the helper returns the inner condition's value, so it does not either.
+Each condition is evaluated exactly as often as before. The action `A` now runs after the helper
+returns, with no statement in between.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 20,000 random inputs
+(three branches with non-exclusive outer conditions, an effect log of every condition evaluated and
+every action): 0 failures. Measured on `SyncPlayAccessHandler.HandleGroupRequirement`: 9.84 to 10.00.
+
+**Provenance:** 2026-12-20, `SyncPlayAccessHandler.HandleGroupRequirement` (Bumpy Road Ahead, three bumps,
+which Recipes XL and EH did not reach). Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2152,3 +2231,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe D (amendment): copies that differ in one statement on a field or on `this` merge into a private instance helper taking an `Action<T>`; the lambda captures `this`. | `PluginsController.EnablePlugin`, `DisablePlugin`, `UninstallPluginByVersion`: 9.09 to 9.38. Compared with the originals on 20,000 random inputs times three actions (known and unknown ids, a throwing action; 60,000 comparisons of result, exception and effect log), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. It builds on the existing D text (lane D's Try-helper form stays as it is). |
 | 2026-12-20 | Recipe D (amendment): text for the identical lookup-and-guard prefix as a Try-helper with one or more `[NotNullWhen(true)] out` values, which may also assign a parameter of the prefix. | `UserLibraryController` (eight actions starting with the same user and item lookups and two `NotFound()` guards). Compared with the originals on 20,000 random inputs (null and empty ids, known and unknown users and items; result and effect log), 0 failures; compiled under warnings as errors. Builds on, and does not replace, lane D's row. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe EH (amendment): step 3 also admits a block whose every `return` returns the same result-building expression (`NotFound()`, `new ContentResult()`), evaluated at the call site. | `ImageController.GetImageResult` (the not-modified checks, `return new ContentResult();` twice) and `EnvironmentController.ValidatePath`. Compared with the originals on 20,000 random inputs (branch flags and counters, effect log including the evaluation of the returned expression), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe PA (new): a chain of branches that each hold one nested `if (c) { A }` with the same action becomes a predicate returning the inner conditions, and the original runs `A` once. | `SyncPlayAccessHandler.HandleGroupRequirement`: Bumpy Road Ahead (3 bumps), 9.84 to 10.00. Compiled under warnings as errors and compared with the original on 20,000 random inputs (non-exclusive outer conditions, effect log of every evaluation and action), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
