@@ -486,6 +486,11 @@ internal partial class MigrateLibraryDb
             entity.Album = album;
         }
 
+        return ApplyItemAudioLevelsAndFlags(entity, reader, index);
+    }
+
+    private static int ApplyItemAudioLevelsAndFlags(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
         if (reader.TryGetSingle(index++, out var lUFS))
         {
             entity.LUFS = lUFS;
