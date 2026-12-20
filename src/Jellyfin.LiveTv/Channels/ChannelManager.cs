@@ -745,54 +745,16 @@ namespace Jellyfin.LiveTv.Channels
             var cacheLength = CacheLength;
             var cachePath = GetChannelDataCachePath(channel, userId, folderSort);
 
-            try
+            if (await IsCachedResultCurrentAsync(cachePath, cacheLength, cancellationToken).ConfigureAwait(false))
             {
-                if (_fileSystem.GetLastWriteTimeUtc(cachePath).Add(cacheLength) > DateTime.UtcNow)
-                {
-                    var jsonStream = AsyncFile.OpenRead(cachePath);
-                    await using (jsonStream.ConfigureAwait(false))
-                    {
-                        var cachedResult = await JsonSerializer
-                            .DeserializeAsync<ChannelItemResult>(jsonStream, _jsonOptions, cancellationToken)
-                            .ConfigureAwait(false);
-                        if (cachedResult is not null)
-                        {
-                            return null;
-                        }
-                    }
-                }
-            }
-            catch (FileNotFoundException)
-            {
-            }
-            catch (IOException)
-            {
+                return null;
             }
 
             using (await _resourcePool.LockAsync(cancellationToken).ConfigureAwait(false))
             {
-                try
+                if (await IsCachedResultCurrentAsync(cachePath, cacheLength, cancellationToken).ConfigureAwait(false))
                 {
-                    if (_fileSystem.GetLastWriteTimeUtc(cachePath).Add(cacheLength) > DateTime.UtcNow)
-                    {
-                        var jsonStream = AsyncFile.OpenRead(cachePath);
-                        await using (jsonStream.ConfigureAwait(false))
-                        {
-                            var cachedResult = await JsonSerializer
-                                .DeserializeAsync<ChannelItemResult>(jsonStream, _jsonOptions, cancellationToken)
-                                .ConfigureAwait(false);
-                            if (cachedResult is not null)
-                            {
-                                return null;
-                            }
-                        }
-                    }
-                }
-                catch (FileNotFoundException)
-                {
-                }
-                catch (IOException)
-                {
+                    return null;
                 }
 
                 var query = new InternalChannelItemQuery
@@ -816,6 +778,35 @@ namespace Jellyfin.LiveTv.Channels
 
                 return result;
             }
+        }
+
+        private async Task<bool> IsCachedResultCurrentAsync(string cachePath, TimeSpan cacheLength, CancellationToken cancellationToken)
+        {
+            try
+            {
+                if (_fileSystem.GetLastWriteTimeUtc(cachePath).Add(cacheLength) > DateTime.UtcNow)
+                {
+                    var jsonStream = AsyncFile.OpenRead(cachePath);
+                    await using (jsonStream.ConfigureAwait(false))
+                    {
+                        var cachedResult = await JsonSerializer
+                            .DeserializeAsync<ChannelItemResult>(jsonStream, _jsonOptions, cancellationToken)
+                            .ConfigureAwait(false);
+                        if (cachedResult is not null)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch (FileNotFoundException)
+            {
+            }
+            catch (IOException)
+            {
+            }
+
+            return false;
         }
 
         private async Task CacheResponse(ChannelItemResult result, string path)
