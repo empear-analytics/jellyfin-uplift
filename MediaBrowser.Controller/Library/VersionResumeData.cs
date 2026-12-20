@@ -24,18 +24,28 @@ namespace MediaBrowser.Controller.Library
         {
             dto.Played = dto.Played || UserData.Played;
 
-            if ((UserData.LastPlayedDate ?? DateTime.MinValue) > (dto.LastPlayedDate ?? DateTime.MinValue))
+            if (IsPlayedMoreRecentlyThan(dto))
             {
                 dto.LastPlayedDate = UserData.LastPlayedDate;
             }
 
             // A different version was finished (played, no resume position of its own) and is the most
             // recently played: the whole movie is watched.
-            if (!VersionId.Equals(dto.ItemId) && UserData.Played && UserData.PlaybackPositionTicks <= 0)
+            if (IsFinishedOnAnotherVersion(dto))
             {
                 dto.PlaybackPositionTicks = 0;
                 dto.PlayedPercentage = null;
             }
+        }
+
+        private bool IsPlayedMoreRecentlyThan(UserItemDataDto dto)
+        {
+            return (UserData.LastPlayedDate ?? DateTime.MinValue) > (dto.LastPlayedDate ?? DateTime.MinValue);
+        }
+
+        private bool IsFinishedOnAnotherVersion(UserItemDataDto dto)
+        {
+            return !VersionId.Equals(dto.ItemId) && UserData.Played && UserData.PlaybackPositionTicks <= 0;
         }
     }
 }
