@@ -510,10 +510,7 @@ namespace Jellyfin.Server.Implementations.Users
                 // Reload the user now that we hold the lock so the RowVersion is current.
                 // GetUserByName uses AsNoTracking and the snapshot may be stale if another
                 // write (e.g. a concurrent login) incremented RowVersion after our initial load.
-                if (user is not null)
-                {
-                    user = await UserQuery(dbContext).FirstOrDefaultAsync(e => e.Id == user.Id).ConfigureAwait(false) ?? user;
-                }
+                user = await ReloadLockedUserAsync(dbContext, user).ConfigureAwait(false);
 
                 var authResult = await AuthenticateLocalUser(username, password, user)
                     .ConfigureAwait(false);
@@ -1165,6 +1162,16 @@ namespace Jellyfin.Server.Implementations.Users
             }
 
             return new ProviderCreatedUser(user, username);
+        }
+
+        private async Task<User?> ReloadLockedUserAsync(JellyfinDbContext dbContext, User? user)
+        {
+            if (user is not null)
+            {
+                user = await UserQuery(dbContext).FirstOrDefaultAsync(e => e.Id == user.Id).ConfigureAwait(false) ?? user;
+            }
+
+            return user;
         }
 
         private readonly record struct ProviderCreatedUser(User? User, string Username);
