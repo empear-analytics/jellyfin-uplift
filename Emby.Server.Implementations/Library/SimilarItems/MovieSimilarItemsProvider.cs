@@ -191,17 +191,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             }
 
             // Phase 4: One entity load for all results
-            var allOrderedIdsList = allOrderedIds.ToList();
-            var entities = await _queryHelpers.ApplyNavigations(
-                    context.BaseItems.AsNoTracking().WhereOneOrMany(allOrderedIdsList, e => e.Id),
-                    filter)
-                .AsSplitQuery()
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-            var entitiesById = entities
-                .Select(e => _queryHelpers.DeserializeBaseItem(e, filter.SkipDeserialization))
-                .Where(dto => dto is not null)
-                .ToDictionary(i => i!.Id);
+            var entitiesById = await LoadEntitiesByIdAsync(context, allOrderedIds, filter, cancellationToken).ConfigureAwait(false);
 
             // Phase 5: Split by source, preserving score order
             SplitBySource(perSourceOrderedIds, entitiesById, result);
@@ -229,6 +219,21 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
         }
 
         return filter;
+    }
+
+    private async Task<Dictionary<Guid, BaseItemDto?>> LoadEntitiesByIdAsync(JellyfinDbContext context, HashSet<Guid> allOrderedIds, InternalItemsQuery filter, CancellationToken cancellationToken)
+    {
+        var allOrderedIdsList = allOrderedIds.ToList();
+        var entities = await _queryHelpers.ApplyNavigations(
+                context.BaseItems.AsNoTracking().WhereOneOrMany(allOrderedIdsList, e => e.Id),
+                filter)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        return entities
+            .Select(e => _queryHelpers.DeserializeBaseItem(e, filter.SkipDeserialization))
+            .Where(dto => dto is not null)
+            .ToDictionary(i => i!.Id);
     }
 
     private static HashSet<Guid> CollectTopCandidateIds(Dictionary<Guid, Dictionary<Guid, int>> perSourceScores, int limit)
