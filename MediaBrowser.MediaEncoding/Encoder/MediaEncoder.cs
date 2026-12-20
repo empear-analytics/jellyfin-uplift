@@ -436,11 +436,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
             var extraArgs = GetExtraArguments(request);
 
             return GetMediaInfoInternal(
-                GetInputArgument(request.MediaSource.Path, request.MediaSource),
-                request.MediaSource.Path,
-                request.MediaSource.Protocol,
-                extractChapters,
-                extraArgs,
+                new ProbeSource(GetInputArgument(request.MediaSource.Path, request.MediaSource), request.MediaSource.Path, request.MediaSource.Protocol, extractChapters, extraArgs),
                 request.MediaType == DlnaProfileType.Audio,
                 request.MediaSource.VideoType,
                 cancellationToken);
@@ -523,18 +519,14 @@ namespace MediaBrowser.MediaEncoding.Encoder
         /// </summary>
         /// <returns>Task{MediaInfoResult}.</returns>
         private async Task<MediaInfo> GetMediaInfoInternal(
-            string inputPath,
-            string primaryPath,
-            MediaProtocol protocol,
-            bool extractChapters,
-            string probeSizeArgument,
+            ProbeSource source,
             bool isAudio,
             VideoType? videoType,
             CancellationToken cancellationToken)
         {
-            var args = GetProbeArgumentTemplate(extractChapters, protocol, isAudio);
+            var args = GetProbeArgumentTemplate(source.ExtractChapters, source.Protocol, isAudio);
 
-            args = string.Format(CultureInfo.InvariantCulture, args, probeSizeArgument, inputPath, _threads).Trim();
+            args = string.Format(CultureInfo.InvariantCulture, args, source.ProbeSizeArgument, source.InputPath, _threads).Trim();
 
             var process = CreateFfprobeProcess(args);
 
@@ -570,7 +562,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
                 NormalizeInvalidAspectRatios(result);
 
-                return new ProbeResultNormalizer(_logger, _localization).GetMediaInfo(result, videoType, isAudio, primaryPath, protocol);
+                return new ProbeResultNormalizer(_logger, _localization).GetMediaInfo(result, videoType, isAudio, source.PrimaryPath, source.Protocol);
             }
         }
 
@@ -878,6 +870,8 @@ namespace MediaBrowser.MediaEncoding.Encoder
         {
             return _configurationManager.GetEncodingOptions().EnableSubtitleExtraction;
         }
+
+        private readonly record struct ProbeSource(string InputPath, string PrimaryPath, MediaProtocol Protocol, bool ExtractChapters, string ProbeSizeArgument);
 
         internal sealed class ProcessWrapper : IDisposable
         {
