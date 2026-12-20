@@ -846,14 +846,19 @@ public partial class NetworkManager : INetworkManager, IDisposable
             address = address.MapToIPv4();
         }
 
-        if ((TrustAllIPv6Interfaces && address.AddressFamily == AddressFamily.InterNetworkV6)
-            || IPAddress.IsLoopback(address))
+        if (IsTrustedIPv6OrLoopback(address))
         {
             return true;
         }
 
         // As private addresses can be redefined by Configuration.LocalNetworkAddresses
         return CheckIfLanAndNotExcluded(address);
+    }
+
+    private bool IsTrustedIPv6OrLoopback(IPAddress address)
+    {
+        return (TrustAllIPv6Interfaces && address.AddressFamily == AddressFamily.InterNetworkV6)
+            || IPAddress.IsLoopback(address);
     }
 
     /// <summary>
