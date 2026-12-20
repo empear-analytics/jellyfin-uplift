@@ -140,28 +140,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
 
                 var dumpArgs = new StringBuilder();
                 var missingPaths = new List<string>();
-                foreach (var attachment in mediaSource.MediaAttachments)
-                {
-                    if (string.Equals(attachment.Codec, "mjpeg", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    var indexName = attachment.Index.ToString(CultureInfo.InvariantCulture);
-                    var attachmentPath = _pathManager.GetAttachmentPath(mediaSource.Id, attachment.FileName ?? indexName)
-                                         ?? _pathManager.GetAttachmentPath(mediaSource.Id, indexName)!;
-                    if (File.Exists(attachmentPath))
-                    {
-                        continue;
-                    }
-
-                    dumpArgs.AppendFormat(
-                        CultureInfo.InvariantCulture,
-                        "-dump_attachment:{0} \"{1}\" ",
-                        attachment.Index,
-                        attachmentPath.EscapeProcessArgument());
-                    missingPaths.Add(attachmentPath);
-                }
+                CollectMissingAttachments(mediaSource, dumpArgs, missingPaths);
 
                 if (missingPaths.Count == 0)
                 {
@@ -254,6 +233,32 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 {
                     _logger.LogError(ex, "Error deleting extracted attachment {Path}", path);
                 }
+            }
+        }
+
+        private void CollectMissingAttachments(MediaSourceInfo mediaSource, StringBuilder dumpArgs, List<string> missingPaths)
+        {
+            foreach (var attachment in mediaSource.MediaAttachments)
+            {
+                if (string.Equals(attachment.Codec, "mjpeg", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var indexName = attachment.Index.ToString(CultureInfo.InvariantCulture);
+                var attachmentPath = _pathManager.GetAttachmentPath(mediaSource.Id, attachment.FileName ?? indexName)
+                                     ?? _pathManager.GetAttachmentPath(mediaSource.Id, indexName)!;
+                if (File.Exists(attachmentPath))
+                {
+                    continue;
+                }
+
+                dumpArgs.AppendFormat(
+                    CultureInfo.InvariantCulture,
+                    "-dump_attachment:{0} \"{1}\" ",
+                    attachment.Index,
+                    attachmentPath.EscapeProcessArgument());
+                missingPaths.Add(attachmentPath);
             }
         }
 
