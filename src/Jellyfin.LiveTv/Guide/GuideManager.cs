@@ -289,23 +289,7 @@ public class GuideManager : IGuideManager
 
                 await UpdatePrograms(updatedPrograms, currentChannel, maxCacheDate, cancellationToken).ConfigureAwait(false);
 
-                currentChannel.IsMovie = isMovie;
-                currentChannel.IsNews = isNews;
-                currentChannel.IsSports = isSports;
-                currentChannel.IsSeries = isSeries;
-
-                if (isKids)
-                {
-                    currentChannel.AddTag("Kids");
-                }
-
-                await currentChannel.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
-                await currentChannel.RefreshMetadata(
-                    new MetadataRefreshOptions(new DirectoryService(_fileSystem))
-                    {
-                        ForceSave = true
-                    },
-                    cancellationToken).ConfigureAwait(false);
+                await UpdateChannelFlags(currentChannel, new ChannelProgramFlags(isMovie, isNews, isSports, isSeries, isKids), cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -349,6 +333,27 @@ public class GuideManager : IGuideManager
 
             await PreCacheImages(updatedPrograms, maxCacheDate).ConfigureAwait(false);
         }
+    }
+
+    private async Task UpdateChannelFlags(LiveTvChannel currentChannel, ChannelProgramFlags flags, CancellationToken cancellationToken)
+    {
+        currentChannel.IsMovie = flags.IsMovie;
+        currentChannel.IsNews = flags.IsNews;
+        currentChannel.IsSports = flags.IsSports;
+        currentChannel.IsSeries = flags.IsSeries;
+
+        if (flags.IsKids)
+        {
+            currentChannel.AddTag("Kids");
+        }
+
+        await currentChannel.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
+        await currentChannel.RefreshMetadata(
+            new MetadataRefreshOptions(new DirectoryService(_fileSystem))
+            {
+                ForceSave = true
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     private void CleanDatabase(Guid[] currentIdList, BaseItemKind[] validTypes, IProgress<double> progress, CancellationToken cancellationToken)
@@ -900,4 +905,6 @@ public class GuideManager : IGuideManager
                 await PreCacheProgramImages(program, cancellationToken).ConfigureAwait(false);
             }).ConfigureAwait(false);
     }
+
+    private readonly record struct ChannelProgramFlags(bool IsMovie, bool IsNews, bool IsSports, bool IsSeries, bool IsKids);
 }
