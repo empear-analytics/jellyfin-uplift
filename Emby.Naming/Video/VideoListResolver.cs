@@ -239,6 +239,11 @@ namespace Emby.Naming.Video
                 group.Add(video);
             }
 
+            return MergeEpisodeGroups(result, groups);
+        }
+
+        private static List<VideoInfo> MergeEpisodeGroups(List<VideoInfo> result, Dictionary<string, List<VideoInfo>> groups)
+        {
             foreach (var group in groups.Values)
             {
                 if (group.Count == 1)
