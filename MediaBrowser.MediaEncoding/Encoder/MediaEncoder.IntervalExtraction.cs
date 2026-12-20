@@ -232,32 +232,32 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
         private void DeleteTargetDirectory(string targetDirectory)
         {
-        // Cleanup temp folder here, because the targetDirectory is not returned and the cleanup for failed ffmpeg process is not possible for caller.
-        // Ideally the ffmpeg should not write any files if it fails, but it seems like it is not guaranteed.
-        try
-        {
-            Directory.Delete(targetDirectory, true);
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Failed to delete ffmpeg temp directory {TargetDirectory}", targetDirectory);
-        }
+            // Cleanup temp folder here, because the targetDirectory is not returned and the cleanup for failed ffmpeg process is not possible for caller.
+            // Ideally the ffmpeg should not write any files if it fails, but it seems like it is not guaranteed.
+            try
+            {
+                Directory.Delete(targetDirectory, true);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to delete ffmpeg temp directory {TargetDirectory}", targetDirectory);
+            }
         }
 
         private void TrySetPriority(ProcessWrapper processWrapper, ProcessPriorityClass? priority, string processDescription)
         {
-        // Set process priority
-        if (priority.HasValue)
-        {
-            try
+            // Set process priority
+            if (priority.HasValue)
             {
-                processWrapper.Process.PriorityClass = priority.Value;
+                try
+                {
+                    processWrapper.Process.PriorityClass = priority.Value;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "Unable to set process priority to {Priority} for {Description}", priority.Value, processDescription);
+                }
             }
-            catch (Exception ex)
-            {
-                _logger.LogDebug(ex, "Unable to set process priority to {Priority} for {Description}", priority.Value, processDescription);
-            }
-        }
         }
 
         private async Task<string> ExtractVideoImagesOnIntervalInternal(

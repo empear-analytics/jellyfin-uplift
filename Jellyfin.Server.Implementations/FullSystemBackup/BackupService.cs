@@ -225,36 +225,36 @@ public class BackupService : IBackupService
 
     private async Task RestoreMigrationHistoryAsync(ZipArchive zipArchive, JellyfinDbContext dbContext)
     {
-    // restore migration history manually
-    var historyEntry = zipArchive.GetEntry(NormalizePathSeparator(Path.Combine("Database", $"{nameof(HistoryRow)}.json")));
-    if (historyEntry is null)
-    {
-        _logger.LogInformation("No backup of the history table in archive. This is required for Jellyfin operation");
-        throw new InvalidOperationException("Cannot restore backup that has no History data.");
-    }
-
-    HistoryRow[] historyEntries;
-    var historyArchive = await historyEntry.OpenAsync().ConfigureAwait(false);
-    await using (historyArchive.ConfigureAwait(false))
-    {
-        historyEntries = await JsonSerializer.DeserializeAsync<HistoryRow[]>(historyArchive).ConfigureAwait(false) ??
+        // restore migration history manually
+        var historyEntry = zipArchive.GetEntry(NormalizePathSeparator(Path.Combine("Database", $"{nameof(HistoryRow)}.json")));
+        if (historyEntry is null)
+        {
+            _logger.LogInformation("No backup of the history table in archive. This is required for Jellyfin operation");
             throw new InvalidOperationException("Cannot restore backup that has no History data.");
-    }
+        }
 
-    var historyRepository = dbContext.GetService<IHistoryRepository>();
-    await historyRepository.CreateIfNotExistsAsync().ConfigureAwait(false);
+        HistoryRow[] historyEntries;
+        var historyArchive = await historyEntry.OpenAsync().ConfigureAwait(false);
+        await using (historyArchive.ConfigureAwait(false))
+        {
+            historyEntries = await JsonSerializer.DeserializeAsync<HistoryRow[]>(historyArchive).ConfigureAwait(false) ??
+                throw new InvalidOperationException("Cannot restore backup that has no History data.");
+        }
 
-    foreach (var item in await historyRepository.GetAppliedMigrationsAsync(CancellationToken.None).ConfigureAwait(false))
-    {
-        var insertScript = historyRepository.GetDeleteScript(item.MigrationId);
-        await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
-    }
+        var historyRepository = dbContext.GetService<IHistoryRepository>();
+        await historyRepository.CreateIfNotExistsAsync().ConfigureAwait(false);
 
-    foreach (var item in historyEntries)
-    {
-        var insertScript = historyRepository.GetInsertScript(item);
-        await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
-    }
+        foreach (var item in await historyRepository.GetAppliedMigrationsAsync(CancellationToken.None).ConfigureAwait(false))
+        {
+            var insertScript = historyRepository.GetDeleteScript(item.MigrationId);
+            await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
+        }
+
+        foreach (var item in historyEntries)
+        {
+            var insertScript = historyRepository.GetInsertScript(item);
+            await dbContext.Database.ExecuteSqlRawAsync(insertScript).ConfigureAwait(false);
+        }
     }
 
     private async Task RestoreTableEntriesAsync(JellyfinDbContext dbContext, Stream zipEntryStream, (System.Reflection.PropertyInfo Type, IQueryable? Set) entityType)
@@ -528,17 +528,17 @@ public class BackupService : IBackupService
 
     private void TryRemoveFailedBackup(string backupPath)
     {
-    try
-    {
-        if (File.Exists(backupPath))
+        try
         {
-            File.Delete(backupPath);
+            if (File.Exists(backupPath))
+            {
+                File.Delete(backupPath);
+            }
         }
-    }
-    catch (Exception innerEx)
-    {
-        _logger.LogWarning(innerEx, "Unable to remove failed backup");
-    }
+        catch (Exception innerEx)
+        {
+            _logger.LogWarning(innerEx, "Unable to remove failed backup");
+        }
     }
 
     /// <inheritdoc/>
