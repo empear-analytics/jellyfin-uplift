@@ -490,7 +490,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             removedUnrootedItems = unrooted.RemovedUnrootedItems;
         }
 
-        LogSkippedItems(skippedMissingLibraryItems, skippedUnrootedItems, allLibraryPaths.Count, inaccessiblePaths.Count);
+        LogSkippedItems(new SkippedItemCounts(skippedMissingLibraryItems, skippedUnrootedItems, allLibraryPaths.Count, inaccessiblePaths.Count));
 
         if (staleIds.Count == 0)
         {
@@ -573,30 +573,30 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         }
     }
 
-    private void LogSkippedItems(int skippedMissingLibraryItems, int skippedUnrootedItems, int allLibraryPathCount, int inaccessiblePathCount)
+    private void LogSkippedItems(SkippedItemCounts counts)
     {
-        if (skippedMissingLibraryItems > 0)
+        if (counts.SkippedMissingLibraryItems > 0)
         {
             _logger.LogWarning(
                 "Keeping {Count} items whose library definition is missing from {Path}. Restore the definition or recreate the library; the items are kept meanwhile.",
-                skippedMissingLibraryItems,
+                counts.SkippedMissingLibraryItems,
                 _appPaths.DefaultUserViewsPath);
         }
 
-        if (skippedUnrootedItems > 0)
+        if (counts.SkippedUnrootedItems > 0)
         {
-            if (allLibraryPathCount == 0)
+            if (counts.AllLibraryPathCount == 0)
             {
                 _logger.LogWarning(
                     "Keeping {Count} items that are outside every library location because this server resolved no library locations at all.",
-                    skippedUnrootedItems);
+                    counts.SkippedUnrootedItems);
             }
             else
             {
                 _logger.LogWarning(
                     "Keeping {Count} items that are outside every library location because {LocationCount} library location(s) are currently unavailable.",
-                    skippedUnrootedItems,
-                    inaccessiblePathCount);
+                    counts.SkippedUnrootedItems,
+                    counts.InaccessiblePathCount);
             }
         }
     }
@@ -771,29 +771,40 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
                 return idByPath;
             }
 
-            // 10.x resolved entries relative to the container that holds them.
-            if (IsRelativeToContainer(path, containingFolderPath))
+            var idByRelativePath = ResolveRelativeChildPath(path, containingFolderPath, pathToIdMap);
+            if (idByRelativePath.HasValue)
             {
-                string? absolutePath = null;
-                try
-                {
-                    absolutePath = Path.GetFullPath(Path.Combine(containingFolderPath, path));
-                }
-                catch (ArgumentException)
-                {
-                    // Malformed path, nothing to resolve.
-                }
-
-                if (absolutePath is not null && pathToIdMap.TryGetValue(absolutePath, out var idByAbsolutePath))
-                {
-                    return idByAbsolutePath;
-                }
+                return idByRelativePath;
             }
         }
 
         if (TryGetGuidProperty(childElement, "LibraryItemId", out var libraryItemId) && allItemIds.Contains(libraryItemId))
         {
             return libraryItemId;
+        }
+
+        return null;
+    }
+
+    private static Guid? ResolveRelativeChildPath(string path, string? containingFolderPath, Dictionary<string, Guid> pathToIdMap)
+    {
+        // 10.x resolved entries relative to the container that holds them.
+        if (IsRelativeToContainer(path, containingFolderPath))
+        {
+            string? absolutePath = null;
+            try
+            {
+                absolutePath = Path.GetFullPath(Path.Combine(containingFolderPath, path));
+            }
+            catch (ArgumentException)
+            {
+                // Malformed path, nothing to resolve.
+            }
+
+            if (absolutePath is not null && pathToIdMap.TryGetValue(absolutePath, out var idByAbsolutePath))
+            {
+                return idByAbsolutePath;
+            }
         }
 
         return null;
@@ -919,4 +930,6 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
     private readonly record struct StaleScan(List<string> AccessiblePaths, List<string> AllLibraryPaths, HashSet<Guid> ItemsInMissingLibraries, bool CanRemoveUnrootedItems, List<Guid> StaleIds);
 
     private readonly record struct UnrootedCounts(int SkippedMissingLibraryItems, int SkippedUnrootedItems, int RemovedUnrootedItems);
+
+    private readonly record struct SkippedItemCounts(int SkippedMissingLibraryItems, int SkippedUnrootedItems, int AllLibraryPathCount, int InaccessiblePathCount);
 }
