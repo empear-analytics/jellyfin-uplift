@@ -2615,6 +2615,88 @@ Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
 
+## Recipe DO - Deduplicate Copies That Differ in a Freshly Created Object and the Void Call Made on It
+
+**Use when:** CodeScene reports *Code Duplication* or *Excess Number of Function Arguments* (several
+overloads with the same parameter list) on two or more methods whose bodies are three statements: create
+an object, hand it to one call on a field or parameter (`context.SetState(state)`), then make one `void`
+call on the new object (`state.HandleRequest(request, context, Type, session, cancellationToken)`). The
+copies differ in the type of the object and in the type of the request, so the call binds to a different
+overload in each.
+
+**Not covered by:** Recipe D, whose differing value is a constant, a type with the same call in every copy
+(the generic form), or a statement on a field or `this` that a looked-up object receives (the `Action<T>`
+form); here the object is created in the copy and the call is made on it, and its overload depends on the
+request type; Recipe DF, whose differing call returns a value; Recipe DX, for copies with four or more
+differing values.
+
+**How:**
+
+1. Add one `private static` generic method, placed after the last copy:
+   `private static void SwitchStateAndHandle<TState>(TState state, IGroupStateContext context, Action<TState> handle) where TState : IGroupState`.
+   `TState` is constrained to the type that the shared call (`context.SetState(state)`) accepts, and to
+   nothing else. Its body is that call, character for character, then `handle(state);`.
+2. In each copy, the three statements become one statement
+   `SwitchStateAndHandle(new WaitingGroupState(LoggerFactory), context, waitingState => waitingState.HandleRequest(request, context, Type, session, cancellationToken));`:
+   the creating expression moves, character for character, into the first argument; the lambda's
+   parameter has the name the copy gave its local, and its body is the copy's `void` call, character for
+   character.
+3. Statements before the three (a guard that returns early, a comment) stay where they were.
+
+**Only when:** the copies are identical apart from the created type, the request variable and the
+overload that results from them; each lambda body is the one call its copy made, once, on the new object
+only, with the same arguments; the new object is not read after the call (the copy had no later statement
+using the local); the call returns `void` and contains no `await`, `ref` or `out` local; the creating
+expression has no side effect that is ordered against another argument (passing it first evaluates it
+first, as the local declaration did, and the shared call runs after it, as before); the lambda captures
+parameters and `this` only, so it is not `static`; the helper has at most four parameters; every public
+signature stays as it was. The guard runs with `--dedup`.
+
+**Before** (`PlayingGroupState`, seven overloads of `HandleRequest`):
+
+```csharp
+public override void HandleRequest(SeekGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
+{
+    // Change state.
+    var waitingState = new WaitingGroupState(LoggerFactory);
+    context.SetState(waitingState);
+    waitingState.HandleRequest(request, context, Type, session, cancellationToken);
+}
+// ... the same with PausedGroupState (PauseGroupRequest) and IdleGroupState (StopGroupRequest)
+```
+
+**After:**
+
+```csharp
+public override void HandleRequest(SeekGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
+{
+    // Change state.
+    SwitchStateAndHandle(new WaitingGroupState(LoggerFactory), context, waitingState => waitingState.HandleRequest(request, context, Type, session, cancellationToken));
+}
+
+private static void SwitchStateAndHandle<TState>(TState state, IGroupStateContext context, Action<TState> handle)
+    where TState : IGroupState
+{
+    context.SetState(state);
+    handle(state);
+}
+```
+
+**Careful:** the lambda is compiled at the call site, where `request` has its own static type, so the same
+overload is chosen as before; the helper never calls `HandleRequest` itself. A new helper name must not
+exist anywhere in the class or its base classes.
+
+**Evidence:** compiled under warnings as errors in a scratch project and compared with the original on
+30,000 random inputs (four request types with overloaded handlers, three state types created with an
+effect log, a copy with an early return, an exception at a random call; effect log and exception): 0
+failures. Measured on `PlayingGroupState`: 8.28 to 9.38.
+
+**Provenance:** 2026-12-20, `PlayingGroupState.HandleRequest` (Code Duplication and Excess Arguments on
+seven near-identical overloads). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use
+reported for review.
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2835,3 +2917,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe EH (amendment, step 8): the null-sentinel form also admits blocks whose every `return e;` returns a string literal or a local tested `is not null` just before. | `SvgSecurityValidator.Validate` (cc 10, the node `switch` of the reader loop returns a literal or the `reason` of a validator; 9.38 to 9.68). Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs (a loop of node kinds with a `when` section, stacked labels, an effect log of every call; result and log), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe P (amendment): the trailing terms of an `&&` chain may become a predicate when the leading terms (including a pattern variable such as `raw is long ts`) stay at the call site and the moved terms read that variable. | `MigrateLibraryDb.ReadDateTimeFromColumn` (`rawValue is long unixTimestamp && unixTimestamp > 0 && unixTimestamp <= ...`; a pattern variable of a struct type, which the existing pattern-variable form excludes; 9.68 to 10.00). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (a leading effect term, `long`, `int`, `string` and null values, an effect log of every term evaluated), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe DF (new): copies identical apart from one value-returning call and the assigned member merge into a generic helper that takes a `Func<TIn, T>` for the call. | `ItemsController.ApplyArtistNames` and `ApplyStudioNames` (6.64 to 7.05, the duplication group cleared). Compiled under warnings as errors and compared with the original on 25,000 random inputs (two derived result types, a service that throws at a random call and logs every call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe DO (new): copies that create a state object, hand it to one shared call and make one `void` call on it merge into a generic helper that takes the object and an `Action<TState>`. | `PlayingGroupState.HandleRequest` (seven overloads; Recipe D's `Action<T>` form needs a looked-up object and one overload, 8.28 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (four request types with overloaded handlers, three state types, an early return, an exception at a random call; effect log and exception): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
