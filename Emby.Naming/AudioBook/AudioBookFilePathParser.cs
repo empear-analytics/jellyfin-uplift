@@ -33,30 +33,45 @@ namespace Emby.Naming.AudioBook
             foreach (var expression in _options.AudioBookPartsExpressions)
             {
                 var match = Regex.Match(fileName, expression, RegexOptions.IgnoreCase);
-                if (match.Success)
+                if (!match.Success)
                 {
-                    if (!result.ChapterNumber.HasValue)
-                    {
-                        var value = match.Groups["chapter"];
-                        if (value.Success)
-                        {
-                            if (int.TryParse(value.ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var intValue))
-                            {
-                                result.ChapterNumber = intValue;
-                            }
-                        }
-                    }
+                    continue;
+                }
 
-                    if (!result.PartNumber.HasValue)
+                result = FillChapterNumber(match, result);
+                result = FillPartNumber(match, result);
+            }
+
+            return result;
+        }
+
+        private static AudioBookFilePathParserResult FillChapterNumber(Match match, AudioBookFilePathParserResult result)
+        {
+            if (!result.ChapterNumber.HasValue)
+            {
+                var value = match.Groups["chapter"];
+                if (value.Success)
+                {
+                    if (int.TryParse(value.ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var intValue))
                     {
-                        var value = match.Groups["part"];
-                        if (value.Success)
-                        {
-                            if (int.TryParse(value.ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var intValue))
-                            {
-                                result.PartNumber = intValue;
-                            }
-                        }
+                        result.ChapterNumber = intValue;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private static AudioBookFilePathParserResult FillPartNumber(Match match, AudioBookFilePathParserResult result)
+        {
+            if (!result.PartNumber.HasValue)
+            {
+                var value = match.Groups["part"];
+                if (value.Success)
+                {
+                    if (int.TryParse(value.ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var intValue))
+                    {
+                        result.PartNumber = intValue;
                     }
                 }
             }

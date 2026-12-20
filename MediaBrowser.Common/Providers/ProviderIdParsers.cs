@@ -31,16 +31,7 @@ namespace MediaBrowser.Common.Providers
                 }
 
                 text = text.Slice(ttPos);
-                var i = 2;
-                var limit = Math.Min(text.Length, ImdbMaxNumbers + 2);
-                for (; i < limit; i++)
-                {
-                    var c = text[i];
-                    if (!IsDigit(c))
-                    {
-                        break;
-                    }
-                }
+                var i = ScanImdbDigits(text);
 
                 // Skip if more than 8 digits + 2 chars for tt
                 if (i <= ImdbMaxNumbers + 2 && i >= ImdbMinNumbers + 2)
@@ -113,6 +104,22 @@ namespace MediaBrowser.Common.Providers
 
             providerId = default;
             return false;
+        }
+
+        private static int ScanImdbDigits(ReadOnlySpan<char> text)
+        {
+            var i = 2;
+            var limit = Math.Min(text.Length, ImdbMaxNumbers + 2);
+            for (; i < limit; i++)
+            {
+                var c = text[i];
+                if (!IsDigit(c))
+                {
+                    break;
+                }
+            }
+
+            return i;
         }
 
         private static bool IsDigit(char c)

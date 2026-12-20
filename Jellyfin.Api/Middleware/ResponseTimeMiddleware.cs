@@ -48,7 +48,7 @@ public class ResponseTimeMiddleware
         {
             var responseTime = Stopwatch.GetElapsedTime(startTimestamp);
             var responseTimeMs = responseTime.TotalMilliseconds;
-            if (enableWarning && responseTimeMs > warningThreshold && _logger.IsEnabled(LogLevel.Debug))
+            if (IsSlowResponseLoggable(enableWarning, responseTimeMs, warningThreshold))
             {
                 _logger.LogDebug(
                     "Slow HTTP Response from {Url} to {RemoteIP} in {Elapsed:g} with Status Code {StatusCode}",
@@ -64,5 +64,10 @@ public class ResponseTimeMiddleware
 
         // Call the next delegate/middleware in the pipeline
         await this._next(context).ConfigureAwait(false);
+    }
+
+    private bool IsSlowResponseLoggable(bool enableWarning, double responseTimeMs, long warningThreshold)
+    {
+        return enableWarning && responseTimeMs > warningThreshold && _logger.IsEnabled(LogLevel.Debug);
     }
 }

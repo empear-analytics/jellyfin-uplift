@@ -18,12 +18,20 @@ internal static class SubtitleFormatExtensions
             SubStationAlpha ssa => ssa.Errors,
             AdvancedSubStationAlpha assa => assa.Errors,
             SubRip subRip => subRip.Errors,
+            _ => GetDigitalCinemaOrMicroDvdErrors(format),
+        };
+
+        return !string.IsNullOrWhiteSpace(errors);
+    }
+
+    private static string? GetDigitalCinemaOrMicroDvdErrors(SubtitleFormat format)
+    {
+        return format switch
+        {
             MicroDvd microDvd => microDvd.Errors,
             DCinemaSmpte2007 smpte2007 => smpte2007.Errors,
             DCinemaSmpte2010 smpte2010 => smpte2010.Errors,
             _ => null,
         };
-
-        return !string.IsNullOrWhiteSpace(errors);
     }
 }

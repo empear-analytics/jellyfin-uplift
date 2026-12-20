@@ -157,9 +157,7 @@ public static partial class ProviderIdsExtensions
         ArgumentNullException.ThrowIfNull(instance);
 
         // When name contains a '=' it can't be deserialized from the database
-        if (string.IsNullOrWhiteSpace(name)
-            || string.IsNullOrWhiteSpace(value)
-            || name.Contains('=', StringComparison.Ordinal))
+        if (IsUnsettableProviderId(name, value))
         {
             return false;
         }
@@ -284,4 +282,11 @@ public static partial class ProviderIdsExtensions
     // digits. The prefix is optional because a bare number has always been accepted for a title.
     [GeneratedRegex(@"^(tt|nm|co|ev|ch|ni)?[0-9]+$", RegexOptions.IgnoreCase)]
     private static partial Regex ImdbIdRegex();
+
+    private static bool IsUnsettableProviderId([NotNullWhen(false)] string? name, [NotNullWhen(false)] string? value)
+    {
+        return string.IsNullOrWhiteSpace(name)
+            || string.IsNullOrWhiteSpace(value)
+            || name.Contains('=', StringComparison.Ordinal);
+    }
 }

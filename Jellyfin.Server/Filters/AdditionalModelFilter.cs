@@ -47,6 +47,27 @@ namespace Jellyfin.Server.Filters
                             && t != typeof(WebSocketMessageInfo))
                 .ToList();
 
+            AddInboundWebSocketSchema(context, webSocketTypes);
+
+            AddOutboundWebSocketSchema(context, webSocketTypes);
+
+            AddGroupUpdateSchema(context);
+
+            context.SchemaGenerator.GenerateSchema(typeof(ServerDiscoveryInfo), context.SchemaRepository);
+
+            foreach (var configuration in _serverConfigurationManager.GetConfigurationStores())
+            {
+                if (_ignoredConfigurations.IndexOf(configuration.ConfigurationType) != -1)
+                {
+                    continue;
+                }
+
+                context.SchemaGenerator.GenerateSchema(configuration.ConfigurationType, context.SchemaRepository);
+            }
+        }
+
+        private static void AddInboundWebSocketSchema(DocumentFilterContext context, List<Type> webSocketTypes)
+        {
             var inboundWebSocketSchemas = new List<IOpenApiSchema>();
             var inboundWebSocketDiscriminators = new Dictionary<string, OpenApiSchemaReference>();
             foreach (var type in webSocketTypes.Where(t => typeof(IInboundWebSocketMessage).IsAssignableFrom(t)))
@@ -78,7 +99,10 @@ namespace Jellyfin.Server.Filters
             };
 
             context.SchemaRepository.AddDefinition(nameof(InboundWebSocketMessage), inboundWebSocketMessageSchema);
+        }
 
+        private static void AddOutboundWebSocketSchema(DocumentFilterContext context, List<Type> webSocketTypes)
+        {
             var outboundWebSocketSchemas = new List<IOpenApiSchema>();
             var outboundWebSocketDiscriminators = new Dictionary<string, OpenApiSchemaReference>();
             foreach (var type in webSocketTypes.Where(t => typeof(IOutboundWebSocketMessage).IsAssignableFrom(t)))
@@ -98,39 +122,7 @@ namespace Jellyfin.Server.Filters
             }
 
             // Add custom "SyncPlayGroupUpdateMessage" schema because Swashbuckle cannot generate it for us
-            var syncPlayGroupUpdateMessageSchema = new OpenApiSchema
-            {
-                Type = JsonSchemaType.Object,
-                Description = "Untyped sync play command.",
-                Properties = new Dictionary<string, IOpenApiSchema>
-                {
-                    {
-                        "Data", new OpenApiSchema
-                        {
-                            AllOf = new List<IOpenApiSchema>
-                            {
-                                new OpenApiSchemaReference(nameof(GroupUpdate<object>), null, null)
-                            },
-                            Description = "Group update data",
-                        }
-                    },
-                    { "MessageId", new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid", Description = "Gets or sets the message id." } },
-                    {
-                        "MessageType", new OpenApiSchema
-                        {
-                            Enum = Enum.GetValues<SessionMessageType>().Select(type => (JsonNode)JsonValue.Create(type.ToString())!).ToList(),
-                            AllOf = new List<IOpenApiSchema>
-                            {
-                                new OpenApiSchemaReference(nameof(SessionMessageType), null, null)
-                            },
-                            Description = "The different kinds of messages that are used in the WebSocket api.",
-                            Default = JsonValue.Create(nameof(SessionMessageType.SyncPlayGroupUpdate)),
-                            ReadOnly = true
-                        }
-                    },
-                },
-                AdditionalPropertiesAllowed = false,
-            };
+            var syncPlayGroupUpdateMessageSchema = CreateSyncPlayGroupUpdateMessageSchema();
             context.SchemaRepository.AddDefinition("SyncPlayGroupUpdateMessage", syncPlayGroupUpdateMessageSchema);
             var syncPlayRef = new OpenApiSchemaReference("SyncPlayGroupUpdateMessage", null, null);
             outboundWebSocketSchemas.Add(syncPlayRef);
@@ -161,7 +153,10 @@ namespace Jellyfin.Server.Filters
                         new OpenApiSchemaReference(nameof(OutboundWebSocketMessage), null, null)
                     }
                 });
+        }
 
+        private static void AddGroupUpdateSchema(DocumentFilterContext context)
+        {
             // Manually generate sync play GroupUpdate messages.
             var groupUpdateTypes = typeof(GroupUpdate<>).Assembly.GetTypes()
                 .Where(t => t.BaseType is not null
@@ -200,18 +195,43 @@ namespace Jellyfin.Server.Filters
             };
 
             context.SchemaRepository.Schemas[nameof(GroupUpdate<object>)] = groupUpdateSchema;
+        }
 
-            context.SchemaGenerator.GenerateSchema(typeof(ServerDiscoveryInfo), context.SchemaRepository);
-
-            foreach (var configuration in _serverConfigurationManager.GetConfigurationStores())
+        private static OpenApiSchema CreateSyncPlayGroupUpdateMessageSchema()
+        {
+            return new OpenApiSchema
             {
-                if (_ignoredConfigurations.IndexOf(configuration.ConfigurationType) != -1)
+                Type = JsonSchemaType.Object,
+                Description = "Untyped sync play command.",
+                Properties = new Dictionary<string, IOpenApiSchema>
                 {
-                    continue;
-                }
-
-                context.SchemaGenerator.GenerateSchema(configuration.ConfigurationType, context.SchemaRepository);
-            }
+                    {
+                        "Data", new OpenApiSchema
+                        {
+                            AllOf = new List<IOpenApiSchema>
+                            {
+                                new OpenApiSchemaReference(nameof(GroupUpdate<object>), null, null)
+                            },
+                            Description = "Group update data",
+                        }
+                    },
+                    { "MessageId", new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid", Description = "Gets or sets the message id." } },
+                    {
+                        "MessageType", new OpenApiSchema
+                        {
+                            Enum = Enum.GetValues<SessionMessageType>().Select(type => (JsonNode)JsonValue.Create(type.ToString())!).ToList(),
+                            AllOf = new List<IOpenApiSchema>
+                            {
+                                new OpenApiSchemaReference(nameof(SessionMessageType), null, null)
+                            },
+                            Description = "The different kinds of messages that are used in the WebSocket api.",
+                            Default = JsonValue.Create(nameof(SessionMessageType.SyncPlayGroupUpdate)),
+                            ReadOnly = true
+                        }
+                    },
+                },
+                AdditionalPropertiesAllowed = false,
+            };
         }
     }
 }

@@ -64,13 +64,7 @@ public class ExceptionMiddleware
 
             ex = GetActualException(ex);
 
-            bool ignoreStackTrace =
-                ex is SocketException
-                || ex is IOException
-                || ex is OperationCanceledException
-                || ex is SecurityException
-                || ex is AuthenticationException
-                || ex is FileNotFoundException;
+            bool ignoreStackTrace = IsStackTraceIgnored(ex);
 
             if (ignoreStackTrace)
             {
@@ -120,6 +114,16 @@ public class ExceptionMiddleware
         return ex;
     }
 
+    private static bool IsStackTraceIgnored(Exception ex)
+    {
+        return ex is SocketException
+            || ex is IOException
+            || ex is OperationCanceledException
+            || ex is SecurityException
+            || ex is AuthenticationException
+            || ex is FileNotFoundException;
+    }
+
     private static int GetStatusCode(Exception ex)
     {
         return ex switch
@@ -127,9 +131,7 @@ public class ExceptionMiddleware
             ArgumentException => StatusCodes.Status400BadRequest,
             AuthenticationException => StatusCodes.Status401Unauthorized,
             SecurityException => StatusCodes.Status403Forbidden,
-            DirectoryNotFoundException => StatusCodes.Status404NotFound,
-            FileNotFoundException => StatusCodes.Status404NotFound,
-            ResourceNotFoundException => StatusCodes.Status404NotFound,
+            DirectoryNotFoundException or FileNotFoundException or ResourceNotFoundException => StatusCodes.Status404NotFound,
             MethodNotAllowedException => StatusCodes.Status405MethodNotAllowed,
             _ => StatusCodes.Status500InternalServerError
         };

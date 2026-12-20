@@ -128,28 +128,28 @@ namespace MediaBrowser.Controller.Library
         {
             var parent = Parent;
 
-            if (parent is not null)
+            if (parent is null)
             {
-                var item = parent as T;
-
-                // Just in case the user decided to nest episodes.
-                // Not officially supported but in some cases we can handle it.
-                if (item is null)
-                {
-                    var parents = parent.GetParents();
-                    foreach (var currentParent in parents)
-                    {
-                        if (currentParent is T)
-                        {
-                            return true;
-                        }
-                    }
-                }
-
-                return item is not null;
+                return false;
             }
 
-            return false;
+            var item = parent as T;
+
+            // Just in case the user decided to nest episodes.
+            // Not officially supported but in some cases we can handle it.
+            if (item is null)
+            {
+                var parents = parent.GetParents();
+                foreach (var currentParent in parents)
+                {
+                    if (currentParent is T)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return item is not null;
         }
 
         /// <summary>

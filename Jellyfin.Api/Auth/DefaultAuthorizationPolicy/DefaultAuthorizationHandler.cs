@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Jellyfin.Api.Constants;
 using Jellyfin.Api.Extensions;
 using Jellyfin.Data;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Extensions;
 using MediaBrowser.Common.Extensions;
@@ -55,8 +56,7 @@ namespace Jellyfin.Api.Auth.DefaultAuthorizationPolicy
                 return Task.CompletedTask;
             }
 
-            var isInLocalNetwork = _httpContextAccessor.HttpContext is not null
-                                   && _networkManager.IsInLocalNetwork(_httpContextAccessor.HttpContext.GetNormalizedRemoteIP());
+            var isInLocalNetwork = IsRequestInLocalNetwork();
             var user = _userManager.GetUserById(userId);
             if (user is null)
             {
@@ -70,6 +70,11 @@ namespace Jellyfin.Api.Auth.DefaultAuthorizationPolicy
                 return Task.CompletedTask;
             }
 
+            return HandleAdminAndParentalSchedule(context, requirement, user);
+        }
+
+        private static Task HandleAdminAndParentalSchedule(AuthorizationHandlerContext context, DefaultAuthorizationRequirement requirement, User user)
+        {
             // Admins can do everything
             if (context.User.IsInRole(UserRoles.Administrator))
             {
@@ -91,6 +96,12 @@ namespace Jellyfin.Api.Auth.DefaultAuthorizationPolicy
             }
 
             return Task.CompletedTask;
+        }
+
+        private bool IsRequestInLocalNetwork()
+        {
+            return _httpContextAccessor.HttpContext is not null
+                   && _networkManager.IsInLocalNetwork(_httpContextAccessor.HttpContext.GetNormalizedRemoteIP());
         }
     }
 }

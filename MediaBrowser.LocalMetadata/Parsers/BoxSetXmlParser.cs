@@ -59,46 +59,49 @@ namespace MediaBrowser.LocalMetadata.Parsers
             // Loop through each element
             while (!reader.EOF && reader.ReadState == ReadState.Interactive)
             {
-                if (reader.NodeType == XmlNodeType.Element)
-                {
-                    switch (reader.Name)
-                    {
-                        case "CollectionItem":
-                            {
-                                if (!reader.IsEmptyElement)
-                                {
-                                    using (var subReader = reader.ReadSubtree())
-                                    {
-                                        var child = GetLinkedChild(subReader);
-
-                                        if (child is not null)
-                                        {
-                                            list.Add(child);
-                                        }
-                                    }
-                                }
-                                else
-                                {
-                                    reader.Read();
-                                }
-
-                                break;
-                            }
-
-                        default:
-                            {
-                                reader.Skip();
-                                break;
-                            }
-                    }
-                }
-                else
-                {
-                    reader.Read();
-                }
+                ReadItemNode(reader, list);
             }
 
             item.Item.LinkedChildren = list.ToArray();
+        }
+
+        private void ReadItemNode(XmlReader reader, List<LinkedChild> list)
+        {
+            if (reader.NodeType != XmlNodeType.Element)
+            {
+                reader.Read();
+                return;
+            }
+
+            switch (reader.Name)
+            {
+                case "CollectionItem":
+                    {
+                        if (reader.IsEmptyElement)
+                        {
+                            reader.Read();
+                            break;
+                        }
+
+                        using (var subReader = reader.ReadSubtree())
+                        {
+                            var child = GetLinkedChild(subReader);
+
+                            if (child is not null)
+                            {
+                                list.Add(child);
+                            }
+                        }
+
+                        break;
+                    }
+
+                default:
+                    {
+                        reader.Skip();
+                        break;
+                    }
+            }
         }
     }
 }

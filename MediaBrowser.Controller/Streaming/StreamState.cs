@@ -168,9 +168,7 @@ public class StreamState : EncodingJobInfo, IDisposable
         if (disposing)
         {
             // REVIEW: Is this the right place for this?
-            if (MediaSource.RequiresClosing
-                && string.IsNullOrWhiteSpace(Request.LiveStreamId)
-                && !string.IsNullOrWhiteSpace(MediaSource.LiveStreamId))
+            if (IsLiveStreamCloseRequired())
             {
                 _mediaSourceManager.CloseLiveStream(MediaSource.LiveStreamId).GetAwaiter().GetResult();
             }
@@ -179,5 +177,12 @@ public class StreamState : EncodingJobInfo, IDisposable
         TranscodingJob = null;
 
         _disposed = true;
+    }
+
+    private bool IsLiveStreamCloseRequired()
+    {
+        return MediaSource.RequiresClosing
+            && string.IsNullOrWhiteSpace(Request.LiveStreamId)
+            && !string.IsNullOrWhiteSpace(MediaSource.LiveStreamId);
     }
 }

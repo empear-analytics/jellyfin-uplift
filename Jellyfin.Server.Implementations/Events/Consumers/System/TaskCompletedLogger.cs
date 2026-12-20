@@ -125,6 +125,11 @@ namespace Jellyfin.Server.Implementations.Events.Consumers.System
                 values.Add(CreateValueString(span.Seconds, "second"));
             }
 
+            return CombineValues(values);
+        }
+
+        private static string CombineValues(List<string> values)
+        {
             // Combine values into string
             var builder = new StringBuilder();
             for (int i = 0; i < values.Count; i++)

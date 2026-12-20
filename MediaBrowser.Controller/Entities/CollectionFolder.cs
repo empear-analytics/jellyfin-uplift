@@ -207,6 +207,15 @@ namespace MediaBrowser.Controller.Entities
         {
             var changed = base.RequiresRefresh() || _requiresRefresh;
 
+            changed = HasPhysicalLocationsChanged(changed);
+
+            changed = HasPhysicalFolderIdsChanged(changed);
+
+            return changed;
+        }
+
+        private bool HasPhysicalLocationsChanged(bool changed)
+        {
             if (!changed)
             {
                 var locations = PhysicalLocations;
@@ -219,6 +228,11 @@ namespace MediaBrowser.Controller.Entities
                 }
             }
 
+            return changed;
+        }
+
+        private bool HasPhysicalFolderIdsChanged(bool changed)
+        {
             if (!changed)
             {
                 var folderIds = PhysicalFolderIds;

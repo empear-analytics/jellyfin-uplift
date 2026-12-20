@@ -100,35 +100,7 @@ internal class JellyfinMigrationService
             : new ServerConfiguration();
         if (!serverConfig.IsStartupWizardCompleted || startupOptions.StartupMode is Configuration.StartupMode.SeedSystem)
         {
-            logger.LogInformation("System initialization detected. Seed data. Startup mode is: {StartupMode}", startupOptions.StartupMode ?? Configuration.StartupMode.MediaServer);
-            var flatApplyMigrations = Migrations.SelectMany(e => e.Where(f => !f.Metadata.RunMigrationOnSetup)).ToArray();
-
-            var dbContext = await _dbContextFactory.CreateDbContextAsync().ConfigureAwait(false);
-            await using (dbContext.ConfigureAwait(false))
-            {
-                var databaseCreator = dbContext.Database.GetService<IDatabaseCreator>() as IRelationalDatabaseCreator
-                    ?? throw new InvalidOperationException("Jellyfin does only support relational databases.");
-                if (!await databaseCreator.ExistsAsync().ConfigureAwait(false))
-                {
-                    await databaseCreator.CreateAsync().ConfigureAwait(false);
-                }
-
-                var historyRepository = dbContext.GetService<IHistoryRepository>();
-
-                await historyRepository.CreateIfNotExistsAsync().ConfigureAwait(false);
-                var appliedMigrations = await dbContext.Database.GetAppliedMigrationsAsync().ConfigureAwait(false);
-                var startupScripts = flatApplyMigrations
-                    .Where(e => !appliedMigrations.Any(f => f != e.BuildCodeMigrationId()))
-                    .Select(e => (Migration: e.Metadata, Script: historyRepository.GetInsertScript(new HistoryRow(e.BuildCodeMigrationId(), GetJellyfinVersion()))))
-                    .ToArray();
-                foreach (var item in startupScripts)
-                {
-                    logger.LogInformation("Seed migration {Key}-{Name}.", item.Migration.Key, item.Migration.Name);
-                    await dbContext.Database.ExecuteSqlRawAsync(item.Script).ConfigureAwait(false);
-                }
-            }
-
-            logger.LogInformation("Migration system initialisation completed.");
+            await SeedMigrationHistoryAsync(logger, startupOptions).ConfigureAwait(false);
         }
         else
         {
@@ -145,48 +117,86 @@ internal class JellyfinMigrationService
             var migrationOptions = File.Exists(migrationConfigPath)
                  ? (MigrationOptions)xmlSerializer.DeserializeFromFile(typeof(MigrationOptions), migrationConfigPath)!
                  : null;
-            if (migrationOptions is not null && migrationOptions.Applied.Count > 0)
+            await MigrateLegacyMigrationOptionsAsync(logger, migrationOptions, migrationConfigPath).ConfigureAwait(false);
+        }
+    }
+
+    private async Task SeedMigrationHistoryAsync(ILogger logger, StartupOptions startupOptions)
+    {
+        logger.LogInformation("System initialization detected. Seed data. Startup mode is: {StartupMode}", startupOptions.StartupMode ?? Configuration.StartupMode.MediaServer);
+        var flatApplyMigrations = Migrations.SelectMany(e => e.Where(f => !f.Metadata.RunMigrationOnSetup)).ToArray();
+
+        var dbContext = await _dbContextFactory.CreateDbContextAsync().ConfigureAwait(false);
+        await using (dbContext.ConfigureAwait(false))
+        {
+            var databaseCreator = dbContext.Database.GetService<IDatabaseCreator>() as IRelationalDatabaseCreator
+                ?? throw new InvalidOperationException("Jellyfin does only support relational databases.");
+            if (!await databaseCreator.ExistsAsync().ConfigureAwait(false))
             {
-                logger.LogInformation("Old migration style migration.xml detected. Migrate now.");
-                try
+                await databaseCreator.CreateAsync().ConfigureAwait(false);
+            }
+
+            var historyRepository = dbContext.GetService<IHistoryRepository>();
+
+            await historyRepository.CreateIfNotExistsAsync().ConfigureAwait(false);
+            var appliedMigrations = await dbContext.Database.GetAppliedMigrationsAsync().ConfigureAwait(false);
+            var startupScripts = flatApplyMigrations
+                .Where(e => !appliedMigrations.Any(f => f != e.BuildCodeMigrationId()))
+                .Select(e => (Migration: e.Metadata, Script: historyRepository.GetInsertScript(new HistoryRow(e.BuildCodeMigrationId(), GetJellyfinVersion()))))
+                .ToArray();
+            foreach (var item in startupScripts)
+            {
+                logger.LogInformation("Seed migration {Key}-{Name}.", item.Migration.Key, item.Migration.Name);
+                await dbContext.Database.ExecuteSqlRawAsync(item.Script).ConfigureAwait(false);
+            }
+        }
+
+        logger.LogInformation("Migration system initialisation completed.");
+    }
+
+    private async Task MigrateLegacyMigrationOptionsAsync(ILogger logger, MigrationOptions? migrationOptions, string migrationConfigPath)
+    {
+        if (migrationOptions is not null && migrationOptions.Applied.Count > 0)
+        {
+            logger.LogInformation("Old migration style migration.xml detected. Migrate now.");
+            try
+            {
+                var dbContext = await _dbContextFactory.CreateDbContextAsync().ConfigureAwait(false);
+                await using (dbContext.ConfigureAwait(false))
                 {
-                    var dbContext = await _dbContextFactory.CreateDbContextAsync().ConfigureAwait(false);
-                    await using (dbContext.ConfigureAwait(false))
+                    var historyRepository = dbContext.GetService<IHistoryRepository>();
+                    var appliedMigrations = await dbContext.Database.GetAppliedMigrationsAsync().ConfigureAwait(false);
+                    var lastOldAppliedMigration = Migrations
+                        .SelectMany(e => e.Where(e => e.Metadata.Key is not null)) // only consider migrations that have the key set as its the reference marker for legacy migrations.
+                        .Where(e => migrationOptions.Applied.Any(f => f.Id.Equals(e.Metadata.Key!.Value)))
+                        .Where(e => !appliedMigrations.Contains(e.BuildCodeMigrationId()))
+                        .OrderBy(e => e.BuildCodeMigrationId())
+                        .Last(); // this is the latest migration applied in the old migration.xml
+
+                    IReadOnlyList<CodeMigration> oldMigrations = [
+                        .. Migrations
+                        .SelectMany(e => e)
+                        .OrderBy(e => e.BuildCodeMigrationId())
+                        .TakeWhile(e => e.BuildCodeMigrationId() != lastOldAppliedMigration.BuildCodeMigrationId()),
+                        lastOldAppliedMigration
+                    ];
+                    // those are all migrations that had to run in the old migration system, even if not noted in the migration.xml file.
+
+                    var startupScripts = oldMigrations.Select(e => (Migration: e.Metadata, Script: historyRepository.GetInsertScript(new HistoryRow(e.BuildCodeMigrationId(), GetJellyfinVersion()))));
+                    foreach (var item in startupScripts)
                     {
-                        var historyRepository = dbContext.GetService<IHistoryRepository>();
-                        var appliedMigrations = await dbContext.Database.GetAppliedMigrationsAsync().ConfigureAwait(false);
-                        var lastOldAppliedMigration = Migrations
-                            .SelectMany(e => e.Where(e => e.Metadata.Key is not null)) // only consider migrations that have the key set as its the reference marker for legacy migrations.
-                            .Where(e => migrationOptions.Applied.Any(f => f.Id.Equals(e.Metadata.Key!.Value)))
-                            .Where(e => !appliedMigrations.Contains(e.BuildCodeMigrationId()))
-                            .OrderBy(e => e.BuildCodeMigrationId())
-                            .Last(); // this is the latest migration applied in the old migration.xml
-
-                        IReadOnlyList<CodeMigration> oldMigrations = [
-                            .. Migrations
-                            .SelectMany(e => e)
-                            .OrderBy(e => e.BuildCodeMigrationId())
-                            .TakeWhile(e => e.BuildCodeMigrationId() != lastOldAppliedMigration.BuildCodeMigrationId()),
-                            lastOldAppliedMigration
-                        ];
-                        // those are all migrations that had to run in the old migration system, even if not noted in the migration.xml file.
-
-                        var startupScripts = oldMigrations.Select(e => (Migration: e.Metadata, Script: historyRepository.GetInsertScript(new HistoryRow(e.BuildCodeMigrationId(), GetJellyfinVersion()))));
-                        foreach (var item in startupScripts)
-                        {
-                            logger.LogInformation("Migrate migration {Key}-{Name}.", item.Migration.Key, item.Migration.Name);
-                            await dbContext.Database.ExecuteSqlRawAsync(item.Script).ConfigureAwait(false);
-                        }
-
-                        logger.LogInformation("Rename old migration.xml to migration.xml.backup");
-                        File.Move(migrationConfigPath, Path.ChangeExtension(migrationConfigPath, ".xml.backup"), true);
+                        logger.LogInformation("Migrate migration {Key}-{Name}.", item.Migration.Key, item.Migration.Name);
+                        await dbContext.Database.ExecuteSqlRawAsync(item.Script).ConfigureAwait(false);
                     }
+
+                    logger.LogInformation("Rename old migration.xml to migration.xml.backup");
+                    File.Move(migrationConfigPath, Path.ChangeExtension(migrationConfigPath, ".xml.backup"), true);
                 }
-                catch (Exception ex)
-                {
-                    logger.LogCritical(ex, "Failed to apply migrations");
-                    throw;
-                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogCritical(ex, "Failed to apply migrations");
+                throw;
             }
         }
     }
@@ -311,48 +321,7 @@ internal class JellyfinMigrationService
                     migrationLogger.LogCritical("Error: {Error}", ex.Message);
                     migrationLogger.LogError(ex, "Migration {Name} failed", item.Key);
 
-                    if (_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null)
-                    {
-                        if (_backupKey.LibraryDb is not null)
-                        {
-                            migrationLogger.LogInformation("Attempt to rollback librarydb.");
-                            try
-                            {
-                                var libraryDbPath = Path.Combine(_applicationPaths.DataPath, DbFilename);
-                                File.Move(_backupKey.LibraryDb, libraryDbPath, true);
-                            }
-                            catch (Exception inner)
-                            {
-                                migrationLogger.LogCritical(inner, "Could not rollback {LibraryPath}. Manual intervention might be required to restore a operational state.", _backupKey.LibraryDb);
-                            }
-                        }
-
-                        if (_backupKey.JellyfinDb is not null)
-                        {
-                            migrationLogger.LogInformation("Attempt to rollback JellyfinDb.");
-                            try
-                            {
-                                await _jellyfinDatabaseProvider.RestoreBackupFast(_backupKey.JellyfinDb, CancellationToken.None).ConfigureAwait(false);
-                            }
-                            catch (Exception inner)
-                            {
-                                migrationLogger.LogCritical(inner, "Could not rollback {LibraryPath}. Manual intervention might be required to restore a operational state.", _backupKey.JellyfinDb);
-                            }
-                        }
-
-                        if (_backupKey.FullBackup is not null)
-                        {
-                            migrationLogger.LogInformation("Attempt to rollback from backup.");
-                            try
-                            {
-                                await _backupService.RestoreBackupAsync(_backupKey.FullBackup.Path).ConfigureAwait(false);
-                            }
-                            catch (Exception inner)
-                            {
-                                migrationLogger.LogCritical(inner, "Could not rollback from backup {Backup}. Manual intervention might be required to restore a operational state.", _backupKey.FullBackup.Path);
-                            }
-                        }
-                    }
+                    await RollbackMigrationAsync(migrationLogger).ConfigureAwait(false);
 
                     throw;
                 }
@@ -361,6 +330,52 @@ internal class JellyfinMigrationService
             }
 
             return completedMigrations > 0;
+        }
+    }
+
+    private async Task RollbackMigrationAsync(ILogger migrationLogger)
+    {
+        if (_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null)
+        {
+            if (_backupKey.LibraryDb is not null)
+            {
+                migrationLogger.LogInformation("Attempt to rollback librarydb.");
+                try
+                {
+                    var libraryDbPath = Path.Combine(_applicationPaths.DataPath, DbFilename);
+                    File.Move(_backupKey.LibraryDb, libraryDbPath, true);
+                }
+                catch (Exception inner)
+                {
+                    migrationLogger.LogCritical(inner, "Could not rollback {LibraryPath}. Manual intervention might be required to restore a operational state.", _backupKey.LibraryDb);
+                }
+            }
+
+            if (_backupKey.JellyfinDb is not null)
+            {
+                migrationLogger.LogInformation("Attempt to rollback JellyfinDb.");
+                try
+                {
+                    await _jellyfinDatabaseProvider.RestoreBackupFast(_backupKey.JellyfinDb, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception inner)
+                {
+                    migrationLogger.LogCritical(inner, "Could not rollback {LibraryPath}. Manual intervention might be required to restore a operational state.", _backupKey.JellyfinDb);
+                }
+            }
+
+            if (_backupKey.FullBackup is not null)
+            {
+                migrationLogger.LogInformation("Attempt to rollback from backup.");
+                try
+                {
+                    await _backupService.RestoreBackupAsync(_backupKey.FullBackup.Path).ConfigureAwait(false);
+                }
+                catch (Exception inner)
+                {
+                    migrationLogger.LogCritical(inner, "Could not rollback from backup {Backup}. Manual intervention might be required to restore a operational state.", _backupKey.FullBackup.Path);
+                }
+            }
         }
     }
 
@@ -439,38 +454,7 @@ internal class JellyfinMigrationService
 
         if (backupInstruction.LegacyLibraryDb)
         {
-            logger.LogInformation("A migration will attempt to modify the library.db, will attempt to backup the file now.");
-            // for legacy migrations that still operates on the library.db
-            var libraryDbPath = Path.Combine(_applicationPaths.DataPath, DbFilename);
-            if (File.Exists(libraryDbPath))
-            {
-                for (int i = 1; ; i++)
-                {
-                    var bakPath = string.Format(CultureInfo.InvariantCulture, "{0}.bak{1}", libraryDbPath, i);
-                    if (!File.Exists(bakPath))
-                    {
-                        try
-                        {
-                            logger.LogInformation("Backing up {Library} to {BackupPath}", DbFilename, bakPath);
-                            File.Copy(libraryDbPath, bakPath);
-                            _backupKey = (bakPath, _backupKey.JellyfinDb, _backupKey.FullBackup);
-                            logger.LogInformation("{Library} backed up to {BackupPath}", DbFilename, bakPath);
-                            break;
-                        }
-                        catch (Exception ex)
-                        {
-                            logger.LogError(ex, "Cannot make a backup of {Library} at path {BackupPath}", DbFilename, bakPath);
-                            throw;
-                        }
-                    }
-                }
-
-                logger.LogInformation("{Library} has been backed up as {BackupPath}", DbFilename, _backupKey.LibraryDb);
-            }
-            else
-            {
-                logger.LogError("Cannot make a backup of {Library} at path {BackupPath} because file could not be found at {LibraryPath}", DbFilename, libraryDbPath, _applicationPaths.DataPath);
-            }
+            BackupLegacyLibraryDb(logger);
         }
 
         if (backupInstruction.JellyfinDb && _jellyfinDatabaseProvider is not null)
@@ -491,6 +475,42 @@ internal class JellyfinMigrationService
                 Database = false // database backups are explicitly handled by the provider itself as the backup service requires parity with the current model
             }).ConfigureAwait(false));
             logger.LogInformation("Pre-Migration backup successfully created as {BackupKey}", _backupKey.FullBackup.Path);
+        }
+    }
+
+    private void BackupLegacyLibraryDb(ILogger logger)
+    {
+        logger.LogInformation("A migration will attempt to modify the library.db, will attempt to backup the file now.");
+        // for legacy migrations that still operates on the library.db
+        var libraryDbPath = Path.Combine(_applicationPaths.DataPath, DbFilename);
+        if (File.Exists(libraryDbPath))
+        {
+            for (int i = 1; ; i++)
+            {
+                var bakPath = string.Format(CultureInfo.InvariantCulture, "{0}.bak{1}", libraryDbPath, i);
+                if (!File.Exists(bakPath))
+                {
+                    try
+                    {
+                        logger.LogInformation("Backing up {Library} to {BackupPath}", DbFilename, bakPath);
+                        File.Copy(libraryDbPath, bakPath);
+                        _backupKey = (bakPath, _backupKey.JellyfinDb, _backupKey.FullBackup);
+                        logger.LogInformation("{Library} backed up to {BackupPath}", DbFilename, bakPath);
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogError(ex, "Cannot make a backup of {Library} at path {BackupPath}", DbFilename, bakPath);
+                        throw;
+                    }
+                }
+            }
+
+            logger.LogInformation("{Library} has been backed up as {BackupPath}", DbFilename, _backupKey.LibraryDb);
+        }
+        else
+        {
+            logger.LogError("Cannot make a backup of {Library} at path {BackupPath} because file could not be found at {LibraryPath}", DbFilename, libraryDbPath, _applicationPaths.DataPath);
         }
     }
 

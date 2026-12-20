@@ -80,17 +80,7 @@ public class KeyframeExtractionScheduledTask : IScheduledTask
 
                 // Only local files supported
                 var path = video.Path;
-                if (File.Exists(path))
-                {
-                    foreach (var extractor in _keyframeExtractors)
-                    {
-                        // The cache decorator will make sure to save the keyframes
-                        if (extractor.TryExtractKeyframes(video.Id, path, out _))
-                        {
-                            break;
-                        }
-                    }
-                }
+                ExtractKeyframesOfLocalFile(video.Id, path);
 
                 // Update progress
                 numComplete++;
@@ -107,4 +97,19 @@ public class KeyframeExtractionScheduledTask : IScheduledTask
 
     /// <inheritdoc />
     public IEnumerable<TaskTriggerInfo> GetDefaultTriggers() => [];
+
+    private void ExtractKeyframesOfLocalFile(Guid videoId, string path)
+    {
+        if (File.Exists(path))
+        {
+            foreach (var extractor in _keyframeExtractors)
+            {
+                // The cache decorator will make sure to save the keyframes
+                if (extractor.TryExtractKeyframes(videoId, path, out _))
+                {
+                    break;
+                }
+            }
+        }
+    }
 }

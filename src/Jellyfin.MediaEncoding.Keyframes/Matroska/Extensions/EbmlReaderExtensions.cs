@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
 using Jellyfin.MediaEncoding.Keyframes.Matroska.Models;
 using NEbml.Core;
 
@@ -96,7 +97,7 @@ internal static class EbmlReaderExtensions
 
             reader.LeaveContainer();
 
-            if (tracksPosition.HasValue && cuesPosition.HasValue && infoPosition.HasValue)
+            if (HasAllSeekPositions(tracksPosition, cuesPosition, infoPosition))
             {
                 break;
             }
@@ -104,12 +105,22 @@ internal static class EbmlReaderExtensions
 
         reader.LeaveContainer();
 
-        if (!tracksPosition.HasValue || !cuesPosition.HasValue || !infoPosition.HasValue)
+        if (IsAnySeekPositionMissing(tracksPosition, cuesPosition, infoPosition))
         {
             throw new InvalidOperationException("SeekHead is missing or does not contain Info, Tracks and Cues positions. SeekHead referencing another SeekHead is not supported");
         }
 
         return new SeekHead(infoPosition.Value, tracksPosition.Value, cuesPosition.Value);
+    }
+
+    private static bool HasAllSeekPositions(long? tracksPosition, long? cuesPosition, long? infoPosition)
+    {
+        return tracksPosition.HasValue && cuesPosition.HasValue && infoPosition.HasValue;
+    }
+
+    private static bool IsAnySeekPositionMissing([NotNullWhen(false)] long? tracksPosition, [NotNullWhen(false)] long? cuesPosition, [NotNullWhen(false)] long? infoPosition)
+    {
+        return !tracksPosition.HasValue || !cuesPosition.HasValue || !infoPosition.HasValue;
     }
 
     /// <summary>

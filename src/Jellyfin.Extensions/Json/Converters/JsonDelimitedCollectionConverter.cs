@@ -39,22 +39,7 @@ namespace Jellyfin.Extensions.Json.Converters
                     return [];
                 }
 
-                var typedValues = new List<T>();
-                for (var i = 0; i < stringEntries.Length; i++)
-                {
-                    try
-                    {
-                        var parsedValue = _typeConverter.ConvertFromInvariantString(stringEntries[i].Trim());
-                        if (parsedValue is not null)
-                        {
-                            typedValues.Add((T)parsedValue);
-                        }
-                    }
-                    catch (FormatException)
-                    {
-                        // Ignore unconvertible inputs
-                    }
-                }
+                var typedValues = ConvertEntries(stringEntries);
 
                 if (typeToConvert.IsArray)
                 {
@@ -71,6 +56,28 @@ namespace Jellyfin.Extensions.Json.Converters
         public override void Write(Utf8JsonWriter writer, IReadOnlyCollection<T>? value, JsonSerializerOptions options)
         {
             JsonSerializer.Serialize(writer, value, options);
+        }
+
+        private List<T> ConvertEntries(string[] stringEntries)
+        {
+            var typedValues = new List<T>();
+            for (var i = 0; i < stringEntries.Length; i++)
+            {
+                try
+                {
+                    var parsedValue = _typeConverter.ConvertFromInvariantString(stringEntries[i].Trim());
+                    if (parsedValue is not null)
+                    {
+                        typedValues.Add((T)parsedValue);
+                    }
+                }
+                catch (FormatException)
+                {
+                    // Ignore unconvertible inputs
+                }
+            }
+
+            return typedValues;
         }
     }
 }

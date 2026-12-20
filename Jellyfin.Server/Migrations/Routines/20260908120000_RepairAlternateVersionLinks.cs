@@ -8,6 +8,7 @@ using Jellyfin.Database.Implementations;
 using Jellyfin.Server.ServerSetupApp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using BaseItemEntity = Jellyfin.Database.Implementations.Entities.BaseItemEntity;
 using LinkedChildType = Jellyfin.Database.Implementations.Entities.LinkedChildType;
 
 namespace Jellyfin.Server.Migrations.Routines;
@@ -97,9 +98,7 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
                     {
                         // Mirrors Video.CreatePresentationUniqueKey for a video that has a primary.
                         var expectedKey = primaryId.ToString("N", CultureInfo.InvariantCulture);
-                        if (item.PrimaryVersionId.HasValue
-                            && primaryId.Equals(item.PrimaryVersionId.Value)
-                            && string.Equals(item.PresentationUniqueKey, expectedKey, StringComparison.Ordinal))
+                        if (IsPrimaryLinkCurrent(item, primaryId, expectedKey))
                         {
                             continue;
                         }
@@ -143,6 +142,13 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
                 primaryByChild.Count,
                 promoted);
         }
+    }
+
+    private static bool IsPrimaryLinkCurrent(BaseItemEntity item, Guid primaryId, string expectedKey)
+    {
+        return item.PrimaryVersionId.HasValue
+            && primaryId.Equals(item.PrimaryVersionId.Value)
+            && string.Equals(item.PresentationUniqueKey, expectedKey, StringComparison.Ordinal);
     }
 
     private void ResolvePrimaries(Dictionary<Guid, Guid> primaryByChild)

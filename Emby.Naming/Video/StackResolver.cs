@@ -74,52 +74,7 @@ namespace Emby.Naming.Video
                 .Where(i => i.IsDirectory || VideoResolver.IsVideoFile(i.FullName, namingOptions) || VideoResolver.IsStubFile(i.FullName, namingOptions))
                 .OrderBy(i => i.FullName);
 
-            var potentialStacks = new Dictionary<string, StackMetadata>();
-            foreach (var file in potentialFiles)
-            {
-                var name = file.Name;
-                if (string.IsNullOrEmpty(name))
-                {
-                    name = Path.GetFileName(file.FullName);
-                }
-
-                for (var i = 0; i < namingOptions.VideoFileStackingRules.Length; i++)
-                {
-                    var rule = namingOptions.VideoFileStackingRules[i];
-                    if (!rule.Match(name, out var stackParsingResult))
-                    {
-                        continue;
-                    }
-
-                    var stackName = stackParsingResult.Value.StackName;
-                    var partNumber = stackParsingResult.Value.PartNumber;
-                    var partType = stackParsingResult.Value.PartType;
-
-                    if (!potentialStacks.TryGetValue(stackName, out var stackResult))
-                    {
-                        stackResult = new StackMetadata(file.IsDirectory, rule.IsNumerical, partType);
-                        potentialStacks[stackName] = stackResult;
-                    }
-
-                    if (stackResult.Parts.Count > 0)
-                    {
-                        if (stackResult.IsDirectory != file.IsDirectory
-                            || !string.Equals(partType, stackResult.PartType, StringComparison.OrdinalIgnoreCase)
-                            || stackResult.ContainsPart(partNumber))
-                        {
-                            continue;
-                        }
-
-                        if (rule.IsNumerical != stackResult.IsNumerical)
-                        {
-                            break;
-                        }
-                    }
-
-                    stackResult.Parts.Add(partNumber, file);
-                    break;
-                }
-            }
+            var potentialStacks = GroupIntoPotentialStacks(potentialFiles, namingOptions);
 
             foreach (var (fileName, stack) in potentialStacks)
             {
@@ -130,6 +85,68 @@ namespace Emby.Naming.Video
 
                 yield return new FileStack(fileName, stack.IsDirectory, stack.Parts.Select(kv => kv.Value.FullName).ToArray());
             }
+        }
+
+        private static Dictionary<string, StackMetadata> GroupIntoPotentialStacks(IOrderedEnumerable<FileSystemMetadata> potentialFiles, NamingOptions namingOptions)
+        {
+            var potentialStacks = new Dictionary<string, StackMetadata>();
+            foreach (var file in potentialFiles)
+            {
+                var name = file.Name;
+                if (string.IsNullOrEmpty(name))
+                {
+                    name = Path.GetFileName(file.FullName);
+                }
+
+                AddFileToStack(file, name, namingOptions, potentialStacks);
+            }
+
+            return potentialStacks;
+        }
+
+        private static void AddFileToStack(FileSystemMetadata file, string name, NamingOptions namingOptions, Dictionary<string, StackMetadata> potentialStacks)
+        {
+            for (var i = 0; i < namingOptions.VideoFileStackingRules.Length; i++)
+            {
+                var rule = namingOptions.VideoFileStackingRules[i];
+                if (!rule.Match(name, out var stackParsingResult))
+                {
+                    continue;
+                }
+
+                var stackName = stackParsingResult.Value.StackName;
+                var partNumber = stackParsingResult.Value.PartNumber;
+                var partType = stackParsingResult.Value.PartType;
+
+                if (!potentialStacks.TryGetValue(stackName, out var stackResult))
+                {
+                    stackResult = new StackMetadata(file.IsDirectory, rule.IsNumerical, partType);
+                    potentialStacks[stackName] = stackResult;
+                }
+
+                if (stackResult.Parts.Count > 0)
+                {
+                    if (IsConflictingPart(stackResult, file, partType, partNumber))
+                    {
+                        continue;
+                    }
+
+                    if (rule.IsNumerical != stackResult.IsNumerical)
+                    {
+                        break;
+                    }
+                }
+
+                stackResult.Parts.Add(partNumber, file);
+                break;
+            }
+        }
+
+        private static bool IsConflictingPart(StackMetadata stackResult, FileSystemMetadata file, string partType, string partNumber)
+        {
+            return stackResult.IsDirectory != file.IsDirectory
+                || !string.Equals(partType, stackResult.PartType, StringComparison.OrdinalIgnoreCase)
+                || stackResult.ContainsPart(partNumber);
         }
 
         private sealed class StackMetadata

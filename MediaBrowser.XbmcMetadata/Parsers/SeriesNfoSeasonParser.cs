@@ -46,7 +46,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                 var parsed = int.TryParse(reader.GetAttribute("number"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var seasonNumber);
                 var name = reader.ReadElementContentAsString();
 
-                if (parsed && !string.IsNullOrWhiteSpace(name) && item.IndexNumber.HasValue && seasonNumber == item.IndexNumber.Value)
+                if (IsNamedSeasonOf(item, parsed, name, seasonNumber))
                 {
                     item.Name = name;
                 }
@@ -55,6 +55,11 @@ namespace MediaBrowser.XbmcMetadata.Parsers
             {
                 reader.Skip();
             }
+        }
+
+        private static bool IsNamedSeasonOf(Season item, bool parsed, string name, int seasonNumber)
+        {
+            return parsed && !string.IsNullOrWhiteSpace(name) && item.IndexNumber.HasValue && seasonNumber == item.IndexNumber.Value;
         }
     }
 }

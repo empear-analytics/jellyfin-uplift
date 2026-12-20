@@ -117,21 +117,9 @@ namespace Jellyfin.Server
             StartupHelpers.LogEnvironmentInfo(_logger, appPaths);
 
             // If hosting the web client, validate the client content path
-            if (startupConfig.HostWebClient())
+            if (IsWebClientContentInvalid(startupConfig, appPaths))
             {
-                var webContentPath = appPaths.WebPath;
-                if (!Directory.Exists(webContentPath) || !Directory.EnumerateFiles(webContentPath).Any())
-                {
-                    _logger.LogError(
-                        "The server is expected to host the web client, but the provided content directory is either " +
-                        "invalid or empty: {WebContentPath}. If you do not want to host the web client with the " +
-                        "server, you may set the '--nowebclient' command line flag, or set" +
-                        "'{ConfigKey}=false' in your config settings",
-                        webContentPath,
-                        HostWebClientKey);
-                    Environment.ExitCode = 1;
-                    return;
-                }
+                return;
             }
 
             SetupServer.ReportActivity(StartupActivity.CheckingStorage);
@@ -165,6 +153,28 @@ namespace Jellyfin.Server
             _setupServer.Dispose();
         }
 
+        private static bool IsWebClientContentInvalid(IConfiguration startupConfig, ServerApplicationPaths appPaths)
+        {
+            if (startupConfig.HostWebClient())
+            {
+                var webContentPath = appPaths.WebPath;
+                if (!Directory.Exists(webContentPath) || !Directory.EnumerateFiles(webContentPath).Any())
+                {
+                    _logger.LogError(
+                        "The server is expected to host the web client, but the provided content directory is either " +
+                        "invalid or empty: {WebContentPath}. If you do not want to host the web client with the " +
+                        "server, you may set the '--nowebclient' command line flag, or set" +
+                        "'{ConfigKey}=false' in your config settings",
+                        webContentPath,
+                        HostWebClientKey);
+                    Environment.ExitCode = 1;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static async Task StartServer(IServerApplicationPaths appPaths, StartupOptions options, IConfiguration startupConfig)
         {
             using CoreAppHost appHost = new CoreAppHost(
@@ -175,22 +185,7 @@ namespace Jellyfin.Server
             var configurationCompleted = false;
             try
             {
-                _jellyfinHost = Host.CreateDefaultBuilder()
-                    .UseConsoleLifetime()
-                    .ConfigureServices(services => appHost.Init(services))
-                    .ConfigureWebHostDefaults(webHostBuilder =>
-                    {
-                        webHostBuilder.ConfigureWebHostBuilder(appHost, startupConfig, appPaths, _logger);
-                        if (bool.TryParse(Environment.GetEnvironmentVariable("JELLYFIN_ENABLE_IIS"), out var iisEnabled) && iisEnabled)
-                        {
-                            _logger.LogCritical("UNSUPPORTED HOSTING ENVIRONMENT Microsoft Internet Information Services. The option to run Jellyfin on IIS is an unsupported and untested feature. Only use at your own discretion.");
-                            webHostBuilder.UseIIS();
-                        }
-                    })
-                    .ConfigureAppConfiguration(config => config.ConfigureAppConfiguration(options, appPaths, startupConfig))
-                    .UseSerilog()
-                    .ConfigureServices(e => e.RegisterStartupLogger())
-                    .Build();
+                _jellyfinHost = BuildJellyfinHost(appHost, options, appPaths, startupConfig);
 
                 /*
                  * Initialize the transcode path marker so we avoid starting Jellyfin in a broken state.
@@ -228,19 +223,7 @@ namespace Jellyfin.Server
                 try
                 {
                     configurationCompleted = true;
-                    await _setupServer!.StopAsync().ConfigureAwait(false);
-
-                    if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
-                    {
-                        await _jellyfinHost.StartAsync().ConfigureAwait(false);
-
-                        if (!OperatingSystem.IsWindows() && startupConfig.UseUnixSocket())
-                        {
-                            var socketPath = StartupHelpers.GetUnixSocketPath(startupConfig, appPaths);
-
-                            StartupHelpers.SetUnixSocketPermissions(startupConfig, socketPath, _logger);
-                        }
-                    }
+                    await StartHostAsync(options, startupConfig, appPaths, _jellyfinHost).ConfigureAwait(false);
                 }
                 catch (Exception)
                 {
@@ -248,39 +231,14 @@ namespace Jellyfin.Server
                     throw;
                 }
 
-                if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
-                {
-                    await appHost.RunStartupTasksAsync().ConfigureAwait(false);
-                    _logger.LogInformation("Startup complete {Time:g}", Stopwatch.GetElapsedTime(_startTimestamp));
-
-                    try
-                    {
-                        await _jellyfinHost.WaitForShutdownAsync().ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        // A hosted service that throws or times out while stopping must not cancel a pending restart.
-                        _logger.LogError(ex, "Failure while stopping the server");
-                    }
-                }
+                await RunUntilShutdownAsync(appHost, options, _jellyfinHost).ConfigureAwait(false);
 
                 _restartOnShutdown = appHost.ShouldRestart;
                 _restoreFromBackup = appHost.RestoreBackupPath;
             }
             catch (Exception ex)
             {
-                _restartOnShutdown = false;
-                _logger.LogCritical(ex, "Error while starting server");
-                if (_setupServer!.IsAlive && !configurationCompleted)
-                {
-                    _setupServer!.SoftStop();
-                    if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
-                    {
-                        await Task.Delay(TimeSpan.FromMinutes(10)).ConfigureAwait(false);
-                    }
-
-                    await _setupServer!.StopAsync().ConfigureAwait(false);
-                }
+                await HandleStartFailureAsync(ex, options, configurationCompleted).ConfigureAwait(false);
             }
             finally
             {
@@ -297,6 +255,78 @@ namespace Jellyfin.Server
                 _jellyfinHost?.Dispose();
                 _jellyfinHost = null;
             }
+        }
+
+        private static async Task StartHostAsync(StartupOptions options, IConfiguration startupConfig, IServerApplicationPaths appPaths, IHost jellyfinHost)
+        {
+            await _setupServer!.StopAsync().ConfigureAwait(false);
+
+            if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
+            {
+                await jellyfinHost.StartAsync().ConfigureAwait(false);
+
+                if (!OperatingSystem.IsWindows() && startupConfig.UseUnixSocket())
+                {
+                    var socketPath = StartupHelpers.GetUnixSocketPath(startupConfig, appPaths);
+
+                    StartupHelpers.SetUnixSocketPermissions(startupConfig, socketPath, _logger);
+                }
+            }
+        }
+
+        private static async Task RunUntilShutdownAsync(CoreAppHost appHost, StartupOptions options, IHost jellyfinHost)
+        {
+            if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
+            {
+                await appHost.RunStartupTasksAsync().ConfigureAwait(false);
+                _logger.LogInformation("Startup complete {Time:g}", Stopwatch.GetElapsedTime(_startTimestamp));
+
+                try
+                {
+                    await jellyfinHost.WaitForShutdownAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    // A hosted service that throws or times out while stopping must not cancel a pending restart.
+                    _logger.LogError(ex, "Failure while stopping the server");
+                }
+            }
+        }
+
+        private static async Task HandleStartFailureAsync(Exception ex, StartupOptions options, bool configurationCompleted)
+        {
+            _restartOnShutdown = false;
+            _logger.LogCritical(ex, "Error while starting server");
+            if (_setupServer!.IsAlive && !configurationCompleted)
+            {
+                _setupServer!.SoftStop();
+                if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
+                {
+                    await Task.Delay(TimeSpan.FromMinutes(10)).ConfigureAwait(false);
+                }
+
+                await _setupServer!.StopAsync().ConfigureAwait(false);
+            }
+        }
+
+        private static IHost BuildJellyfinHost(CoreAppHost appHost, StartupOptions options, IServerApplicationPaths appPaths, IConfiguration startupConfig)
+        {
+            return Host.CreateDefaultBuilder()
+                .UseConsoleLifetime()
+                .ConfigureServices(services => appHost.Init(services))
+                .ConfigureWebHostDefaults(webHostBuilder =>
+                {
+                    webHostBuilder.ConfigureWebHostBuilder(appHost, startupConfig, appPaths, _logger);
+                    if (bool.TryParse(Environment.GetEnvironmentVariable("JELLYFIN_ENABLE_IIS"), out var iisEnabled) && iisEnabled)
+                    {
+                        _logger.LogCritical("UNSUPPORTED HOSTING ENVIRONMENT Microsoft Internet Information Services. The option to run Jellyfin on IIS is an unsupported and untested feature. Only use at your own discretion.");
+                        webHostBuilder.UseIIS();
+                    }
+                })
+                .ConfigureAppConfiguration(config => config.ConfigureAppConfiguration(options, appPaths, startupConfig))
+                .UseSerilog()
+                .ConfigureServices(e => e.RegisterStartupLogger())
+                .Build();
         }
 
         /// <summary>

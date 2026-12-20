@@ -554,26 +554,10 @@ namespace MediaBrowser.Controller.Entities
             static void ThrowConflictingFilters()
                 => throw new ArgumentException("Conflicting filters", nameof(filters));
 
-            foreach (var filter in filters)
+            void ApplyPlayedFilter(ItemFilter filter)
             {
                 switch (filter)
                 {
-                    case ItemFilter.IsFolder:
-                        if (filters.Contains(ItemFilter.IsNotFolder))
-                        {
-                            ThrowConflictingFilters();
-                        }
-
-                        IsFolder = true;
-                        break;
-                    case ItemFilter.IsNotFolder:
-                        if (filters.Contains(ItemFilter.IsFolder))
-                        {
-                            ThrowConflictingFilters();
-                        }
-
-                        IsFolder = false;
-                        break;
                     case ItemFilter.IsUnplayed:
                         if (filters.Contains(ItemFilter.IsPlayed))
                         {
@@ -590,6 +574,16 @@ namespace MediaBrowser.Controller.Entities
 
                         IsPlayed = true;
                         break;
+                    default:
+                        ApplyPreferenceFilter(filter);
+                        break;
+                }
+            }
+
+            void ApplyPreferenceFilter(ItemFilter filter)
+            {
+                switch (filter)
+                {
                     case ItemFilter.IsFavorite:
                         IsFavorite = true;
                         break;
@@ -614,6 +608,32 @@ namespace MediaBrowser.Controller.Entities
                         break;
                     case ItemFilter.IsFavoriteOrLikes:
                         IsFavoriteOrLiked = true;
+                        break;
+                }
+            }
+
+            foreach (var filter in filters)
+            {
+                switch (filter)
+                {
+                    case ItemFilter.IsFolder:
+                        if (filters.Contains(ItemFilter.IsNotFolder))
+                        {
+                            ThrowConflictingFilters();
+                        }
+
+                        IsFolder = true;
+                        break;
+                    case ItemFilter.IsNotFolder:
+                        if (filters.Contains(ItemFilter.IsFolder))
+                        {
+                            ThrowConflictingFilters();
+                        }
+
+                        IsFolder = false;
+                        break;
+                    default:
+                        ApplyPlayedFilter(filter);
                         break;
                 }
             }

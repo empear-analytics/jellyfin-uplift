@@ -150,6 +150,11 @@ public class ComicImageProvider : IDynamicImageProvider
         ".jpeg" => ImageFormat.Jpg,
         ".png" => ImageFormat.Png,
         ".webp" => ImageFormat.Webp,
+        _ => GetBitmapOrVectorImageFormat(extension),
+    };
+
+    private static ImageFormat GetBitmapOrVectorImageFormat(string extension) => extension.ToLowerInvariant() switch
+    {
         ".bmp" => ImageFormat.Bmp,
         ".gif" => ImageFormat.Gif,
         ".svg" => ImageFormat.Svg,

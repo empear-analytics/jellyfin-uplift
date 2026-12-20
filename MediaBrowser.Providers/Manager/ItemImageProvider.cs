@@ -335,24 +335,8 @@ namespace MediaBrowser.Providers.Manager
                 var list = images.ToList();
                 int minWidth;
 
-                foreach (var imageType in _singularImages)
-                {
-                    if (!savedOptions.IsEnabled(imageType))
-                    {
-                        continue;
-                    }
-
-                    if (IsImageMissingOrReplaced(item, imageType, refreshOptions, downloadedImages))
-                    {
-                        minWidth = savedOptions.GetMinWidth(imageType);
-                        var downloaded = await DownloadImage(item, provider, new ImageDownloadParts(result, list, minWidth, imageType), cancellationToken).ConfigureAwait(false);
-
-                        if (downloaded)
-                        {
-                            downloadedImages.Add(imageType);
-                        }
-                    }
-                }
+                var singularContext = new SingularImagesContext(item, provider, refreshOptions, savedOptions, downloadedImages, result, list);
+                await DownloadSingularImages(singularContext, cancellationToken).ConfigureAwait(false);
 
                 minWidth = savedOptions.GetMinWidth(ImageType.Backdrop);
                 var listWithNoLangFirst = list.OrderByDescending(i => string.IsNullOrEmpty(i.Language));
@@ -365,6 +349,32 @@ namespace MediaBrowser.Providers.Manager
             catch (Exception ex)
             {
                 RecordProviderFailure(result, ex, provider, item);
+            }
+        }
+
+        private async Task DownloadSingularImages(SingularImagesContext context, CancellationToken cancellationToken)
+        {
+            int minWidth;
+
+            foreach (var imageType in _singularImages)
+            {
+                if (!context.SavedOptions.IsEnabled(imageType))
+                {
+                    continue;
+                }
+
+                if (!IsImageMissingOrReplaced(context.Item, imageType, context.RefreshOptions, context.DownloadedImages))
+                {
+                    continue;
+                }
+
+                minWidth = context.SavedOptions.GetMinWidth(imageType);
+                var downloaded = await DownloadImage(context.Item, context.Provider, new ImageDownloadParts(context.Result, context.List, minWidth, imageType), cancellationToken).ConfigureAwait(false);
+
+                if (downloaded)
+                {
+                    context.DownloadedImages.Add(imageType);
+                }
             }
         }
 
@@ -633,6 +643,8 @@ namespace MediaBrowser.Providers.Manager
         }
 
         private readonly record struct BackdropMergeContext(BaseItem Item, IReadOnlyList<LocalImageInfo> Images, bool HasBackdrop, bool BackdropStoredWithMedia);
+
+        private readonly record struct SingularImagesContext(BaseItem Item, IRemoteImageProvider Provider, ImageRefreshOptions RefreshOptions, TypeOptions SavedOptions, List<ImageType> DownloadedImages, RefreshResult Result, List<RemoteImageInfo> List);
 
         private readonly record struct DynamicImageRefreshContext(BaseItem Item, IDynamicImageProvider Provider, ImageRefreshOptions RefreshOptions, List<ImageType> DownloadedImages, RefreshResult Result);
     }

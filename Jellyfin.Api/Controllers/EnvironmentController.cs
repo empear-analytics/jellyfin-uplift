@@ -102,29 +102,34 @@ public class EnvironmentController : BaseJellyfinApiController
                 return NotFound();
             }
 
-            if (validatePathDto.ValidateWritable)
-            {
-                if (validatePathDto.Path is null)
-                {
-                    throw new ResourceNotFoundException(nameof(validatePathDto.Path));
-                }
-
-                var file = Path.Combine(validatePathDto.Path, Guid.NewGuid().ToString());
-                try
-                {
-                    System.IO.File.WriteAllText(file, string.Empty);
-                }
-                finally
-                {
-                    if (System.IO.File.Exists(file))
-                    {
-                        System.IO.File.Delete(file);
-                    }
-                }
-            }
+            CheckPathWritable(validatePathDto);
         }
 
         return NoContent();
+    }
+
+    private static void CheckPathWritable(ValidatePathDto validatePathDto)
+    {
+        if (validatePathDto.ValidateWritable)
+        {
+            if (validatePathDto.Path is null)
+            {
+                throw new ResourceNotFoundException(nameof(validatePathDto.Path));
+            }
+
+            var file = Path.Combine(validatePathDto.Path, Guid.NewGuid().ToString());
+            try
+            {
+                System.IO.File.WriteAllText(file, string.Empty);
+            }
+            finally
+            {
+                if (System.IO.File.Exists(file))
+                {
+                    System.IO.File.Delete(file);
+                }
+            }
+        }
     }
 
     /// <summary>

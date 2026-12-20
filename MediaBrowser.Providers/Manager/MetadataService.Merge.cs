@@ -179,7 +179,7 @@ namespace MediaBrowser.Providers.Manager
                 RemoveInvalidProviderIds(sourceResult.People);
                 RemoveInvalidProviderIds(targetResult.People);
 
-                if (replaceData || targetResult.People is null || targetResult.People.Count == 0)
+                if (IsPeopleReplaced(replaceData, targetResult.People))
                 {
                     targetResult.People = sourceResult.People;
                 }
@@ -188,6 +188,11 @@ namespace MediaBrowser.Providers.Manager
                     MergePeople(sourceResult.People, targetResult.People);
                 }
             }
+        }
+
+        private static bool IsPeopleReplaced(bool replaceData, IReadOnlyList<PersonInfo> targetPeople)
+        {
+            return replaceData || targetPeople is null || targetPeople.Count == 0;
         }
 
         private static void MergePremiereDateAndProductionYear(TItemType source, TItemType target, bool replaceData)
@@ -209,12 +214,17 @@ namespace MediaBrowser.Providers.Manager
             {
                 if (replaceData || !target.RunTimeTicks.HasValue)
                 {
-                    if (target is not Audio && target is not Video && target is not Book)
+                    if (IsNotAudioVideoOrBook(target))
                     {
                         target.RunTimeTicks = source.RunTimeTicks;
                     }
                 }
             }
+        }
+
+        private static bool IsNotAudioVideoOrBook(BaseItem target)
+        {
+            return target is not Audio && target is not Video && target is not Book;
         }
 
         private static void MergeStudiosTagsAndProductionLocations(TItemType source, TItemType target, MetadataField[] lockedFields, bool replaceData)
@@ -470,11 +480,16 @@ namespace MediaBrowser.Providers.Manager
         {
             if (source is Video sourceCast && target is Video targetCast)
             {
-                if (sourceCast.Video3DFormat.HasValue && (replaceData || !targetCast.Video3DFormat.HasValue))
+                if (IsVideo3DFormatMerged(sourceCast, targetCast, replaceData))
                 {
                     targetCast.Video3DFormat = sourceCast.Video3DFormat;
                 }
             }
+        }
+
+        private static bool IsVideo3DFormatMerged(Video sourceCast, Video targetCast, bool replaceData)
+        {
+            return sourceCast.Video3DFormat.HasValue && (replaceData || !targetCast.Video3DFormat.HasValue);
         }
     }
 }
