@@ -24,7 +24,7 @@ namespace MediaBrowser.Providers.MediaInfo
     /// <summary>
     /// Uses <see cref="IMediaEncoder"/> to extract embedded images.
     /// </summary>
-    public class EmbeddedImageProvider : IDynamicImageProvider, IHasOrder
+    public partial class EmbeddedImageProvider : IDynamicImageProvider, IHasOrder
     {
         private static readonly string[] _primaryImageFileNames =
         {
@@ -194,34 +194,6 @@ namespace MediaBrowser.Providers.MediaInfo
                 Format = format,
                 HasImage = true,
                 Path = extractedImagePath,
-                Protocol = MediaProtocol.File
-            };
-        }
-
-        private async Task<DynamicImageResponse> ExtractAttachment(Video item, MediaAttachment attachmentStream, MediaSourceInfo mediaSource, CancellationToken cancellationToken)
-        {
-            var extension = string.IsNullOrEmpty(attachmentStream.MimeType)
-                ? Path.GetExtension(attachmentStream.FileName)
-                : MimeTypes.ToExtension(attachmentStream.MimeType);
-
-            ImageFormat format = extension switch
-            {
-                ".bmp" => ImageFormat.Bmp,
-                ".gif" => ImageFormat.Gif,
-                ".png" => ImageFormat.Png,
-                ".webp" => ImageFormat.Webp,
-                _ => ImageFormat.Jpg
-            };
-
-            string extractedAttachmentPath =
-                await _mediaEncoder.ExtractVideoImage(item.Path, item.Container, mediaSource, null, attachmentStream.Index, format, cancellationToken)
-                    .ConfigureAwait(false);
-
-            return new DynamicImageResponse
-            {
-                Format = format,
-                HasImage = true,
-                Path = extractedAttachmentPath,
                 Protocol = MediaProtocol.File
             };
         }
