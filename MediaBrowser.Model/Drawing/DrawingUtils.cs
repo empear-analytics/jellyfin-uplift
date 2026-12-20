@@ -112,7 +112,7 @@ namespace MediaBrowser.Model.Drawing
         /// <returns>A new size object, or <paramref name="size"/> if it already fits.</returns>
         public static ImageDimensions ScaleDownToFit(ImageDimensions size, ImageDimensions boundingBox)
         {
-            if (size.Width <= 0 || size.Height <= 0 || boundingBox.Width <= 0 || boundingBox.Height <= 0)
+            if (HasNonPositiveDimension(size, boundingBox))
             {
                 return size;
             }
@@ -130,6 +130,11 @@ namespace MediaBrowser.Model.Drawing
             var newHeight = Math.Clamp(Convert.ToInt32(Math.Round(size.Height / scaleRatio)), 1, boundingBox.Height);
 
             return new ImageDimensions(newWidth, newHeight);
+        }
+
+        private static bool HasNonPositiveDimension(ImageDimensions size, ImageDimensions boundingBox)
+        {
+            return size.Width <= 0 || size.Height <= 0 || boundingBox.Width <= 0 || boundingBox.Height <= 0;
         }
 
         /// <summary>
