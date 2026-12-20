@@ -625,7 +625,7 @@ public class ItemPersistenceService : IItemPersistenceService
 #pragma warning disable CS0618 // Type or member is obsolete - legacy path resolution for old data
         var pathsToResolve = folder.LinkedChildren
             .Where(lc => !string.IsNullOrEmpty(lc.Path)
-                && (!lc.ItemId.HasValue || lc.ItemId.Value.IsEmpty() || !knownChildIds.Contains(lc.ItemId.Value)))
+                && IsUnknownLinkedChild(lc.ItemId, knownChildIds))
             .Select(lc => lc.Path)
             .Distinct()
             .ToList();
@@ -642,7 +642,7 @@ public class ItemPersistenceService : IItemPersistenceService
         foreach (var linkedChild in folder.LinkedChildren)
         {
             var childItemId = linkedChild.ItemId;
-            if (!childItemId.HasValue || childItemId.Value.IsEmpty() || !knownChildIds.Contains(childItemId.Value))
+            if (IsUnknownLinkedChild(childItemId, knownChildIds))
             {
                 if (!string.IsNullOrEmpty(linkedChild.Path) && pathToIdMap.TryGetValue(linkedChild.Path, out var resolvedId))
                 {
@@ -662,6 +662,11 @@ public class ItemPersistenceService : IItemPersistenceService
         }
 
         return resolvedChildren;
+    }
+
+    private static bool IsUnknownLinkedChild(Guid? itemId, HashSet<Guid> knownChildIds)
+    {
+        return !itemId.HasValue || itemId.Value.IsEmpty() || !knownChildIds.Contains(itemId.Value);
     }
 
     private void AddResolvedLinkedChildren(JellyfinDbContext context, (BaseItemDto Item, List<Guid>? AncestorIds, BaseItemDto TopParent, IEnumerable<string> UserDataKey, List<string> InheritedTags) item, List<(LinkedChild Child, Guid ChildId)> resolvedChildren, HashSet<Guid> existingChildIds)
