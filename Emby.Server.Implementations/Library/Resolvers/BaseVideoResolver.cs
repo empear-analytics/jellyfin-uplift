@@ -62,35 +62,14 @@ namespace Emby.Server.Implementations.Library.Resolvers
             // If the path is a file check for a matching extensions
             if (args.IsDirectory)
             {
-                // Loop through each child file/folder and see if we find a video
-                foreach (var child in args.FileSystemChildren)
+                var scan = ScanChildrenForVideo<TVideoType>(args, parseName, videoInfo, videoType);
+                if (scan.Returned)
                 {
-                    var filename = child.Name;
-                    if (child.IsDirectory)
-                    {
-                        if (IsDvdDirectory(child.FullName, filename, DirectoryService))
-                        {
-                            return CreateDiscVideo<TVideoType>(args.Path, VideoType.Dvd);
-                        }
-
-                        if (IsBluRayDirectory(filename))
-                        {
-                            return CreateDiscVideo<TVideoType>(args.Path, VideoType.BluRay);
-                        }
-                    }
-                    else if (IsDvdFile(filename))
-                    {
-                        videoType = VideoType.Dvd;
-                    }
-
-                    if (videoType is null)
-                    {
-                        continue;
-                    }
-
-                    videoInfo = VideoResolver.ResolveDirectory(args.Path, NamingOptions, parseName);
-                    break;
+                    return scan.Value;
                 }
+
+                videoInfo = scan.VideoInfo;
+                videoType = scan.VideoType;
             }
             else
             {
@@ -122,6 +101,42 @@ namespace Emby.Server.Implementations.Library.Resolvers
             Set3DFormat(video, videoInfo);
 
             return video;
+        }
+
+        private DirectoryScan<TVideoType> ScanChildrenForVideo<TVideoType>(ItemResolveArgs args, bool parseName, VideoFileInfo videoInfo, VideoType? videoType)
+            where TVideoType : Video, new()
+        {
+            // Loop through each child file/folder and see if we find a video
+            foreach (var child in args.FileSystemChildren)
+            {
+                var filename = child.Name;
+                if (child.IsDirectory)
+                {
+                    if (IsDvdDirectory(child.FullName, filename, DirectoryService))
+                    {
+                        return new DirectoryScan<TVideoType>(videoInfo, videoType, CreateDiscVideo<TVideoType>(args.Path, VideoType.Dvd), true);
+                    }
+
+                    if (IsBluRayDirectory(filename))
+                    {
+                        return new DirectoryScan<TVideoType>(videoInfo, videoType, CreateDiscVideo<TVideoType>(args.Path, VideoType.BluRay), true);
+                    }
+                }
+                else if (IsDvdFile(filename))
+                {
+                    videoType = VideoType.Dvd;
+                }
+
+                if (videoType is null)
+                {
+                    continue;
+                }
+
+                videoInfo = VideoResolver.ResolveDirectory(args.Path, NamingOptions, parseName);
+                break;
+            }
+
+            return new DirectoryScan<TVideoType>(videoInfo, videoType, null, false);
         }
 
         private TVideoType CreateDiscVideo<TVideoType>(string path, VideoType videoType)
@@ -303,5 +318,7 @@ namespace Emby.Server.Implementations.Library.Resolvers
         {
             return string.Equals(directoryName, "bdmv", StringComparison.OrdinalIgnoreCase);
         }
+
+        private readonly record struct DirectoryScan<TVideoType>(VideoFileInfo VideoInfo, VideoType? VideoType, TVideoType Value, bool Returned);
     }
 }
