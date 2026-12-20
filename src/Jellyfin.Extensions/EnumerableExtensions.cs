@@ -35,15 +35,7 @@ public static class EnumerableExtensions
             return false;
         }
 
-        foreach (string element in source)
-        {
-            if (value.Equals(element, stringComparison))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return ContainsInSequence(source, value, stringComparison);
     }
 
     /// <summary>
@@ -73,5 +65,18 @@ public static class EnumerableExtensions
                 yield return value;
             }
         }
+    }
+
+    private static bool ContainsInSequence(IEnumerable<string> source, ReadOnlySpan<char> value, StringComparison stringComparison)
+    {
+        foreach (string element in source)
+        {
+            if (value.Equals(element, stringComparison))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
