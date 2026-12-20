@@ -2535,6 +2535,91 @@ Code, Claude Sonnet 5.5).
 
 ---
 
+## Recipe DF - Deduplicate Copies That Differ in One Value-Returning Call
+
+**Use when:** CodeScene reports *Code Duplication* on two or more `private` methods whose bodies are
+identical apart from one call that produces a value (`_libraryManager.GetArtist(i, new DtoOptions(false))`
+against `_libraryManager.GetStudio(i)`) and the member that receives the result.
+
+**Not covered by:** Recipe D, whose single differing value is a constant, a type or a statement
+that returns `void` (the `Action<T>` form), and whose type form needs the same call in every copy;
+Recipe DX, for copies that differ in four or more values; Recipe LL, which lifts a lambda body
+without merging copies.
+
+**How:**
+
+1. Add one `private` method (`private static` when the copies use no instance member apart from the
+   one the lambda captures), placed after the last copy, with the parts common to all copies. It takes
+   the input the copies work on and a `Func<TIn, T>` for the differing call, and returns what the
+   copies computed (`Guid[]`). `T` is a generic parameter with the constraint that provides exactly the
+   members the common part reads (`where T : BaseItem` for `.Id`). The body is the common part
+   character for character, with the call replaced by `resolve(i)`.
+2. Each copy keeps its own guard and its own assignment (`query.ArtistIds = ...;`), and calls the helper
+   with a lambda that makes exactly the call its copy made, once per element, with the same arguments
+   (`i => _libraryManager.GetArtist(i, new DtoOptions(false))`). The lambda captures `this` only; it
+   captures no local that changes.
+3. A `try` / `catch` around the call in the copies stays in the helper, around `resolve(i)`, so each
+   exception is caught exactly where it was.
+
+**Only when:** the copies are identical character for character apart from the call and the member
+assigned; each lambda makes the same single call its copy made (same member, same overload, same
+arguments); the call is made at the same moment (inside the same `Select`) as before, so a lazy query
+stays lazy and the order of the calls is unchanged; the result type of every call derives from the
+constraint type, and each public signature stays as it was. The guard runs with `--dedup`.
+
+**Before** (`ItemsController`, `ApplyArtistNames` and `ApplyStudioNames`):
+
+```csharp
+query.ArtistIds = artists.Select(i =>
+{
+    try
+    {
+        return _libraryManager.GetArtist(i, new DtoOptions(false));
+    }
+    catch
+    {
+        return null;
+    }
+}).Where(i => i is not null).Select(i => i!.Id).ToArray();
+// ... the same with GetStudio(i) assigned to query.StudioIds
+```
+
+**After:**
+
+```csharp
+query.ArtistIds = GetIdsOfNamedItems(artists, i => _libraryManager.GetArtist(i, new DtoOptions(false)));
+query.StudioIds = GetIdsOfNamedItems(studios, i => _libraryManager.GetStudio(i));
+
+private static Guid[] GetIdsOfNamedItems<T>(string[] names, Func<string, T> resolve)
+    where T : BaseItem
+{
+    return names.Select(i =>
+    {
+        try
+        {
+            return resolve(i);
+        }
+        catch
+        {
+            return null;
+        }
+    }).Where(i => i is not null).Select(i => i!.Id).ToArray();
+}
+```
+
+**Careful:** the helper is generic, so each call site binds `T` to the return type of its call
+(`MusicArtist`, `Studio`); the call-site lambdas are not `static` when they read a field. Measured on
+`ItemsController`: 6.64 to 7.05 (the whole *Code Duplication* group cleared, two pairs of methods).
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs
+(zero to five names, two derived result types, a service that throws at a random call and logs every
+call; resulting id arrays and the call log): 0 failures.
+
+**Provenance:** 2026-12-20, `ItemsController.ApplyArtistNames` and `ApplyStudioNames` (Code Duplication).
+Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2752,3 +2837,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe MN (new): `if (A) { if (B) { S } }` with no else and nothing else in the outer block becomes `if (A && B) { S }`. | `ItemUpdateController.UpdateItem` (the album-artist and artist blocks, 8.81 to 8.95): the nesting made two bumps that Recipe G cannot remove (statements follow). Compiled under warnings as errors and compared with the original on 25,000 random inputs (pattern variables, a log of every term evaluated, `||` terms parenthesised): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe LA (new): lift the body of an `async` lambda (any number of parameters, no returned value) into a private `async Task` method; the lambda keeps `async` and awaits the helper. | `GuideManager.PreCacheImages`: a `Parallel.ForEachAsync` callback of 42 lines; Recipe LL refuses `async` lambdas and more than one parameter (7.31 to 7.37). Compiled under warnings as errors and compared with the original on 25,000 random inputs (two returns, a `continue`, an exception at a random await, a token cancelled at the start, a service whose answer depends on the call count): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe EA: the fresh-object form of lane I's duplicate EA is folded into this recipe (step 7), and *Only when* refuses mixed `ConfigureAwait` values, `ref`/`out` parameters of the enclosing method, locals read in `catch`/`finally`/lambdas, and a side-effecting local initializer. Recipe LV (lane I's duplicate, 'Updates One Local') is dropped: its only use scored WORSE; the other LV stays. | Two lanes added an EA and an LV independently; independent review of both found the same gaps. The fresh-object form was used in `M3UTunerHost.GetChannelStream` and `ChannelManager.GetChannelItems` (`Recipe: EA`), judged behaviour-preserving by review. |
+| 2026-12-20 | Recipe DF (new): copies identical apart from one value-returning call and the assigned member merge into a generic helper that takes a `Func<TIn, T>` for the call. | `ItemsController.ApplyArtistNames` and `ApplyStudioNames` (6.64 to 7.05, the duplication group cleared). Compiled under warnings as errors and compared with the original on 25,000 random inputs (two derived result types, a service that throws at a random call and logs every call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
