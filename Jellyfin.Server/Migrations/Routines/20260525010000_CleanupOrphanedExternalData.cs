@@ -145,13 +145,7 @@ public class CleanupOrphanedExternalData : IAsyncMigrationRoutine
                     continue;
                 }
 
-                var target = deleteSubPath is null ? guidDir : Path.Combine(guidDir, deleteSubPath);
-                if (deleteSubPath is not null && !Directory.Exists(target))
-                {
-                    continue;
-                }
-
-                if (TryDelete(target))
+                if (TryDeleteOrphan(guidDir, deleteSubPath))
                 {
                     removed++;
                 }
@@ -159,6 +153,17 @@ public class CleanupOrphanedExternalData : IAsyncMigrationRoutine
         }
 
         _logger.LogInformation("Finished {Label} cleanup: scanned {Scanned} directories, removed {Removed} orphans", label, scanned, removed);
+    }
+
+    private bool TryDeleteOrphan(string guidDir, string? deleteSubPath)
+    {
+        var target = deleteSubPath is null ? guidDir : Path.Combine(guidDir, deleteSubPath);
+        if (deleteSubPath is not null && !Directory.Exists(target))
+        {
+            return false;
+        }
+
+        return TryDelete(target);
     }
 
     private bool TryDelete(string dir)
