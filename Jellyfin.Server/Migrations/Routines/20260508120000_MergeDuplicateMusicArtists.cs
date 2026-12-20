@@ -179,38 +179,43 @@ public class MergeDuplicateMusicArtists : IAsyncMigrationRoutine
                 return;
             }
 
-            // Resolve via LibraryManager so DeleteItemsUnsafeFast can also remove the
-            // %MetadataPath%/artists/<Name> directories that the duplicate stubs left behind.
-            // Fall back to the persistence service for any items the LibraryManager can't resolve.
-            // Delete in batches so we never issue one massive delete transaction and progress stays visible.
-            _logger.LogInformation("Deleting {Count} duplicate MusicArtist records...", idsToDelete.Count);
-            const int deleteBatchSize = 500;
-            var deletedSoFar = 0;
-            for (var offset = 0; offset < idsToDelete.Count; offset += deleteBatchSize)
+            DeleteDuplicateArtists(idsToDelete, cancellationToken);
+        }
+    }
+
+    private void DeleteDuplicateArtists(List<Guid> idsToDelete, CancellationToken cancellationToken)
+    {
+        // Resolve via LibraryManager so DeleteItemsUnsafeFast can also remove the
+        // %MetadataPath%/artists/<Name> directories that the duplicate stubs left behind.
+        // Fall back to the persistence service for any items the LibraryManager can't resolve.
+        // Delete in batches so we never issue one massive delete transaction and progress stays visible.
+        _logger.LogInformation("Deleting {Count} duplicate MusicArtist records...", idsToDelete.Count);
+        const int deleteBatchSize = 500;
+        var deletedSoFar = 0;
+        for (var offset = 0; offset < idsToDelete.Count; offset += deleteBatchSize)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var batchIds = idsToDelete.GetRange(offset, Math.Min(deleteBatchSize, idsToDelete.Count - offset));
+
+            var itemsToDelete = batchIds
+                .Select(id => _libraryManager.GetItemById(id))
+                .Where(item => item is not null)
+                .ToList();
+            if (itemsToDelete.Count > 0)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                var batchIds = idsToDelete.GetRange(offset, Math.Min(deleteBatchSize, idsToDelete.Count - offset));
-
-                var itemsToDelete = batchIds
-                    .Select(id => _libraryManager.GetItemById(id))
-                    .Where(item => item is not null)
-                    .ToList();
-                if (itemsToDelete.Count > 0)
-                {
-                    _libraryManager.DeleteItemsUnsafeFast(itemsToDelete!);
-                }
-
-                var deletedIds = itemsToDelete.Select(i => i!.Id).ToHashSet();
-                var unresolvedIds = batchIds.Where(id => !deletedIds.Contains(id)).ToList();
-                if (unresolvedIds.Count > 0)
-                {
-                    _persistenceService.DeleteItem(unresolvedIds);
-                }
-
-                deletedSoFar += batchIds.Count;
-                _logger.LogInformation("Deleting duplicate MusicArtist records: {Deleted}/{Total}", deletedSoFar, idsToDelete.Count);
+                _libraryManager.DeleteItemsUnsafeFast(itemsToDelete!);
             }
+
+            var deletedIds = itemsToDelete.Select(i => i!.Id).ToHashSet();
+            var unresolvedIds = batchIds.Where(id => !deletedIds.Contains(id)).ToList();
+            if (unresolvedIds.Count > 0)
+            {
+                _persistenceService.DeleteItem(unresolvedIds);
+            }
+
+            deletedSoFar += batchIds.Count;
+            _logger.LogInformation("Deleting duplicate MusicArtist records: {Deleted}/{Total}", deletedSoFar, idsToDelete.Count);
         }
     }
 }
