@@ -94,43 +94,9 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
 
                 foreach (var item in items)
                 {
-                    if (primaryByChild.TryGetValue(item.Id, out var primaryId))
-                    {
-                        // Mirrors Video.CreatePresentationUniqueKey for a video that has a primary.
-                        var expectedKey = primaryId.ToString("N", CultureInfo.InvariantCulture);
-                        if (IsPrimaryLinkCurrent(item, primaryId, expectedKey))
-                        {
-                            continue;
-                        }
-
-                        item.PrimaryVersionId = primaryId;
-                        item.PresentationUniqueKey = expectedKey;
-                        repaired++;
-                    }
-                    else if (item.PrimaryVersionId.HasValue)
-                    {
-                        if (item.OwnerId.HasValue)
-                        {
-                            // An owned item is hidden by its owner rather than by its primary, so
-                            // clearing the primary here would not bring the group back.
-                            _logger.LogWarning(
-                                "Alternate versions are linked to {ItemId}, which is owned by {OwnerId}; the group stays hidden until the owner is repaired.",
-                                item.Id,
-                                item.OwnerId.Value);
-                            continue;
-                        }
-
-                        // Nothing links this one as a version, so the leftover primary is stale and
-                        // would hide it, and with it every version linked to it.
-                        _logger.LogWarning(
-                            "Clearing the stale primary {PrimaryVersionId} of {ItemId}, which other versions are linked to.",
-                            item.PrimaryVersionId.Value,
-                            item.Id);
-
-                        item.PrimaryVersionId = null;
-                        item.PresentationUniqueKey = item.Id.ToString("N", CultureInfo.InvariantCulture);
-                        promoted++;
-                    }
+                    var counts = RepairItemLink(item, primaryByChild, new RepairCounts(repaired, promoted));
+                    repaired = counts.Repaired;
+                    promoted = counts.Promoted;
                 }
 
                 await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -142,6 +108,52 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
                 primaryByChild.Count,
                 promoted);
         }
+    }
+
+    private RepairCounts RepairItemLink(BaseItemEntity item, Dictionary<Guid, Guid> primaryByChild, RepairCounts current)
+    {
+        var repaired = current.Repaired;
+        var promoted = current.Promoted;
+
+        if (primaryByChild.TryGetValue(item.Id, out var primaryId))
+        {
+            // Mirrors Video.CreatePresentationUniqueKey for a video that has a primary.
+            var expectedKey = primaryId.ToString("N", CultureInfo.InvariantCulture);
+            if (IsPrimaryLinkCurrent(item, primaryId, expectedKey))
+            {
+                return new RepairCounts(repaired, promoted);
+            }
+
+            item.PrimaryVersionId = primaryId;
+            item.PresentationUniqueKey = expectedKey;
+            repaired++;
+        }
+        else if (item.PrimaryVersionId.HasValue)
+        {
+            if (item.OwnerId.HasValue)
+            {
+                // An owned item is hidden by its owner rather than by its primary, so
+                // clearing the primary here would not bring the group back.
+                _logger.LogWarning(
+                    "Alternate versions are linked to {ItemId}, which is owned by {OwnerId}; the group stays hidden until the owner is repaired.",
+                    item.Id,
+                    item.OwnerId.Value);
+                return new RepairCounts(repaired, promoted);
+            }
+
+            // Nothing links this one as a version, so the leftover primary is stale and
+            // would hide it, and with it every version linked to it.
+            _logger.LogWarning(
+                "Clearing the stale primary {PrimaryVersionId} of {ItemId}, which other versions are linked to.",
+                item.PrimaryVersionId.Value,
+                item.Id);
+
+            item.PrimaryVersionId = null;
+            item.PresentationUniqueKey = item.Id.ToString("N", CultureInfo.InvariantCulture);
+            promoted++;
+        }
+
+        return new RepairCounts(repaired, promoted);
     }
 
     private static bool IsPrimaryLinkCurrent(BaseItemEntity item, Guid primaryId, string expectedKey)
@@ -219,4 +231,6 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
             primaryByChild[version] = primary;
         }
     }
+
+    private readonly record struct RepairCounts(int Repaired, int Promoted);
 }
