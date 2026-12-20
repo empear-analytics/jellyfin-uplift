@@ -341,8 +341,7 @@ public static partial class NetworkUtils
             // Is an IPv4 or IPv4:port
             if (IPAddress.TryParse(firstPart.AsSpan().LeftPart('/'), out var address))
             {
-                if (((address.AddressFamily == AddressFamily.InterNetwork) && (!isIPv4Enabled && isIPv6Enabled))
-                    || ((address.AddressFamily == AddressFamily.InterNetworkV6) && (isIPv4Enabled && !isIPv6Enabled)))
+                if (IsDisabledAddressFamily(address, isIPv4Enabled, isIPv6Enabled))
                 {
                     addresses = Array.Empty<IPAddress>();
                     return false;
@@ -365,6 +364,12 @@ public static partial class NetworkUtils
 
         addresses = Array.Empty<IPAddress>();
         return false;
+    }
+
+    private static bool IsDisabledAddressFamily(IPAddress address, bool isIPv4Enabled, bool isIPv6Enabled)
+    {
+        return ((address.AddressFamily == AddressFamily.InterNetwork) && (!isIPv4Enabled && isIPv6Enabled))
+            || ((address.AddressFamily == AddressFamily.InterNetworkV6) && (isIPv4Enabled && !isIPv6Enabled));
     }
 
     /// <summary>
