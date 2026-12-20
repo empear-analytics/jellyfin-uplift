@@ -126,45 +126,12 @@ public class MoveExtractedFiles : IAsyncMigrationRoutine
     {
         var itemIdString = id.ToString("N", CultureInfo.InvariantCulture);
         var modified = false;
+        var owner = new ExtractedFileOwner(id, itemIdString, path);
         if (mediaStreams is not null)
         {
             foreach (var mediaStream in mediaStreams)
             {
-                if (mediaStream.Codec is null)
-                {
-                    continue;
-                }
-
-                var mediaStreamIndex = mediaStream.StreamIndex;
-                var extension = GetSubtitleExtension(mediaStream.Codec);
-                var oldSubtitleCachePath = GetOldSubtitleCachePath(path, mediaStreamIndex, extension);
-                if (string.IsNullOrEmpty(oldSubtitleCachePath) || !File.Exists(oldSubtitleCachePath))
-                {
-                    continue;
-                }
-
-                var newSubtitleCachePath = _pathManager.GetSubtitlePath(itemIdString, mediaStreamIndex, extension);
-                if (newSubtitleCachePath is null)
-                {
-                    continue;
-                }
-
-                if (File.Exists(newSubtitleCachePath))
-                {
-                    File.Delete(oldSubtitleCachePath);
-                }
-                else
-                {
-                    var newDirectory = Path.GetDirectoryName(newSubtitleCachePath);
-                    if (newDirectory is not null)
-                    {
-                        Directory.CreateDirectory(newDirectory);
-                        File.Move(oldSubtitleCachePath, newSubtitleCachePath, false);
-                        _logger.LogDebug("Moved subtitle {Index} for {Item} from {Source} to {Destination}", mediaStreamIndex, id, oldSubtitleCachePath, newSubtitleCachePath);
-
-                        modified = true;
-                    }
-                }
+                modified = MoveSubtitleFile(owner, mediaStream, modified);
             }
         }
 
@@ -175,83 +142,131 @@ public class MoveExtractedFiles : IAsyncMigrationRoutine
                                                                               && (a.Filename.Contains('/', StringComparison.OrdinalIgnoreCase) || a.Filename.Contains('\\', StringComparison.OrdinalIgnoreCase)));
         foreach (var attachment in attachments)
         {
-            var attachmentIndex = attachment.Index;
-            var oldAttachmentPath = GetOldAttachmentDataPath(path, attachmentIndex);
-            if (string.IsNullOrEmpty(oldAttachmentPath) || !File.Exists(oldAttachmentPath))
-            {
-                oldAttachmentPath = GetOldAttachmentCachePath(itemIdString, attachment, shouldExtractOneByOne);
-                if (string.IsNullOrEmpty(oldAttachmentPath) || !File.Exists(oldAttachmentPath))
-                {
-                    continue;
-                }
-            }
+            modified = MoveAttachmentFile(owner, attachment, shouldExtractOneByOne, modified);
+        }
 
-            var newAttachmentPath = _pathManager.GetAttachmentPath(itemIdString, attachment.Filename ?? attachmentIndex.ToString(CultureInfo.InvariantCulture));
-            if (newAttachmentPath is null)
-            {
-                continue;
-            }
+        return modified;
+    }
 
-            if (File.Exists(newAttachmentPath))
-            {
-                File.Delete(oldAttachmentPath);
-            }
-            else
-            {
-                var newDirectory = Path.GetDirectoryName(newAttachmentPath);
-                if (newDirectory is not null)
-                {
-                    Directory.CreateDirectory(newDirectory);
-                    File.Move(oldAttachmentPath, newAttachmentPath, false);
-                    _logger.LogDebug("Moved attachment {Index} for {Item} from {Source} to {Destination}", attachmentIndex, id, oldAttachmentPath, newAttachmentPath);
+    private bool MoveSubtitleFile(ExtractedFileOwner owner, MediaStreamInfo mediaStream, bool modified)
+    {
+        if (mediaStream.Codec is null)
+        {
+            return modified;
+        }
 
-                    modified = true;
-                }
+        var mediaStreamIndex = mediaStream.StreamIndex;
+        var extension = GetSubtitleExtension(mediaStream.Codec);
+        var oldSubtitleCachePath = GetOldSubtitleCachePath(new SubtitleSource(owner.Path, mediaStreamIndex), extension);
+        if (string.IsNullOrEmpty(oldSubtitleCachePath) || !File.Exists(oldSubtitleCachePath))
+        {
+            return modified;
+        }
+
+        var newSubtitleCachePath = _pathManager.GetSubtitlePath(owner.ItemIdString, mediaStreamIndex, extension);
+        if (newSubtitleCachePath is null)
+        {
+            return modified;
+        }
+
+        if (File.Exists(newSubtitleCachePath))
+        {
+            File.Delete(oldSubtitleCachePath);
+        }
+        else
+        {
+            var newDirectory = Path.GetDirectoryName(newSubtitleCachePath);
+            if (newDirectory is not null)
+            {
+                Directory.CreateDirectory(newDirectory);
+                File.Move(oldSubtitleCachePath, newSubtitleCachePath, false);
+                _logger.LogDebug("Moved subtitle {Index} for {Item} from {Source} to {Destination}", mediaStreamIndex, owner.Id, oldSubtitleCachePath, newSubtitleCachePath);
+
+                modified = true;
             }
         }
 
         return modified;
     }
 
-    private string? GetOldAttachmentDataPath(string? mediaPath, int attachmentStreamIndex)
+    private bool MoveAttachmentFile(ExtractedFileOwner owner, AttachmentStreamInfo attachment, bool shouldExtractOneByOne, bool modified)
     {
-        if (mediaPath is null)
+        var attachmentIndex = attachment.Index;
+        var oldAttachmentPath = GetOldAttachmentDataPath(new AttachmentSource(owner.Path, attachmentIndex));
+        if (string.IsNullOrEmpty(oldAttachmentPath) || !File.Exists(oldAttachmentPath))
+        {
+            oldAttachmentPath = GetOldAttachmentCachePath(owner.ItemIdString, attachment, shouldExtractOneByOne);
+            if (string.IsNullOrEmpty(oldAttachmentPath) || !File.Exists(oldAttachmentPath))
+            {
+                return modified;
+            }
+        }
+
+        var newAttachmentPath = _pathManager.GetAttachmentPath(owner.ItemIdString, attachment.Filename ?? attachmentIndex.ToString(CultureInfo.InvariantCulture));
+        if (newAttachmentPath is null)
+        {
+            return modified;
+        }
+
+        if (File.Exists(newAttachmentPath))
+        {
+            File.Delete(oldAttachmentPath);
+        }
+        else
+        {
+            var newDirectory = Path.GetDirectoryName(newAttachmentPath);
+            if (newDirectory is not null)
+            {
+                Directory.CreateDirectory(newDirectory);
+                File.Move(oldAttachmentPath, newAttachmentPath, false);
+                _logger.LogDebug("Moved attachment {Index} for {Item} from {Source} to {Destination}", attachmentIndex, owner.Id, oldAttachmentPath, newAttachmentPath);
+
+                modified = true;
+            }
+        }
+
+        return modified;
+    }
+
+    private string? GetOldAttachmentDataPath(AttachmentSource source)
+    {
+        if (source.MediaPath is null)
         {
             return null;
         }
 
         string filename;
-        if (_fileSystem.IsPathFile(mediaPath))
+        if (_fileSystem.IsPathFile(source.MediaPath))
         {
             DateTime? date;
             try
             {
-                date = File.GetLastWriteTimeUtc(mediaPath);
+                date = File.GetLastWriteTimeUtc(source.MediaPath);
             }
             catch (IOException e)
             {
-                _logger.LogDebug("Skipping attachment at index {Index} for {Path}: {Exception}", attachmentStreamIndex, mediaPath, e.Message);
+                _logger.LogDebug("Skipping attachment at index {Index} for {Path}: {Exception}", source.AttachmentStreamIndex, source.MediaPath, e.Message);
 
                 return null;
             }
             catch (UnauthorizedAccessException e)
             {
-                _logger.LogDebug("Skipping subtitle at index {Index} for {Path}: {Exception}", attachmentStreamIndex, mediaPath, e.Message);
+                _logger.LogDebug("Skipping subtitle at index {Index} for {Path}: {Exception}", source.AttachmentStreamIndex, source.MediaPath, e.Message);
 
                 return null;
             }
             catch (ArgumentOutOfRangeException e)
             {
-                _logger.LogDebug("Skipping attachment at index {Index} for {Path}: {Exception}", attachmentStreamIndex, mediaPath, e.Message);
+                _logger.LogDebug("Skipping attachment at index {Index} for {Path}: {Exception}", source.AttachmentStreamIndex, source.MediaPath, e.Message);
 
                 return null;
             }
 
-            filename = (mediaPath + attachmentStreamIndex.ToString(CultureInfo.InvariantCulture) + "_" + date.Value.Ticks.ToString(CultureInfo.InvariantCulture)).GetMD5().ToString("D", CultureInfo.InvariantCulture);
+            filename = (source.MediaPath + source.AttachmentStreamIndex.ToString(CultureInfo.InvariantCulture) + "_" + date.Value.Ticks.ToString(CultureInfo.InvariantCulture)).GetMD5().ToString("D", CultureInfo.InvariantCulture);
         }
         else
         {
-            filename = (mediaPath + attachmentStreamIndex.ToString(CultureInfo.InvariantCulture)).GetMD5().ToString("D", CultureInfo.InvariantCulture);
+            filename = (source.MediaPath + source.AttachmentStreamIndex.ToString(CultureInfo.InvariantCulture)).GetMD5().ToString("D", CultureInfo.InvariantCulture);
         }
 
         return Path.Join(_appPaths.DataPath, "attachments", filename[..1], filename);
@@ -273,9 +288,9 @@ public class MoveExtractedFiles : IAsyncMigrationRoutine
         return Path.Join(attachmentFolderPath, attachment.Filename);
     }
 
-    private string? GetOldSubtitleCachePath(string? path, int streamIndex, string outputSubtitleExtension)
+    private string? GetOldSubtitleCachePath(SubtitleSource source, string outputSubtitleExtension)
     {
-        if (path is null)
+        if (source.Path is null)
         {
             return null;
         }
@@ -283,29 +298,29 @@ public class MoveExtractedFiles : IAsyncMigrationRoutine
         DateTime? date;
         try
         {
-            date = File.GetLastWriteTimeUtc(path);
+            date = File.GetLastWriteTimeUtc(source.Path);
         }
         catch (ArgumentOutOfRangeException e)
         {
-            _logger.LogDebug("Skipping subtitle at index {Index} for {Path}: {Exception}", streamIndex, path, e.Message);
+            _logger.LogDebug("Skipping subtitle at index {Index} for {Path}: {Exception}", source.StreamIndex, source.Path, e.Message);
 
             return null;
         }
         catch (UnauthorizedAccessException e)
         {
-            _logger.LogDebug("Skipping subtitle at index {Index} for {Path}: {Exception}", streamIndex, path, e.Message);
+            _logger.LogDebug("Skipping subtitle at index {Index} for {Path}: {Exception}", source.StreamIndex, source.Path, e.Message);
 
             return null;
         }
         catch (IOException e)
         {
-            _logger.LogDebug("Skipping subtitle at index {Index} for {Path}: {Exception}", streamIndex, path, e.Message);
+            _logger.LogDebug("Skipping subtitle at index {Index} for {Path}: {Exception}", source.StreamIndex, source.Path, e.Message);
 
             return null;
         }
 
         var ticksParam = string.Empty;
-        ReadOnlySpan<char> filename = new Guid(MD5.HashData(Encoding.Unicode.GetBytes(path + "_" + streamIndex.ToString(CultureInfo.InvariantCulture) + "_" + date.Value.Ticks.ToString(CultureInfo.InvariantCulture) + ticksParam))) + outputSubtitleExtension;
+        ReadOnlySpan<char> filename = new Guid(MD5.HashData(Encoding.Unicode.GetBytes(source.Path + "_" + source.StreamIndex.ToString(CultureInfo.InvariantCulture) + "_" + date.Value.Ticks.ToString(CultureInfo.InvariantCulture) + ticksParam))) + outputSubtitleExtension;
 
         return Path.Join(SubtitleCachePath, filename[..1], filename);
     }
@@ -326,4 +341,10 @@ public class MoveExtractedFiles : IAsyncMigrationRoutine
             return ".srt";
         }
     }
+
+    private readonly record struct ExtractedFileOwner(Guid Id, string ItemIdString, string? Path);
+
+    private readonly record struct SubtitleSource(string? Path, int StreamIndex);
+
+    private readonly record struct AttachmentSource(string? MediaPath, int AttachmentStreamIndex);
 }
