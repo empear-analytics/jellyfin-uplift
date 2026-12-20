@@ -300,20 +300,32 @@ namespace Emby.Server.Implementations.Dto
 
         private void AddPlaylistsViewParentPrimaryImage(BaseItemDto dto, BaseItem item, DtoOptions options)
         {
-            if (item is UserView { ViewType: CollectionType.playlists } playlistsView
-                && options.GetImageLimit(ImageType.Primary) > 0
-                && !playlistsView.DisplayParentId.IsEmpty())
+            if (item is not UserView { ViewType: CollectionType.playlists } playlistsView)
             {
-                var displayParent = _libraryManager.GetItemById(playlistsView.DisplayParentId);
-                var displayParentPrimaryImage = displayParent?.GetImageInfo(ImageType.Primary, 0);
-
-                if (displayParentPrimaryImage is not null)
-                {
-                    dto.ImageTags?.Remove(ImageType.Primary);
-                    dto.ParentPrimaryImageItemId = displayParent!.Id;
-                    dto.ParentPrimaryImageTag = GetTagAndFillBlurhash(dto, displayParent, displayParentPrimaryImage);
-                }
+                return;
             }
+
+            if (options.GetImageLimit(ImageType.Primary) <= 0)
+            {
+                return;
+            }
+
+            if (playlistsView.DisplayParentId.IsEmpty())
+            {
+                return;
+            }
+
+            var displayParent = _libraryManager.GetItemById(playlistsView.DisplayParentId);
+            var displayParentPrimaryImage = displayParent?.GetImageInfo(ImageType.Primary, 0);
+
+            if (displayParentPrimaryImage is null)
+            {
+                return;
+            }
+
+            dto.ImageTags?.Remove(ImageType.Primary);
+            dto.ParentPrimaryImageItemId = displayParent!.Id;
+            dto.ParentPrimaryImageTag = GetTagAndFillBlurhash(dto, displayParent, displayParentPrimaryImage);
         }
 
         /// <summary>
