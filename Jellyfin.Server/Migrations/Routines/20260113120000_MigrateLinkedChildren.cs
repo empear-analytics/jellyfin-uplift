@@ -754,6 +754,15 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             return itemId;
         }
 
+        return ResolveChildIdFromPathOrLibraryItem(childElement, containingFolderPath, pathToIdMap, allItemIds);
+    }
+
+    private static Guid? ResolveChildIdFromPathOrLibraryItem(
+        JsonElement childElement,
+        string? containingFolderPath,
+        Dictionary<string, Guid> pathToIdMap,
+        HashSet<Guid> allItemIds)
+    {
         var path = GetStringProperty(childElement, "Path");
         if (!string.IsNullOrEmpty(path))
         {
