@@ -326,6 +326,11 @@ public class ItemUpdateController : BaseJellyfinApiController
             item.RunTimeTicks = request.RunTimeTicks;
         }
 
+        ApplyProviderAndTypeFields(item, request);
+    }
+
+    private void ApplyProviderAndTypeFields(BaseItem item, BaseItemDto request)
+    {
         if (request.ProviderIds is not null)
         {
             item.SetProviderIds(request.ProviderIds);
