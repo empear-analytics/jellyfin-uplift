@@ -190,7 +190,17 @@ public class SqlSearchProvider : IInternalSearchProvider
                 query = query.Where(e => includeTypeNames.Contains(e.Type));
             }
         }
-        else if (excludeItemTypes.Length > 0)
+        else
+        {
+            query = ApplyExcludeTypeFilter(query, excludeItemTypes);
+        }
+
+        return query;
+    }
+
+    private IQueryable<BaseItemEntity> ApplyExcludeTypeFilter(IQueryable<BaseItemEntity> query, BaseItemKind[] excludeItemTypes)
+    {
+        if (excludeItemTypes.Length > 0)
         {
             var excludeTypeNames = MapKindsToTypeNames(excludeItemTypes);
             if (excludeTypeNames.Count > 0)
