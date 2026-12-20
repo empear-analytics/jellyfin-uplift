@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Server.ServerSetupApp;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Persistence;
@@ -69,10 +70,7 @@ public partial class FixIncorrectOwnerIdRelationships : IAsyncMigrationRoutine
     private async Task ClearIncorrectOwnerIdsAsync(JellyfinDbContext context, CancellationToken cancellationToken)
     {
         // Find video/movie items with incorrect OwnerId (ExtraType is NULL or 0, pointing to another video/movie)
-        var incorrectChildrenWithParent = await context.BaseItems
-            .Where(b => b.OwnerId.HasValue
-                && (b.ExtraType == null || b.ExtraType == 0)
-                && (b.Type == "MediaBrowser.Controller.Entities.Video" || b.Type == "MediaBrowser.Controller.Entities.Movies.Movie"))
+        var incorrectChildrenWithParent = await WhereVideoOrMovieWithIncorrectOwner(context.BaseItems)
             .Where(b => context.BaseItems.Any(parent =>
                 parent.Id.Equals(b.OwnerId!.Value)
                 && (parent.Type == "MediaBrowser.Controller.Entities.Video" || parent.Type == "MediaBrowser.Controller.Entities.Movies.Movie")))
@@ -80,10 +78,7 @@ public partial class FixIncorrectOwnerIdRelationships : IAsyncMigrationRoutine
             .ConfigureAwait(false);
 
         // Also find orphaned items (parent doesn't exist)
-        var orphanedChildren = await context.BaseItems
-            .Where(b => b.OwnerId.HasValue
-                && (b.ExtraType == null || b.ExtraType == 0)
-                && (b.Type == "MediaBrowser.Controller.Entities.Video" || b.Type == "MediaBrowser.Controller.Entities.Movies.Movie"))
+        var orphanedChildren = await WhereVideoOrMovieWithIncorrectOwner(context.BaseItems)
             .Where(b => !context.BaseItems.Any(parent => parent.Id.Equals(b.OwnerId!.Value)))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -110,6 +105,14 @@ public partial class FixIncorrectOwnerIdRelationships : IAsyncMigrationRoutine
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         _logger.LogInformation("Successfully cleared OwnerId for {Count} items", totalIncorrect);
+    }
+
+    private static IQueryable<BaseItemEntity> WhereVideoOrMovieWithIncorrectOwner(IQueryable<BaseItemEntity> items)
+    {
+        return items
+            .Where(b => b.OwnerId.HasValue
+                && (b.ExtraType == null || b.ExtraType == 0)
+                && (b.Type == "MediaBrowser.Controller.Entities.Video" || b.Type == "MediaBrowser.Controller.Entities.Movies.Movie"));
     }
 
     private async Task PopulatePrimaryVersionIdAsync(JellyfinDbContext context, CancellationToken cancellationToken)
