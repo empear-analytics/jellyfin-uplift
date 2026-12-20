@@ -455,17 +455,8 @@ namespace MediaBrowser.MediaEncoding.Encoder
         {
             var ffmpegAnalyzeDuration = _config.GetFFmpegAnalyzeDuration() ?? string.Empty;
             var ffmpegProbeSize = _config.GetFFmpegProbeSize() ?? string.Empty;
-            var analyzeDuration = string.Empty;
+            var analyzeDuration = GetAnalyzeDurationArgument(request, ffmpegAnalyzeDuration);
             var extraArgs = string.Empty;
-
-            if (request.MediaSource.AnalyzeDurationMs > 0)
-            {
-                analyzeDuration = "-analyzeduration " + (request.MediaSource.AnalyzeDurationMs * 1000);
-            }
-            else if (!string.IsNullOrEmpty(ffmpegAnalyzeDuration))
-            {
-                analyzeDuration = "-analyzeduration " + ffmpegAnalyzeDuration;
-            }
 
             if (!string.IsNullOrEmpty(analyzeDuration))
             {
@@ -488,6 +479,22 @@ namespace MediaBrowser.MediaEncoding.Encoder
             }
 
             return extraArgs;
+        }
+
+        private static string GetAnalyzeDurationArgument(MediaInfoRequest request, string ffmpegAnalyzeDuration)
+        {
+            var analyzeDuration = string.Empty;
+
+            if (request.MediaSource.AnalyzeDurationMs > 0)
+            {
+                analyzeDuration = "-analyzeduration " + (request.MediaSource.AnalyzeDurationMs * 1000);
+            }
+            else if (!string.IsNullOrEmpty(ffmpegAnalyzeDuration))
+            {
+                analyzeDuration = "-analyzeduration " + ffmpegAnalyzeDuration;
+            }
+
+            return analyzeDuration;
         }
 
         /// <inheritdoc />
