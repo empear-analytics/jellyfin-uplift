@@ -134,10 +134,7 @@ public static class StartupHelpers
         if (configDir is null)
         {
             configDir = Path.Join(dataDir, "config");
-            if (options.DataDir is null
-                && !Directory.Exists(configDir)
-                && !OperatingSystem.IsWindows()
-                && !OperatingSystem.IsMacOS())
+            if (IsXdgConfigDirApplicable(options, configDir))
             {
                 // UNIX: $XDG_CONFIG_HOME
                 configDir = Path.Join(
@@ -147,6 +144,14 @@ public static class StartupHelpers
         }
 
         return configDir;
+    }
+
+    private static bool IsXdgConfigDirApplicable(StartupOptions options, string configDir)
+    {
+        return options.DataDir is null
+            && !Directory.Exists(configDir)
+            && !OperatingSystem.IsWindows()
+            && !OperatingSystem.IsMacOS();
     }
 
     private static string ResolveCacheDir(StartupOptions options, string dataDir)
