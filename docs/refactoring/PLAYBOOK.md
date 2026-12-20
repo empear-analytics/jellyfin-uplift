@@ -2150,6 +2150,89 @@ which Recipes XL and EH did not reach). Added by a task agent (Claude Code, Clau
 
 ---
 
+## Recipe EA - Extract an Exit Helper That Awaits
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on an
+`async` method, and the block that would fix it (an `if` or a nested block) either returns from the
+method or falls through to the statement after it, and contains `await`.
+
+**Not covered by:** Recipe EH, whose block contains no `await`; Recipe XF, for a block that also writes
+locals read after it; Recipe E, which cannot move a `return` that leaves the method; Recipe ET, whose
+every path returns.
+
+**How:**
+
+1. Move the block to a new `private` method, placed after the current one as in Recipe E step 2, that
+   returns `Task<bool>` and is `async`. Every statement of the block moves unchanged, in the same order.
+2. Each `return;` of the block becomes `return true;`; the end of the helper is `return false;`.
+3. The call site is `if (await Helper(...).ConfigureAwait(false)) { return; }`, where the block stood.
+4. Every `await` inside the block keeps its `.ConfigureAwait(false)`. The call-site `await` takes the
+   `ConfigureAwait` value of the block's awaits (`false` when all of them are `false`) and never
+   introduces a `true` or a default hop.
+5. The values the block reads become parameters (at most four, or a Recipe CX context; a value that
+   Recipe PO already put in a struct travels as that struct).
+6. **One constant.** When every `return` of the block returns the same constant (`Task<T>` method:
+   `return null;`), the helper is as in Recipe EH step 3 (`bool`, `return true;`) and the call site is
+   `if (await Helper(...).ConfigureAwait(false)) { return <constant>; }`.
+
+**Only when:** the method is `async` and returns `Task` (or `Task<T>` with step 6); the block assigns no
+local that is read after it, contains no `break`, `continue` (other than in a loop of its own), `goto`,
+`yield`, `ref` local or `await using` / `using` declaration whose scope ends after the block, and its
+`return` statements are the ones of step 2 or 6; the helper takes at most four parameters. A block inside
+a `try` whose `finally` or `catch` runs on the `return`: the call-site `return` runs them exactly as the
+original `return` did, because the helper has already completed.
+
+**Before** (`TrickplayManager.RefreshTrickplayDataInternal`, inside a `try` in a `using` of a lock):
+
+```csharp
+// Import existing trickplay tiles
+if (!refresh.Replace && outputDir.Exists)
+{
+    var existingFiles = outputDir.GetFiles();
+    if (existingFiles.Length > 0)
+    {
+        var hasTrickplayResolution = await HasTrickplayResolutionAsync(video.Id, actualWidth).ConfigureAwait(false);
+        if (hasTrickplayResolution)
+        {
+            _logger.LogDebug("Found existing trickplay files for {ItemId}.", video.Id);
+            return;
+        }
+        // ...
+        return;
+    }
+}
+```
+
+**After:**
+
+```csharp
+if (await ImportExistingTrickplayAsync(video, refresh, actualWidth, outputDir).ConfigureAwait(false))
+{
+    return;
+}
+
+private async Task<bool> ImportExistingTrickplayAsync(Video video, TrickplayRefreshSettings refresh, int actualWidth, DirectoryInfo outputDir)
+{
+    // the block, each `return;` as `return true;`
+    return false;
+}
+```
+
+**Careful:** like Recipe EH, the block's own nesting moves with it, so the step removes bumps only where
+the block holds more than the helper's call; measure it. An exception thrown inside the helper reaches
+the caller's `catch` and `finally` as before.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs
+(a block with a `return` on two paths and a fall-through, three awaits with `ConfigureAwait(false)`, an
+exception thrown at a random await, a `try` / `finally` around the call): the effect log, the exception
+message and the number of awaited steps were equal in all 25,000 runs, 0 failures.
+
+**Provenance:** 2026-12-20, `TrickplayManager.RefreshTrickplayDataInternal` (8.40 to 8.46): Recipe EH
+refuses a block with `await`, and the block does not write a local, so Recipe XF does not apply. Added by
+a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2362,3 +2445,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe PA (new): a chain of branches that each hold one nested `if (c) { A }` with the same action becomes a predicate returning the inner conditions, and the original runs `A` once. | `SyncPlayAccessHandler.HandleGroupRequirement`: Bumpy Road Ahead (3 bumps), 9.84 to 10.00. Compiled under warnings as errors and compared with the original on 20,000 random inputs (non-exclusive outer conditions, effect log of every evaluation and action), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipes PA, D (Action<T> form, Try-helper prefix), XR amendment: preconditions tightened (chain is the method's tail, nested `if` has no `else`, `A` uses no condition variable, no `await` in a condition; `Action<T>` statement returns `void` and has no `await`/`ref`/`out`/mutable capture; Try-helper not `async`, `[NotNullWhen]` only where the original guarded; XR `break` rule targets an enclosing loop). | Independent review of the first uses (`SyncPlayAccessHandler`, `PluginsController`, `UserLibraryController`, `LibraryController`, `SplashscreenBuilder`): the uses all comply; the text left gaps. Wording only. |
 | 2026-12-20 | Recipe LB, step 6 (amendment): one leading call statement of the body (`cancellationToken.ThrowIfCancellationRequested();`) may stay in the loop, the rest of the body moving. Recipe XR, step 5 (amendment): locals declared inside the block, assigned on every path, need no current value passed in. | `TrickplayManager.DiscoverExistingTrickplayAsync` (the loop body needs five parameters with the cancellation token; the interval and count block declares and assigns both locals). Compiled under warnings as errors and compared with the original on 25,000 random inputs (a cancellation at a random step, an `async` body with three `continue` paths, an interval and count chosen on two paths; result log, exception type and message, count of checks), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
+| 2026-12-20 | Recipe EA (new): extract an exit helper whose block contains `await` (`async Task<bool>`, `return;` becomes `return true;`, the call site `if (await Helper(...).ConfigureAwait(false)) { return; }`). | `TrickplayManager.RefreshTrickplayDataInternal`: the import of existing tiles returns on two paths after two awaits (8.40 to 8.46); EH forbids `await`, XF needs a written local. Compiled under warnings as errors and compared with the original on 25,000 random inputs (two return paths and a fall-through, three awaits, an exception at a random await, `try` / `finally` around the call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
