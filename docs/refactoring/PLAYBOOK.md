@@ -1260,7 +1260,11 @@ method.
    `new FooResult(percent, position)`.
 4. The call site is `var result = Foo(..., new FooResult(percent, position));` followed by one
    assignment per local (`percent = result.Percent;`), in the struct's order.
-5. Every other local the block writes must be declared inside it and not read after it.
+5. Every other local the block writes must be declared inside it and not read after it, with one
+   exception: a local declared inside the block, assigned on every path through it and read after it
+   (the bitmap a `switch` picks) may be a member too, as in step 7, in a block with no `continue` or
+   `break` as well. The current value passed in for it is `default` (`null`), never read; the call site
+   declares it from the result (`var currentImage = next.Image;`) after the assignments of the others.
 6. **In a loop, the whole body.** When the block is the **whole body** of the loop, each `continue;`
    becomes `return new FooResult(...current values...);`, the end of the body returns the same, and
    the call site is the assignment of each local from the result, with nothing after it in the body.
@@ -2113,3 +2117,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe LL: *Only when* names the one-parameter limit, captured structs, `IQueryable`/`Expression` overloads, nullable return and the inferred element type. | Independent review of the first uses (`BaseDynamicImageProvider`, `DynamicImageProvider`): five gaps in the text, none in the commits. Wording only. |
 | 2026-12-20 | Recipe OL: independent confirmation, and Recipe D: an identical lookup-and-guard prefix of blocks whose tails differ may be extracted as a Try-helper with a `[NotNullWhen(true)] out` value. | A second lane found the same OL shape independently (`EpisodeNfoParser`, `BaseItemXmlParser.Fields`; scratch project, warnings as errors, 30,000 random inputs over 4 switches, 120,000 comparisons, 0 failures); its duplicate playbook commit was dropped at merge. The D extension was used once (`ComicInfoReader.ReadStringInto`/`ReadIntInto`) and found behaviour-preserving by independent review; first use, reported for review. |
 | 2026-12-20 | Recipe D (amendment): identical blocks that each return from the method on one path become one Try-helper with an `out` result. | `SeriesNfoSeasonProvider.GetXmlFile` (two `tvshow.nfo` lookups, season then series path): 9.53 to 9.68. Compared with the originals on 20,000 random inputs (random paths, a set of existing files, a trace of the lookups, `Exists` and `GetFile` calls: 20,000 comparisons of result and effect log), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe XR (amendment): a local declared inside the block, assigned on every path and read after it, may be a result member in a block without `continue` or `break`. | `SplashscreenBuilder.CreateSplashscreen` (a `switch` that picks a poster or a backdrop: the bitmap read after the block and two indexes written). Compared with the original on 20,000 random inputs (counter, indexes, a stand-in image source with a call trace: result, both indexes and trace), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
