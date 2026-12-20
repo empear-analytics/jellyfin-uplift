@@ -220,29 +220,7 @@ namespace MediaBrowser.LocalMetadata.Savers
                 await writer.WriteElementStringAsync(null, "SortTitle", null, forcedSortName).ConfigureAwait(false);
             }
 
-            if (item.PremiereDate.HasValue)
-            {
-                if (item is Person)
-                {
-                    await writer.WriteElementStringAsync(null, "BirthDate", null, item.PremiereDate.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-                else if (item is not Episode)
-                {
-                    await writer.WriteElementStringAsync(null, "PremiereDate", null, item.PremiereDate.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-            }
-
-            if (item.EndDate.HasValue)
-            {
-                if (item is Person)
-                {
-                    await writer.WriteElementStringAsync(null, "DeathDate", null, item.EndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-                else if (item is not Episode)
-                {
-                    await writer.WriteElementStringAsync(null, "EndDate", null, item.EndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-            }
+            await WriteDateNodesAsync(item, writer).ConfigureAwait(false);
 
             if (item.RemoteTrailers.Count > 0)
             {
@@ -301,17 +279,7 @@ namespace MediaBrowser.LocalMetadata.Savers
                 await writer.WriteElementStringAsync(null, "RunningTime", null, Math.Floor(timespan.TotalMinutes).ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
             }
 
-            if (item.ProviderIds is not null)
-            {
-                foreach (var providerKey in item.ProviderIds.Keys)
-                {
-                    var providerId = item.ProviderIds[providerKey];
-                    if (!string.IsNullOrEmpty(providerId))
-                    {
-                        await writer.WriteElementStringAsync(null, providerKey + "Id", null, providerId).ConfigureAwait(false);
-                    }
-                }
-            }
+            await WriteProviderIdsAsync(item, writer).ConfigureAwait(false);
 
             if (!string.IsNullOrWhiteSpace(item.Tagline))
             {
@@ -326,6 +294,71 @@ namespace MediaBrowser.LocalMetadata.Savers
 
             await WriteStringListAsync(writer, item.Tags, "Tags", "Tag").ConfigureAwait(false);
 
+            await WritePeopleAsync(item, writer).ConfigureAwait(false);
+
+            if (item is BoxSet boxset)
+            {
+                await AddLinkedChildren(boxset, writer, "CollectionItems", "CollectionItem").ConfigureAwait(false);
+            }
+
+            if (item is Playlist playlist && !Playlist.IsPlaylistFile(playlist.Path))
+            {
+                await writer.WriteElementStringAsync(null, "OwnerUserId", null, playlist.OwnerUserId.ToString("N")).ConfigureAwait(false);
+                await AddLinkedChildren(playlist, writer, "PlaylistItems", "PlaylistItem").ConfigureAwait(false);
+            }
+
+            if (item is IHasShares hasShares)
+            {
+                await AddSharesAsync(hasShares, writer).ConfigureAwait(false);
+            }
+
+            await AddMediaInfo(item, writer).ConfigureAwait(false);
+        }
+
+        private static async Task WriteDateNodesAsync(BaseItem item, XmlWriter writer)
+        {
+            if (item.PremiereDate.HasValue)
+            {
+                if (item is Person)
+                {
+                    await writer.WriteElementStringAsync(null, "BirthDate", null, item.PremiereDate.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
+                }
+                else if (item is not Episode)
+                {
+                    await writer.WriteElementStringAsync(null, "PremiereDate", null, item.PremiereDate.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
+                }
+            }
+
+            if (item.EndDate.HasValue)
+            {
+                if (item is Person)
+                {
+                    await writer.WriteElementStringAsync(null, "DeathDate", null, item.EndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
+                }
+                else if (item is not Episode)
+                {
+                    await writer.WriteElementStringAsync(null, "EndDate", null, item.EndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
+                }
+            }
+        }
+
+        private static async Task WriteProviderIdsAsync(BaseItem item, XmlWriter writer)
+        {
+            if (item.ProviderIds is not null)
+            {
+                foreach (var providerKey in item.ProviderIds.Keys)
+                {
+                    var providerId = item.ProviderIds[providerKey];
+                    if (!string.IsNullOrEmpty(providerId))
+                    {
+                        await writer.WriteElementStringAsync(null, providerKey + "Id", null, providerId).ConfigureAwait(false);
+                    }
+                }
+            }
+        }
+
+        private async Task WritePeopleAsync(BaseItem item, XmlWriter writer)
+        {
             var people = LibraryManager.GetPeople(item);
 
             if (people.Count > 0)
@@ -349,24 +382,6 @@ namespace MediaBrowser.LocalMetadata.Savers
 
                 await writer.WriteEndElementAsync().ConfigureAwait(false);
             }
-
-            if (item is BoxSet boxset)
-            {
-                await AddLinkedChildren(boxset, writer, "CollectionItems", "CollectionItem").ConfigureAwait(false);
-            }
-
-            if (item is Playlist playlist && !Playlist.IsPlaylistFile(playlist.Path))
-            {
-                await writer.WriteElementStringAsync(null, "OwnerUserId", null, playlist.OwnerUserId.ToString("N")).ConfigureAwait(false);
-                await AddLinkedChildren(playlist, writer, "PlaylistItems", "PlaylistItem").ConfigureAwait(false);
-            }
-
-            if (item is IHasShares hasShares)
-            {
-                await AddSharesAsync(hasShares, writer).ConfigureAwait(false);
-            }
-
-            await AddMediaInfo(item, writer).ConfigureAwait(false);
         }
 
         private static async Task WriteStringListAsync(XmlWriter writer, string[] values, string containerName, string elementName)
