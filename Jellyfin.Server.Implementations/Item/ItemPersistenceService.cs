@@ -50,7 +50,7 @@ public class ItemPersistenceService : IItemPersistenceService
     /// <inheritdoc />
     public void DeleteItem(params IReadOnlyList<Guid> ids)
     {
-        if (ids is null || ids.Count == 0 || ids.Any(f => f.Equals(BaseItemRepository.PlaceholderId)))
+        if (IsInvalidDeleteIds(ids))
         {
             throw new ArgumentException("Guid can't be empty or the placeholder id.", nameof(ids));
         }
@@ -126,6 +126,11 @@ public class ItemPersistenceService : IItemPersistenceService
         context.TrickplayInfos.WhereOneOrMany(relatedItems, e => e.ItemId).ExecuteDelete();
         context.SaveChanges();
         transaction.Commit();
+    }
+
+    private static bool IsInvalidDeleteIds(IReadOnlyList<Guid> ids)
+    {
+        return ids is null || ids.Count == 0 || ids.Any(f => f.Equals(BaseItemRepository.PlaceholderId));
     }
 
     private static Guid[] CollectDeletedItemIds(JellyfinDbContext context, IReadOnlyList<Guid> ids)
