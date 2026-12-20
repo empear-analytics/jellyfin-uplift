@@ -47,9 +47,7 @@ namespace Emby.Naming.Video
                     ExtraRuleType.Filename => trimmedFileNameWithoutExtension.Equals(rule.Token, StringComparison.OrdinalIgnoreCase),
                     ExtraRuleType.Suffix => trimmedFileNameWithoutExtension.EndsWith(rule.Token, StringComparison.OrdinalIgnoreCase),
                     ExtraRuleType.Regex => Regex.IsMatch(fileName, rule.Token, RegexOptions.IgnoreCase | RegexOptions.Compiled),
-                    ExtraRuleType.DirectoryName => directoryName.Equals(rule.Token, StringComparison.OrdinalIgnoreCase)
-                                                 && !string.Equals(fullDirectory, libraryRoot, StringComparison.OrdinalIgnoreCase),
-                    _ => false,
+                    _ => IsDirectoryNameMatch(rule, directoryName, fullDirectory, libraryRoot),
                 };
 
                 if (!isMatch)
@@ -69,6 +67,16 @@ namespace Emby.Naming.Video
         {
             return (rule.MediaType == MediaType.Audio && !isAudioFile)
                 || (rule.MediaType == MediaType.Video && !isVideoFile);
+        }
+
+        private static bool IsDirectoryNameMatch(ExtraRule rule, ReadOnlySpan<char> directoryName, string fullDirectory, string? libraryRoot)
+        {
+            return rule.RuleType switch
+            {
+                ExtraRuleType.DirectoryName => directoryName.Equals(rule.Token, StringComparison.OrdinalIgnoreCase)
+                                             && !string.Equals(fullDirectory, libraryRoot, StringComparison.OrdinalIgnoreCase),
+                _ => false,
+            };
         }
     }
 }
