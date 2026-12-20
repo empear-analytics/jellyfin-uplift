@@ -143,28 +143,7 @@ public class MigrateUserDb : IMigrationRoutine
                     };
                 }
 
-                user.SetPermission(PermissionKind.IsAdministrator, policy.IsAdministrator);
-                user.SetPermission(PermissionKind.IsHidden, policy.IsHidden);
-                user.SetPermission(PermissionKind.IsDisabled, policy.IsDisabled);
-                user.SetPermission(PermissionKind.EnableSharedDeviceControl, policy.EnableSharedDeviceControl);
-                user.SetPermission(PermissionKind.EnableRemoteAccess, policy.EnableRemoteAccess);
-                user.SetPermission(PermissionKind.EnableLiveTvManagement, policy.EnableLiveTvManagement);
-                user.SetPermission(PermissionKind.EnableLiveTvAccess, policy.EnableLiveTvAccess);
-                user.SetPermission(PermissionKind.EnableMediaPlayback, policy.EnableMediaPlayback);
-                user.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, policy.EnableAudioPlaybackTranscoding);
-                user.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding, policy.EnableVideoPlaybackTranscoding);
-                user.SetPermission(PermissionKind.EnableContentDeletion, policy.EnableContentDeletion);
-                user.SetPermission(PermissionKind.EnableContentDownloading, policy.EnableContentDownloading);
-                user.SetPermission(PermissionKind.EnableSyncTranscoding, policy.EnableSyncTranscoding);
-                user.SetPermission(PermissionKind.EnableMediaConversion, policy.EnableMediaConversion);
-                user.SetPermission(PermissionKind.EnableAllChannels, policy.EnableAllChannels);
-                user.SetPermission(PermissionKind.EnableAllDevices, policy.EnableAllDevices);
-                user.SetPermission(PermissionKind.EnableAllFolders, policy.EnableAllFolders);
-                user.SetPermission(PermissionKind.EnableRemoteControlOfOtherUsers, policy.EnableRemoteControlOfOtherUsers);
-                user.SetPermission(PermissionKind.EnablePlaybackRemuxing, policy.EnablePlaybackRemuxing);
-                user.SetPermission(PermissionKind.ForceRemoteSourceTranscoding, policy.ForceRemoteSourceTranscoding);
-                user.SetPermission(PermissionKind.EnablePublicSharing, policy.EnablePublicSharing);
-                user.SetPermission(PermissionKind.EnableCollectionManagement, policy.EnableCollectionManagement);
+                ApplyPermissions(user, policy);
 
                 foreach (var policyAccessSchedule in policy.AccessSchedules)
                 {
@@ -201,6 +180,32 @@ public class MigrateUserDb : IMigrationRoutine
         {
             _logger.LogError(e, "Error renaming legacy user database to 'users.db.old'");
         }
+    }
+
+    private static void ApplyPermissions(User user, UserPolicy policy)
+    {
+        user.SetPermission(PermissionKind.IsAdministrator, policy.IsAdministrator);
+        user.SetPermission(PermissionKind.IsHidden, policy.IsHidden);
+        user.SetPermission(PermissionKind.IsDisabled, policy.IsDisabled);
+        user.SetPermission(PermissionKind.EnableSharedDeviceControl, policy.EnableSharedDeviceControl);
+        user.SetPermission(PermissionKind.EnableRemoteAccess, policy.EnableRemoteAccess);
+        user.SetPermission(PermissionKind.EnableLiveTvManagement, policy.EnableLiveTvManagement);
+        user.SetPermission(PermissionKind.EnableLiveTvAccess, policy.EnableLiveTvAccess);
+        user.SetPermission(PermissionKind.EnableMediaPlayback, policy.EnableMediaPlayback);
+        user.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, policy.EnableAudioPlaybackTranscoding);
+        user.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding, policy.EnableVideoPlaybackTranscoding);
+        user.SetPermission(PermissionKind.EnableContentDeletion, policy.EnableContentDeletion);
+        user.SetPermission(PermissionKind.EnableContentDownloading, policy.EnableContentDownloading);
+        user.SetPermission(PermissionKind.EnableSyncTranscoding, policy.EnableSyncTranscoding);
+        user.SetPermission(PermissionKind.EnableMediaConversion, policy.EnableMediaConversion);
+        user.SetPermission(PermissionKind.EnableAllChannels, policy.EnableAllChannels);
+        user.SetPermission(PermissionKind.EnableAllDevices, policy.EnableAllDevices);
+        user.SetPermission(PermissionKind.EnableAllFolders, policy.EnableAllFolders);
+        user.SetPermission(PermissionKind.EnableRemoteControlOfOtherUsers, policy.EnableRemoteControlOfOtherUsers);
+        user.SetPermission(PermissionKind.EnablePlaybackRemuxing, policy.EnablePlaybackRemuxing);
+        user.SetPermission(PermissionKind.ForceRemoteSourceTranscoding, policy.ForceRemoteSourceTranscoding);
+        user.SetPermission(PermissionKind.EnablePublicSharing, policy.EnablePublicSharing);
+        user.SetPermission(PermissionKind.EnableCollectionManagement, policy.EnableCollectionManagement);
     }
 
     private UserConfiguration LoadUserConfiguration(string userDataDir)
