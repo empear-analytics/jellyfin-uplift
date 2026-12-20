@@ -379,13 +379,14 @@ public partial class TrickplayManager : ITrickplayManager
 
     private async Task<bool> PruneExistingTrickplayAsync(JellyfinDbContext dbContext, TrickplayCleanup cleanup, CancellationToken cancellationToken)
     {
+        var video = cleanup.Video;
         if (!cleanup.LibraryOptions.EnableTrickplayImageExtraction || cleanup.Replace)
         {
             // Prune existing data
             ClearTrickplayDirectory(cleanup.TrickplayDirectory);
 
             await dbContext.TrickplayInfos
-                    .Where(i => i.ItemId.Equals(cleanup.Video.Id))
+                    .Where(i => i.ItemId.Equals(video.Id))
                     .ExecuteDeleteAsync(cancellationToken)
                     .ConfigureAwait(false);
 
