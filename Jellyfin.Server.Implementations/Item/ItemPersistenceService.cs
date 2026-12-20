@@ -736,24 +736,28 @@ public class ItemPersistenceService : IItemPersistenceService
 
     private static void AddLocalAlternateVersionLinks(JellyfinDbContext context, Video video, List<(Guid ChildId, LinkedChildType Type)> newLinkedChildren)
     {
-        if (video.LocalAlternateVersions.Length > 0)
+        if (video.LocalAlternateVersions.Length <= 0)
         {
-            var pathsToResolve = video.LocalAlternateVersions.Where(p => !string.IsNullOrEmpty(p)).ToList();
-            if (pathsToResolve.Count > 0)
-            {
-                var pathToIdMap = context.BaseItems
-                    .Where(e => e.Path != null && pathsToResolve.Contains(e.Path))
-                    .Select(e => new { e.Path, e.Id })
-                    .GroupBy(e => e.Path!)
-                    .ToDictionary(g => g.Key, g => g.First().Id);
+            return;
+        }
 
-                foreach (var path in pathsToResolve)
-                {
-                    if (pathToIdMap.TryGetValue(path, out var childId))
-                    {
-                        newLinkedChildren.Add((childId, LinkedChildType.LocalAlternateVersion));
-                    }
-                }
+        var pathsToResolve = video.LocalAlternateVersions.Where(p => !string.IsNullOrEmpty(p)).ToList();
+        if (pathsToResolve.Count <= 0)
+        {
+            return;
+        }
+
+        var pathToIdMap = context.BaseItems
+            .Where(e => e.Path != null && pathsToResolve.Contains(e.Path))
+            .Select(e => new { e.Path, e.Id })
+            .GroupBy(e => e.Path!)
+            .ToDictionary(g => g.Key, g => g.First().Id);
+
+        foreach (var path in pathsToResolve)
+        {
+            if (pathToIdMap.TryGetValue(path, out var childId))
+            {
+                newLinkedChildren.Add((childId, LinkedChildType.LocalAlternateVersion));
             }
         }
     }
