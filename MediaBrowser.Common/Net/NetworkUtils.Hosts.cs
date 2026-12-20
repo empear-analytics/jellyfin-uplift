@@ -78,16 +78,7 @@ public static partial class NetworkUtils
             // Is an IPv4 or IPv4:port
             if (IPAddress.TryParse(firstPart.AsSpan().LeftPart('/'), out var address))
             {
-                if (IsDisabledAddressFamily(address, isIPv4Enabled, isIPv6Enabled))
-                {
-                    addresses = Array.Empty<IPAddress>();
-                    return false;
-                }
-
-                addresses = new[] { address };
-
-                // Host name is an IPv4 address, so fake resolve.
-                return true;
+                return TryResolveParsedAddress(address, out addresses, isIPv4Enabled, isIPv6Enabled);
             }
         }
         else
@@ -112,6 +103,20 @@ public static partial class NetworkUtils
 
         addresses = Array.Empty<IPAddress>();
         return false;
+    }
+
+    private static bool TryResolveParsedAddress(IPAddress address, [NotNullWhen(true)] out IPAddress[]? addresses, bool isIPv4Enabled, bool isIPv6Enabled)
+    {
+        if (IsDisabledAddressFamily(address, isIPv4Enabled, isIPv6Enabled))
+        {
+            addresses = Array.Empty<IPAddress>();
+            return false;
+        }
+
+        addresses = new[] { address };
+
+        // Host name is an IPv4 address, so fake resolve.
+        return true;
     }
 
     private static bool IsDisabledAddressFamily(IPAddress address, bool isIPv4Enabled, bool isIPv6Enabled)
