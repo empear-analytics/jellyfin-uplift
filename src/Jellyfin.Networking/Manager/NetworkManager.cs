@@ -912,6 +912,13 @@ public class NetworkManager : INetworkManager, IDisposable
             }
         }
 
+        return GetFallbackBindAddress(source);
+    }
+
+    private string GetFallbackBindAddress(IPAddress? source)
+    {
+        string result;
+
         // Get the first LAN interface address that's not excluded and not a loopback address.
         // Get all available interfaces, prefer local interfaces
         var availableInterfaces = _interfaces.Where(x => !IPAddress.IsLoopback(x.Address))
