@@ -39,7 +39,7 @@ public static class ComicInfoReader
         hasFoundMetadata |= ReadIntInto(xml, "ComicInfo/Number", issue => book.IndexNumber = issue);
         hasFoundMetadata |= ReadStringInto(xml, "ComicInfo/Summary", summary => book.Overview = summary);
         hasFoundMetadata |= ReadIntInto(xml, "ComicInfo/Year", year => book.ProductionYear = year);
-        hasFoundMetadata |= ReadThreePartDateInto(xml, "ComicInfo/Year", "ComicInfo/Month", "ComicInfo/Day", dateTime => book.PremiereDate = dateTime);
+        hasFoundMetadata |= ReadThreePartDateInto(xml, new DateXPaths("ComicInfo/Year", "ComicInfo/Month", "ComicInfo/Day"), dateTime => book.PremiereDate = dateTime);
         hasFoundMetadata |= ReadCommaSeparatedStringsInto(xml, "ComicInfo/Genre", genres =>
         {
             foreach (var genre in genres)
@@ -193,16 +193,16 @@ public static class ComicInfoReader
         return false;
     }
 
-    private static bool ReadThreePartDateInto(XDocument xml, string yearXPath, string monthXPath, string dayXPath, Action<DateTime> commitResult)
+    private static bool ReadThreePartDateInto(XDocument xml, DateXPaths paths, Action<DateTime> commitResult)
     {
         int year = 0;
         int month = 0;
         int day = 0;
         var parsed = false;
 
-        parsed |= ReadIntInto(xml, yearXPath, num => year = num);
-        parsed |= ReadIntInto(xml, monthXPath, num => month = num);
-        parsed |= ReadIntInto(xml, dayXPath, num => day = num);
+        parsed |= ReadIntInto(xml, paths.YearXPath, num => year = num);
+        parsed |= ReadIntInto(xml, paths.MonthXPath, num => month = num);
+        parsed |= ReadIntInto(xml, paths.DayXPath, num => day = num);
 
         if (!parsed)
         {
@@ -232,4 +232,6 @@ public static class ComicInfoReader
 
         return false;
     }
+
+    private readonly record struct DateXPaths(string YearXPath, string MonthXPath, string DayXPath);
 }
