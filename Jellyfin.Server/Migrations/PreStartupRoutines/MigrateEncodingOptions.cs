@@ -55,6 +55,28 @@ public class MigrateEncodingOptions : IMigrationRoutine
             return;
         }
 
+        var encodingOptions = BuildEncodingOptions(oldConfig);
+
+        var newSerializer = new XmlSerializer(typeof(EncodingOptions));
+        var xmlWriterSettings = new XmlWriterSettings { Indent = true };
+        using var xmlWriter = XmlWriter.Create(path, xmlWriterSettings);
+        newSerializer.Serialize(xmlWriter, encodingOptions);
+    }
+
+    private static T ParseEnumOrDefault<T>(string? value, T defaultValue)
+        where T : struct
+    {
+        var result = defaultValue;
+        if (Enum.TryParse<T>(value, true, out var parsed))
+        {
+            result = parsed;
+        }
+
+        return result;
+    }
+
+    private static EncodingOptions BuildEncodingOptions(OldEncodingOptions oldConfig)
+    {
         var hardwareAccelerationType = ParseEnumOrDefault(oldConfig.HardwareAccelerationType, HardwareAccelerationType.none);
 
         var tonemappingAlgorithm = ParseEnumOrDefault(oldConfig.TonemappingAlgorithm, TonemappingAlgorithm.none);
@@ -115,22 +137,7 @@ public class MigrateEncodingOptions : IMigrationRoutine
             AllowOnDemandMetadataBasedKeyframeExtractionForExtensions = oldConfig.AllowOnDemandMetadataBasedKeyframeExtractionForExtensions
         };
 
-        var newSerializer = new XmlSerializer(typeof(EncodingOptions));
-        var xmlWriterSettings = new XmlWriterSettings { Indent = true };
-        using var xmlWriter = XmlWriter.Create(path, xmlWriterSettings);
-        newSerializer.Serialize(xmlWriter, encodingOptions);
-    }
-
-    private static T ParseEnumOrDefault<T>(string? value, T defaultValue)
-        where T : struct
-    {
-        var result = defaultValue;
-        if (Enum.TryParse<T>(value, true, out var parsed))
-        {
-            result = parsed;
-        }
-
-        return result;
+        return encodingOptions;
     }
 
 #pragma warning disable

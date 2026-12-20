@@ -89,14 +89,9 @@ namespace Jellyfin.Server.Migrations.Routines
             {
                 connection.Open();
 
-                var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='userdisplaypreferences';");
-                foreach (var row in tableQuery)
+                if (IsUserDisplayPreferencesTableMissing(connection, dbFilePath))
                 {
-                    if (row.GetInt32(0) == 0)
-                    {
-                        _logger.LogWarning("Table 'userdisplaypreferences' doesn't exist in {Path}, nothing to migrate", dbFilePath);
-                        return;
-                    }
+                    return;
                 }
 
                 using var dbContext = _provider.CreateDbContext();
@@ -190,6 +185,21 @@ namespace Jellyfin.Server.Migrations.Routines
             }
 
             RenameLegacyDatabase(dbFilePath);
+        }
+
+        private bool IsUserDisplayPreferencesTableMissing(SqliteConnection connection, string dbFilePath)
+        {
+            var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='userdisplaypreferences';");
+            foreach (var row in tableQuery)
+            {
+                if (row.GetInt32(0) == 0)
+                {
+                    _logger.LogWarning("Table 'userdisplaypreferences' doesn't exist in {Path}, nothing to migrate", dbFilePath);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void AddHomeSections(DisplayPreferences displayPreferences, DisplayPreferencesDto dto, HomeSectionType[] defaults)

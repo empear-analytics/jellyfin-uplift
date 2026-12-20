@@ -69,14 +69,9 @@ public class MigrateUserDb : IMigrationRoutine
         using (var connection = new SqliteConnection($"Filename={userDbPath}"))
         {
             connection.Open();
-            var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='LocalUsersv2';");
-            foreach (var row in tableQuery)
+            if (IsUserTableMissing(connection, userDbPath))
             {
-                if (row.GetInt32(0) == 0)
-                {
-                    _logger.LogWarning("Table 'LocalUsersv2' doesn't exist in {UserDbPath}, nothing to migrate", userDbPath);
-                    return;
-                }
+                return;
             }
 
             using var dbContext = _provider.CreateDbContext();
@@ -100,12 +95,7 @@ public class MigrateUserDb : IMigrationRoutine
 
                 var policy = LoadUserPolicy(userDataDir);
 
-                int? maxLoginAttempts = policy.LoginAttemptsBeforeLockout switch
-                {
-                    -1 => null,
-                    0 => 3,
-                    _ => policy.LoginAttemptsBeforeLockout
-                };
+                int? maxLoginAttempts = GetMaxLoginAttempts(policy);
 
                 var user = new User(mockup.Name, policy.AuthenticationProviderId!, policy.PasswordResetProviderId!)
                 {
@@ -133,53 +123,13 @@ public class MigrateUserDb : IMigrationRoutine
                     LastActivityDate = mockup.LastActivityDate
                 };
 
-                if (mockup.ImageInfos.Length > 0)
-                {
-                    ItemImageInfo info = mockup.ImageInfos[0];
+                ApplyProfileImage(user, mockup);
 
-                    user.ProfileImage = new ImageInfo(info.Path)
-                    {
-                        LastModified = info.DateModified
-                    };
-                }
+                ApplyPermissions(user, policy);
 
-                user.SetPermission(PermissionKind.IsAdministrator, policy.IsAdministrator);
-                user.SetPermission(PermissionKind.IsHidden, policy.IsHidden);
-                user.SetPermission(PermissionKind.IsDisabled, policy.IsDisabled);
-                user.SetPermission(PermissionKind.EnableSharedDeviceControl, policy.EnableSharedDeviceControl);
-                user.SetPermission(PermissionKind.EnableRemoteAccess, policy.EnableRemoteAccess);
-                user.SetPermission(PermissionKind.EnableLiveTvManagement, policy.EnableLiveTvManagement);
-                user.SetPermission(PermissionKind.EnableLiveTvAccess, policy.EnableLiveTvAccess);
-                user.SetPermission(PermissionKind.EnableMediaPlayback, policy.EnableMediaPlayback);
-                user.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, policy.EnableAudioPlaybackTranscoding);
-                user.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding, policy.EnableVideoPlaybackTranscoding);
-                user.SetPermission(PermissionKind.EnableContentDeletion, policy.EnableContentDeletion);
-                user.SetPermission(PermissionKind.EnableContentDownloading, policy.EnableContentDownloading);
-                user.SetPermission(PermissionKind.EnableSyncTranscoding, policy.EnableSyncTranscoding);
-                user.SetPermission(PermissionKind.EnableMediaConversion, policy.EnableMediaConversion);
-                user.SetPermission(PermissionKind.EnableAllChannels, policy.EnableAllChannels);
-                user.SetPermission(PermissionKind.EnableAllDevices, policy.EnableAllDevices);
-                user.SetPermission(PermissionKind.EnableAllFolders, policy.EnableAllFolders);
-                user.SetPermission(PermissionKind.EnableRemoteControlOfOtherUsers, policy.EnableRemoteControlOfOtherUsers);
-                user.SetPermission(PermissionKind.EnablePlaybackRemuxing, policy.EnablePlaybackRemuxing);
-                user.SetPermission(PermissionKind.ForceRemoteSourceTranscoding, policy.ForceRemoteSourceTranscoding);
-                user.SetPermission(PermissionKind.EnablePublicSharing, policy.EnablePublicSharing);
-                user.SetPermission(PermissionKind.EnableCollectionManagement, policy.EnableCollectionManagement);
+                AddAccessSchedules(user, policy);
 
-                foreach (var policyAccessSchedule in policy.AccessSchedules)
-                {
-                    user.AccessSchedules.Add(policyAccessSchedule);
-                }
-
-                user.SetPreference(PreferenceKind.BlockedTags, policy.BlockedTags);
-                user.SetPreference(PreferenceKind.EnabledChannels, policy.EnabledChannels);
-                user.SetPreference(PreferenceKind.EnabledDevices, policy.EnabledDevices);
-                user.SetPreference(PreferenceKind.EnabledFolders, policy.EnabledFolders);
-                user.SetPreference(PreferenceKind.EnableContentDeletionFromFolders, policy.EnableContentDeletionFromFolders);
-                user.SetPreference(PreferenceKind.OrderedViews, config.OrderedViews);
-                user.SetPreference(PreferenceKind.GroupedFolders, config.GroupedFolders);
-                user.SetPreference(PreferenceKind.MyMediaExcludes, config.MyMediaExcludes);
-                user.SetPreference(PreferenceKind.LatestItemExcludes, config.LatestItemsExcludes);
+                ApplyPreferences(user, policy, config);
 
                 dbContext.Users.Add(user);
             }
@@ -187,6 +137,65 @@ public class MigrateUserDb : IMigrationRoutine
             dbContext.SaveChanges();
         }
 
+        RenameLegacyDatabase(dataPath);
+    }
+
+    private static void ApplyPermissions(User user, UserPolicy policy)
+    {
+        user.SetPermission(PermissionKind.IsAdministrator, policy.IsAdministrator);
+        user.SetPermission(PermissionKind.IsHidden, policy.IsHidden);
+        user.SetPermission(PermissionKind.IsDisabled, policy.IsDisabled);
+        user.SetPermission(PermissionKind.EnableSharedDeviceControl, policy.EnableSharedDeviceControl);
+        user.SetPermission(PermissionKind.EnableRemoteAccess, policy.EnableRemoteAccess);
+        user.SetPermission(PermissionKind.EnableLiveTvManagement, policy.EnableLiveTvManagement);
+        user.SetPermission(PermissionKind.EnableLiveTvAccess, policy.EnableLiveTvAccess);
+        user.SetPermission(PermissionKind.EnableMediaPlayback, policy.EnableMediaPlayback);
+        user.SetPermission(PermissionKind.EnableAudioPlaybackTranscoding, policy.EnableAudioPlaybackTranscoding);
+        user.SetPermission(PermissionKind.EnableVideoPlaybackTranscoding, policy.EnableVideoPlaybackTranscoding);
+        user.SetPermission(PermissionKind.EnableContentDeletion, policy.EnableContentDeletion);
+        user.SetPermission(PermissionKind.EnableContentDownloading, policy.EnableContentDownloading);
+        user.SetPermission(PermissionKind.EnableSyncTranscoding, policy.EnableSyncTranscoding);
+        user.SetPermission(PermissionKind.EnableMediaConversion, policy.EnableMediaConversion);
+        user.SetPermission(PermissionKind.EnableAllChannels, policy.EnableAllChannels);
+        user.SetPermission(PermissionKind.EnableAllDevices, policy.EnableAllDevices);
+        user.SetPermission(PermissionKind.EnableAllFolders, policy.EnableAllFolders);
+        user.SetPermission(PermissionKind.EnableRemoteControlOfOtherUsers, policy.EnableRemoteControlOfOtherUsers);
+        user.SetPermission(PermissionKind.EnablePlaybackRemuxing, policy.EnablePlaybackRemuxing);
+        user.SetPermission(PermissionKind.ForceRemoteSourceTranscoding, policy.ForceRemoteSourceTranscoding);
+        user.SetPermission(PermissionKind.EnablePublicSharing, policy.EnablePublicSharing);
+        user.SetPermission(PermissionKind.EnableCollectionManagement, policy.EnableCollectionManagement);
+    }
+
+    private static void ApplyPreferences(User user, UserPolicy policy, UserConfiguration config)
+    {
+        user.SetPreference(PreferenceKind.BlockedTags, policy.BlockedTags);
+        user.SetPreference(PreferenceKind.EnabledChannels, policy.EnabledChannels);
+        user.SetPreference(PreferenceKind.EnabledDevices, policy.EnabledDevices);
+        user.SetPreference(PreferenceKind.EnabledFolders, policy.EnabledFolders);
+        user.SetPreference(PreferenceKind.EnableContentDeletionFromFolders, policy.EnableContentDeletionFromFolders);
+        user.SetPreference(PreferenceKind.OrderedViews, config.OrderedViews);
+        user.SetPreference(PreferenceKind.GroupedFolders, config.GroupedFolders);
+        user.SetPreference(PreferenceKind.MyMediaExcludes, config.MyMediaExcludes);
+        user.SetPreference(PreferenceKind.LatestItemExcludes, config.LatestItemsExcludes);
+    }
+
+    private bool IsUserTableMissing(SqliteConnection connection, string userDbPath)
+    {
+        var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='LocalUsersv2';");
+        foreach (var row in tableQuery)
+        {
+            if (row.GetInt32(0) == 0)
+            {
+                _logger.LogWarning("Table 'LocalUsersv2' doesn't exist in {UserDbPath}, nothing to migrate", userDbPath);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void RenameLegacyDatabase(string dataPath)
+    {
         try
         {
             File.Move(Path.Combine(dataPath, DbFilename), Path.Combine(dataPath, DbFilename + ".old"));
@@ -200,6 +209,37 @@ public class MigrateUserDb : IMigrationRoutine
         catch (IOException e)
         {
             _logger.LogError(e, "Error renaming legacy user database to 'users.db.old'");
+        }
+    }
+
+    private static void ApplyProfileImage(User user, UserMockup mockup)
+    {
+        if (mockup.ImageInfos.Length > 0)
+        {
+            ItemImageInfo info = mockup.ImageInfos[0];
+
+            user.ProfileImage = new ImageInfo(info.Path)
+            {
+                LastModified = info.DateModified
+            };
+        }
+    }
+
+    private static int? GetMaxLoginAttempts(UserPolicy policy)
+    {
+        return policy.LoginAttemptsBeforeLockout switch
+        {
+            -1 => null,
+            0 => 3,
+            _ => policy.LoginAttemptsBeforeLockout
+        };
+    }
+
+    private static void AddAccessSchedules(User user, UserPolicy policy)
+    {
+        foreach (var policyAccessSchedule in policy.AccessSchedules)
+        {
+            user.AccessSchedules.Add(policyAccessSchedule);
         }
     }
 

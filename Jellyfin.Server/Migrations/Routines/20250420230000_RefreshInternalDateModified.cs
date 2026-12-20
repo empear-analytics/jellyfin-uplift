@@ -92,27 +92,7 @@ public class RefreshInternalDateModified : IDatabaseMigrationRoutine
 
             foreach (var item in results)
             {
-                var itemPath = item.Path;
-                if (itemPath is not null)
-                {
-                    var realPath = _applicationHost.ExpandVirtualPath(item.Path);
-                    if (_internalPaths.Any(path => realPath.StartsWith(path, StringComparison.Ordinal)))
-                    {
-                        var writeTime = _fileSystem.GetLastWriteTimeUtc(realPath);
-                        var itemModificationTime = item.DateModified;
-                        if (writeTime != itemModificationTime)
-                        {
-                            _logger.LogDebug("Reset file modification date: Old: {Old} - New: {New} - Path: {Path}", itemModificationTime, writeTime, realPath);
-                            item.DateModified = writeTime;
-                            if (_useFileCreationTimeForDateAdded)
-                            {
-                                item.DateCreated = _fileSystem.GetCreationTimeUtc(realPath);
-                            }
-
-                            itemCount++;
-                        }
-                    }
-                }
+                itemCount = RefreshDateModified(item, itemCount);
             }
 
             offset += Limit;
@@ -127,5 +107,38 @@ public class RefreshInternalDateModified : IDatabaseMigrationRoutine
         context.SaveChanges();
 
         _logger.LogInformation("Refreshed DateModified for {Count} items in {Time}", itemCount, sw.Elapsed);
+    }
+
+    private int RefreshDateModified(BaseItemEntity item, int itemCount)
+    {
+        var itemPath = item.Path;
+        if (itemPath is null)
+        {
+            return itemCount;
+        }
+
+        var realPath = _applicationHost.ExpandVirtualPath(item.Path);
+        if (!_internalPaths.Any(path => realPath.StartsWith(path, StringComparison.Ordinal)))
+        {
+            return itemCount;
+        }
+
+        var writeTime = _fileSystem.GetLastWriteTimeUtc(realPath);
+        var itemModificationTime = item.DateModified;
+        if (writeTime == itemModificationTime)
+        {
+            return itemCount;
+        }
+
+        _logger.LogDebug("Reset file modification date: Old: {Old} - New: {New} - Path: {Path}", itemModificationTime, writeTime, realPath);
+        item.DateModified = writeTime;
+        if (_useFileCreationTimeForDateAdded)
+        {
+            item.DateCreated = _fileSystem.GetCreationTimeUtc(realPath);
+        }
+
+        itemCount++;
+
+        return itemCount;
     }
 }

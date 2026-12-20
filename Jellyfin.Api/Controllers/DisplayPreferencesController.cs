@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -165,8 +166,7 @@ public class DisplayPreferencesController : BaseJellyfinApiController
 
     private static void ApplyCustomPreferences(DisplayPreferences existingDisplayPreferences, DisplayPreferencesDto displayPreferences)
     {
-        existingDisplayPreferences.ChromecastVersion = displayPreferences.CustomPrefs.TryGetValue("chromecastVersion", out var chromecastVersion)
-                                                       && !string.IsNullOrEmpty(chromecastVersion)
+        existingDisplayPreferences.ChromecastVersion = TryGetNonEmptyPreference(displayPreferences.CustomPrefs, "chromecastVersion", out var chromecastVersion)
             ? Enum.Parse<ChromecastVersion>(chromecastVersion, true)
             : ChromecastVersion.Stable;
         displayPreferences.CustomPrefs.Remove("chromecastVersion");
@@ -176,14 +176,12 @@ public class DisplayPreferencesController : BaseJellyfinApiController
                                                                 || bool.Parse(enableNextVideoInfoOverlay);
         displayPreferences.CustomPrefs.Remove("enableNextVideoInfoOverlay");
 
-        existingDisplayPreferences.SkipBackwardLength = displayPreferences.CustomPrefs.TryGetValue("skipBackLength", out var skipBackLength)
-                                                        && !string.IsNullOrEmpty(skipBackLength)
+        existingDisplayPreferences.SkipBackwardLength = TryGetNonEmptyPreference(displayPreferences.CustomPrefs, "skipBackLength", out var skipBackLength)
             ? int.Parse(skipBackLength, CultureInfo.InvariantCulture)
             : 15000;
         displayPreferences.CustomPrefs.Remove("skipBackLength");
 
-        existingDisplayPreferences.SkipForwardLength = displayPreferences.CustomPrefs.TryGetValue("skipForwardLength", out var skipForwardLength)
-                                                       && !string.IsNullOrEmpty(skipForwardLength)
+        existingDisplayPreferences.SkipForwardLength = TryGetNonEmptyPreference(displayPreferences.CustomPrefs, "skipForwardLength", out var skipForwardLength)
             ? int.Parse(skipForwardLength, CultureInfo.InvariantCulture)
             : 15000;
         displayPreferences.CustomPrefs.Remove("skipForwardLength");
@@ -197,6 +195,11 @@ public class DisplayPreferencesController : BaseJellyfinApiController
             ? home
             : string.Empty;
         displayPreferences.CustomPrefs.Remove("tvhome");
+    }
+
+    private static bool TryGetNonEmptyPreference(Dictionary<string, string?> customPrefs, string key, [NotNullWhen(true)] out string? value)
+    {
+        return customPrefs.TryGetValue(key, out value) && !string.IsNullOrEmpty(value);
     }
 
     private static void ReplaceHomeSections(DisplayPreferences existingDisplayPreferences, DisplayPreferencesDto displayPreferences, HomeSectionType[] defaults)

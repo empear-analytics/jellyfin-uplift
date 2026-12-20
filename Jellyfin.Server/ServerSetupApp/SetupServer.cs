@@ -14,10 +14,12 @@ using Jellyfin.Server.Extensions;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Net;
 using MediaBrowser.Controller;
+using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.System;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -116,19 +118,7 @@ public sealed class SetupServer : IDisposable
                         webHostBuilder
                                 .UseKestrel((builderContext, options) =>
                                 {
-                                    var knownBindInterfaces = NetworkManager.GetInterfacesCore(_loggerFactory.CreateLogger<SetupServer>(), config.EnableIPv4, config.EnableIPv6);
-                                    knownBindInterfaces = NetworkManager.FilterBindSettings(config, knownBindInterfaces.ToList(), config.EnableIPv4, config.EnableIPv6);
-                                    var bindInterfaces = NetworkManager.GetAllBindInterfaces(_loggerFactory.CreateLogger<NetworkManager>(), false, _configurationManager, knownBindInterfaces, config.EnableIPv4, config.EnableIPv6);
-                                    Extensions.WebHostBuilderExtensions.SetupJellyfinWebServer(
-                                        bindInterfaces,
-                                        config.InternalHttpPort,
-                                        null,
-                                        null,
-                                        _startupConfiguration,
-                                        _applicationPaths,
-                                        _loggerFactory.CreateLogger<SetupServer>(),
-                                        builderContext,
-                                        options);
+                                    ConfigureStartupKestrel(config, builderContext, options);
                                 })
                                 .Configure(app =>
                                 {
@@ -160,6 +150,23 @@ public sealed class SetupServer : IDisposable
                     .Build();
         await _startupServer.StartAsync().ConfigureAwait(false);
         IsAlive = true;
+    }
+
+    private void ConfigureStartupKestrel(NetworkConfiguration config, WebHostBuilderContext builderContext, KestrelServerOptions options)
+    {
+        var knownBindInterfaces = NetworkManager.GetInterfacesCore(_loggerFactory.CreateLogger<SetupServer>(), config.EnableIPv4, config.EnableIPv6);
+        knownBindInterfaces = NetworkManager.FilterBindSettings(config, knownBindInterfaces.ToList(), config.EnableIPv4, config.EnableIPv6);
+        var bindInterfaces = NetworkManager.GetAllBindInterfaces(_loggerFactory.CreateLogger<NetworkManager>(), false, _configurationManager, knownBindInterfaces, config.EnableIPv4, config.EnableIPv6);
+        Extensions.WebHostBuilderExtensions.SetupJellyfinWebServer(
+            bindInterfaces,
+            config.InternalHttpPort,
+            null,
+            null,
+            _startupConfiguration,
+            _applicationPaths,
+            _loggerFactory.CreateLogger<SetupServer>(),
+            builderContext,
+            options);
     }
 
     private async Task ServeStartupLogAsync(HttpContext context)
