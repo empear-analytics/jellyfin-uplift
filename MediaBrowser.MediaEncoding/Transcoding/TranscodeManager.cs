@@ -443,17 +443,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
         process.Exited += (_, _) => OnFfMpegProcessExited(process, transcodingJob, state);
 
-        try
-        {
-            process.Start();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error starting FFmpeg");
-            OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
-
-            throw;
-        }
+        StartProcessOrFail(process, outputPath, transcodingJobType, state);
 
         _logger.LogDebug("Launched FFmpeg process");
         state.TranscodingJob = transcodingJob;
@@ -571,6 +561,21 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
     private static bool IsSubtitleBurnedIn(StreamState state)
     {
         return state.SubtitleDeliveryMethod == SubtitleDeliveryMethod.Encode || state.BaseRequest.AlwaysBurnInSubtitleWhenTranscoding;
+    }
+
+    private void StartProcessOrFail(Process process, string outputPath, TranscodingJobType transcodingJobType, StreamState state)
+    {
+        try
+        {
+            process.Start();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error starting FFmpeg");
+            OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
+
+            throw;
+        }
     }
 
     private void StartThrottler(StreamState state, TranscodingJob transcodingJob)
