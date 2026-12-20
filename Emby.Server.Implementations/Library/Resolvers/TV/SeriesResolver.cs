@@ -64,51 +64,58 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
 
                 var seriesInfo = Naming.TV.SeriesResolver.Resolve(_namingOptions, args.Path);
 
-                var collectionType = args.GetCollectionType();
-                if (collectionType == CollectionType.tvshows)
+                return ResolveByCollectionType(args, seriesInfo);
+            }
+
+            return null;
+        }
+
+        private Series ResolveByCollectionType(ItemResolveArgs args, SeriesInfo seriesInfo)
+        {
+            var collectionType = args.GetCollectionType();
+            if (collectionType == CollectionType.tvshows)
+            {
+                // TODO refactor into separate class or something, this is copied from LibraryManager.GetConfiguredContentType
+                var configuredContentType = args.GetConfiguredContentType();
+                if (configuredContentType != CollectionType.tvshows)
                 {
-                    // TODO refactor into separate class or something, this is copied from LibraryManager.GetConfiguredContentType
-                    var configuredContentType = args.GetConfiguredContentType();
-                    if (configuredContentType != CollectionType.tvshows)
+                    return new Series
                     {
-                        return new Series
-                        {
-                            Path = args.Path,
-                            Name = seriesInfo.Name,
-                            ProductionYear = seriesInfo.Year
-                        };
-                    }
+                        Path = args.Path,
+                        Name = seriesInfo.Name,
+                        ProductionYear = seriesInfo.Year
+                    };
                 }
-                else if (collectionType is null)
+            }
+            else if (collectionType is null)
+            {
+                if (args.ContainsFileSystemEntryByName("tvshow.nfo"))
                 {
-                    if (args.ContainsFileSystemEntryByName("tvshow.nfo"))
-                    {
-                        if (args.Parent is not null && args.Parent.IsRoot)
-                        {
-                            // For now, return null, but if we want to allow this in the future then add some additional checks to guard against a misplaced tvshow.nfo
-                            return null;
-                        }
-
-                        return new Series
-                        {
-                            Path = args.Path,
-                            Name = seriesInfo.Name
-                        };
-                    }
-
                     if (args.Parent is not null && args.Parent.IsRoot)
                     {
+                        // For now, return null, but if we want to allow this in the future then add some additional checks to guard against a misplaced tvshow.nfo
                         return null;
                     }
 
-                    if (IsSeriesFolder(args.Path, args.FileSystemChildren, false))
+                    return new Series
                     {
-                        return new Series
-                        {
-                            Path = args.Path,
-                            Name = seriesInfo.Name
-                        };
-                    }
+                        Path = args.Path,
+                        Name = seriesInfo.Name
+                    };
+                }
+
+                if (args.Parent is not null && args.Parent.IsRoot)
+                {
+                    return null;
+                }
+
+                if (IsSeriesFolder(args.Path, args.FileSystemChildren, false))
+                {
+                    return new Series
+                    {
+                        Path = args.Path,
+                        Name = seriesInfo.Name
+                    };
                 }
             }
 
