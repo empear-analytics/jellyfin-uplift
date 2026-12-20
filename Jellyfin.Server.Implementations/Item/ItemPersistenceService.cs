@@ -340,60 +340,7 @@ public class ItemPersistenceService : IItemPersistenceService
 
         SyncItemValueMaps(context, tuples, ids);
 
-        var itemsWithAncestors = tuples
-            .Where(t => t.Item.SupportsAncestors && t.AncestorIds != null)
-            .Select(t => t.Item.Id)
-            .ToList();
-
-        var allExistingAncestorIds = itemsWithAncestors.Count > 0
-            ? context.AncestorIds
-                .Where(e => itemsWithAncestors.Contains(e.ItemId))
-                .ToList()
-                .GroupBy(e => e.ItemId)
-                .ToDictionary(g => g.Key, g => g.ToList())
-            : new Dictionary<Guid, List<AncestorId>>();
-
-        var allRequestedAncestorIds = tuples
-            .Where(t => t.Item.SupportsAncestors && t.AncestorIds != null)
-            .SelectMany(t => t.AncestorIds!)
-            .Distinct()
-            .ToList();
-
-        var validAncestorIdsSet = allRequestedAncestorIds.Count > 0
-            ? context.BaseItems
-                .Where(e => allRequestedAncestorIds.Contains(e.Id))
-                .Select(f => f.Id)
-                .ToHashSet()
-            : new HashSet<Guid>();
-
-        foreach (var item in tuples)
-        {
-            if (item.Item.SupportsAncestors && item.AncestorIds != null)
-            {
-                var existingAncestorIds = allExistingAncestorIds.GetValueOrDefault(item.Item.Id) ?? new List<AncestorId>();
-                var validAncestorIds = item.AncestorIds.Where(id => validAncestorIdsSet.Contains(id)).ToArray();
-                foreach (var ancestorId in validAncestorIds)
-                {
-                    var existingAncestorId = existingAncestorIds.FirstOrDefault(e => e.ParentItemId == ancestorId);
-                    if (existingAncestorId is null)
-                    {
-                        context.AncestorIds.Add(new AncestorId()
-                        {
-                            ParentItemId = ancestorId,
-                            ItemId = item.Item.Id,
-                            Item = null!,
-                            ParentItem = null!
-                        });
-                    }
-                    else
-                    {
-                        existingAncestorIds.Remove(existingAncestorId);
-                    }
-                }
-
-                context.AncestorIds.RemoveRange(existingAncestorIds);
-            }
-        }
+        SyncAncestorIds(context, tuples);
 
         // Owned rows of updated items are rewritten wholesale; cleared in one statement per table.
         if (existingItems.Count > 0)
@@ -796,6 +743,64 @@ public class ItemPersistenceService : IItemPersistenceService
             }
 
             context.ItemValuesMap.RemoveRange(itemMappedValues);
+        }
+    }
+
+    private static void SyncAncestorIds(JellyfinDbContext context, List<(BaseItemDto Item, List<Guid>? AncestorIds, BaseItemDto TopParent, IEnumerable<string> UserDataKey, List<string> InheritedTags)> tuples)
+    {
+        var itemsWithAncestors = tuples
+            .Where(t => t.Item.SupportsAncestors && t.AncestorIds != null)
+            .Select(t => t.Item.Id)
+            .ToList();
+
+        var allExistingAncestorIds = itemsWithAncestors.Count > 0
+            ? context.AncestorIds
+                .Where(e => itemsWithAncestors.Contains(e.ItemId))
+                .ToList()
+                .GroupBy(e => e.ItemId)
+                .ToDictionary(g => g.Key, g => g.ToList())
+            : new Dictionary<Guid, List<AncestorId>>();
+
+        var allRequestedAncestorIds = tuples
+            .Where(t => t.Item.SupportsAncestors && t.AncestorIds != null)
+            .SelectMany(t => t.AncestorIds!)
+            .Distinct()
+            .ToList();
+
+        var validAncestorIdsSet = allRequestedAncestorIds.Count > 0
+            ? context.BaseItems
+                .Where(e => allRequestedAncestorIds.Contains(e.Id))
+                .Select(f => f.Id)
+                .ToHashSet()
+            : new HashSet<Guid>();
+
+        foreach (var item in tuples)
+        {
+            if (item.Item.SupportsAncestors && item.AncestorIds != null)
+            {
+                var existingAncestorIds = allExistingAncestorIds.GetValueOrDefault(item.Item.Id) ?? new List<AncestorId>();
+                var validAncestorIds = item.AncestorIds.Where(id => validAncestorIdsSet.Contains(id)).ToArray();
+                foreach (var ancestorId in validAncestorIds)
+                {
+                    var existingAncestorId = existingAncestorIds.FirstOrDefault(e => e.ParentItemId == ancestorId);
+                    if (existingAncestorId is null)
+                    {
+                        context.AncestorIds.Add(new AncestorId()
+                        {
+                            ParentItemId = ancestorId,
+                            ItemId = item.Item.Id,
+                            Item = null!,
+                            ParentItem = null!
+                        });
+                    }
+                    else
+                    {
+                        existingAncestorIds.Remove(existingAncestorId);
+                    }
+                }
+
+                context.AncestorIds.RemoveRange(existingAncestorIds);
+            }
         }
     }
 
