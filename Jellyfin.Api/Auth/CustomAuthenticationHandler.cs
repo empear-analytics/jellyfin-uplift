@@ -57,18 +57,7 @@ namespace Jellyfin.Api.Auth
                     role = UserRoles.Administrator;
                 }
 
-                var claims = new[]
-                {
-                    new Claim(ClaimTypes.Name, authorizationInfo.User?.Username ?? string.Empty),
-                    new Claim(ClaimTypes.Role, role),
-                    new Claim(InternalClaimTypes.UserId, authorizationInfo.UserId.ToString("N", CultureInfo.InvariantCulture)),
-                    new Claim(InternalClaimTypes.DeviceId, authorizationInfo.DeviceId ?? string.Empty),
-                    new Claim(InternalClaimTypes.Device, authorizationInfo.Device ?? string.Empty),
-                    new Claim(InternalClaimTypes.Client, authorizationInfo.Client ?? string.Empty),
-                    new Claim(InternalClaimTypes.Version, authorizationInfo.Version ?? string.Empty),
-                    new Claim(InternalClaimTypes.Token, authorizationInfo.Token),
-                    new Claim(InternalClaimTypes.IsApiKey, authorizationInfo.IsApiKey.ToString(CultureInfo.InvariantCulture))
-                };
+                var claims = CreateClaims(authorizationInfo, role, authorizationInfo.Token);
 
                 var identity = new ClaimsIdentity(claims, Scheme.Name);
                 var principal = new ClaimsPrincipal(identity);
@@ -85,6 +74,22 @@ namespace Jellyfin.Api.Auth
             {
                 return AuthenticateResult.Fail(ex);
             }
+        }
+
+        private static Claim[] CreateClaims(AuthorizationInfo authorizationInfo, string role, string token)
+        {
+            return new[]
+            {
+                new Claim(ClaimTypes.Name, authorizationInfo.User?.Username ?? string.Empty),
+                new Claim(ClaimTypes.Role, role),
+                new Claim(InternalClaimTypes.UserId, authorizationInfo.UserId.ToString("N", CultureInfo.InvariantCulture)),
+                new Claim(InternalClaimTypes.DeviceId, authorizationInfo.DeviceId ?? string.Empty),
+                new Claim(InternalClaimTypes.Device, authorizationInfo.Device ?? string.Empty),
+                new Claim(InternalClaimTypes.Client, authorizationInfo.Client ?? string.Empty),
+                new Claim(InternalClaimTypes.Version, authorizationInfo.Version ?? string.Empty),
+                new Claim(InternalClaimTypes.Token, token),
+                new Claim(InternalClaimTypes.IsApiKey, authorizationInfo.IsApiKey.ToString(CultureInfo.InvariantCulture))
+            };
         }
     }
 }
