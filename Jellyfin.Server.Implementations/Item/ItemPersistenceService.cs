@@ -252,7 +252,7 @@ public class ItemPersistenceService : IItemPersistenceService
 
                 if (detached.Count > 0)
                 {
-                    await ReconcileUserDataAsync(dbContext, item, userKeys, detached, cancellationToken).ConfigureAwait(false);
+                    await ReconcileUserDataAsync(dbContext, new ItemUserKeys(item, userKeys), detached, cancellationToken).ConfigureAwait(false);
                 }
 
                 item.UserData = await dbContext.UserData
@@ -268,13 +268,12 @@ public class ItemPersistenceService : IItemPersistenceService
 
     private static async Task ReconcileUserDataAsync(
         JellyfinDbContext dbContext,
-        BaseItemDto item,
-        IReadOnlyList<string> userKeys,
+        ItemUserKeys itemKeys,
         List<UserData> detached,
         CancellationToken cancellationToken)
     {
         var existing = await dbContext.UserData
-            .Where(e => e.ItemId == item.Id)
+            .Where(e => e.ItemId == itemKeys.Item.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -287,7 +286,7 @@ public class ItemPersistenceService : IItemPersistenceService
                     .ThenByDescending(e => e.PlayCount)
                     .ThenByDescending(e => e.PlaybackPositionTicks)
                     .First(),
-                Keys: userKeys.Union(g.Select(e => e.CustomDataKey)).ToList()))
+                Keys: itemKeys.UserKeys.Union(g.Select(e => e.CustomDataKey)).ToList()))
             .ToList();
 
         dbContext.UserData.RemoveRange(detached);
@@ -300,7 +299,7 @@ public class ItemPersistenceService : IItemPersistenceService
             {
                 dbContext.UserData.Add(new UserData
                 {
-                    ItemId = item.Id,
+                    ItemId = itemKeys.Item.Id,
                     Item = null,
                     UserId = winner.UserId,
                     User = null,
@@ -919,4 +918,6 @@ public class ItemPersistenceService : IItemPersistenceService
 
         return list;
     }
+
+    private readonly record struct ItemUserKeys(BaseItemDto Item, IReadOnlyList<string> UserKeys);
 }
