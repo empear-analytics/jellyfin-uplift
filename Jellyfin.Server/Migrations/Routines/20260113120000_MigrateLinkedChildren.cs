@@ -872,48 +872,56 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         List<LinkedChildEntity> linkedChildrenToAdd)
     {
         int sortOrder = 0;
+        var source = new LocalVersionSource(parentId, pathToIdMap, linkedChildrenToAdd);
 
         if (root.TryGetProperty("LocalAlternateVersions", out var localAlternateVersionsElement)
             && localAlternateVersionsElement.ValueKind == JsonValueKind.Array)
         {
             foreach (var pathElement in localAlternateVersionsElement.EnumerateArray())
             {
-                if (pathElement.ValueKind != JsonValueKind.String)
-                {
-                    continue;
-                }
-
-                var path = pathElement.GetString();
-                if (string.IsNullOrEmpty(path))
-                {
-                    continue;
-                }
-
-                // Try to resolve the path to an ItemId
-                if (pathToIdMap.TryGetValue(path, out var childId))
-                {
-                    linkedChildrenToAdd.Add(new LinkedChildEntity
-                    {
-                        ParentId = parentId,
-                        ChildId = childId,
-                        ChildType = LinkedChildType.LocalAlternateVersion,
-                        SortOrder = sortOrder++
-                    });
-
-                    _logger.LogDebug(
-                        "Migrating LocalAlternateVersion: Parent={ParentId}, Child={ChildId}, Path={Path}",
-                        parentId,
-                        childId,
-                        path);
-                }
-                else
-                {
-                    _logger.LogWarning(
-                        "Could not resolve LocalAlternateVersion path to ItemId: {Path} for parent {ParentId}",
-                        path,
-                        parentId);
-                }
+                sortOrder = AddLocalAlternateVersion(pathElement, source, sortOrder);
             }
+        }
+
+        return sortOrder;
+    }
+
+    private int AddLocalAlternateVersion(JsonElement pathElement, LocalVersionSource source, int sortOrder)
+    {
+        if (pathElement.ValueKind != JsonValueKind.String)
+        {
+            return sortOrder;
+        }
+
+        var path = pathElement.GetString();
+        if (string.IsNullOrEmpty(path))
+        {
+            return sortOrder;
+        }
+
+        // Try to resolve the path to an ItemId
+        if (source.PathToIdMap.TryGetValue(path, out var childId))
+        {
+            source.LinkedChildrenToAdd.Add(new LinkedChildEntity
+            {
+                ParentId = source.ParentId,
+                ChildId = childId,
+                ChildType = LinkedChildType.LocalAlternateVersion,
+                SortOrder = sortOrder++
+            });
+
+            _logger.LogDebug(
+                "Migrating LocalAlternateVersion: Parent={ParentId}, Child={ChildId}, Path={Path}",
+                source.ParentId,
+                childId,
+                path);
+        }
+        else
+        {
+            _logger.LogWarning(
+                "Could not resolve LocalAlternateVersion path to ItemId: {Path} for parent {ParentId}",
+                path,
+                source.ParentId);
         }
 
         return sortOrder;
@@ -934,4 +942,6 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
     private readonly record struct SkippedItemCounts(int SkippedMissingLibraryItems, int SkippedUnrootedItems, int AllLibraryPathCount, int InaccessiblePathCount);
 
     private readonly record struct AlternateVersionTarget(Guid ParentId, Dictionary<string, Guid> PathToIdMap, HashSet<Guid> AllItemIds, List<LinkedChildEntity> LinkedChildrenToAdd);
+
+    private readonly record struct LocalVersionSource(Guid ParentId, Dictionary<string, Guid> PathToIdMap, List<LinkedChildEntity> LinkedChildrenToAdd);
 }
