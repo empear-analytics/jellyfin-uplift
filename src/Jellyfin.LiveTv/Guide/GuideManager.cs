@@ -414,6 +414,21 @@ public class GuideManager : IGuideManager
         return forceUpdate;
     }
 
+    private static bool UpdateChannelTags(LiveTvChannel item, ChannelInfo channelInfo, bool isNew)
+    {
+        if (channelInfo.Tags is not null)
+        {
+            if (!channelInfo.Tags.SequenceEqual(item.Tags, StringComparer.OrdinalIgnoreCase))
+            {
+                isNew = true;
+            }
+
+            item.Tags = channelInfo.Tags;
+        }
+
+        return isNew;
+    }
+
     private async Task<LiveTvChannel> GetChannel(
         ChannelInfo channelInfo,
         string serviceName,
@@ -438,15 +453,7 @@ public class GuideManager : IGuideManager
             isNew = true;
         }
 
-        if (channelInfo.Tags is not null)
-        {
-            if (!channelInfo.Tags.SequenceEqual(item.Tags, StringComparer.OrdinalIgnoreCase))
-            {
-                isNew = true;
-            }
-
-            item.Tags = channelInfo.Tags;
-        }
+        isNew = UpdateChannelTags(item, channelInfo, isNew);
 
         if (!item.ParentId.Equals(parentFolderId))
         {
