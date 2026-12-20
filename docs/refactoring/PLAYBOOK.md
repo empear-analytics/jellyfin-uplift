@@ -108,6 +108,7 @@ numbered rules of this recipe; their text is unchanged:
 | a block that either leaves the method or falls through (an exit helper) | EH | rule 16 |
 | a block that writes locals read later and also returns early from the method (a result struct with an exit flag) | XF | - |
 | stacked case labels that do nothing (an `or` pattern) | OR | rule 17 |
+| stacked case labels that share a body (an `or` pattern label) | OL | - |
 
 **Before:**
 
@@ -1659,6 +1660,73 @@ task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
 
+## Recipe OL - Merge Stacked Case Labels That Share a Body Into One `or` Pattern Label
+
+**Use when:** CodeScene reports *Complex Method* on a method whose `switch` statement holds sections
+with several stacked `case` labels that share one body (`case "a": case "b": <statements>`), so each
+label adds to the cyclomatic complexity although the labels select one path.
+
+**Not covered by:** Recipe OR, which removes stacked labels whose section does nothing (it only breaks
+or returns one constant) into a predicate before the switch, and merges switch-expression arms; Recipe
+SS, which moves sections to a helper and keeps every label; Recipe P, which names a boolean expression
+and cannot reach a `case` label.
+
+**How:**
+
+1. A section whose labels are stacked (`case A:` directly followed by `case B:` and so on, then the
+   statements) becomes one label `case A or B:` with the labels in their original order, and the
+   statements unchanged.
+2. The labels are constants (strings, numbers, characters, enum members) or plain type patterns
+   (`case Circle or Square:`).
+3. The section keeps its own statements, its `break`, `return`, `goto case` or `continue`, so the path
+   after the label is the one it was.
+
+**Only when:** no label is `default`, none has a `when` clause or declares a pattern variable
+(`case Circle c:`), and the labels are not `null`. The section stays one section: no label moves to
+another section and no body is edited. When the switch dispatches on a type, `or` between type
+patterns tests exactly what the separate labels tested, in the same order.
+
+**Before** (`EpisodeNfoParser`, `FetchDataFromXmlNode`):
+
+```csharp
+case "airsbefore_episode":
+case "displayepisode":
+    if (reader.TryReadInt(out var airsBeforeEpisode))
+    {
+        item.AirsBeforeEpisodeNumber = airsBeforeEpisode;
+    }
+
+    break;
+```
+
+**After:**
+
+```csharp
+case "airsbefore_episode" or "displayepisode":
+    if (reader.TryReadInt(out var airsBeforeEpisode))
+    {
+        item.AirsBeforeEpisodeNumber = airsBeforeEpisode;
+    }
+
+    break;
+```
+
+**Careful:** CodeScene does not count the alternatives of an `or` pattern toward cyclomatic complexity
+(see Recipe OR), so each merged label lowers it by one; the step must still score `UP`. The literals
+stay where they are, so the guard needs no flag.
+
+**Evidence:** build, tests, guard. Compiled under warnings as errors and compared with the original
+on 30,000 random inputs times four switches (string labels with a side effect and a default, integer
+labels, enum labels with a `goto case`, type-pattern labels with a logged side effect): 120,000
+comparisons of result and side-effect log, 0 failures. Measured on `EpisodeNfoParser.FetchDataFromXmlNode`
+(9.20 to 9.28, cc 18 to 15).
+
+**Provenance:** 2026-12-20, `EpisodeNfoParser.FetchDataFromXmlNode` (three stacked pairs). The same shape
+stands in `BaseItemXmlParser.Fields`, `XmlReaderExtensions`, `BaseNfoParser.UserData`,
+`SplashscreenBuilder`, `BdInfoExaminer` and others. Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -1851,3 +1919,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-18 | Wording from the round-7 second pass: Recipe D's context struct and merge may be one commit (D and CX trailers); a group of PO steps over several methods of one file may be one commit when the *Excess Number of Function Arguments* smell only clears after all of them (measured as a group, as rule 14 already allows for Primitive Obsession). | `AudioFileProber` (D + CX, 6.78 to 7.21), `BaseNfoSaver` (D + CX 8.81 to 9.09; PO over two methods FLAT alone, 8.81 together), `LocalImageProvider` (PO over four methods, 9.38 to 9.68, then 10.00). A struct with no user of its own would be pointless as a separate commit. Wording only, no new transformation shape. Made under the campaign owner's mandate, not individually reviewed. |
 | 2026-12-18 | Recipe XF (new): extract a block that writes locals read later and returns early from the method; result struct with a `Skipped` flag, `async` when the block awaits. | R7-026 `FFProbeVideoInfo.ProbeVideo`: Bumpy Road of 2 bumps that E, EH, XR, XL and P each left FLAT (the block assigns two locals and returns on two paths, with `await`). Compiled under warnings as errors and compared with the original on 30,000 random inputs (DVD, Blu-ray and plain branches, `await`, logged side effects, an exception at a random call): 0 failures. Measured 9.24 to 9.38. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-18 | Recipe D (amendment): copies that differ in a type and in the one method they call may merge into a generic helper that takes a `static` lambda for that call. | R7-142 `SqliteExtensions` (`TryGetBoolean`, `TryGetInt32`, `TryGetInt64`, `TryGetSingle`, `TryGetDouble`): 8.81 to 9.68 on a trial. Compared with the originals on 25,000 random database values (NULL, integers, reals, text, blobs) times the five methods, 125,000 comparisons of result, `out` value and exception type and message: 0 failures. Added by Claude Sonnet 5.5 (Claude Code task agent). |
+| 2026-12-20 | Recipe OL (new): stacked case labels that share a body become one `case A or B:` label. | `EpisodeNfoParser.FetchDataFromXmlNode` (three stacked pairs, cc 18; Recipe OR covers only labels that do nothing). The same shape in the Nfo and Xml parsers, `SplashscreenBuilder` and others. Compiled under warnings as errors and compared with the original on 120,000 random comparisons (strings with a side effect, integers, enum with `goto case`, type patterns): 0 failures. Measured 9.20 to 9.28. Added by a task agent (Claude Code, Claude Sonnet 5.5). |
