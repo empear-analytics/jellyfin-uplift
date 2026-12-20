@@ -779,6 +779,11 @@ namespace Jellyfin.LiveTv
                 SearchForDuplicateShowIds(enabledTimersForSeries);
             }
 
+            DeleteInvalidTimers(deleteInvalidTimers, allTimers, seriesTimer);
+        }
+
+        private void DeleteInvalidTimers(bool deleteInvalidTimers, List<TimerInfo> allTimers, SeriesTimerInfo seriesTimer)
+        {
             if (deleteInvalidTimers)
             {
                 var allTimerIds = allTimers
