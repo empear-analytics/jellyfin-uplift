@@ -556,7 +556,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                     throw;
                 }
 
-                if (result is null || (result.Streams is null && result.Format is null))
+                if (IsProbeResultEmpty(result))
                 {
                     throw new FfmpegException("ffprobe failed - streams and format are both null.");
                 }
@@ -565,6 +565,11 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
                 return new ProbeResultNormalizer(_logger, _localization).GetMediaInfo(result, videoType, isAudio, primaryPath, protocol);
             }
+        }
+
+        private static bool IsProbeResultEmpty(InternalMediaInfoResult result)
+        {
+            return result is null || (result.Streams is null && result.Format is null);
         }
 
         private string GetProbeArgumentTemplate(bool extractChapters, MediaProtocol protocol, bool isAudio)
