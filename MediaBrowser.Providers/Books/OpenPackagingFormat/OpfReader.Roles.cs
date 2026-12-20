@@ -34,6 +34,15 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
                     return PersonKind.Lyricist;
                 case "mus":
                     return PersonKind.AlbumArtist;
+                default:
+                    return GetNarrationRole(role);
+            }
+        }
+
+        private static PersonKind GetNarrationRole(string? role)
+        {
+            switch (role)
+            {
                 case "nrt":
                     return PersonKind.Narrator;
                 case "oth":
