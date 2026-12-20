@@ -228,59 +228,7 @@ public class ItemUpdateController : BaseJellyfinApiController
 
     internal async Task UpdateItem(BaseItemDto request, BaseItem item)
     {
-        item.Name = request.Name;
-        item.ForcedSortName = request.ForcedSortName;
-
-        item.OriginalTitle = string.IsNullOrWhiteSpace(request.OriginalTitle) ? null : request.OriginalTitle;
-        item.OriginalLanguage = string.IsNullOrWhiteSpace(request.OriginalLanguage) ? null : request.OriginalLanguage;
-
-        item.CriticRating = request.CriticRating;
-
-        item.CommunityRating = request.CommunityRating;
-        item.IndexNumber = request.IndexNumber;
-        item.ParentIndexNumber = request.ParentIndexNumber;
-        item.Overview = request.Overview;
-
-        if (request.Genres is not null)
-        {
-            item.Genres = request.Genres.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        }
-
-        if (item is Episode episode)
-        {
-            episode.AirsAfterSeasonNumber = request.AirsAfterSeasonNumber;
-            episode.AirsBeforeEpisodeNumber = request.AirsBeforeEpisodeNumber;
-            episode.AirsBeforeSeasonNumber = request.AirsBeforeSeasonNumber;
-        }
-
-        if (request.Height is not null && item is LiveTvChannel channel)
-        {
-            channel.Height = request.Height.Value;
-        }
-
-        if (request.Taglines is not null)
-        {
-            item.Tagline = request.Taglines.FirstOrDefault();
-        }
-
-        if (request.Studios is not null)
-        {
-            item.Studios = Array.ConvertAll(request.Studios, x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        }
-
-        if (request.DateCreated.HasValue)
-        {
-            item.DateCreated = NormalizeDateTime(request.DateCreated.Value);
-        }
-
-        if (request.SeriesName is not null && item is IHasSeries hasSeries)
-        {
-            hasSeries.SeriesName = request.SeriesName;
-        }
-
-        item.EndDate = request.EndDate.HasValue ? NormalizeDateTime(request.EndDate.Value) : null;
-        item.PremiereDate = request.PremiereDate.HasValue ? NormalizeDateTime(request.PremiereDate.Value) : null;
-        item.ProductionYear = request.ProductionYear;
+        ApplyBasicFields(item, request);
 
         var previousOfficialRating = item.OfficialRating;
         var previousCustomRating = item.CustomRating;
@@ -460,6 +408,63 @@ public class ItemUpdateController : BaseJellyfinApiController
 
         child.OnMetadataChanged();
         await child.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private void ApplyBasicFields(BaseItem item, BaseItemDto request)
+    {
+        item.Name = request.Name;
+        item.ForcedSortName = request.ForcedSortName;
+
+        item.OriginalTitle = string.IsNullOrWhiteSpace(request.OriginalTitle) ? null : request.OriginalTitle;
+        item.OriginalLanguage = string.IsNullOrWhiteSpace(request.OriginalLanguage) ? null : request.OriginalLanguage;
+
+        item.CriticRating = request.CriticRating;
+
+        item.CommunityRating = request.CommunityRating;
+        item.IndexNumber = request.IndexNumber;
+        item.ParentIndexNumber = request.ParentIndexNumber;
+        item.Overview = request.Overview;
+
+        if (request.Genres is not null)
+        {
+            item.Genres = request.Genres.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+
+        if (item is Episode episode)
+        {
+            episode.AirsAfterSeasonNumber = request.AirsAfterSeasonNumber;
+            episode.AirsBeforeEpisodeNumber = request.AirsBeforeEpisodeNumber;
+            episode.AirsBeforeSeasonNumber = request.AirsBeforeSeasonNumber;
+        }
+
+        if (request.Height is not null && item is LiveTvChannel channel)
+        {
+            channel.Height = request.Height.Value;
+        }
+
+        if (request.Taglines is not null)
+        {
+            item.Tagline = request.Taglines.FirstOrDefault();
+        }
+
+        if (request.Studios is not null)
+        {
+            item.Studios = Array.ConvertAll(request.Studios, x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+
+        if (request.DateCreated.HasValue)
+        {
+            item.DateCreated = NormalizeDateTime(request.DateCreated.Value);
+        }
+
+        if (request.SeriesName is not null && item is IHasSeries hasSeries)
+        {
+            hasSeries.SeriesName = request.SeriesName;
+        }
+
+        item.EndDate = request.EndDate.HasValue ? NormalizeDateTime(request.EndDate.Value) : null;
+        item.PremiereDate = request.PremiereDate.HasValue ? NormalizeDateTime(request.PremiereDate.Value) : null;
+        item.ProductionYear = request.ProductionYear;
     }
 
     private static bool IsContentTypeEditable(BaseItem item)
