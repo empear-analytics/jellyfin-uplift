@@ -68,23 +68,7 @@ public sealed class StartupUiRenderer
             .WithFormatter(
                 (LogLevel logLevel) =>
                 {
-                    switch (logLevel)
-                    {
-                        case LogLevel.Trace:
-                        case LogLevel.Debug:
-                        case LogLevel.None:
-                            return "success";
-                        case LogLevel.Information:
-                            return "info";
-                        case LogLevel.Warning:
-                            return "warn";
-                        case LogLevel.Error:
-                            return "danger";
-                        case LogLevel.Critical:
-                            return "danger-strong";
-                    }
-
-                    return string.Empty;
+                    return GetLogLevelCssClass(logLevel);
                 },
                 "ToString")
             .BuildAndParseAsync()
@@ -92,6 +76,27 @@ public sealed class StartupUiRenderer
             .CreateCompiledRenderer();
 
         return new StartupUiRenderer(renderer);
+    }
+
+    private static string GetLogLevelCssClass(LogLevel logLevel)
+    {
+            switch (logLevel)
+            {
+                case LogLevel.Trace:
+                case LogLevel.Debug:
+                case LogLevel.None:
+                    return "success";
+                case LogLevel.Information:
+                    return "info";
+                case LogLevel.Warning:
+                    return "warn";
+                case LogLevel.Error:
+                    return "danger";
+                case LogLevel.Critical:
+                    return "danger-strong";
+            }
+
+            return string.Empty;
     }
 
     /// <summary>
