@@ -66,74 +66,28 @@ internal class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationRoutine
 
         foreach (var playlist in playlists)
         {
-            // Only directory-based (Jellyfin-managed) playlists keep their entries in playlist.xml.
-            // A playlist that is itself a file (.m3u and friends) is re-read by the library scan.
-            var playlistPath = _appHost.ExpandVirtualPath(playlist.Path!);
-            var metadataPath = Path.Combine(playlistPath, PlaylistFileName);
-            if (!Directory.Exists(playlistPath) || !File.Exists(metadataPath))
+            if (!TryReadStoredPaths(playlist.Path!, playlist.Id, out var metadataPath, out var storedPaths))
             {
                 continue;
             }
 
-            var storedPaths = ReadEntryPaths(metadataPath, playlist.Id);
-            if (storedPaths.Count == 0)
-            {
-                continue;
-            }
-
+            var restore = new PlaylistRestore(playlist.Id, playlist.Name, metadataPath);
             var childCount = childCountByPlaylist.GetValueOrDefault(playlist.Id);
             if (childCount > 0)
             {
                 // Merging into a playlist that still has entries would resurrect anything the user
                 // removed while the metadata file was not rewritten, and there is no way to tell the
                 // two apart. Report the mismatch instead so it can be checked by hand.
-                if (storedPaths.Count > childCount)
-                {
-                    _logger.LogWarning(
-                        "Playlist {PlaylistName} ({PlaylistId}) holds {ChildCount} entries but {MetadataPath} lists {StoredCount}. Not restoring automatically.",
-                        playlist.Name,
-                        playlist.Id,
-                        childCount,
-                        metadataPath,
-                        storedPaths.Count);
-                }
+                WarnIfMetadataListsMore(restore, childCount, storedPaths.Count);
 
                 continue;
             }
 
-            var sortOrder = 0;
-            foreach (var storedPath in storedPaths)
-            {
-                if (!pathToIdMap.TryGetValue(storedPath, out var childId))
-                {
-                    _logger.LogWarning(
-                        "Cannot restore entry {EntryPath} of playlist {PlaylistName}: no library item has that path.",
-                        storedPath,
-                        playlist.Name);
-                    continue;
-                }
-
-                context.LinkedChildren.Add(new LinkedChildEntity
-                {
-                    ParentId = playlist.Id,
-                    ChildId = childId,
-                    ChildType = LinkedChildType.Manual,
-                    SortOrder = sortOrder
-                });
-
-                sortOrder++;
-            }
-
+            var sortOrder = RestoreEntries(context, restore, storedPaths, pathToIdMap);
             if (sortOrder > 0)
             {
                 restoredPlaylists++;
                 restoredEntries += sortOrder;
-                _logger.LogInformation(
-                    "Restored {Count} entries of empty playlist {PlaylistName} ({PlaylistId}) from {MetadataPath}.",
-                    sortOrder,
-                    playlist.Name,
-                    playlist.Id,
-                    metadataPath);
             }
         }
 
@@ -141,6 +95,74 @@ internal class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationRoutine
         {
             context.SaveChanges();
             _logger.LogInformation("Restored {EntryCount} entries across {PlaylistCount} playlists.", restoredEntries, restoredPlaylists);
+        }
+    }
+
+    private bool TryReadStoredPaths(string path, Guid playlistId, out string metadataPath, out List<string> storedPaths)
+    {
+        // Only directory-based (Jellyfin-managed) playlists keep their entries in playlist.xml.
+        // A playlist that is itself a file (.m3u and friends) is re-read by the library scan.
+        var playlistPath = _appHost.ExpandVirtualPath(path);
+        metadataPath = Path.Combine(playlistPath, PlaylistFileName);
+        storedPaths = new List<string>();
+        if (!Directory.Exists(playlistPath) || !File.Exists(metadataPath))
+        {
+            return false;
+        }
+
+        storedPaths = ReadEntryPaths(metadataPath, playlistId);
+        return storedPaths.Count > 0;
+    }
+
+    private int RestoreEntries(JellyfinDbContext context, PlaylistRestore restore, List<string> storedPaths, Dictionary<string, Guid> pathToIdMap)
+    {
+        var sortOrder = 0;
+        foreach (var storedPath in storedPaths)
+        {
+            if (!pathToIdMap.TryGetValue(storedPath, out var childId))
+            {
+                _logger.LogWarning(
+                    "Cannot restore entry {EntryPath} of playlist {PlaylistName}: no library item has that path.",
+                    storedPath,
+                    restore.Name);
+                continue;
+            }
+
+            context.LinkedChildren.Add(new LinkedChildEntity
+            {
+                ParentId = restore.Id,
+                ChildId = childId,
+                ChildType = LinkedChildType.Manual,
+                SortOrder = sortOrder
+            });
+
+            sortOrder++;
+        }
+
+        if (sortOrder > 0)
+        {
+            _logger.LogInformation(
+                "Restored {Count} entries of empty playlist {PlaylistName} ({PlaylistId}) from {MetadataPath}.",
+                sortOrder,
+                restore.Name,
+                restore.Id,
+                restore.MetadataPath);
+        }
+
+        return sortOrder;
+    }
+
+    private void WarnIfMetadataListsMore(PlaylistRestore restore, int childCount, int storedCount)
+    {
+        if (storedCount > childCount)
+        {
+            _logger.LogWarning(
+                "Playlist {PlaylistName} ({PlaylistId}) holds {ChildCount} entries but {MetadataPath} lists {StoredCount}. Not restoring automatically.",
+                restore.Name,
+                restore.Id,
+                childCount,
+                restore.MetadataPath,
+                storedCount);
         }
     }
 
@@ -188,4 +210,6 @@ internal class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationRoutine
 
         return paths;
     }
+
+    private readonly record struct PlaylistRestore(Guid Id, string? Name, string MetadataPath);
 }

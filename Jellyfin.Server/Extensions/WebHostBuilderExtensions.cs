@@ -85,40 +85,47 @@ public static class WebHostBuilderExtensions
             options.Listen(netAdd.Address, httpPort);
             if (httpsPort.HasValue)
             {
-                if (builderContext.HostingEnvironment.IsDevelopment())
-                {
-                    try
-                    {
-                        options.Listen(
-                            address,
-                            httpsPort.Value,
-                            listenOptions => listenOptions.UseHttps());
-                    }
-                    catch (InvalidOperationException)
-                    {
-                        if (!flagged)
-                        {
-                            logger.LogWarning("Failed to listen to HTTPS using the ASP.NET Core HTTPS development certificate. Please ensure it has been installed and set as trusted");
-                            flagged = true;
-                        }
-                    }
-                }
-                else
-                {
-                    if (certificate is null)
-                    {
-                        throw new InvalidOperationException("Cannot run jellyfin with https without setting a valid certificate.");
-                    }
-
-                    options.Listen(
-                        address,
-                        httpsPort.Value,
-                        listenOptions => listenOptions.UseHttps(certificate));
-                }
+                flagged = ListenHttps(options, address, new HttpsListenContext(httpsPort.Value, certificate, logger, builderContext.HostingEnvironment.IsDevelopment()), flagged);
             }
         }
 
         ListenOnUnixSocket(startupConfig, appPaths, options, logger);
+    }
+
+    private static bool ListenHttps(KestrelServerOptions options, IPAddress address, HttpsListenContext https, bool flagged)
+    {
+        if (https.IsDevelopment)
+        {
+            try
+            {
+                options.Listen(
+                    address,
+                    https.Port,
+                    listenOptions => listenOptions.UseHttps());
+            }
+            catch (InvalidOperationException)
+            {
+                if (!flagged)
+                {
+                    https.Logger.LogWarning("Failed to listen to HTTPS using the ASP.NET Core HTTPS development certificate. Please ensure it has been installed and set as trusted");
+                    flagged = true;
+                }
+            }
+
+            return flagged;
+        }
+
+        if (https.Certificate is null)
+        {
+            throw new InvalidOperationException("Cannot run jellyfin with https without setting a valid certificate.");
+        }
+
+        var certificate = https.Certificate;
+        options.Listen(
+            address,
+            https.Port,
+            listenOptions => listenOptions.UseHttps(certificate));
+        return flagged;
     }
 
     private static void ListenOnUnixSocket(IConfiguration startupConfig, IApplicationPaths appPaths, KestrelServerOptions options, ILogger logger)
@@ -138,4 +145,6 @@ public static class WebHostBuilderExtensions
             logger.LogInformation("Kestrel listening to unix socket {SocketPath}", socketPath);
         }
     }
+
+    private readonly record struct HttpsListenContext(int Port, X509Certificate2? Certificate, ILogger Logger, bool IsDevelopment);
 }

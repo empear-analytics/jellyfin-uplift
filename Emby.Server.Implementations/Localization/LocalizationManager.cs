@@ -485,31 +485,37 @@ namespace Emby.Server.Implementations.Localization
                             .Replace("Rated ", string.Empty, StringComparison.OrdinalIgnoreCase)
                             .Trim();
 
+            if (TryGetScoreFromLocalSystem(rating, countryCode, out var localScore))
+            {
+                return localScore;
+            }
+
+            return GetRatingScoreFromAnySystem(rating, logUnknownRating);
+        }
+
+        private bool TryGetScoreFromLocalSystem(string rating, string? countryCode, out ParentalRatingScore? score)
+        {
             // Use rating system matching the language
             if (!string.IsNullOrEmpty(countryCode))
             {
                 var ratingsDictionary = GetParentalRatingsDictionary(countryCode);
-                if (ratingsDictionary is not null && ratingsDictionary.TryGetValue(rating, out ParentalRatingScore? value))
+                if (ratingsDictionary is not null && ratingsDictionary.TryGetValue(rating, out score))
                 {
-                    return value;
+                    return true;
                 }
 
-                if (TryGetCountryPrefixedRating(ratingsDictionary, rating, countryCode, out var normalizedValue))
-                {
-                    return normalizedValue;
-                }
+                return TryGetCountryPrefixedRating(ratingsDictionary, rating, countryCode, out score);
             }
-            else
+
+            // Fall back to server default language for ratings check
+            var defaultDictionary = GetParentalRatingsDictionary();
+            if (defaultDictionary is not null && defaultDictionary.TryGetValue(rating, out score))
             {
-                // Fall back to server default language for ratings check
-                var ratingsDictionary = GetParentalRatingsDictionary();
-                if (ratingsDictionary is not null && ratingsDictionary.TryGetValue(rating, out ParentalRatingScore? value))
-                {
-                    return value;
-                }
+                return true;
             }
 
-            return GetRatingScoreFromAnySystem(rating, logUnknownRating);
+            score = null;
+            return false;
         }
 
         private ParentalRatingScore? GetRatingScoreFromAnySystem(string rating, bool logUnknownRating)

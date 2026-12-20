@@ -321,7 +321,7 @@ public partial class NetworkManager : INetworkManager, IDisposable
             var startupOverrideKey = _startupConfig[AddressOverrideKey];
             if (!string.IsNullOrEmpty(startupOverrideKey))
             {
-                AddAnyAddressOverrides(publishedServerUrls, startupOverrideKey, true, true);
+                AddAnyAddressOverrides(publishedServerUrls, startupOverrideKey, new OverrideFlags(true, true));
                 WarnIfPublishedUrlBasePathDiffers(publishedServerUrls, config.BaseUrl);
                 _publishedServerUrls = publishedServerUrls;
                 return;
@@ -343,12 +343,12 @@ public partial class NetworkManager : INetworkManager, IDisposable
                 {
                     // Drop any other overrides in case an "all" override exists
                     publishedServerUrls.Clear();
-                    AddAnyAddressOverrides(publishedServerUrls, replacement, true, true);
+                    AddAnyAddressOverrides(publishedServerUrls, replacement, new OverrideFlags(true, true));
                     break;
                 }
                 else if (string.Equals(identifier, "external", StringComparison.OrdinalIgnoreCase))
                 {
-                    AddAnyAddressOverrides(publishedServerUrls, replacement, false, true);
+                    AddAnyAddressOverrides(publishedServerUrls, replacement, new OverrideFlags(false, true));
                 }
                 else if (string.Equals(identifier, "internal", StringComparison.OrdinalIgnoreCase))
                 {
@@ -650,7 +650,7 @@ public partial class NetworkManager : INetworkManager, IDisposable
 
         readIpv6 = DisableIpv6IfUnsupported(logger, readIpv6);
 
-        return GetListenAllInterfaces(knownInterfaces, readIpv4, readIpv6);
+        return GetListenAllInterfaces(knownInterfaces, new ListenFamilies(readIpv4, readIpv6));
     }
 
     /// <inheritdoc/>

@@ -1445,6 +1445,12 @@ after it.
    constructed object; an overridable callee could return null), the helper returns that object, and `null` at its end; the call site is
    `var found = Helper(...); if (found is not null) { return found; }` (or `return` of a value built from
    `found`, as the original block's `return` did). Only when the method's return type is a reference type.
+   **Value-type form.** When the method returns `T?` for a value type `T` (`Guid?`) and every `return e;` of
+   the block returns a value of type `T` (never `null` and never a `T?` that may be empty), the helper returns
+   `T?`, each `return e;` stays and its end is `return null;`, and the call site is
+   `var found = Helper(...); if (found.HasValue) { return found; }`. The original returned `e` converted to
+   `T?`, which has the same value as `found`. The block's condition stays inside the helper (a
+   `[NotNullWhen(true)]` guard on one of its parameters is then still seen by the compiler).
 
 **Only when:** the block contains no `break`, `goto`, `yield` or `await`, no `continue` other than in
 the third form, and assigns no local that is read after it (then Recipe XR or nothing applies); the
@@ -2254,17 +2260,8 @@ every path returns.
    `var found = await Helper(...).ConfigureAwait(false); if (found is not null) { return found; }`
    (`M3UTunerHost.GetChannelStream`, the stream-sharing block).
 
-8. **A block at the end of a loop body whose `continue;` ends the iteration** (amendment, 2026-12-20). When
-   the block is the last statement of the body of a `for` / `foreach` / `while` loop, each `continue;` of the
-   block that targets that loop (and no other `break` or `continue`) counts as falling through: it becomes
-   `return false;` in the helper, as does the end of the block; each `return;` becomes `return true;`, and the
-   call site is `if (await Helper(...).ConfigureAwait(false)) { return; }` as the last statement of the loop
-   body, so that a `false` result ends the iteration exactly as the `continue;` did. A local declared outside
-   the block that the block only assigns before reading it, and that nothing reads after the block, is
-   declared in the helper instead (`int receivedBytes = await ...;`).
-
 **Only when:** the method is `async` and returns `Task` (or `Task<T>` with step 6); the block assigns no
-local that is read after it, contains no `break`, `continue` (other than in a loop of its own, or as in step 8), `goto`,
+local that is read after it, contains no `break`, `continue` (other than in a loop of its own), `goto`,
 `yield`, `ref` local or `await using` / `using` declaration whose scope ends after the block, and its
 `return` statements are the ones of step 2 or 6; the helper takes at most four parameters. The block's awaits all use the same `ConfigureAwait` value (a mix is refused); the enclosing method has no
 `ref` or `out` parameter that the block reads (an `async` helper cannot take one); the block assigns no local
@@ -2623,7 +2620,6 @@ call; resulting id arrays and the call log): 0 failures.
 Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
-
 ## Recipe DO - Deduplicate Copies That Differ in a Freshly Created Object and the Void Call Made on It
 
 **Use when:** CodeScene reports *Code Duplication* or *Excess Number of Function Arguments* (several
@@ -3035,3 +3031,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe DO (new): copies that create a state object, hand it to one shared call and make one `void` call on it merge into a generic helper that takes the object and an `Action<TState>`. | `PlayingGroupState.HandleRequest` (seven overloads; Recipe D's `Action<T>` form needs a looked-up object and one overload, 8.28 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (four request types with overloaded handlers, three state types, an early return, an exception at a random call; effect log and exception): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe TB (new): the branches of `if (c) { A } else { B }` before the final `return false;` of a Try method each become a Try helper with the same `out` parameter, and the call site is `if (c && TryA(..., out result)) { return true; }` and `if (!c && TryB(..., out result)) { return true; }`. | `NetworkManager.MatchesBindInterface`: two bumps (9.24 to 9.38); ETO needs every path to return, EH has no `out` result, MN needs no `else`. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (both values of the condition, a fall-through branch with a log, a throw after assigning `result`, a seeded `out` value): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe EA, step 8 (amendment): a block that is the last statement of a loop body may end some paths in `continue;` of that loop; each becomes `return false;` in the helper. | `HdHomerunManager.StartStreaming`: the target-setting block of the tuner loop returns on success and `continue`s after releasing the lock (9.09 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (an `async` loop with three earlier `continue` paths, an awaited release, a `finally`, an exception at a random await; result, log and a field assigned before the loop exit): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Recipe EH (amendment, step 8): a value-type sentinel form for a block of a `T?` method whose every `return e;` returns a `T`. | `MigrateLinkedChildren.ResolveChildIdFromPathOrLibraryItem` (`Guid?`; the relative-path block returns `idByAbsolutePath` on one path and falls through otherwise). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (null and rooted paths, null folders, random path maps, a `\0` path that throws, an effect log; result, exception type and log), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
