@@ -110,21 +110,16 @@ public static class XmlReaderExtensions
 
             switch (subtree.Name)
             {
-                case "name":
-                case "Name":
+                case "name" or "Name":
                     name = subtree.ReadNormalizedString();
                     break;
-                case "role":
-                case "Role":
+                case "role" or "Role":
                     role = subtree.ReadNormalizedString();
                     break;
-                case "type":
-                case "Type":
+                case "type" or "Type":
                     Enum.TryParse(subtree.ReadElementContentAsString(), true, out type);
                     break;
-                case "order":
-                case "sortorder":
-                case "SortOrder":
+                case "order" or "sortorder" or "SortOrder":
                     sortOrder = ReadSortOrder(subtree, sortOrder);
                     break;
                 case "thumb":
