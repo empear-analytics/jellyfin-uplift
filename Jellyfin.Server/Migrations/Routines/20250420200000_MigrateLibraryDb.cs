@@ -689,6 +689,23 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
             Profile = null!,
         };
 
+        ApplyStreamTextProperties(item, reader);
+
+        ApplyStreamBitrateAndSize(item, reader);
+
+        ApplyStreamFrameRateAndPixels(item, reader);
+
+        ApplyStreamCodecDetails(item, reader);
+
+        ApplyStreamColorInfo(item, reader);
+
+        ApplyStreamDolbyVisionFlags(item, reader);
+
+        return item;
+    }
+
+    private static void ApplyStreamTextProperties(MediaStreamInfo item, SqliteDataReader reader)
+    {
         if (reader.TryGetString(3, out var codec))
         {
             item.Codec = codec;
@@ -720,7 +737,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
         }
 
         item.IsInterlaced = reader.GetBoolean(9);
+    }
 
+    private static void ApplyStreamBitrateAndSize(MediaStreamInfo item, SqliteDataReader reader)
+    {
         if (reader.TryGetInt32(10, out var bitrate))
         {
             item.BitRate = bitrate;
@@ -749,7 +769,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
         {
             item.Height = height;
         }
+    }
 
+    private static void ApplyStreamFrameRateAndPixels(MediaStreamInfo item, SqliteDataReader reader)
+    {
         if (reader.TryGetSingle(18, out var averageFrameRate))
         {
             item.AverageFrameRate = averageFrameRate;
@@ -784,7 +807,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
         {
             item.RefFrames = refFrames;
         }
+    }
 
+    private static void ApplyStreamCodecDetails(MediaStreamInfo item, SqliteDataReader reader)
+    {
         if (reader.TryGetString(25, out var codecTag))
         {
             item.CodecTag = codecTag;
@@ -819,7 +845,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
         {
             item.CodecTimeBase = codecTimeBase;
         }
+    }
 
+    private static void ApplyStreamColorInfo(MediaStreamInfo item, SqliteDataReader reader)
+    {
         if (reader.TryGetString(32, out var colorPrimaries))
         {
             item.ColorPrimaries = colorPrimaries;
@@ -854,7 +883,10 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
         {
             item.DvLevel = dvLevel;
         }
+    }
 
+    private static void ApplyStreamDolbyVisionFlags(MediaStreamInfo item, SqliteDataReader reader)
+    {
         if (reader.TryGetInt32(39, out var rpuPresentFlag))
         {
             item.RpuPresentFlag = rpuPresentFlag;
@@ -881,8 +913,6 @@ internal class MigrateLibraryDb : IDatabaseMigrationRoutine
         // {
         //     item.Rotation = rotation;
         // }
-
-        return item;
     }
 
     /// <summary>
