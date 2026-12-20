@@ -670,12 +670,12 @@ public partial class NetworkManager : INetworkManager, IDisposable
 
         if (source is not null)
         {
-            if (IsIPv4Enabled && !IsIPv6Enabled && source.AddressFamily == AddressFamily.InterNetworkV6)
+            if (IsIPv6SourceWithIPv6Disabled(source))
             {
                 _logger.LogWarning("IPv6 is disabled in Jellyfin, but enabled in the OS. This may affect how the interface is selected.");
             }
 
-            if (!IsIPv4Enabled && IsIPv6Enabled && source.AddressFamily == AddressFamily.InterNetwork)
+            if (IsIPv4SourceWithIPv4Disabled(source))
             {
                 _logger.LogWarning("IPv4 is disabled in Jellyfin, but enabled in the OS. This may affect how the interface is selected.");
             }
@@ -701,6 +701,16 @@ public partial class NetworkManager : INetworkManager, IDisposable
         }
 
         return GetFallbackBindAddress(source);
+    }
+
+    private bool IsIPv6SourceWithIPv6Disabled(IPAddress source)
+    {
+        return IsIPv4Enabled && !IsIPv6Enabled && source.AddressFamily == AddressFamily.InterNetworkV6;
+    }
+
+    private bool IsIPv4SourceWithIPv4Disabled(IPAddress source)
+    {
+        return !IsIPv4Enabled && IsIPv6Enabled && source.AddressFamily == AddressFamily.InterNetwork;
     }
 
     private string GetFallbackBindAddress(IPAddress? source)
