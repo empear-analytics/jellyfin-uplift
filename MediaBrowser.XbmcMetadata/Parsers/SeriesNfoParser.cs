@@ -79,37 +79,37 @@ namespace MediaBrowser.XbmcMetadata.Parsers
 
         private static void ReadProviderIds(XmlReader reader, Series item)
         {
-        // Get ids from attributes
-        item.TrySetProviderId(MetadataProvider.Tmdb, reader.GetAttribute("TMDB"));
-        item.TrySetProviderId(MetadataProvider.Tvdb, reader.GetAttribute("TVDB"));
-        string? imdbId = reader.GetAttribute("IMDB");
+            // Get ids from attributes
+            item.TrySetProviderId(MetadataProvider.Tmdb, reader.GetAttribute("TMDB"));
+            item.TrySetProviderId(MetadataProvider.Tvdb, reader.GetAttribute("TVDB"));
+            string? imdbId = reader.GetAttribute("IMDB");
 
-        // Read id from content
-        // Content can be arbitrary according to Kodi wiki, so only parse if we are sure it matches a provider-specific schema
-        var contentId = reader.ReadElementContentAsString();
-        if (string.IsNullOrEmpty(imdbId) && contentId.StartsWith("tt", StringComparison.Ordinal))
-        {
-            imdbId = contentId;
-        }
+            // Read id from content
+            // Content can be arbitrary according to Kodi wiki, so only parse if we are sure it matches a provider-specific schema
+            var contentId = reader.ReadElementContentAsString();
+            if (string.IsNullOrEmpty(imdbId) && contentId.StartsWith("tt", StringComparison.Ordinal))
+            {
+                imdbId = contentId;
+            }
 
-        item.TrySetProviderId(MetadataProvider.Imdb, imdbId);
+            item.TrySetProviderId(MetadataProvider.Imdb, imdbId);
         }
 
         private void ReadStatus(XmlReader reader, Series item)
         {
-        var status = reader.ReadElementContentAsString();
+            var status = reader.ReadElementContentAsString();
 
-        if (!string.IsNullOrWhiteSpace(status))
-        {
-            if (TvParserHelpers.TryParseSeriesStatus(status, out var seriesStatus))
+            if (!string.IsNullOrWhiteSpace(status))
             {
-                item.Status = seriesStatus;
+                if (TvParserHelpers.TryParseSeriesStatus(status, out var seriesStatus))
+                {
+                    item.Status = seriesStatus;
+                }
+                else
+                {
+                    Logger.LogInformation("Unrecognized series status: {Status}", status);
+                }
             }
-            else
-            {
-                Logger.LogInformation("Unrecognized series status: {Status}", status);
-            }
-        }
         }
     }
 }
