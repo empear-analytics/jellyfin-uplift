@@ -114,6 +114,11 @@ public static partial class BaseItemMapper
             }
         }
 
+        MapSeriesAndArtistFields(entity, dto);
+    }
+
+    private static void MapSeriesAndArtistFields(BaseItemEntity entity, BaseItemDto dto)
+    {
         if (dto is IHasSeries hasSeriesName)
         {
             hasSeriesName.SeriesName = entity.SeriesName;
