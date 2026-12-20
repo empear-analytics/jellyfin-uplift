@@ -102,5 +102,26 @@ namespace Emby.Naming.TV
                     .Trim();
             }
         }
+
+        private static bool IsExcludedByFilters(EpisodeExpression expression, bool? supportsAbsoluteNumbers, bool? isNamed, bool? isOptimistic)
+        {
+            if (supportsAbsoluteNumbers.HasValue
+                && expression.SupportsAbsoluteEpisodeNumbers != supportsAbsoluteNumbers.Value)
+            {
+                return true;
+            }
+
+            if (isNamed.HasValue && expression.IsNamed != isNamed.Value)
+            {
+                return true;
+            }
+
+            if (isOptimistic.HasValue && expression.IsOptimistic != isOptimistic.Value)
+            {
+                return true;
+            }
+
+            return false;
+        }
     }
 }

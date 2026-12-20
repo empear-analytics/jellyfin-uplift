@@ -53,18 +53,7 @@ namespace Emby.Naming.TV
 
             foreach (var expression in _options.EpisodeExpressions)
             {
-                if (supportsAbsoluteNumbers.HasValue
-                    && expression.SupportsAbsoluteEpisodeNumbers != supportsAbsoluteNumbers.Value)
-                {
-                    continue;
-                }
-
-                if (isNamed.HasValue && expression.IsNamed != isNamed.Value)
-                {
-                    continue;
-                }
-
-                if (isOptimistic.HasValue && expression.IsOptimistic != isOptimistic.Value)
+                if (IsExcludedByFilters(expression, supportsAbsoluteNumbers, isNamed, isOptimistic))
                 {
                     continue;
                 }
