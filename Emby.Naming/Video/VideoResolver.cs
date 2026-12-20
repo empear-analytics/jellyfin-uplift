@@ -84,17 +84,9 @@ namespace Emby.Naming.Video
 
             int? year = null;
 
-            if (parseName)
-            {
-                var cleanDateTimeResult = CleanDateTime(name, namingOptions);
-                name = cleanDateTimeResult.Name;
-                year = cleanDateTimeResult.Year;
-
-                if (TryCleanString(name, namingOptions, out var newName))
-                {
-                    name = newName;
-                }
-            }
+            var cleaned = CleanNameAndYear(new NameAndYear(name, year), namingOptions, parseName);
+            name = cleaned.Name;
+            year = cleaned.Year;
 
             return new VideoFileInfo(
                 path: path,
@@ -108,6 +100,26 @@ namespace Emby.Naming.Video
                 extraType: extraResult.ExtraType,
                 isDirectory: isDirectory,
                 extraRule: extraResult.Rule);
+        }
+
+        private static NameAndYear CleanNameAndYear(NameAndYear current, NamingOptions namingOptions, bool parseName)
+        {
+            var name = current.Name;
+            var year = current.Year;
+
+            if (parseName)
+            {
+                var cleanDateTimeResult = CleanDateTime(name, namingOptions);
+                name = cleanDateTimeResult.Name;
+                year = cleanDateTimeResult.Year;
+
+                if (TryCleanString(name, namingOptions, out var newName))
+                {
+                    name = newName;
+                }
+            }
+
+            return new NameAndYear(name, year);
         }
 
         /// <summary>
@@ -156,5 +168,7 @@ namespace Emby.Naming.Video
         {
             return CleanDateTimeParser.Clean(name, namingOptions.CleanDateTimeRegexes);
         }
+
+        private readonly record struct NameAndYear(string Name, int? Year);
     }
 }
