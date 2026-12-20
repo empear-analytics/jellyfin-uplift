@@ -93,6 +93,11 @@ namespace MediaBrowser.Controller.IO
                 }
             }
 
+            return ToEntryArray(dict);
+        }
+
+        private static FileSystemMetadata[] ToEntryArray(Dictionary<string, FileSystemMetadata> dict)
+        {
             var returnResult = new FileSystemMetadata[dict.Count];
             var index = 0;
             var values = dict.Values;
