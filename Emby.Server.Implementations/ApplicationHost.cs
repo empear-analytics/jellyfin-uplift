@@ -569,6 +569,11 @@ namespace Emby.Server.Implementations
             serviceCollection.AddSingleton<IPathManager, PathManager>();
             serviceCollection.AddSingleton<IExternalDataManager, ExternalDataManager>();
 
+            RegisterLibraryAndPlaybackServices(serviceCollection);
+        }
+
+        private void RegisterLibraryAndPlaybackServices(IServiceCollection serviceCollection)
+        {
             // TODO: Refactor to eliminate the circular dependencies here so that Lazy<T> isn't required
             serviceCollection.AddTransient(provider => new Lazy<ILibraryMonitor>(provider.GetRequiredService<ILibraryMonitor>));
             serviceCollection.AddTransient(provider => new Lazy<IProviderManager>(provider.GetRequiredService<IProviderManager>));
