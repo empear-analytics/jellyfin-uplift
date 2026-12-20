@@ -80,15 +80,8 @@ namespace Jellyfin.Extensions
                 return true;
             }
 
-            if (a.CanSeek is var aCanSeek && aCanSeek)
-            {
-                a.Position = 0;
-            }
-
-            if (b.CanSeek is var bCanSeek && bCanSeek)
-            {
-                b.Position = 0;
-            }
+            var aCanSeek = RewindIfSeekable(a);
+            var bCanSeek = RewindIfSeekable(b);
 
             if (AreSeekableWithDifferentLengths(aCanSeek, bCanSeek, a, b))
             {
@@ -119,6 +112,17 @@ namespace Jellyfin.Extensions
             {
                 return await IsStreamIdenticalByChunksAsync(a, b, cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        private static bool RewindIfSeekable(Stream stream)
+        {
+            var canSeek = stream.CanSeek;
+            if (canSeek)
+            {
+                stream.Position = 0;
+            }
+
+            return canSeek;
         }
 
         private static bool AreSeekableWithDifferentLengths(bool aCanSeek, bool bCanSeek, Stream a, Stream b)
