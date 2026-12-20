@@ -994,6 +994,11 @@ public partial class NetworkManager : INetworkManager, IDisposable
         return (value, null);
     }
 
+    private bool IsSingleAnyAddressInterface(int count)
+    {
+        return count == 1 && (_interfaces[0].Address.Equals(IPAddress.Any) || _interfaces[0].Address.Equals(IPAddress.IPv6Any));
+    }
+
     /// <summary>
     /// Attempts to match the source against the user defined bind interfaces.
     /// </summary>
@@ -1006,7 +1011,7 @@ public partial class NetworkManager : INetworkManager, IDisposable
         result = string.Empty;
 
         int count = _interfaces.Count;
-        if (count == 1 && (_interfaces[0].Address.Equals(IPAddress.Any) || _interfaces[0].Address.Equals(IPAddress.IPv6Any)))
+        if (IsSingleAnyAddressInterface(count))
         {
             // Ignore IPAny addresses.
             count = 0;
