@@ -92,29 +92,8 @@ namespace MediaBrowser.Providers.MediaInfo
                 skipIfEmbeddedSubtitlesPresent = libraryOptions.SkipSubtitlesIfEmbeddedSubtitlesPresent;
                 skipIfAudioTrackMatches = libraryOptions.SkipSubtitlesIfAudioTrackMatches;
 
-                foreach (var lang in subtitleDownloadLanguages)
-                {
-                    var query = new InternalItemsQuery
-                    {
-                        MediaTypes = new[] { MediaType.Video },
-                        IsVirtualItem = false,
-                        IncludeItemTypes = types,
-                        DtoOptions = new DtoOptions(true),
-                        SourceTypes = new[] { SourceType.Library },
-                        Parent = library,
-                        Recursive = true,
-                        IncludeOwnedItems = true
-                    };
-
-                    ApplyLanguageFilters(query, lang, skipIfAudioTrackMatches, skipIfEmbeddedSubtitlesPresent);
-
-                    var videosByLanguage = _libraryManager.GetItemList(query);
-
-                    foreach (var video in videosByLanguage)
-                    {
-                        dict[video.Id] = video;
-                    }
-                }
+                var scanContext = new LibraryScanContext(library, types, skipIfAudioTrackMatches, skipIfEmbeddedSubtitlesPresent);
+                AddVideosMissingSubtitles(scanContext, subtitleDownloadLanguages, dict);
             }
 
             var videos = dict.Values.ToList();
@@ -144,6 +123,33 @@ namespace MediaBrowser.Providers.MediaInfo
                 percent /= videos.Count;
 
                 progress.Report(100 * percent);
+            }
+        }
+
+        private void AddVideosMissingSubtitles(LibraryScanContext scanContext, string[] subtitleDownloadLanguages, Dictionary<Guid, BaseItem> dict)
+        {
+            foreach (var lang in subtitleDownloadLanguages)
+            {
+                var query = new InternalItemsQuery
+                {
+                    MediaTypes = new[] { MediaType.Video },
+                    IsVirtualItem = false,
+                    IncludeItemTypes = scanContext.Types,
+                    DtoOptions = new DtoOptions(true),
+                    SourceTypes = new[] { SourceType.Library },
+                    Parent = scanContext.Library,
+                    Recursive = true,
+                    IncludeOwnedItems = true
+                };
+
+                ApplyLanguageFilters(query, lang, scanContext.SkipIfAudioTrackMatches, scanContext.SkipIfEmbeddedSubtitlesPresent);
+
+                var videosByLanguage = _libraryManager.GetItemList(query);
+
+                foreach (var video in videosByLanguage)
+                {
+                    dict[video.Id] = video;
+                }
             }
         }
 
@@ -221,5 +227,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 new TaskTriggerInfo { Type = TaskTriggerInfoType.IntervalTrigger, IntervalTicks = TimeSpan.FromHours(24).Ticks }
             };
         }
+
+        private readonly record struct LibraryScanContext(BaseItem Library, BaseItemKind[] Types, bool SkipIfAudioTrackMatches, bool SkipIfEmbeddedSubtitlesPresent);
     }
 }
