@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Security;
@@ -48,7 +49,7 @@ namespace Emby.Server.Implementations.IO
 
             // On linux and macOS the search pattern is case-sensitive
             // If we're OK with case-sensitivity, and we're only filtering for one extension, then use the native method
-            if ((enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Count == 1)
+            if (IsSingleExtensionFilter(enableCaseSensitiveExtensions, extensions))
             {
                 searchPattern = searchPattern.EndsWith(extensions[0], StringComparison.Ordinal) ? searchPattern : searchPattern + extensions[0];
 
@@ -110,7 +111,7 @@ namespace Emby.Server.Implementations.IO
 
             // On linux and macOS the search pattern is case-sensitive
             // If we're OK with case-sensitivity, and we're only filtering for one extension, then use the native method
-            if ((enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Length == 1)
+            if (IsSingleExtensionPathFilter(enableCaseSensitiveExtensions, extensions))
             {
                 return Directory.EnumerateFiles(path, "*" + extensions[0], enumerationOptions);
             }
@@ -146,6 +147,16 @@ namespace Emby.Server.Implementations.IO
                 _logger.LogWarning("Failed to enumerate path \"{Path}\": {Message}", path, ex.Message);
                 return Enumerable.Empty<string>();
             }
+        }
+
+        private bool IsSingleExtensionFilter(bool enableCaseSensitiveExtensions, [NotNullWhen(true)] IReadOnlyList<string>? extensions)
+        {
+            return (enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Count == 1;
+        }
+
+        private bool IsSingleExtensionPathFilter(bool enableCaseSensitiveExtensions, [NotNullWhen(true)] string[]? extensions)
+        {
+            return (enableCaseSensitiveExtensions || _isEnvironmentCaseInsensitive) && extensions is not null && extensions.Length == 1;
         }
 
         private EnumerationOptions GetEnumerationOptions(bool recursive)
