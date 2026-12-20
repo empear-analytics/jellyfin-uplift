@@ -844,6 +844,18 @@ public class NetworkManager : INetworkManager, IDisposable
             return knownInterfaces;
         }
 
+        readIpv6 = DisableIpv6IfUnsupported(logger, readIpv6);
+
+        return GetListenAllInterfaces(knownInterfaces, readIpv4, readIpv6);
+    }
+
+    private static bool IsBindingKnownInterfaces(string[] localNetworkAddresses, IReadOnlyList<IPData> knownInterfaces, bool individualInterfaces)
+    {
+        return (localNetworkAddresses.Length > 0 && !string.IsNullOrWhiteSpace(localNetworkAddresses[0]) && knownInterfaces.Count > 0) || individualInterfaces;
+    }
+
+    private static bool DisableIpv6IfUnsupported(ILogger<NetworkManager> logger, bool readIpv6)
+    {
         // TODO: remove when upgrade to dotnet 11 is done
         if (readIpv6 && !Socket.OSSupportsIPv6)
         {
@@ -851,6 +863,11 @@ public class NetworkManager : INetworkManager, IDisposable
             readIpv6 = false;
         }
 
+        return readIpv6;
+    }
+
+    private static List<IPData> GetListenAllInterfaces(IReadOnlyList<IPData> knownInterfaces, bool readIpv4, bool readIpv6)
+    {
         // No bind address and no exclusions, so listen on all interfaces.
         var result = new List<IPData>();
         if (readIpv4 && readIpv6)
@@ -875,11 +892,6 @@ public class NetworkManager : INetworkManager, IDisposable
         }
 
         return result;
-    }
-
-    private static bool IsBindingKnownInterfaces(string[] localNetworkAddresses, IReadOnlyList<IPData> knownInterfaces, bool individualInterfaces)
-    {
-        return (localNetworkAddresses.Length > 0 && !string.IsNullOrWhiteSpace(localNetworkAddresses[0]) && knownInterfaces.Count > 0) || individualInterfaces;
     }
 
     /// <inheritdoc/>
