@@ -158,26 +158,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
             // put the SW tonemap right after the thumbnail to do it only once to reduce cpu usage.
             var filters = new List<string>();
 
-            // deinterlace using bwdif algorithm for video stream.
-            if (selection.VideoStream is not null && selection.VideoStream.IsInterlaced)
-            {
-                filters.Add("bwdif=0:-1:0");
-            }
-
-            // apply some filters to thumbnail extracted below (below) crop any black lines that we made and get the correct ar.
-            // This filter chain may have adverse effects on recorded tv thumbnails if ar changes during presentation ex. commercials @ diff ar
-            var scaler = GetThumbnailScaler(frame.ThreedFormat);
-
-            filters.Add(scaler);
-
-            // Use ffmpeg to sample N frames and pick the best thumbnail. Have a fall back just in case.
-            var enableThumbnail = !useTradeoff && frame.UseIFrame && !string.Equals("wtv", selection.Container, StringComparison.OrdinalIgnoreCase);
-            if (enableThumbnail)
-            {
-                filters.Add("thumbnail=n=24");
-            }
-
-            var enableHdrExtraction = AddHdrTonemapFilter(selection.VideoStream, filters);
+            var enableHdrExtraction = AddThumbnailFilters(filters, selection, frame, useTradeoff);
 
             var vf = string.Join(',', filters);
             var mapArg = selection.ImageStreamIndex.HasValue ? (" -map 0:" + selection.ImageStreamIndex.Value.ToString(CultureInfo.InvariantCulture)) : string.Empty;
@@ -192,18 +173,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 EncodingHelper.GetVideoSyncOption("-1", EncoderVersion), // auto decide fps mode
                 tempExtractPath);
 
-            if (frame.Offset.HasValue)
-            {
-                args = string.Format(CultureInfo.InvariantCulture, "-ss {0} ", GetTimeParameter(frame.Offset.Value)) + args;
-            }
-
-            // The mpegts demuxer cannot seek to keyframes, so we have to let the
-            // decoder discard non-keyframes, which may contain corrupted images.
-            var seekMpegTs = frame.Offset.HasValue && string.Equals("mpegts", selection.Container, StringComparison.OrdinalIgnoreCase);
-            if (frame.UseIFrame && (useTradeoff || seekMpegTs))
-            {
-                args = "-skip_frame nokey " + args;
-            }
+            args = PrependSeekArguments(args, selection.Container, frame, useTradeoff);
 
             args = PrependInputFormat(args, selection.Container);
 
@@ -231,6 +201,50 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
                 return tempExtractPath;
             }
+        }
+
+        private bool AddThumbnailFilters(List<string> filters, ImageStreamSelection selection, ImageFrameOptions frame, bool useTradeoff)
+        {
+            // deinterlace using bwdif algorithm for video stream.
+            if (selection.VideoStream is not null && selection.VideoStream.IsInterlaced)
+            {
+                filters.Add("bwdif=0:-1:0");
+            }
+
+            // apply some filters to thumbnail extracted below (below) crop any black lines that we made and get the correct ar.
+            // This filter chain may have adverse effects on recorded tv thumbnails if ar changes during presentation ex. commercials @ diff ar
+            var scaler = GetThumbnailScaler(frame.ThreedFormat);
+
+            filters.Add(scaler);
+
+            // Use ffmpeg to sample N frames and pick the best thumbnail. Have a fall back just in case.
+            var enableThumbnail = !useTradeoff && frame.UseIFrame && !string.Equals("wtv", selection.Container, StringComparison.OrdinalIgnoreCase);
+            if (enableThumbnail)
+            {
+                filters.Add("thumbnail=n=24");
+            }
+
+            var enableHdrExtraction = AddHdrTonemapFilter(selection.VideoStream, filters);
+
+            return enableHdrExtraction;
+        }
+
+        private string PrependSeekArguments(string args, string container, ImageFrameOptions frame, bool useTradeoff)
+        {
+            if (frame.Offset.HasValue)
+            {
+                args = string.Format(CultureInfo.InvariantCulture, "-ss {0} ", GetTimeParameter(frame.Offset.Value)) + args;
+            }
+
+            // The mpegts demuxer cannot seek to keyframes, so we have to let the
+            // decoder discard non-keyframes, which may contain corrupted images.
+            var seekMpegTs = frame.Offset.HasValue && string.Equals("mpegts", container, StringComparison.OrdinalIgnoreCase);
+            if (frame.UseIFrame && (useTradeoff || seekMpegTs))
+            {
+                args = "-skip_frame nokey " + args;
+            }
+
+            return args;
         }
 
         private int GetImageExtractionTimeoutMs(bool enableHdrExtraction)
