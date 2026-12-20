@@ -65,12 +65,12 @@ namespace Emby.Naming.Book
                 FillFromNameGroup(nameGroup, result);
             }
 
-            if (match.Groups.TryGetValue(IndexMatchGroup, out Group? indexGroup) && indexGroup.Success && int.TryParse(indexGroup.Value, out var index))
+            if (TryGetIntGroup(match, IndexMatchGroup, out var index))
             {
                 result.Index = index;
             }
 
-            if (match.Groups.TryGetValue(YearMatchGroup, out Group? yearGroup) && yearGroup.Success && int.TryParse(yearGroup.Value, out var year))
+            if (TryGetIntGroup(match, YearMatchGroup, out var year))
             {
                 result.Year = year;
             }
@@ -79,6 +79,12 @@ namespace Emby.Naming.Book
             {
                 result.SeriesName = seriesGroup.Value.Trim();
             }
+        }
+
+        private static bool TryGetIntGroup(Match match, string groupName, out int value)
+        {
+            value = default;
+            return match.Groups.TryGetValue(groupName, out Group? group) && group.Success && int.TryParse(group.Value, out value);
         }
 
         private static void FillFromNameGroup(Group nameGroup, BookFileNameParserResult result)
