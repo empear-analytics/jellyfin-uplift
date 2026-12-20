@@ -979,39 +979,11 @@ namespace Jellyfin.LiveTv.Channels
         {
             var parentFolderId = parentFolder.Id;
 
-            BaseItem item;
-            bool isNew;
             bool forceUpdate = false;
 
-            if (info.Type == ChannelItemType.Folder)
-            {
-                item = info.FolderType switch
-                {
-                    ChannelFolderType.MusicAlbum => GetItemById<MusicAlbum>(info.Id, channelProvider.Name, out isNew),
-                    ChannelFolderType.MusicArtist => GetItemById<MusicArtist>(info.Id, channelProvider.Name, out isNew),
-                    ChannelFolderType.PhotoAlbum => GetItemById<PhotoAlbum>(info.Id, channelProvider.Name, out isNew),
-                    ChannelFolderType.Series => GetItemById<Series>(info.Id, channelProvider.Name, out isNew),
-                    ChannelFolderType.Season => GetItemById<Season>(info.Id, channelProvider.Name, out isNew),
-                    _ => GetItemById<Folder>(info.Id, channelProvider.Name, out isNew)
-                };
-            }
-            else if (info.MediaType == ChannelMediaType.Audio)
-            {
-                item = info.ContentType == ChannelMediaContentType.Podcast
-                    ? GetItemById<AudioBook>(info.Id, channelProvider.Name, out isNew)
-                    : GetItemById<Audio>(info.Id, channelProvider.Name, out isNew);
-            }
-            else
-            {
-                item = info.ContentType switch
-                {
-                    ChannelMediaContentType.Episode => GetItemById<Episode>(info.Id, channelProvider.Name, out isNew),
-                    ChannelMediaContentType.Movie => GetItemById<Movie>(info.Id, channelProvider.Name, out isNew),
-                    var x when x == ChannelMediaContentType.Trailer || info.ExtraType == ExtraType.Trailer
-                    => GetItemById<Trailer>(info.Id, channelProvider.Name, out isNew),
-                    _ => GetItemById<Video>(info.Id, channelProvider.Name, out isNew)
-                };
-            }
+            var lookup = GetOrCreateChannelItem(info, channelProvider);
+            var item = lookup.Item;
+            var isNew = lookup.IsNew;
 
             var enableMediaProbe = channelProvider is ISupportsMediaProbe;
 
@@ -1192,6 +1164,68 @@ namespace Jellyfin.LiveTv.Channels
             return item;
         }
 
+        private ChannelItemLookup GetOrCreateChannelItem(ChannelItemInfo info, IChannel channelProvider)
+        {
+            if (info.Type == ChannelItemType.Folder)
+            {
+                return GetOrCreateChannelFolderItem(info, channelProvider);
+            }
+
+            if (info.MediaType == ChannelMediaType.Audio)
+            {
+                return GetOrCreateChannelAudioItem(info, channelProvider);
+            }
+
+            return GetOrCreateChannelVideoItem(info, channelProvider);
+        }
+
+        private ChannelItemLookup GetOrCreateChannelFolderItem(ChannelItemInfo info, IChannel channelProvider)
+        {
+            BaseItem item;
+            bool isNew;
+
+            item = info.FolderType switch
+            {
+                ChannelFolderType.MusicAlbum => GetItemById<MusicAlbum>(info.Id, channelProvider.Name, out isNew),
+                ChannelFolderType.MusicArtist => GetItemById<MusicArtist>(info.Id, channelProvider.Name, out isNew),
+                ChannelFolderType.PhotoAlbum => GetItemById<PhotoAlbum>(info.Id, channelProvider.Name, out isNew),
+                ChannelFolderType.Series => GetItemById<Series>(info.Id, channelProvider.Name, out isNew),
+                ChannelFolderType.Season => GetItemById<Season>(info.Id, channelProvider.Name, out isNew),
+                _ => GetItemById<Folder>(info.Id, channelProvider.Name, out isNew)
+            };
+
+            return new ChannelItemLookup(item, isNew);
+        }
+
+        private ChannelItemLookup GetOrCreateChannelAudioItem(ChannelItemInfo info, IChannel channelProvider)
+        {
+            BaseItem item;
+            bool isNew;
+
+            item = info.ContentType == ChannelMediaContentType.Podcast
+                ? GetItemById<AudioBook>(info.Id, channelProvider.Name, out isNew)
+                : GetItemById<Audio>(info.Id, channelProvider.Name, out isNew);
+
+            return new ChannelItemLookup(item, isNew);
+        }
+
+        private ChannelItemLookup GetOrCreateChannelVideoItem(ChannelItemInfo info, IChannel channelProvider)
+        {
+            BaseItem item;
+            bool isNew;
+
+            item = info.ContentType switch
+            {
+                ChannelMediaContentType.Episode => GetItemById<Episode>(info.Id, channelProvider.Name, out isNew),
+                ChannelMediaContentType.Movie => GetItemById<Movie>(info.Id, channelProvider.Name, out isNew),
+                var x when x == ChannelMediaContentType.Trailer || info.ExtraType == ExtraType.Trailer
+                => GetItemById<Trailer>(info.Id, channelProvider.Name, out isNew),
+                _ => GetItemById<Video>(info.Id, channelProvider.Name, out isNew)
+            };
+
+            return new ChannelItemLookup(item, isNew);
+        }
+
         internal IChannel GetChannelProvider(Channel channel)
         {
             ArgumentNullException.ThrowIfNull(channel);
@@ -1232,5 +1266,7 @@ namespace Jellyfin.LiveTv.Channels
 
             _disposed = true;
         }
+
+        private readonly record struct ChannelItemLookup(BaseItem Item, bool IsNew);
     }
 }
