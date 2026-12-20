@@ -40,21 +40,7 @@ namespace Jellyfin.LiveTv.Recordings
                     name += " " + GetDateString(info.StartDate);
                 }
 
-                if (!string.IsNullOrWhiteSpace(info.EpisodeTitle))
-                {
-                    var tmpName = name;
-                    if (addHyphen)
-                    {
-                        tmpName += " -";
-                    }
-
-                    tmpName += " " + info.EpisodeTitle;
-                    // Since the filename will be used with file ext. (.mp4, .ts, etc)
-                    if (Encoding.UTF8.GetByteCount(tmpName) < 250)
-                    {
-                        name = tmpName;
-                    }
-                }
+                name = AppendEpisodeTitle(info, name, addHyphen);
             }
             else if (info.IsMovie && info.ProductionYear is not null)
             {
@@ -63,6 +49,27 @@ namespace Jellyfin.LiveTv.Recordings
             else
             {
                 name += " " + GetDateString(info.StartDate);
+            }
+
+            return name;
+        }
+
+        private static string AppendEpisodeTitle(TimerInfo info, string name, bool addHyphen)
+        {
+            if (!string.IsNullOrWhiteSpace(info.EpisodeTitle))
+            {
+                var tmpName = name;
+                if (addHyphen)
+                {
+                    tmpName += " -";
+                }
+
+                tmpName += " " + info.EpisodeTitle;
+                // Since the filename will be used with file ext. (.mp4, .ts, etc)
+                if (Encoding.UTF8.GetByteCount(tmpName) < 250)
+                {
+                    name = tmpName;
+                }
             }
 
             return name;
