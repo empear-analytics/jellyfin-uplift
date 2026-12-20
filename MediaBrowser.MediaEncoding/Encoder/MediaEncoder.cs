@@ -1116,18 +1116,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 {
                     StartProcess(processWrapper);
 
-                    // Set process priority
-                    if (priority.HasValue)
-                    {
-                        try
-                        {
-                            processWrapper.Process.PriorityClass = priority.Value;
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogDebug(ex, "Unable to set process priority to {Priority} for {Description}", priority.Value, processDescription);
-                        }
-                    }
+                    SetTrickplayProcessPriority(processWrapper, priority, processDescription);
 
                     // Need to give ffmpeg enough time to make all the thumbnails, which could be a while,
                     // but we still need to detect if the process hangs.
@@ -1158,35 +1147,61 @@ namespace MediaBrowser.MediaEncoding.Encoder
                         lastCount = jpegCount;
                     }
 
-                    if (!ranToCompletion)
-                    {
-                        if (!isResponsive)
-                        {
-                            _logger.LogInformation("Trickplay process unresponsive.");
-                        }
-
-                        _logger.LogInformation("Stopping trickplay extraction.");
-                        StopProcess(processWrapper, 1000);
-                    }
+                    StopTrickplayExtraction(processWrapper, ranToCompletion, isResponsive);
                 }
 
                 if (!ranToCompletion || processWrapper.ExitCode != 0)
                 {
-                    // Cleanup temp folder here, because the targetDirectory is not returned and the cleanup for failed ffmpeg process is not possible for caller.
-                    // Ideally the ffmpeg should not write any files if it fails, but it seems like it is not guaranteed.
-                    try
-                    {
-                        Directory.Delete(targetDirectory, true);
-                    }
-                    catch (Exception e)
-                    {
-                        _logger.LogError(e, "Failed to delete ffmpeg temp directory {TargetDirectory}", targetDirectory);
-                    }
+                    DeleteTrickplayTempDirectory(targetDirectory);
 
                     throw new FfmpegException(string.Format(CultureInfo.InvariantCulture, "ffmpeg image extraction failed for {0}", processDescription));
                 }
 
                 return targetDirectory;
+            }
+        }
+
+        private void SetTrickplayProcessPriority(ProcessWrapper processWrapper, ProcessPriorityClass? priority, string processDescription)
+        {
+            // Set process priority
+            if (priority.HasValue)
+            {
+                try
+                {
+                    processWrapper.Process.PriorityClass = priority.Value;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "Unable to set process priority to {Priority} for {Description}", priority.Value, processDescription);
+                }
+            }
+        }
+
+        private void StopTrickplayExtraction(ProcessWrapper processWrapper, bool ranToCompletion, bool isResponsive)
+        {
+            if (!ranToCompletion)
+            {
+                if (!isResponsive)
+                {
+                    _logger.LogInformation("Trickplay process unresponsive.");
+                }
+
+                _logger.LogInformation("Stopping trickplay extraction.");
+                StopProcess(processWrapper, 1000);
+            }
+        }
+
+        private void DeleteTrickplayTempDirectory(string targetDirectory)
+        {
+            // Cleanup temp folder here, because the targetDirectory is not returned and the cleanup for failed ffmpeg process is not possible for caller.
+            // Ideally the ffmpeg should not write any files if it fails, but it seems like it is not guaranteed.
+            try
+            {
+                Directory.Delete(targetDirectory, true);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to delete ffmpeg temp directory {TargetDirectory}", targetDirectory);
             }
         }
 
