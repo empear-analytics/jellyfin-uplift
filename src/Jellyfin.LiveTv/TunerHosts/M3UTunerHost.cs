@@ -78,18 +78,7 @@ namespace Jellyfin.LiveTv.TunerHosts
 
         protected override async Task<ILiveStream> GetChannelStream(TunerHostInfo tunerHost, ChannelInfo channel, string streamId, IList<ILiveStream> currentLiveStreams, CancellationToken cancellationToken)
         {
-            var tunerCount = tunerHost.TunerCount;
-
-            if (tunerCount > 0)
-            {
-                var tunerHostId = tunerHost.Id;
-                var liveStreams = currentLiveStreams.Where(i => string.Equals(i.TunerHostId, tunerHostId, StringComparison.OrdinalIgnoreCase));
-
-                if (liveStreams.Count() >= tunerCount)
-                {
-                    throw new LiveTvConflictException("M3U simultaneous stream limit has been reached.");
-                }
-            }
+            ThrowIfTunerLimitReached(tunerHost, currentLiveStreams);
 
             var sources = await GetChannelStreamMediaSources(tunerHost, channel, cancellationToken).ConfigureAwait(false);
 
@@ -128,6 +117,22 @@ namespace Jellyfin.LiveTv.TunerHosts
             }
 
             return new LiveStream(mediaSource, tunerHost, FileSystem, Logger, Config, _streamHelper);
+        }
+
+        private static void ThrowIfTunerLimitReached(TunerHostInfo tunerHost, IList<ILiveStream> currentLiveStreams)
+        {
+            var tunerCount = tunerHost.TunerCount;
+
+            if (tunerCount > 0)
+            {
+                var tunerHostId = tunerHost.Id;
+                var liveStreams = currentLiveStreams.Where(i => string.Equals(i.TunerHostId, tunerHostId, StringComparison.OrdinalIgnoreCase));
+
+                if (liveStreams.Count() >= tunerCount)
+                {
+                    throw new LiveTvConflictException("M3U simultaneous stream limit has been reached.");
+                }
+            }
         }
 
         public async Task Validate(TunerHostInfo info)
