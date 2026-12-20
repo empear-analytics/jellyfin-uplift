@@ -943,6 +943,11 @@ that writes locals read after it (it may take a context struct for its inputs).
    moves. Measure it: this form is allowed only when the whole statement does not fit.
 8. A value used inside an interpolated string stays a plain parameter when the guard reports the
    string as changed.
+9. A value that the block reads inside a lambda that a query provider translates (an Entity Framework
+   `Where(m => ids.Contains(m.Id))`) is not read as `context.X` there: the helper copies it into a local of
+   the same name as its first statement (`var ids = context.Ids;`), so that the lambda keeps its text and
+   the provider sees the same closure variable as before. The copy reads a field of a `readonly record
+   struct` and has no side effect.
 
 **Only when:**
 
@@ -2186,3 +2191,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe LL: *Only when* names the one-parameter limit, captured structs, `IQueryable`/`Expression` overloads, nullable return and the inferred element type. | Independent review of the first uses (`BaseDynamicImageProvider`, `DynamicImageProvider`): five gaps in the text, none in the commits. Wording only. |
 | 2026-12-20 | Recipe OL: independent confirmation, and Recipe D: an identical lookup-and-guard prefix of blocks whose tails differ may be extracted as a Try-helper with a `[NotNullWhen(true)] out` value. | A second lane found the same OL shape independently (`EpisodeNfoParser`, `BaseItemXmlParser.Fields`; scratch project, warnings as errors, 30,000 random inputs over 4 switches, 120,000 comparisons, 0 failures); its duplicate playbook commit was dropped at merge. The D extension was used once (`ComicInfoReader.ReadStringInto`/`ReadIntInto`) and found behaviour-preserving by independent review; first use, reported for review. |
 | 2026-12-20 | Recipe LB (new): move the whole body of a loop that continues on some paths into a void method, each `continue;` becoming `return;`; `async Task` when the body awaits. | `MovieSimilarItemsProvider` (`ApplyDimensionScores`, `ComputeBatchScoresAsync`) and `AudioResolver.ResolveMultipleAudio`: Recipe CI leaves a no-op `if (Helper(...)) { continue; }` for a whole body, Recipe XR only covers bodies that write locals. Compiled under warnings as errors and compared with the original on 25,000 random inputs times two models (sync with an inner loop's own `continue`; async with an exception at a random step): 50,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
+| 2026-12-20 | Recipe CX, step 9: a value read inside an EF-translated lambda is copied into a local of the same name at the top of the helper, instead of being read as `context.X`. | `MovieSimilarItemsProvider.ComputeBatchScoresAsync` (a struct of the id list, the database context and the hidden-version subquery; the EF lambdas stay textually unchanged, which a unit test cannot verify, so the closure shape is kept). Wording and plumbing only: no statement changes and nothing new moves; a struct field copied into a local is the same reference. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
