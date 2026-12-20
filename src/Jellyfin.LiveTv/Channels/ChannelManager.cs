@@ -164,21 +164,7 @@ namespace Jellyfin.LiveTv.Channels
 
             channels = FilterBySupportsLatestItems(channels, query);
 
-            if (query.SupportsMediaDeletion.HasValue)
-            {
-                var val = query.SupportsMediaDeletion.Value;
-                channels = channels.Where(i =>
-                {
-                    try
-                    {
-                        return GetChannelProvider(i) is ISupportsDelete == val;
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                }).ToList();
-            }
+            channels = FilterBySupportsMediaDeletion(channels, query);
 
             if (query.IsFavorite.HasValue)
             {
@@ -956,6 +942,27 @@ namespace Jellyfin.LiveTv.Channels
                     try
                     {
                         return GetChannelProvider(i) is ISupportsLatestMedia == val;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }).ToList();
+            }
+
+            return channels;
+        }
+
+        private List<Channel> FilterBySupportsMediaDeletion(List<Channel> channels, ChannelQuery query)
+        {
+            if (query.SupportsMediaDeletion.HasValue)
+            {
+                var val = query.SupportsMediaDeletion.Value;
+                channels = channels.Where(i =>
+                {
+                    try
+                    {
+                        return GetChannelProvider(i) is ISupportsDelete == val;
                     }
                     catch
                     {
