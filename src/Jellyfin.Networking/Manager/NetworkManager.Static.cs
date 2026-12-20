@@ -156,18 +156,19 @@ public partial class NetworkManager
                 .ToHashSet();
             interfaces = interfaces.Where(x => bindAddresses.Contains(x.Address)).ToList();
 
-            if (bindAddresses.Contains(IPAddress.Loopback) && !interfaces.Any(i => i.Address.Equals(IPAddress.Loopback)))
-            {
-                interfaces.Add(new IPData(IPAddress.Loopback, NetworkConstants.IPv4RFC5735Loopback, "lo"));
-            }
-
-            if (bindAddresses.Contains(IPAddress.IPv6Loopback) && !interfaces.Any(i => i.Address.Equals(IPAddress.IPv6Loopback)))
-            {
-                interfaces.Add(new IPData(IPAddress.IPv6Loopback, NetworkConstants.IPv6RFC4291Loopback, "lo"));
-            }
+            AddBoundLoopback(bindAddresses, interfaces, IPAddress.Loopback, NetworkConstants.IPv4RFC5735Loopback);
+            AddBoundLoopback(bindAddresses, interfaces, IPAddress.IPv6Loopback, NetworkConstants.IPv6RFC4291Loopback);
         }
 
         return interfaces;
+    }
+
+    private static void AddBoundLoopback(HashSet<IPAddress> bindAddresses, IList<IPData> interfaces, IPAddress loopback, IPNetwork loopbackNetwork)
+    {
+        if (bindAddresses.Contains(loopback) && !interfaces.Any(i => i.Address.Equals(loopback)))
+        {
+            interfaces.Add(new IPData(loopback, loopbackNetwork, "lo"));
+        }
     }
 
     private static void RemoveVirtualInterfaces(NetworkConfiguration config, IList<IPData> interfaces)
