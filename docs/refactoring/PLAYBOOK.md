@@ -2138,6 +2138,107 @@ which Recipes XL and EH did not reach). Added by a task agent (Claude Code, Clau
 
 ---
 
+## Recipe LV - Extract a Whole Loop Body That Updates One Local
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Deep, Nested Complexity* or *Complex Method* on a
+method whose bumps stand in the body of a loop, and the body (the whole of it) ends some paths in
+`continue`, assigns **one** local declared outside the loop (a `modified` or `changed` flag, a counter, an
+accumulator) that is read after the loop or by the next iteration, and has no other effect on a local.
+
+**Not covered by:** Recipe LB, whose body assigns no local that is read later; Recipe XR (step 6), whose
+struct holds two or three written locals (for one local its struct would be a wrapper around a single
+value); Recipe CI, which leaves `if (Helper(...)) { continue; }` at the call site and cannot carry a value
+out of the body; Recipe E (step 6), which cannot move a `continue`.
+
+**How:**
+
+1. Move the whole body of the loop to a new `private` method (`private static` when it uses no instance
+   member), placed after the current method as in Recipe E step 2, that returns the type of the local `x`.
+2. The loop variable, every local the body reads, and the current value of `x` become parameters, `x` last
+   and with its own name (at most four parameters, or a Recipe CX context for the read-only ones). The
+   body's own locals stay declared inside. The body assigns the parameter `x` where it assigned the local.
+3. Each `continue;` that targets this loop becomes `return x;`. A `continue;` inside a loop of the body's
+   own is untouched. The end of the body becomes `return x;`.
+4. The loop body becomes the single statement `x = Helper(loopVariable, ..., x);`.
+5. When the body contains `await`, the method is `async Task<T>` and the call is awaited, with every
+   `.ConfigureAwait(false)` kept (Recipe E step 5); the call-site `await` takes the `ConfigureAwait` value
+   of the body's awaits and never introduces a `true` or default hop.
+
+**Only when:** the body contains no `break` that targets the loop, no `return`, `yield` or `goto`, assigns
+no local declared outside the loop body other than `x`, and does not read `x` through a lambda that
+outlives the iteration; `x` is a local, not a field or property (a field needs no recipe: the body may
+change it where it stands); a `foreach` loop variable is read only; a body that reads a `ref` struct, a
+`Span` or an `in`/`ref` local cannot move into an `async` helper. `x` is of a type the body only assigns or
+reads: if it is a mutable struct the helper acts on a copy, which is the same as the parameter's own copy
+and is returned.
+
+**Before** (`MoveExtractedFiles.MoveSubtitleAndAttachmentFiles`, the subtitle loop):
+
+```csharp
+var modified = false;
+if (mediaStreams is not null)
+{
+    foreach (var mediaStream in mediaStreams)
+    {
+        if (mediaStream.Codec is null)
+        {
+            continue;
+        }
+
+        // ... look up the old and the new path; continue when either is missing ...
+        if (File.Exists(newSubtitleCachePath))
+        {
+            File.Delete(oldSubtitleCachePath);
+        }
+        else
+        {
+            // ... move the file ...
+            modified = true;
+        }
+    }
+}
+```
+
+**After:**
+
+```csharp
+var modified = false;
+if (mediaStreams is not null)
+{
+    foreach (var mediaStream in mediaStreams)
+    {
+        modified = MoveSubtitleStreamFile(mediaStream, owner, modified);
+    }
+}
+
+private bool MoveSubtitleStreamFile(MediaStreamInfo mediaStream, ExtractedFileOwner owner, bool modified)
+{
+    if (mediaStream.Codec is null)
+    {
+        return modified;
+    }
+
+    // ... unchanged, each continue becoming return modified; ...
+    return modified;
+}
+```
+
+**Careful:** the helper may still be a *Bumpy Road* or *Complex Method* of its own; the step must score
+`UP`, and a further split of the helper is a Recipe G, E or ET step. The loop header (the condition, the
+increment, the enumerator) runs exactly as before, and the call is made once per iteration, at the point
+where the body started.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs times
+three models (a synchronous body with two `continue` paths and a flag set on one branch; an `async` body
+with `ConfigureAwait(false)`; an exception thrown at a random call, compared by exception type and message
+and by an order-of-effects log): 75,000 comparisons, 0 failures.
+
+**Provenance:** 2026-12-20, `MoveExtractedFiles.MoveSubtitleAndAttachmentFiles` (two loops with `continue`
+paths and a `modified` flag: Recipes E, CI, LB and XR each refused it; Bumpy Road with four bumps). Added by
+a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2349,3 +2450,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe EH (amendment): step 3 also admits a block whose every `return` returns the same result-building expression (`NotFound()`, `new ContentResult()`), evaluated at the call site. | `ImageController.GetImageResult` (the not-modified checks, `return new ContentResult();` twice) and `EnvironmentController.ValidatePath`. Compared with the originals on 20,000 random inputs (branch flags and counters, effect log including the evaluation of the returned expression), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe PA (new): a chain of branches that each hold one nested `if (c) { A }` with the same action becomes a predicate returning the inner conditions, and the original runs `A` once. | `SyncPlayAccessHandler.HandleGroupRequirement`: Bumpy Road Ahead (3 bumps), 9.84 to 10.00. Compiled under warnings as errors and compared with the original on 20,000 random inputs (non-exclusive outer conditions, effect log of every evaluation and action), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipes PA, D (Action<T> form, Try-helper prefix), XR amendment: preconditions tightened (chain is the method's tail, nested `if` has no `else`, `A` uses no condition variable, no `await` in a condition; `Action<T>` statement returns `void` and has no `await`/`ref`/`out`/mutable capture; Try-helper not `async`, `[NotNullWhen]` only where the original guarded; XR `break` rule targets an enclosing loop). | Independent review of the first uses (`SyncPlayAccessHandler`, `PluginsController`, `UserLibraryController`, `LibraryController`, `SplashscreenBuilder`): the uses all comply; the text left gaps. Wording only. |
+| 2026-12-20 | Recipe LV (new): move the whole body of a loop that continues on some paths and updates one local into a method that takes the local's current value and returns it; each `continue;` becomes `return x;`. | `MoveExtractedFiles.MoveSubtitleAndAttachmentFiles` (a subtitle loop and an attachment loop, each with `continue` paths and a `modified` flag): Recipe LB refuses a body that assigns a local read later, Recipe XR is for two or three locals, Recipe CI cannot carry a value. Compiled under warnings as errors and compared with the original on 25,000 random inputs times three models (sync, async with `ConfigureAwait(false)`, exception at a random call; 75,000 comparisons, 0 failures). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
