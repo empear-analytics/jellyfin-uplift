@@ -337,6 +337,11 @@ internal partial class MigrateLibraryDb
             entity.Overview = overview;
         }
 
+        return ApplyItemRatingsAndSizes(entity, reader, index);
+    }
+
+    private static int ApplyItemRatingsAndSizes(BaseItemEntity entity, SqliteDataReader reader, int index)
+    {
         if (reader.TryGetInt32(index++, out var parentIndexNumber))
         {
             entity.ParentIndexNumber = parentIndexNumber;
