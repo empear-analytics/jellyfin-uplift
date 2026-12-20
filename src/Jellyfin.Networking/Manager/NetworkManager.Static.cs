@@ -33,6 +33,7 @@ public partial class NetworkManager
         logger.LogDebug("Refreshing interfaces.");
 
         var interfaces = new List<IPData>();
+        var scan = new InterfaceScan(logger, interfaces, isIPv4Enabled, isIPv6Enabled);
 
         try
         {
@@ -41,42 +42,7 @@ public partial class NetworkManager
 
             foreach (NetworkInterface adapter in nics)
             {
-                try
-                {
-                    var ipProperties = adapter.GetIPProperties();
-
-                    // Populate interface list
-                    foreach (var info in ipProperties.UnicastAddresses)
-                    {
-                        if (isIPv4Enabled && info.Address.AddressFamily == AddressFamily.InterNetwork)
-                        {
-                            var interfaceObject = new IPData(info.Address, new IPNetwork(info.Address, info.PrefixLength), adapter.Name)
-                            {
-                                Index = ipProperties.GetIPv4Properties().Index,
-                                Name = adapter.Name,
-                                SupportsMulticast = adapter.SupportsMulticast
-                            };
-
-                            interfaces.Add(interfaceObject);
-                        }
-                        else if (isIPv6Enabled && info.Address.AddressFamily == AddressFamily.InterNetworkV6)
-                        {
-                            var interfaceObject = new IPData(info.Address, new IPNetwork(info.Address, info.PrefixLength), adapter.Name)
-                            {
-                                Index = ipProperties.GetIPv6Properties().Index,
-                                Name = adapter.Name,
-                                SupportsMulticast = adapter.SupportsMulticast
-                            };
-
-                            interfaces.Add(interfaceObject);
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Ignore error, and attempt to continue.
-                    logger.LogError(ex, "Error encountered parsing interfaces.");
-                }
+                AddAdapterInterfaces(adapter, scan);
             }
         }
         catch (Exception ex)
@@ -89,6 +55,46 @@ public partial class NetworkManager
         logger.LogDebug("Discovered {NumberOfInterfaces} interfaces.", interfaces.Count);
         logger.LogDebug("Interfaces addresses: {Addresses}", interfaces.OrderByDescending(s => s.AddressFamily == AddressFamily.InterNetwork).Select(s => s.Address.ToString()));
         return interfaces;
+    }
+
+    private static void AddAdapterInterfaces(NetworkInterface adapter, InterfaceScan scan)
+    {
+        try
+        {
+            var ipProperties = adapter.GetIPProperties();
+
+            // Populate interface list
+            foreach (var info in ipProperties.UnicastAddresses)
+            {
+                if (scan.IsIPv4Enabled && info.Address.AddressFamily == AddressFamily.InterNetwork)
+                {
+                    var interfaceObject = new IPData(info.Address, new IPNetwork(info.Address, info.PrefixLength), adapter.Name)
+                    {
+                        Index = ipProperties.GetIPv4Properties().Index,
+                        Name = adapter.Name,
+                        SupportsMulticast = adapter.SupportsMulticast
+                    };
+
+                    scan.Interfaces.Add(interfaceObject);
+                }
+                else if (scan.IsIPv6Enabled && info.Address.AddressFamily == AddressFamily.InterNetworkV6)
+                {
+                    var interfaceObject = new IPData(info.Address, new IPNetwork(info.Address, info.PrefixLength), adapter.Name)
+                    {
+                        Index = ipProperties.GetIPv6Properties().Index,
+                        Name = adapter.Name,
+                        SupportsMulticast = adapter.SupportsMulticast
+                    };
+
+                    scan.Interfaces.Add(interfaceObject);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            // Ignore error, and attempt to continue.
+            scan.Logger.LogError(ex, "Error encountered parsing interfaces.");
+        }
     }
 
     private static void AddLoopbackFallbackIfEmpty(ILogger logger, List<IPData> interfaces, bool isIPv4Enabled, bool isIPv6Enabled)
@@ -282,4 +288,6 @@ public partial class NetworkManager
             || (data.Data.AddressFamily == AddressFamily.InterNetwork && data.Data.Address.Equals(IPAddress.Any))
             || (data.Data.AddressFamily == AddressFamily.InterNetworkV6 && data.Data.Address.Equals(IPAddress.IPv6Any));
     }
+
+    private readonly record struct InterfaceScan(ILogger Logger, List<IPData> Interfaces, bool IsIPv4Enabled, bool IsIPv6Enabled);
 }
