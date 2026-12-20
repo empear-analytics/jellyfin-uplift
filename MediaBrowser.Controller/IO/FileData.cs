@@ -75,14 +75,19 @@ namespace MediaBrowser.Controller.IO
             }
             else if (scan.FlattenFolderDepth > 0 && isDirectory)
             {
-                foreach (var child in GetFilteredFileSystemEntries(scan.DirectoryService, fullName, context.FileSystem, context.AppHost, context.Logger, context.Args, flattenFolderDepth: scan.FlattenFolderDepth - 1, resolveShortcuts: scan.ResolveShortcuts))
-                {
-                    context.Dict[child.FullName] = child;
-                }
+                AddFlattenedEntries(context, scan, fullName);
             }
             else
             {
                 context.Dict[fullName] = entry;
+            }
+        }
+
+        private static void AddFlattenedEntries(ShortcutContext context, EntryScan scan, string fullName)
+        {
+            foreach (var child in GetFilteredFileSystemEntries(scan.DirectoryService, fullName, context.FileSystem, context.AppHost, context.Logger, context.Args, flattenFolderDepth: scan.FlattenFolderDepth - 1, resolveShortcuts: scan.ResolveShortcuts))
+            {
+                context.Dict[child.FullName] = child;
             }
         }
 
