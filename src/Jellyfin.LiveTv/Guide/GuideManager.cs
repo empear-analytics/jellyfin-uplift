@@ -801,6 +801,53 @@ public class GuideManager : IGuideManager
                                 || (currentImagePath?.Equals(newImagePath, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
+    private async Task PreCacheProgramImages(BaseItem program, CancellationToken cancellationToken)
+    {
+        // Re-check: limit may have been set by a parallel task since the LINQ filter ran.
+        if (_schedulesDirectService.IsImageDailyLimitActive()
+            && program.ImageInfos.All(
+                img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        for (var i = 0; i < program.ImageInfos.Length; i++)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var imageInfo = program.ImageInfos[i];
+            if (imageInfo.IsLocalFile)
+            {
+                continue;
+            }
+
+            // Skip SD downloads once the daily limit has been hit.
+            if (imageInfo.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)
+                && _schedulesDirectService.IsImageDailyLimitActive())
+            {
+                continue;
+            }
+
+            _logger.LogDebug("Caching image locally: {Url}", imageInfo.Path);
+            try
+            {
+                program.ImageInfos[i] = await _libraryManager.ConvertImageToLocal(
+                        program,
+                        imageInfo,
+                        imageIndex: 0,
+                        removeOnFailure: false)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Unable to pre-cache {Url}", imageInfo.Path);
+            }
+        }
+    }
+
     private async Task PreCacheImages(IReadOnlyList<BaseItem> programs, DateTime maxCacheDate)
     {
         var sdLimitActive = _schedulesDirectService.IsImageDailyLimitActive();
@@ -814,49 +861,7 @@ public class GuideManager : IGuideManager
             _cacheParallelOptions,
             async (program, cancellationToken) =>
             {
-                // Re-check: limit may have been set by a parallel task since the LINQ filter ran.
-                if (_schedulesDirectService.IsImageDailyLimitActive()
-                    && program.ImageInfos.All(
-                        img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)))
-                {
-                    return;
-                }
-
-                for (var i = 0; i < program.ImageInfos.Length; i++)
-                {
-                    if (cancellationToken.IsCancellationRequested)
-                    {
-                        return;
-                    }
-
-                    var imageInfo = program.ImageInfos[i];
-                    if (imageInfo.IsLocalFile)
-                    {
-                        continue;
-                    }
-
-                    // Skip SD downloads once the daily limit has been hit.
-                    if (imageInfo.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)
-                        && _schedulesDirectService.IsImageDailyLimitActive())
-                    {
-                        continue;
-                    }
-
-                    _logger.LogDebug("Caching image locally: {Url}", imageInfo.Path);
-                    try
-                    {
-                        program.ImageInfos[i] = await _libraryManager.ConvertImageToLocal(
-                                program,
-                                imageInfo,
-                                imageIndex: 0,
-                                removeOnFailure: false)
-                            .ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Unable to pre-cache {Url}", imageInfo.Path);
-                    }
-                }
+                await PreCacheProgramImages(program, cancellationToken).ConfigureAwait(false);
             }).ConfigureAwait(false);
     }
 }
