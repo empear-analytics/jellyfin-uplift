@@ -51,14 +51,12 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
 
             // If the parent is a Season or Series and the parent is not an extras folder, then this is an Episode if the VideoResolver returns something
             // Also handle flat tv folders
-            if (season is not null
-                || args.GetCollectionType() == CollectionType.tvshows
-                || args.HasParent<Series>())
+            if (IsEpisodeContext(season, args))
             {
                 var episode = ResolveVideo<Episode>(args, false);
 
                 // Ignore extras
-                if (episode is null || episode.ExtraType is not null)
+                if (IsMissingOrExtra(episode))
                 {
                     return null;
                 }
@@ -78,7 +76,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
                 }
 
                 // Assume season 1 if there's no season folder and a season number could not be determined
-                if (season is null && !episode.ParentIndexNumber.HasValue && (episode.IndexNumber.HasValue || episode.PremiereDate.HasValue))
+                if (ShouldAssumeFirstSeason(season, episode))
                 {
                     episode.ParentIndexNumber = 1;
                 }
@@ -89,6 +87,23 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
             }
 
             return null;
+        }
+
+        private static bool IsEpisodeContext(Season season, ItemResolveArgs args)
+        {
+            return season is not null
+                || args.GetCollectionType() == CollectionType.tvshows
+                || args.HasParent<Series>();
+        }
+
+        private static bool IsMissingOrExtra(Episode episode)
+        {
+            return episode is null || episode.ExtraType is not null;
+        }
+
+        private static bool ShouldAssumeFirstSeason(Season season, Episode episode)
+        {
+            return season is null && !episode.ParentIndexNumber.HasValue && (episode.IndexNumber.HasValue || episode.PremiereDate.HasValue);
         }
 
         /// <summary>
