@@ -169,22 +169,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 {
                     failed = true;
 
-                    foreach (var path in missingPaths)
-                    {
-                        if (!File.Exists(path))
-                        {
-                            continue;
-                        }
-
-                        try
-                        {
-                            _fileSystem.DeleteFile(path);
-                        }
-                        catch (IOException ex)
-                        {
-                            _logger.LogError(ex, "Error deleting extracted attachment {Path}", path);
-                        }
-                    }
+                    DeleteExtractedAttachments(missingPaths);
                 }
 
                 if (!failed && missingPaths.Exists(p => !File.Exists(p)))
@@ -225,6 +210,26 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 attachment.Index,
                 attachmentPath.EscapeProcessArgument());
             missingPaths.Add(attachmentPath);
+        }
+
+        private void DeleteExtractedAttachments(List<string> missingPaths)
+        {
+            foreach (var path in missingPaths)
+            {
+                if (!File.Exists(path))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    _fileSystem.DeleteFile(path);
+                }
+                catch (IOException ex)
+                {
+                    _logger.LogError(ex, "Error deleting extracted attachment {Path}", path);
+                }
+            }
         }
 
         private async Task ExtractAllAttachmentsInternal(
