@@ -463,15 +463,23 @@ namespace MediaBrowser.LocalMetadata.Savers
                         writer.WriteElementStringAsync(null, "Format3D", null, "FTAB"),
                     Video3DFormat.HalfSideBySide =>
                         writer.WriteElementStringAsync(null, "Format3D", null, "HSBS"),
-                    Video3DFormat.HalfTopAndBottom =>
-                        writer.WriteElementStringAsync(null, "Format3D", null, "HTAB"),
-                    Video3DFormat.MVC =>
-                        writer.WriteElementStringAsync(null, "Format3D", null, "MVC"),
-                    _ => Task.CompletedTask
+                    _ => WriteTopAndBottomMvcFormat3D(writer, video.Video3DFormat)
                 };
             }
 
             return Task.CompletedTask;
+        }
+
+        private static Task WriteTopAndBottomMvcFormat3D(XmlWriter writer, Video3DFormat? format)
+        {
+            return format switch
+            {
+                Video3DFormat.HalfTopAndBottom =>
+                    writer.WriteElementStringAsync(null, "Format3D", null, "HTAB"),
+                Video3DFormat.MVC =>
+                    writer.WriteElementStringAsync(null, "Format3D", null, "MVC"),
+                _ => Task.CompletedTask
+            };
         }
 
         /// <summary>
