@@ -442,6 +442,11 @@ public class ItemUpdateController : BaseJellyfinApiController
             channel.Height = request.Height.Value;
         }
 
+        ApplyDatesAndStudios(item, request);
+    }
+
+    private void ApplyDatesAndStudios(BaseItem item, BaseItemDto request)
+    {
         if (request.Taglines is not null)
         {
             item.Tagline = request.Taglines.FirstOrDefault();
