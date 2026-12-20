@@ -80,42 +80,10 @@ internal static class SvgSecurityValidator
             using var reader = XmlReader.Create(stream, _scanSettings);
             while (reader.Read())
             {
-                switch (reader.NodeType)
+                var reason = ValidateNode(reader, depth);
+                if (reason is not null)
                 {
-                    case XmlNodeType.DocumentType:
-                        {
-                            var subset = reader.Value;
-                            if (HasExternalDtdKeyword(subset))
-                            {
-                                return "The document declares an external DTD entity";
-                            }
-
-                            break;
-                        }
-
-                    case XmlNodeType.Element when reader.HasAttributes:
-                        {
-                            var reason = ValidateAttributes(reader, depth);
-                            if (reason is not null)
-                            {
-                                return reason;
-                            }
-
-                            reader.MoveToElement();
-                            break;
-                        }
-
-                    case XmlNodeType.Text:
-                    case XmlNodeType.CDATA:
-                        {
-                            var reason = ValidateCss(reader.Value, depth);
-                            if (reason is not null)
-                            {
-                                return reason;
-                            }
-
-                            break;
-                        }
+                    return reason;
                 }
             }
 
@@ -126,6 +94,49 @@ internal static class SvgSecurityValidator
             // Malformed markup, a forbidden DTD construct or an unresolved external entity: refuse to render.
             return "The document could not be safely parsed: " + ex.Message;
         }
+    }
+
+    private static string? ValidateNode(XmlReader reader, int depth)
+    {
+        switch (reader.NodeType)
+        {
+            case XmlNodeType.DocumentType:
+                {
+                    var subset = reader.Value;
+                    if (HasExternalDtdKeyword(subset))
+                    {
+                        return "The document declares an external DTD entity";
+                    }
+
+                    break;
+                }
+
+            case XmlNodeType.Element when reader.HasAttributes:
+                {
+                    var reason = ValidateAttributes(reader, depth);
+                    if (reason is not null)
+                    {
+                        return reason;
+                    }
+
+                    reader.MoveToElement();
+                    break;
+                }
+
+            case XmlNodeType.Text:
+            case XmlNodeType.CDATA:
+                {
+                    var reason = ValidateCss(reader.Value, depth);
+                    if (reason is not null)
+                    {
+                        return reason;
+                    }
+
+                    break;
+                }
+        }
+
+        return null;
     }
 
     private static bool HasExternalDtdKeyword(string subset)
