@@ -83,42 +83,7 @@ namespace Emby.Naming.Video
                     name = Path.GetFileName(file.FullName);
                 }
 
-                for (var i = 0; i < namingOptions.VideoFileStackingRules.Length; i++)
-                {
-                    var rule = namingOptions.VideoFileStackingRules[i];
-                    if (!rule.Match(name, out var stackParsingResult))
-                    {
-                        continue;
-                    }
-
-                    var stackName = stackParsingResult.Value.StackName;
-                    var partNumber = stackParsingResult.Value.PartNumber;
-                    var partType = stackParsingResult.Value.PartType;
-
-                    if (!potentialStacks.TryGetValue(stackName, out var stackResult))
-                    {
-                        stackResult = new StackMetadata(file.IsDirectory, rule.IsNumerical, partType);
-                        potentialStacks[stackName] = stackResult;
-                    }
-
-                    if (stackResult.Parts.Count > 0)
-                    {
-                        if (stackResult.IsDirectory != file.IsDirectory
-                            || !string.Equals(partType, stackResult.PartType, StringComparison.OrdinalIgnoreCase)
-                            || stackResult.ContainsPart(partNumber))
-                        {
-                            continue;
-                        }
-
-                        if (rule.IsNumerical != stackResult.IsNumerical)
-                        {
-                            break;
-                        }
-                    }
-
-                    stackResult.Parts.Add(partNumber, file);
-                    break;
-                }
+                AddFileToStack(file, name, namingOptions, potentialStacks);
             }
 
             foreach (var (fileName, stack) in potentialStacks)
@@ -129,6 +94,46 @@ namespace Emby.Naming.Video
                 }
 
                 yield return new FileStack(fileName, stack.IsDirectory, stack.Parts.Select(kv => kv.Value.FullName).ToArray());
+            }
+        }
+
+        private static void AddFileToStack(FileSystemMetadata file, string name, NamingOptions namingOptions, Dictionary<string, StackMetadata> potentialStacks)
+        {
+            for (var i = 0; i < namingOptions.VideoFileStackingRules.Length; i++)
+            {
+                var rule = namingOptions.VideoFileStackingRules[i];
+                if (!rule.Match(name, out var stackParsingResult))
+                {
+                    continue;
+                }
+
+                var stackName = stackParsingResult.Value.StackName;
+                var partNumber = stackParsingResult.Value.PartNumber;
+                var partType = stackParsingResult.Value.PartType;
+
+                if (!potentialStacks.TryGetValue(stackName, out var stackResult))
+                {
+                    stackResult = new StackMetadata(file.IsDirectory, rule.IsNumerical, partType);
+                    potentialStacks[stackName] = stackResult;
+                }
+
+                if (stackResult.Parts.Count > 0)
+                {
+                    if (stackResult.IsDirectory != file.IsDirectory
+                        || !string.Equals(partType, stackResult.PartType, StringComparison.OrdinalIgnoreCase)
+                        || stackResult.ContainsPart(partNumber))
+                    {
+                        continue;
+                    }
+
+                    if (rule.IsNumerical != stackResult.IsNumerical)
+                    {
+                        break;
+                    }
+                }
+
+                stackResult.Parts.Add(partNumber, file);
+                break;
             }
         }
 
