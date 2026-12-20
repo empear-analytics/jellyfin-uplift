@@ -42,5 +42,18 @@ namespace MediaBrowser.Providers.MediaInfo
                 Protocol = MediaProtocol.File
             };
         }
+
+        private static ImageFormat GetCodecImageFormat(string codec)
+        {
+            return codec switch
+            {
+                "bmp" => ImageFormat.Bmp,
+                "gif" => ImageFormat.Gif,
+                "mjpeg" => ImageFormat.Jpg,
+                "png" => ImageFormat.Png,
+                "webp" => ImageFormat.Webp,
+                _ => ImageFormat.Jpg
+            };
+        }
     }
 }

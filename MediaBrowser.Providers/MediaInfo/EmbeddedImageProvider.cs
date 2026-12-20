@@ -175,15 +175,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            var format = imageStream.Codec switch
-            {
-                "bmp" => ImageFormat.Bmp,
-                "gif" => ImageFormat.Gif,
-                "mjpeg" => ImageFormat.Jpg,
-                "png" => ImageFormat.Png,
-                "webp" => ImageFormat.Webp,
-                _ => ImageFormat.Jpg
-            };
+            var format = GetCodecImageFormat(imageStream.Codec);
 
             string extractedImagePath =
                 await _mediaEncoder.ExtractVideoImage(item.Path, item.Container, mediaSource, imageStream, imageStream.Index, format, cancellationToken)
