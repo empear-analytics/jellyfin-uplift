@@ -158,19 +158,7 @@ namespace Jellyfin.Server.Migrations.Routines
                     dto.CustomPrefs.Remove("dashboardtheme");
                     dto.CustomPrefs.Remove("tvhome");
 
-                    for (int i = 0; i < 7; i++)
-                    {
-                        var key = "homesection" + i;
-                        dto.CustomPrefs.TryGetValue(key, out var homeSection);
-
-                        displayPreferences.HomeSections.Add(new HomeSection
-                        {
-                            Order = i,
-                            Type = Enum.TryParse<HomeSectionType>(homeSection, true, out var type) ? type : defaults[i]
-                        });
-
-                        dto.CustomPrefs.Remove(key);
-                    }
+                    AddHomeSections(displayPreferences, dto, defaults);
 
                     var defaultLibraryPrefs = new ItemDisplayPreferences(displayPreferences.UserId, Guid.Empty, displayPreferences.Client)
                     {
@@ -182,29 +170,7 @@ namespace Jellyfin.Server.Migrations.Routines
 
                     dbContext.Add(defaultLibraryPrefs);
 
-                    foreach (var key in dto.CustomPrefs.Keys.Where(key => key.StartsWith("landing-", StringComparison.Ordinal)))
-                    {
-                        if (!Guid.TryParse(key.AsSpan().Slice("landing-".Length), out var landingItemId))
-                        {
-                            continue;
-                        }
-
-                        var libraryDisplayPreferences = new ItemDisplayPreferences(displayPreferences.UserId, landingItemId, displayPreferences.Client)
-                        {
-                            SortBy = dto.SortBy ?? "SortName",
-                            SortOrder = dto.SortOrder,
-                            RememberIndexing = dto.RememberIndexing,
-                            RememberSorting = dto.RememberSorting,
-                        };
-
-                        if (Enum.TryParse<ViewType>(dto.ViewType, true, out var viewType))
-                        {
-                            libraryDisplayPreferences.ViewType = viewType;
-                        }
-
-                        dto.CustomPrefs.Remove(key);
-                        dbContext.ItemDisplayPreferences.Add(libraryDisplayPreferences);
-                    }
+                    AddLandingPreferences(dbContext, displayPreferences, dto);
 
                     foreach (var (key, value) in dto.CustomPrefs)
                     {
@@ -223,6 +189,55 @@ namespace Jellyfin.Server.Migrations.Routines
                 dbContext.SaveChanges();
             }
 
+            RenameLegacyDatabase(dbFilePath);
+        }
+
+        private static void AddHomeSections(DisplayPreferences displayPreferences, DisplayPreferencesDto dto, HomeSectionType[] defaults)
+        {
+            for (int i = 0; i < 7; i++)
+            {
+                var key = "homesection" + i;
+                dto.CustomPrefs.TryGetValue(key, out var homeSection);
+
+                displayPreferences.HomeSections.Add(new HomeSection
+                {
+                    Order = i,
+                    Type = Enum.TryParse<HomeSectionType>(homeSection, true, out var type) ? type : defaults[i]
+                });
+
+                dto.CustomPrefs.Remove(key);
+            }
+        }
+
+        private static void AddLandingPreferences(JellyfinDbContext dbContext, DisplayPreferences displayPreferences, DisplayPreferencesDto dto)
+        {
+            foreach (var key in dto.CustomPrefs.Keys.Where(key => key.StartsWith("landing-", StringComparison.Ordinal)))
+            {
+                if (!Guid.TryParse(key.AsSpan().Slice("landing-".Length), out var landingItemId))
+                {
+                    continue;
+                }
+
+                var libraryDisplayPreferences = new ItemDisplayPreferences(displayPreferences.UserId, landingItemId, displayPreferences.Client)
+                {
+                    SortBy = dto.SortBy ?? "SortName",
+                    SortOrder = dto.SortOrder,
+                    RememberIndexing = dto.RememberIndexing,
+                    RememberSorting = dto.RememberSorting,
+                };
+
+                if (Enum.TryParse<ViewType>(dto.ViewType, true, out var viewType))
+                {
+                    libraryDisplayPreferences.ViewType = viewType;
+                }
+
+                dto.CustomPrefs.Remove(key);
+                dbContext.ItemDisplayPreferences.Add(libraryDisplayPreferences);
+            }
+        }
+
+        private void RenameLegacyDatabase(string dbFilePath)
+        {
             try
             {
                 File.Move(dbFilePath, dbFilePath + ".old");
