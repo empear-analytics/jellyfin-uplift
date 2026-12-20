@@ -292,11 +292,16 @@ namespace Jellyfin.Server.Extensions
                 }
                 else if (NetworkUtils.TryParseHost(allowedProxies[i], out var addresses, config.EnableIPv4, config.EnableIPv6))
                 {
-                    foreach (var address in addresses)
-                    {
-                        AddIPAddress(config, options, address, address.AddressFamily == AddressFamily.InterNetwork ? NetworkConstants.MinimumIPv4PrefixSize : NetworkConstants.MinimumIPv6PrefixSize);
-                    }
+                    AddResolvedHostAddresses(config, options, addresses);
                 }
+            }
+        }
+
+        private static void AddResolvedHostAddresses(NetworkConfiguration config, ForwardedHeadersOptions options, IPAddress[] addresses)
+        {
+            foreach (var address in addresses)
+            {
+                AddIPAddress(config, options, address, address.AddressFamily == AddressFamily.InterNetwork ? NetworkConstants.MinimumIPv4PrefixSize : NetworkConstants.MinimumIPv6PrefixSize);
             }
         }
 
