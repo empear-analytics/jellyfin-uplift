@@ -142,7 +142,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             // Handle Video alternate versions
             if (isVideo)
             {
-                ProcessVideoAlternateVersions(doc.RootElement, row.Id, context.PathToIdMap, context.AllItemIds, context.LinkedChildrenToAdd);
+                ProcessVideoAlternateVersions(doc.RootElement, new AlternateVersionTarget(row.Id, context.PathToIdMap, context.AllItemIds, context.LinkedChildrenToAdd));
             }
 
             // Handle LinkedChildren (for containers and other items)
@@ -833,30 +833,25 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         return !Path.IsPathRooted(path) && !string.IsNullOrEmpty(containingFolderPath);
     }
 
-    private void ProcessVideoAlternateVersions(
-        JsonElement root,
-        Guid parentId,
-        Dictionary<string, Guid> pathToIdMap,
-        HashSet<Guid> allItemIds,
-        List<LinkedChildEntity> linkedChildrenToAdd)
+    private void ProcessVideoAlternateVersions(JsonElement root, AlternateVersionTarget target)
     {
-        var sortOrder = AddLocalAlternateVersions(root, parentId, pathToIdMap, linkedChildrenToAdd);
+        var sortOrder = AddLocalAlternateVersions(root, target.ParentId, target.PathToIdMap, target.LinkedChildrenToAdd);
 
         if (root.TryGetProperty("LinkedAlternateVersions", out var linkedAlternateVersionsElement)
             && linkedAlternateVersionsElement.ValueKind == JsonValueKind.Array)
         {
             foreach (var linkedChildElement in linkedAlternateVersionsElement.EnumerateArray())
             {
-                var childId = ResolveChildId(linkedChildElement, null, pathToIdMap, allItemIds);
+                var childId = ResolveChildId(linkedChildElement, null, target.PathToIdMap, target.AllItemIds);
                 if (!childId.HasValue)
                 {
-                    _logger.LogWarning("Could not resolve LinkedAlternateVersion child ID for parent {ParentId}", parentId);
+                    _logger.LogWarning("Could not resolve LinkedAlternateVersion child ID for parent {ParentId}", target.ParentId);
                     continue;
                 }
 
-                linkedChildrenToAdd.Add(new LinkedChildEntity
+                target.LinkedChildrenToAdd.Add(new LinkedChildEntity
                 {
-                    ParentId = parentId,
+                    ParentId = target.ParentId,
                     ChildId = childId.Value,
                     ChildType = LinkedChildType.LinkedAlternateVersion,
                     SortOrder = sortOrder++
@@ -864,7 +859,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
 
                 _logger.LogDebug(
                     "Migrating LinkedAlternateVersion: Parent={ParentId}, Child={ChildId}",
-                    parentId,
+                    target.ParentId,
                     childId.Value);
             }
         }
@@ -937,4 +932,6 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
     private readonly record struct UnrootedCounts(int SkippedMissingLibraryItems, int SkippedUnrootedItems, int RemovedUnrootedItems);
 
     private readonly record struct SkippedItemCounts(int SkippedMissingLibraryItems, int SkippedUnrootedItems, int AllLibraryPathCount, int InaccessiblePathCount);
+
+    private readonly record struct AlternateVersionTarget(Guid ParentId, Dictionary<string, Guid> PathToIdMap, HashSet<Guid> AllItemIds, List<LinkedChildEntity> LinkedChildrenToAdd);
 }
