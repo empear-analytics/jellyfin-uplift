@@ -316,41 +316,17 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
         filename.Append(",f=");
         filename.Append(format);
 
-        if (width.HasValue)
-        {
-            filename.Append(",width=");
-            filename.Append(width.Value);
-        }
+        AppendIfHasValue(filename, ",width=", width);
 
-        if (height.HasValue)
-        {
-            filename.Append(",height=");
-            filename.Append(height.Value);
-        }
+        AppendIfHasValue(filename, ",height=", height);
 
-        if (maxWidth.HasValue)
-        {
-            filename.Append(",maxwidth=");
-            filename.Append(maxWidth.Value);
-        }
+        AppendIfHasValue(filename, ",maxwidth=", maxWidth);
 
-        if (maxHeight.HasValue)
-        {
-            filename.Append(",maxheight=");
-            filename.Append(maxHeight.Value);
-        }
+        AppendIfHasValue(filename, ",maxheight=", maxHeight);
 
-        if (fillWidth.HasValue)
-        {
-            filename.Append(",fillwidth=");
-            filename.Append(fillWidth.Value);
-        }
+        AppendIfHasValue(filename, ",fillwidth=", fillWidth);
 
-        if (fillHeight.HasValue)
-        {
-            filename.Append(",fillheight=");
-            filename.Append(fillHeight.Value);
-        }
+        AppendIfHasValue(filename, ",fillheight=", fillHeight);
 
         if (percentPlayed > 0)
         {
@@ -358,34 +334,36 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
             filename.Append(percentPlayed.ToString(CultureInfo.InvariantCulture));
         }
 
-        if (unwatchedCount.HasValue)
-        {
-            filename.Append(",uc=");
-            filename.Append(unwatchedCount.Value);
-        }
+        AppendIfHasValue(filename, ",uc=", unwatchedCount);
 
-        if (blur.HasValue)
-        {
-            filename.Append(",blur=");
-            filename.Append(blur.Value);
-        }
+        AppendIfHasValue(filename, ",blur=", blur);
 
-        if (!string.IsNullOrEmpty(backgroundColor))
-        {
-            filename.Append(",b=");
-            filename.Append(backgroundColor);
-        }
+        AppendIfNotEmpty(filename, ",b=", backgroundColor);
 
-        if (!string.IsNullOrEmpty(foregroundLayer))
-        {
-            filename.Append(",fl=");
-            filename.Append(foregroundLayer);
-        }
+        AppendIfNotEmpty(filename, ",fl=", foregroundLayer);
 
         filename.Append(",v=");
         filename.Append(Version);
 
         return GetCachePath(ResizedImageCachePath, filename.ToString(), format.GetExtension());
+    }
+
+    private static void AppendIfHasValue(StringBuilder filename, string key, int? value)
+    {
+        if (value.HasValue)
+        {
+            filename.Append(key);
+            filename.Append(value.Value);
+        }
+    }
+
+    private static void AppendIfNotEmpty(StringBuilder filename, string key, string value)
+    {
+        if (!string.IsNullOrEmpty(value))
+        {
+            filename.Append(key);
+            filename.Append(value);
+        }
     }
 
     /// <inheritdoc />
