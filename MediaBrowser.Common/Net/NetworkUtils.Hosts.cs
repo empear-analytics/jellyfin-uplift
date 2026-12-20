@@ -90,7 +90,18 @@ public static partial class NetworkUtils
                 return true;
             }
         }
-        else if (hosts.Count > 0 && hosts.Count <= 9) // 8 octets + port
+        else
+        {
+            return TryParseHostWithPort(host, hosts.Count, out addresses);
+        }
+
+        addresses = Array.Empty<IPAddress>();
+        return false;
+    }
+
+    private static bool TryParseHostWithPort(ReadOnlySpan<char> host, int count, [NotNullWhen(true)] out IPAddress[]? addresses)
+    {
+        if (count > 0 && count <= 9) // 8 octets + port
         {
             if (IPAddress.TryParse(host.LeftPart('/'), out var address))
             {
