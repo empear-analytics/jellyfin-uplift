@@ -1868,18 +1868,9 @@ public class ImageController : BaseJellyfinApiController
 
         var outputFormats = GetOutputFormats(format);
 
-        TimeSpan? cacheDuration = null;
+        var cacheDuration = GetTagCacheDuration(tag);
 
-        if (!string.IsNullOrEmpty(tag))
-        {
-            cacheDuration = TimeSpan.FromDays(365);
-        }
-
-        var responseHeaders = new Dictionary<string, string>
-        {
-            { "transferMode.dlna.org", "Interactive" },
-            { "realTimeInfo.dlna.org", "DLNA.ORG_TLAG=*" }
-        };
+        var responseHeaders = GetDlnaResponseHeaders();
 
         if (!imageInfo.IsLocalFile && item is not null)
         {
@@ -1912,6 +1903,27 @@ public class ImageController : BaseJellyfinApiController
             cacheDuration,
             responseHeaders,
             tag).ConfigureAwait(false);
+    }
+
+    private static TimeSpan? GetTagCacheDuration(string? tag)
+    {
+        TimeSpan? cacheDuration = null;
+
+        if (!string.IsNullOrEmpty(tag))
+        {
+            cacheDuration = TimeSpan.FromDays(365);
+        }
+
+        return cacheDuration;
+    }
+
+    private static Dictionary<string, string> GetDlnaResponseHeaders()
+    {
+        return new Dictionary<string, string>
+        {
+            { "transferMode.dlna.org", "Interactive" },
+            { "realTimeInfo.dlna.org", "DLNA.ORG_TLAG=*" }
+        };
     }
 
     private static PlayedOptions NormalizePlayedOptions(PlayedOptions current)
