@@ -94,9 +94,21 @@ namespace Jellyfin.Server.Migrations.Routines
                     }
 
                     var guid = Guid.Empty;
-                    if (TryReadUserGuid(entry, out guid) is false && TryResolveLegacyUserGuid(entry, userDbConnection, out guid))
+                    if (!entry.IsDBNull(6) && !entry.TryGetGuid(6, out guid))
                     {
-                        break;
+                        var id = entry.GetString(6);
+                        // This is not a valid Guid, see if it is an internal ID from an old Emby schema
+                        _logger.LogWarning("Invalid Guid in UserId column: {Guid}", id);
+
+                        using var statement = userDbConnection.PrepareStatement("SELECT guid FROM LocalUsersv2 WHERE Id=@Id");
+                        statement.TryBind("@Id", id);
+
+                        using var reader = statement.ExecuteReader();
+                        if (reader.HasRows && reader.Read() && reader.TryGetGuid(0, out guid))
+                        {
+                            // Successfully parsed a Guid from the user table.
+                            break;
+                        }
                     }
 
                     var newEntry = new ActivityLog(entry.GetString(1), entry.GetString(4), guid)
@@ -130,32 +142,6 @@ namespace Jellyfin.Server.Migrations.Routines
             }
 
             return false;
-        }
-
-        private bool TryResolveLegacyUserGuid(SqliteDataReader entry, SqliteConnection userDbConnection, out Guid guid)
-        {
-            var id = entry.GetString(6);
-            // This is not a valid Guid, see if it is an internal ID from an old Emby schema
-            _logger.LogWarning("Invalid Guid in UserId column: {Guid}", id);
-
-            using var statement = userDbConnection.PrepareStatement("SELECT guid FROM LocalUsersv2 WHERE Id=@Id");
-            statement.TryBind("@Id", id);
-
-            using var reader = statement.ExecuteReader();
-            guid = Guid.Empty;
-            if (!reader.HasRows || !reader.Read())
-            {
-                return false;
-            }
-
-            // Successfully parsed a Guid from the user table.
-            return reader.TryGetGuid(0, out guid);
-        }
-
-        private static bool? TryReadUserGuid(SqliteDataReader entry, out Guid guid)
-        {
-            guid = Guid.Empty;
-            return entry.IsDBNull(6) ? null : entry.TryGetGuid(6, out guid);
         }
 
         private static void ApplyOverviews(ActivityLog newEntry, SqliteDataReader entry)
