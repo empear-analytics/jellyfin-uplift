@@ -119,9 +119,7 @@ namespace Emby.Naming.Video
 
                 if (stackResult.Parts.Count > 0)
                 {
-                    if (stackResult.IsDirectory != file.IsDirectory
-                        || !string.Equals(partType, stackResult.PartType, StringComparison.OrdinalIgnoreCase)
-                        || stackResult.ContainsPart(partNumber))
+                    if (IsConflictingPart(stackResult, file, partType, partNumber))
                     {
                         continue;
                     }
@@ -135,6 +133,13 @@ namespace Emby.Naming.Video
                 stackResult.Parts.Add(partNumber, file);
                 break;
             }
+        }
+
+        private static bool IsConflictingPart(StackMetadata stackResult, FileSystemMetadata file, string partType, string partNumber)
+        {
+            return stackResult.IsDirectory != file.IsDirectory
+                || !string.Equals(partType, stackResult.PartType, StringComparison.OrdinalIgnoreCase)
+                || stackResult.ContainsPart(partNumber);
         }
 
         private sealed class StackMetadata
