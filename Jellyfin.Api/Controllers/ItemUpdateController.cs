@@ -312,39 +312,13 @@ public class ItemUpdateController : BaseJellyfinApiController
 
                 var previousSeasonOfficialRating = season.OfficialRating;
                 var previousSeasonCustomRating = season.CustomRating;
-                if (!season.LockedFields.Contains(MetadataField.OfficialRating))
-                {
-                    season.OfficialRating = GetPropagatedRating(season.OfficialRating, previousOfficialRating, request.OfficialRating);
-                }
-
-                season.CustomRating = GetPropagatedRating(season.CustomRating, previousCustomRating, request.CustomRating);
-
-                if (!season.LockedFields.Contains(MetadataField.Tags))
-                {
-                    season.Tags = season.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-
-                season.OnMetadataChanged();
-                await season.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+                await UpdateRatingsAndTagsAsync(season, new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags)).ConfigureAwait(false);
 
                 foreach (var ep in season.Children.OfType<Episode>())
                 {
                     ep.SeriesName = rseries.Name;
 
-                    if (!ep.LockedFields.Contains(MetadataField.OfficialRating))
-                    {
-                        ep.OfficialRating = GetPropagatedRating(ep.OfficialRating, previousSeasonOfficialRating, season.OfficialRating);
-                    }
-
-                    ep.CustomRating = GetPropagatedRating(ep.CustomRating, previousSeasonCustomRating, season.CustomRating);
-
-                    if (!ep.LockedFields.Contains(MetadataField.Tags))
-                    {
-                        ep.Tags = ep.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                    }
-
-                    ep.OnMetadataChanged();
-                    await ep.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+                    await UpdateRatingsAndTagsAsync(ep, new RatingTagChange(previousSeasonOfficialRating, season.OfficialRating, previousSeasonCustomRating, season.CustomRating, addedTags, removedTags)).ConfigureAwait(false);
                 }
             }
         }
@@ -354,40 +328,14 @@ public class ItemUpdateController : BaseJellyfinApiController
             {
                 ep.SeasonName = season.Name;
 
-                if (!ep.LockedFields.Contains(MetadataField.OfficialRating))
-                {
-                    ep.OfficialRating = GetPropagatedRating(ep.OfficialRating, previousOfficialRating, request.OfficialRating);
-                }
-
-                ep.CustomRating = GetPropagatedRating(ep.CustomRating, previousCustomRating, request.CustomRating);
-
-                if (!ep.LockedFields.Contains(MetadataField.Tags))
-                {
-                    ep.Tags = ep.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-
-                ep.OnMetadataChanged();
-                await ep.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+                await UpdateRatingsAndTagsAsync(ep, new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags)).ConfigureAwait(false);
             }
         }
         else if (item is MusicAlbum album)
         {
             foreach (BaseItem track in album.Children)
             {
-                if (!track.LockedFields.Contains(MetadataField.OfficialRating))
-                {
-                    track.OfficialRating = GetPropagatedRating(track.OfficialRating, previousOfficialRating, request.OfficialRating);
-                }
-
-                track.CustomRating = GetPropagatedRating(track.CustomRating, previousCustomRating, request.CustomRating);
-
-                if (!track.LockedFields.Contains(MetadataField.Tags))
-                {
-                    track.Tags = track.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-
-                track.OnMetadataChanged();
-                await track.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
+                await UpdateRatingsAndTagsAsync(track, new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags)).ConfigureAwait(false);
             }
         }
 
@@ -469,6 +417,24 @@ public class ItemUpdateController : BaseJellyfinApiController
                     break;
                 }
         }
+    }
+
+    private static async Task UpdateRatingsAndTagsAsync(BaseItem child, RatingTagChange change)
+    {
+        if (!child.LockedFields.Contains(MetadataField.OfficialRating))
+        {
+            child.OfficialRating = GetPropagatedRating(child.OfficialRating, change.PreviousOfficialRating, change.NewOfficialRating);
+        }
+
+        child.CustomRating = GetPropagatedRating(child.CustomRating, change.PreviousCustomRating, change.NewCustomRating);
+
+        if (!child.LockedFields.Contains(MetadataField.Tags))
+        {
+            child.Tags = child.Tags.Concat(change.AddedTags).Except(change.RemovedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+
+        child.OnMetadataChanged();
+        await child.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
     }
 
     private static bool IsContentTypeEditable(BaseItem item)
@@ -598,4 +564,6 @@ public class ItemUpdateController : BaseJellyfinApiController
 
         return list;
     }
+
+    private readonly record struct RatingTagChange(string? PreviousOfficialRating, string? NewOfficialRating, string? PreviousCustomRating, string? NewCustomRating, List<string> AddedTags, List<string> RemovedTags);
 }
