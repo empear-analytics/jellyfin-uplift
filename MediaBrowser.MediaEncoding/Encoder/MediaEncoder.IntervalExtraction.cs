@@ -230,6 +230,20 @@ namespace MediaBrowser.MediaEncoding.Encoder
             return new EncoderQuality(encoderQuality, encoderQualityOption);
         }
 
+        private void DeleteTargetDirectory(string targetDirectory)
+        {
+        // Cleanup temp folder here, because the targetDirectory is not returned and the cleanup for failed ffmpeg process is not possible for caller.
+        // Ideally the ffmpeg should not write any files if it fails, but it seems like it is not guaranteed.
+        try
+        {
+            Directory.Delete(targetDirectory, true);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to delete ffmpeg temp directory {TargetDirectory}", targetDirectory);
+        }
+        }
+
         private async Task<string> ExtractVideoImagesOnIntervalInternal(
             string inputArg,
             string filterParam,
@@ -347,16 +361,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
                 if (!ranToCompletion || processWrapper.ExitCode != 0)
                 {
-                    // Cleanup temp folder here, because the targetDirectory is not returned and the cleanup for failed ffmpeg process is not possible for caller.
-                    // Ideally the ffmpeg should not write any files if it fails, but it seems like it is not guaranteed.
-                    try
-                    {
-                        Directory.Delete(targetDirectory, true);
-                    }
-                    catch (Exception e)
-                    {
-                        _logger.LogError(e, "Failed to delete ffmpeg temp directory {TargetDirectory}", targetDirectory);
-                    }
+                    DeleteTargetDirectory(targetDirectory);
 
                     throw new FfmpegException(string.Format(CultureInfo.InvariantCulture, "ffmpeg image extraction failed for {0}", processDescription));
                 }
