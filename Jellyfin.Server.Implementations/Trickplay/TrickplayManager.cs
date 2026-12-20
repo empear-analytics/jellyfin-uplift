@@ -559,10 +559,7 @@ public partial class TrickplayManager : ITrickplayManager
                     throw new InvalidOperationException("Null or invalid directory from media encoder.");
                 }
 
-                var images = _fileSystem.GetFiles(imgTempDir, _trickplayImgExtensions, false, false)
-                    .Select(i => i.FullName)
-                    .OrderBy(i => i)
-                    .ToList();
+                var images = GetTrickplayImagePaths(imgTempDir);
 
                 // Create tiles
                 var trickplayInfo = CreateTiles(images, actualWidth, refresh.Options, outputDir.FullName);
@@ -582,6 +579,14 @@ public partial class TrickplayManager : ITrickplayManager
                 }
             }
         }
+    }
+
+    private List<string> GetTrickplayImagePaths(string imgTempDir)
+    {
+        return _fileSystem.GetFiles(imgTempDir, _trickplayImgExtensions, false, false)
+            .Select(i => i.FullName)
+            .OrderBy(i => i)
+            .ToList();
     }
 
     private async Task ImportExistingTrickplayTilesAsync(Video video, int width, TrickplayOptions options, FileInfo[] existingFiles)
