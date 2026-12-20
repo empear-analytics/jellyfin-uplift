@@ -1685,8 +1685,13 @@ expression.
    parameter and the captured locals.
 
 **Only when:** the lambda assigns no local of the enclosing method and is not `async`; it contains no
-`yield`; it has no `ref` or `out` capture; the new method has at most four parameters; the lambda is not
-an `Expression<...>` (expression trees take no block body, so it cannot be one). The lambda is still
+`yield`; it has no `ref` or `out` capture; the new method has at most four parameters; the lambda has
+exactly one parameter, captures no type parameter or local function of the enclosing method, and calls
+no mutating method on a captured struct (the helper would act on a copy); the call it is passed to is
+not an `IQueryable` or `Expression<...>` overload (refuse it; the lambda alone does not show which
+overload binds); the helper's return type is the type the lambda returned (`?` where the lambda
+returned `null` in a nullable-enabled file) and the downstream calls (`DistinctBy`, `Where`) keep
+their inferred element type. The lambda is still
 called exactly once per element and at the same time as before: a lazy `Select` stays lazy, because
 only the body moved.
 
@@ -1945,3 +1950,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-18 | Recipe XF (new): extract a block that writes locals read later and returns early from the method; result struct with a `Skipped` flag, `async` when the block awaits. | R7-026 `FFProbeVideoInfo.ProbeVideo`: Bumpy Road of 2 bumps that E, EH, XR, XL and P each left FLAT (the block assigns two locals and returns on two paths, with `await`). Compiled under warnings as errors and compared with the original on 30,000 random inputs (DVD, Blu-ray and plain branches, `await`, logged side effects, an exception at a random call): 0 failures. Measured 9.24 to 9.38. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-18 | Recipe D (amendment): copies that differ in a type and in the one method they call may merge into a generic helper that takes a `static` lambda for that call. | R7-142 `SqliteExtensions` (`TryGetBoolean`, `TryGetInt32`, `TryGetInt64`, `TryGetSingle`, `TryGetDouble`): 8.81 to 9.68 on a trial. Compared with the originals on 25,000 random database values (NULL, integers, reals, text, blobs) times the five methods, 125,000 comparisons of result, `out` value and exception type and message: 0 failures. Added by Claude Sonnet 5.5 (Claude Code task agent). |
 | 2026-12-20 | Recipe LL (new): lift the block body of a lambda that returns on every path into a private method, called as `i => Helper(i, ...)`. | `BaseDynamicImageProvider.GetStripCollageImagePaths` (9.38 to 9.68) and `DynamicImageProvider.GetItemsWithImages` (9.16 to 9.53): the branches sat inside a `Select` lambda, which E and ET do not reach. Compiled under warnings as errors and compared with the original on 25,000 random inputs times three shapes (captured local, derived return types with `DistinctBy`, exception at a random element): 75,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
+| 2026-12-20 | Recipe LL: *Only when* names the one-parameter limit, captured structs, `IQueryable`/`Expression` overloads, nullable return and the inferred element type. | Independent review of the first uses (`BaseDynamicImageProvider`, `DynamicImageProvider`): five gaps in the text, none in the commits. Wording only. |
