@@ -736,6 +736,14 @@ namespace MediaBrowser.Model.Entities
                 <= 854 when Height <= 480 => IsInterlaced ? "480i" : "480p",
                 // 960x544 (16:9 square pixel format)
                 <= 960 when Height <= 544 => IsInterlaced ? "540i" : "540p",
+                _ => GetHighResolutionText()
+            };
+        }
+
+        private string GetHighResolutionText()
+        {
+            return Width switch
+            {
                 // 1024x576 (16:9 square pixel format)
                 <= 1024 when Height <= 576 => IsInterlaced ? "576i" : "576p",
                 // 1280x720
