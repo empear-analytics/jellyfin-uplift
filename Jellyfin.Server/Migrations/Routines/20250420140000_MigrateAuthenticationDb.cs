@@ -109,39 +109,49 @@ namespace Jellyfin.Server.Migrations.Routines
                 var dateLastActivityStr = row.GetString(10);
                 _ = DateTime.TryParse(dateLastActivityStr, CultureInfo.InvariantCulture, out var dateLastActivity);
 
-                if (row.IsDBNull(6))
+                if (AddTokenRow(row, dbContext, dateCreated, dateLastActivity))
                 {
-                    dbContext.ApiKeys.Add(new ApiKey(row.GetString(3))
-                    {
-                        AccessToken = row.GetString(1),
-                        DateCreated = dateCreated,
-                        DateLastActivity = dateLastActivity
-                    });
-                }
-                else
-                {
-                    var userId = row.GetGuid(6);
-                    var user = _userManager.GetUserById(userId);
-                    if (user is null)
-                    {
-                        // User doesn't exist, don't bring over the device.
-                        continue;
-                    }
-
-                    dbContext.Devices.Add(new Device(
-                        userId,
-                        row.GetString(3),
-                        row.GetString(4),
-                        row.GetString(5),
-                        row.GetString(2))
-                    {
-                        AccessToken = row.GetString(1),
-                        IsActive = row.GetBoolean(8),
-                        DateCreated = dateCreated,
-                        DateLastActivity = dateLastActivity
-                    });
+                    continue;
                 }
             }
+        }
+
+        private bool AddTokenRow(SqliteDataReader row, JellyfinDbContext dbContext, DateTime dateCreated, DateTime dateLastActivity)
+        {
+            if (row.IsDBNull(6))
+            {
+                dbContext.ApiKeys.Add(new ApiKey(row.GetString(3))
+                {
+                    AccessToken = row.GetString(1),
+                    DateCreated = dateCreated,
+                    DateLastActivity = dateLastActivity
+                });
+            }
+            else
+            {
+                var userId = row.GetGuid(6);
+                var user = _userManager.GetUserById(userId);
+                if (user is null)
+                {
+                    // User doesn't exist, don't bring over the device.
+                    return true;
+                }
+
+                dbContext.Devices.Add(new Device(
+                    userId,
+                    row.GetString(3),
+                    row.GetString(4),
+                    row.GetString(5),
+                    row.GetString(2))
+                {
+                    AccessToken = row.GetString(1),
+                    IsActive = row.GetBoolean(8),
+                    DateCreated = dateCreated,
+                    DateLastActivity = dateLastActivity
+                });
+            }
+
+            return false;
         }
 
         private static void AddDeviceOptions(SqliteConnection connection, JellyfinDbContext dbContext)
