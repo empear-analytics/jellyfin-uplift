@@ -95,47 +95,13 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         var processedCount = 0;
         var totalItems = itemsWithData.Count;
 
-        var lookup = new LinkedChildLookup(pathToIdMap, allItemIds, linkedChildrenToAdd);
+        var linkedContext = new LinkedChildrenContext(pathToIdMap, allItemIds, linkedChildrenToAdd, videoTypes, totalItems);
 
         foreach (var item in itemsWithData)
         {
-            if (string.IsNullOrEmpty(item.Data))
-            {
-                continue;
-            }
-
-            if (processedCount > 0 && processedCount % ParseProgressLogStep == 0)
-            {
-                _logger.LogInformation("Processing LinkedChildren: {Processed}/{Total} items", processedCount, totalItems);
-            }
-
-            try
-            {
-                using var doc = JsonDocument.Parse(item.Data);
-
-                var isVideo = videoTypes.Contains(item.Type);
-
-                // Handle Video alternate versions
-                if (isVideo)
-                {
-                    ProcessVideoAlternateVersions(doc.RootElement, item.Id, pathToIdMap, allItemIds, linkedChildrenToAdd);
-                }
-
-                // Handle LinkedChildren (for containers and other items)
-                if (!doc.RootElement.TryGetProperty("LinkedChildren", out var linkedChildrenElement) || linkedChildrenElement.ValueKind != JsonValueKind.Array)
-                {
-                    processedCount++;
-                    continue;
-                }
-
-                droppedChildren = AddLinkedChildren(new LinkedChildSource(item.Id, item.Path, item.IsFolder, linkedChildrenElement), lookup, droppedChildren);
-
-                processedCount++;
-            }
-            catch (JsonException ex)
-            {
-                _logger.LogWarning(ex, "Failed to parse JSON for item {ItemId}", item.Id);
-            }
+            var counts = ProcessLinkedChildrenItem(new LinkedChildrenRow(item.Id, item.Data, item.Type, item.Path, item.IsFolder), linkedContext, new LinkedChildrenCounts(processedCount, droppedChildren));
+            processedCount = counts.Processed;
+            droppedChildren = counts.Dropped;
         }
 
         InsertLinkedChildren(context, linkedChildrenToAdd, playlistParentIds);
@@ -152,7 +118,53 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         CleanupOrphanedLinkedChildren(context);
     }
 
-    private int AddLinkedChildren(LinkedChildSource source, LinkedChildLookup lookup, int droppedChildren)
+    private LinkedChildrenCounts ProcessLinkedChildrenItem(LinkedChildrenRow row, LinkedChildrenContext context, LinkedChildrenCounts current)
+    {
+        var processedCount = current.Processed;
+        var droppedChildren = current.Dropped;
+
+        if (string.IsNullOrEmpty(row.Data))
+        {
+            return new LinkedChildrenCounts(processedCount, droppedChildren);
+        }
+
+        if (processedCount > 0 && processedCount % ParseProgressLogStep == 0)
+        {
+            _logger.LogInformation("Processing LinkedChildren: {Processed}/{Total} items", processedCount, context.TotalItems);
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(row.Data);
+
+            var isVideo = context.VideoTypes.Contains(row.Type);
+
+            // Handle Video alternate versions
+            if (isVideo)
+            {
+                ProcessVideoAlternateVersions(doc.RootElement, row.Id, context.PathToIdMap, context.AllItemIds, context.LinkedChildrenToAdd);
+            }
+
+            // Handle LinkedChildren (for containers and other items)
+            if (!doc.RootElement.TryGetProperty("LinkedChildren", out var linkedChildrenElement) || linkedChildrenElement.ValueKind != JsonValueKind.Array)
+            {
+                processedCount++;
+                return new LinkedChildrenCounts(processedCount, droppedChildren);
+            }
+
+            droppedChildren = AddLinkedChildren(new LinkedChildSource(row.Id, row.Path, row.IsFolder, linkedChildrenElement), context, droppedChildren);
+
+            processedCount++;
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(ex, "Failed to parse JSON for item {ItemId}", row.Id);
+        }
+
+        return new LinkedChildrenCounts(processedCount, droppedChildren);
+    }
+
+    private int AddLinkedChildren(LinkedChildSource source, LinkedChildrenContext lookup, int droppedChildren)
     {
         // Legacy entries may hold a path relative to the container that holds them, so the
         // container's own location has to be a real path, not a virtual one.
@@ -873,5 +885,9 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
 
     private readonly record struct LinkedChildSource(Guid ParentId, string? Path, bool IsFolder, JsonElement Element);
 
-    private readonly record struct LinkedChildLookup(Dictionary<string, Guid> PathToIdMap, HashSet<Guid> AllItemIds, List<LinkedChildEntity> LinkedChildrenToAdd);
+    private readonly record struct LinkedChildrenContext(Dictionary<string, Guid> PathToIdMap, HashSet<Guid> AllItemIds, List<LinkedChildEntity> LinkedChildrenToAdd, string[] VideoTypes, int TotalItems);
+
+    private readonly record struct LinkedChildrenRow(Guid Id, string? Data, string Type, string? Path, bool IsFolder);
+
+    private readonly record struct LinkedChildrenCounts(int Processed, int Dropped);
 }
