@@ -132,7 +132,7 @@ namespace Emby.Naming.Video
 
             var folderName = Path.GetFileName(Path.GetDirectoryName(videos[0].Files[0].Path.AsSpan()));
 
-            if (folderName.Length <= 1 || !HaveSameYear(videos))
+            if (IsFolderNameUnusable(folderName, videos))
             {
                 return videos;
             }
@@ -161,6 +161,11 @@ namespace Emby.Naming.Video
             var organized = OrganizeAlternateVersions(videos, primary, folderName.ToString());
 
             return [organized];
+        }
+
+        private static bool IsFolderNameUnusable(ReadOnlySpan<char> folderName, List<VideoInfo> videos)
+        {
+            return folderName.Length <= 1 || !HaveSameYear(videos);
         }
 
         private static bool HaveSameYear(IReadOnlyList<VideoInfo> videos)
