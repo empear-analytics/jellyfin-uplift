@@ -430,22 +430,19 @@ public class SearchManager : ISearchManager
             AddIfMissing(includeItemTypes, BaseItemKind.MusicGenre);
         }
 
-        if (query.IncludePeople && IsEmptyOrContains(includeItemTypes, BaseItemKind.Person))
-        {
-            AddIfMissing(includeItemTypes, BaseItemKind.Person);
-        }
-
-        if (query.IncludeStudios && IsEmptyOrContains(includeItemTypes, BaseItemKind.Studio))
-        {
-            AddIfMissing(includeItemTypes, BaseItemKind.Studio);
-        }
-
-        if (query.IncludeArtists && IsEmptyOrContains(includeItemTypes, BaseItemKind.MusicArtist))
-        {
-            AddIfMissing(includeItemTypes, BaseItemKind.MusicArtist);
-        }
+        AddIncludedType(includeItemTypes, query.IncludePeople, BaseItemKind.Person);
+        AddIncludedType(includeItemTypes, query.IncludeStudios, BaseItemKind.Studio);
+        AddIncludedType(includeItemTypes, query.IncludeArtists, BaseItemKind.MusicArtist);
 
         return includeItemTypes;
+    }
+
+    private static void AddIncludedType(List<BaseItemKind> includeItemTypes, bool include, BaseItemKind kind)
+    {
+        if (include && IsEmptyOrContains(includeItemTypes, kind))
+        {
+            AddIfMissing(includeItemTypes, kind);
+        }
     }
 
     private static bool IsEmptyOrContains(List<BaseItemKind> list, BaseItemKind value)
