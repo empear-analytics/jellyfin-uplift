@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -130,7 +131,7 @@ public class CollectionPostScanTask : ILibraryPostScanTask
     {
         foreach (var m in movies)
         {
-            if (m is Movie movie && !string.IsNullOrEmpty(movie.CollectionName) && !movie.PrimaryVersionId.HasValue)
+            if (IsCollectedPrimaryMovie(m, out var movie))
             {
                 if (collectionNameMoviesMap.TryGetValue(movie.CollectionName, out var movieList))
                 {
@@ -164,5 +165,11 @@ public class CollectionPostScanTask : ILibraryPostScanTask
         {
             await _collectionManager.AddToCollectionAsync(boxSet.Id, movieIds).ConfigureAwait(false);
         }
+    }
+
+    private static bool IsCollectedPrimaryMovie(BaseItem m, [NotNullWhen(true)] out Movie? movie)
+    {
+        movie = m as Movie;
+        return movie is not null && !string.IsNullOrEmpty(movie.CollectionName) && !movie.PrimaryVersionId.HasValue;
     }
 }
