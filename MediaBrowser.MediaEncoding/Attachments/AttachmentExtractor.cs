@@ -217,22 +217,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 {
                     failed = true;
 
-                    foreach (var path in missingPaths)
-                    {
-                        if (!File.Exists(path))
-                        {
-                            continue;
-                        }
-
-                        try
-                        {
-                            _fileSystem.DeleteFile(path);
-                        }
-                        catch (IOException ex)
-                        {
-                            _logger.LogError(ex, "Error deleting extracted attachment {Path}", path);
-                        }
-                    }
+                    DeleteExtractedFiles(missingPaths);
                 }
 
                 if (!failed && missingPaths.Exists(p => !File.Exists(p)))
@@ -249,6 +234,26 @@ namespace MediaBrowser.MediaEncoding.Attachments
                 }
 
                 _logger.LogInformation("ffmpeg attachment extraction completed for {InputPath} to {OutputPath}", inputPath, outputFolder);
+            }
+        }
+
+        private void DeleteExtractedFiles(List<string> missingPaths)
+        {
+            foreach (var path in missingPaths)
+            {
+                if (!File.Exists(path))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    _fileSystem.DeleteFile(path);
+                }
+                catch (IOException ex)
+                {
+                    _logger.LogError(ex, "Error deleting extracted attachment {Path}", path);
+                }
             }
         }
 
