@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using Jellyfin.Data;
@@ -37,42 +38,14 @@ namespace Emby.Server.Implementations.TV
         {
             var user = query.User;
 
-            string? presentationUniqueKey = null;
-            if (!query.SeriesId.IsNullOrEmpty())
-            {
-                if (_libraryManager.GetItemById(query.SeriesId.Value) is Series series)
-                {
-                    presentationUniqueKey = GetUniqueSeriesKey(series);
-                }
-            }
+            var presentationUniqueKey = GetSeriesPresentationKey(query);
 
             if (!string.IsNullOrEmpty(presentationUniqueKey))
             {
                 return GetNextUpBatched(query, user, [presentationUniqueKey], options);
             }
 
-            BaseItem[] parents;
-
-            if (query.ParentId.HasValue)
-            {
-                var parent = _libraryManager.GetItemById(query.ParentId.Value);
-
-                if (parent is not null)
-                {
-                    parents = [parent];
-                }
-                else
-                {
-                    parents = [];
-                }
-            }
-            else
-            {
-                parents = _libraryManager.GetUserRootFolder().GetChildren(user, true)
-                   .Where(i => i is Folder)
-                   .Where(i => !user.GetPreferenceValues<Guid>(PreferenceKind.LatestItemExcludes).Contains(i.Id))
-                   .ToArray();
-            }
+            var parents = GetNextUpParents(query, user);
 
             return GetNextUp(query, parents, options);
         }
@@ -107,6 +80,48 @@ namespace Emby.Server.Implementations.TV
             return GetNextUpBatched(request, user, nextUpSeriesKeys, options);
         }
 
+        private string? GetSeriesPresentationKey(NextUpQuery query)
+        {
+            string? presentationUniqueKey = null;
+            if (!query.SeriesId.IsNullOrEmpty())
+            {
+                if (_libraryManager.GetItemById(query.SeriesId.Value) is Series series)
+                {
+                    presentationUniqueKey = GetUniqueSeriesKey(series);
+                }
+            }
+
+            return presentationUniqueKey;
+        }
+
+        private BaseItem[] GetNextUpParents(NextUpQuery query, User user)
+        {
+            BaseItem[] parents;
+
+            if (query.ParentId.HasValue)
+            {
+                var parent = _libraryManager.GetItemById(query.ParentId.Value);
+
+                if (parent is not null)
+                {
+                    parents = [parent];
+                }
+                else
+                {
+                    parents = [];
+                }
+            }
+            else
+            {
+                parents = _libraryManager.GetUserRootFolder().GetChildren(user, true)
+                   .Where(i => i is Folder)
+                   .Where(i => !user.GetPreferenceValues<Guid>(PreferenceKind.LatestItemExcludes).Contains(i.Id))
+                   .ToArray();
+            }
+
+            return parents;
+        }
+
         private QueryResult<BaseItem> GetNextUpBatched(NextUpQuery request, User user, IReadOnlyList<string> seriesKeys, DtoOptions dtoOptions)
         {
             if (seriesKeys.Count == 0)
@@ -133,41 +148,16 @@ namespace Emby.Server.Implementations.TV
                     continue;
                 }
 
-                var nextEpisode = DetermineNextEpisode(result, user, includeSpecials, request.EnableResumable, false);
+                var nextEpisode = DetermineNextEpisode(new NextUpSubject(result, user), includeSpecials, request.EnableResumable, false);
 
                 if (nextEpisode is not null)
                 {
-                    // The last played date and the version that was actually played live on the version item's user data
-                    // The played state propagated to the sibling versions carries no date
-                    var (playedVersion, lastPlayedDate) = GetMostRecentlyPlayedVersion(result.LastWatched, user);
-                    nextEpisode = GetPreferredVersion(nextEpisode, result.LastWatched, playedVersion);
-
-                    DateTime lastWatchedDate = DateTime.MinValue;
-                    if (result.LastWatched is not null)
-                    {
-                        lastWatchedDate = lastPlayedDate ?? DateTime.MinValue.AddDays(1);
-                    }
-
-                    nextUpList.Add((lastWatchedDate, nextEpisode));
+                    AddNextUpEntry(nextUpList, nextEpisode, result.LastWatched, user);
                 }
 
                 if (includeRewatching)
                 {
-                    var nextPlayedEpisode = DetermineNextEpisodeForRewatching(result, user, includeSpecials);
-
-                    if (nextPlayedEpisode is not null)
-                    {
-                        var (playedVersion, lastPlayedDate) = GetMostRecentlyPlayedVersion(result.LastWatchedForRewatching, user);
-                        nextPlayedEpisode = GetPreferredVersion(nextPlayedEpisode, result.LastWatchedForRewatching, playedVersion);
-
-                        DateTime rewatchLastWatchedDate = DateTime.MinValue;
-                        if (result.LastWatchedForRewatching is not null)
-                        {
-                            rewatchLastWatchedDate = lastPlayedDate ?? DateTime.MinValue.AddDays(1);
-                        }
-
-                        nextUpList.Add((rewatchLastWatchedDate, nextPlayedEpisode));
-                    }
+                    AddRewatchingEntry(nextUpList, result, user, includeSpecials);
                 }
             }
 
@@ -178,65 +168,125 @@ namespace Emby.Server.Implementations.TV
             return GetResult(sortedEpisodes, request);
         }
 
-        private Episode? DetermineNextEpisode(
+        private void AddRewatchingEntry(
+            List<(DateTime LastWatchedDate, Episode Episode)> nextUpList,
             MediaBrowser.Controller.Persistence.NextUpEpisodeBatchResult result,
             User user,
+            bool includeSpecials)
+        {
+            var nextPlayedEpisode = DetermineNextEpisodeForRewatching(result, user, includeSpecials);
+
+            if (nextPlayedEpisode is not null)
+            {
+                AddNextUpEntry(nextUpList, nextPlayedEpisode, result.LastWatchedForRewatching, user);
+            }
+        }
+
+        private void AddNextUpEntry(List<(DateTime LastWatchedDate, Episode Episode)> nextUpList, Episode nextEpisode, BaseItem? lastWatched, User user)
+        {
+            // The last played date and the version that was actually played live on the version item's user data
+            // The played state propagated to the sibling versions carries no date
+            var (playedVersion, lastPlayedDate) = GetMostRecentlyPlayedVersion(lastWatched, user);
+            nextEpisode = GetPreferredVersion(nextEpisode, lastWatched, playedVersion);
+
+            DateTime lastWatchedDate = DateTime.MinValue;
+            if (lastWatched is not null)
+            {
+                lastWatchedDate = lastPlayedDate ?? DateTime.MinValue.AddDays(1);
+            }
+
+            nextUpList.Add((lastWatchedDate, nextEpisode));
+        }
+
+        private Episode? DetermineNextEpisode(
+            NextUpSubject subject,
             bool includeSpecials,
             bool includeResumable,
             bool includePlayed)
         {
-            var nextEpisode = (includePlayed ? result.NextPlayedForRewatching : result.NextUp) as Episode;
-            var lastWatchedEpisode = (includePlayed ? result.LastWatchedForRewatching : result.LastWatched) as Episode;
+            var nextEpisode = (includePlayed ? subject.Result.NextPlayedForRewatching : subject.Result.NextUp) as Episode;
+            var lastWatchedEpisode = (includePlayed ? subject.Result.LastWatchedForRewatching : subject.Result.LastWatched) as Episode;
 
-            if (includeSpecials && result.Specials?.Count > 0)
+            if (includeSpecials && subject.Result.Specials?.Count > 0)
             {
-                var consideredEpisodes = result.Specials
-                    .Cast<Episode>()
-                    .Where(episode => episode.AirsBeforeSeasonNumber is not null || episode.AirsAfterSeasonNumber is not null)
-                    .ToList();
-
-                if (lastWatchedEpisode is not null)
-                {
-                    consideredEpisodes.Add(lastWatchedEpisode);
-                }
-
-                if (nextEpisode is not null)
-                {
-                    consideredEpisodes.Add(nextEpisode);
-                }
+                var consideredEpisodes = GetConsideredEpisodes(subject.Result.Specials, lastWatchedEpisode, nextEpisode);
 
                 if (consideredEpisodes.Count > 0)
                 {
-                    var sortedEpisodes = _libraryManager.Sort(consideredEpisodes, user, [(ItemSortBy.AiredEpisodeOrder, SortOrder.Ascending)])
-                        .Cast<Episode>();
-
-                    if (lastWatchedEpisode is not null)
-                    {
-                        sortedEpisodes = sortedEpisodes.SkipWhile(episode => !episode.Id.Equals(lastWatchedEpisode.Id)).Skip(1);
-                    }
-
-                    if (!includePlayed)
-                    {
-                        sortedEpisodes = sortedEpisodes.Where(episode => _userDataManager.GetUserData(user, episode) is not { Played: true });
-                    }
-
-                    nextEpisode = sortedEpisodes.FirstOrDefault();
+                    nextEpisode = GetNextEpisodeInAiredOrder(consideredEpisodes, subject.User, lastWatchedEpisode, includePlayed);
                 }
             }
 
-            if (nextEpisode is not null && !includeResumable)
+            if (IsSuppressedByResumeProgress(nextEpisode, subject.User, includeResumable))
             {
-                // The resume progress may live on an alternate version
-                foreach (var version in nextEpisode.GetAllVersions())
-                {
-                    if (_userDataManager.GetUserData(user, version)?.PlaybackPositionTicks > 0)
-                    {
-                        return null;
-                    }
-                }
+                return null;
             }
 
             return nextEpisode;
+        }
+
+        private bool IsSuppressedByResumeProgress([NotNullWhen(true)] Episode? nextEpisode, User user, bool includeResumable)
+        {
+            return nextEpisode is not null && !includeResumable && HasResumeProgress(nextEpisode, user);
+        }
+
+        private bool HasResumeProgress(Episode nextEpisode, User user)
+        {
+            // The resume progress may live on an alternate version
+            foreach (var version in nextEpisode.GetAllVersions())
+            {
+                if (_userDataManager.GetUserData(user, version)?.PlaybackPositionTicks > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static List<Episode> GetConsideredEpisodes(
+            IReadOnlyList<BaseItem> specials,
+            Episode? lastWatchedEpisode,
+            Episode? nextEpisode)
+        {
+            var consideredEpisodes = specials
+                .Cast<Episode>()
+                .Where(episode => episode.AirsBeforeSeasonNumber is not null || episode.AirsAfterSeasonNumber is not null)
+                .ToList();
+
+            if (lastWatchedEpisode is not null)
+            {
+                consideredEpisodes.Add(lastWatchedEpisode);
+            }
+
+            if (nextEpisode is not null)
+            {
+                consideredEpisodes.Add(nextEpisode);
+            }
+
+            return consideredEpisodes;
+        }
+
+        private Episode? GetNextEpisodeInAiredOrder(
+            List<Episode> consideredEpisodes,
+            User user,
+            Episode? lastWatchedEpisode,
+            bool includePlayed)
+        {
+            var sortedEpisodes = _libraryManager.Sort(consideredEpisodes, user, [(ItemSortBy.AiredEpisodeOrder, SortOrder.Ascending)])
+                .Cast<Episode>();
+
+            if (lastWatchedEpisode is not null)
+            {
+                sortedEpisodes = sortedEpisodes.SkipWhile(episode => !episode.Id.Equals(lastWatchedEpisode.Id)).Skip(1);
+            }
+
+            if (!includePlayed)
+            {
+                sortedEpisodes = sortedEpisodes.Where(episode => _userDataManager.GetUserData(user, episode) is not { Played: true });
+            }
+
+            return sortedEpisodes.FirstOrDefault();
         }
 
         private Episode? DetermineNextEpisodeForRewatching(
@@ -244,7 +294,7 @@ namespace Emby.Server.Implementations.TV
             User user,
             bool includeSpecials)
         {
-            return DetermineNextEpisode(result, user, includeSpecials, includeResumable: false, includePlayed: true);
+            return DetermineNextEpisode(new NextUpSubject(result, user), includeSpecials, includeResumable: false, includePlayed: true);
         }
 
         /// <summary>
@@ -284,9 +334,7 @@ namespace Emby.Server.Implementations.TV
         private Episode GetPreferredVersion(Episode nextEpisode, BaseItem? lastWatched, Video? playedVersion)
         {
             // No version preference, or the primary was played
-            if (lastWatched is not Video lastWatchedVideo
-                || playedVersion is null
-                || !playedVersion.PrimaryVersionId.HasValue)
+            if (HasNoVersionPreference(lastWatched, playedVersion, out var lastWatchedVideo))
             {
                 return nextEpisode;
             }
@@ -304,15 +352,32 @@ namespace Emby.Server.Implementations.TV
             var matchingSource = nextEpisode.GetMediaSources(false)
                 .FirstOrDefault(source => string.Equals(source.Name, playedVersionName, StringComparison.OrdinalIgnoreCase));
 
-            if (matchingSource is not null
-                && Guid.TryParse(matchingSource.Id, out var matchingId)
-                && !matchingId.Equals(nextEpisode.Id)
+            if (IsOtherVersionOf(nextEpisode, matchingSource, out var matchingId)
                 && _libraryManager.GetItemById<Episode>(matchingId) is { } matchingVersion)
             {
                 return matchingVersion;
             }
 
             return nextEpisode;
+        }
+
+        private static bool HasNoVersionPreference(
+            BaseItem? lastWatched,
+            [NotNullWhen(false)] Video? playedVersion,
+            [NotNullWhen(false)] out Video? lastWatchedVideo)
+        {
+            lastWatchedVideo = lastWatched as Video;
+            return lastWatchedVideo is null
+                || playedVersion is null
+                || !playedVersion.PrimaryVersionId.HasValue;
+        }
+
+        private static bool IsOtherVersionOf(Episode nextEpisode, MediaBrowser.Model.Dto.MediaSourceInfo? matchingSource, out Guid matchingId)
+        {
+            matchingId = default;
+            return matchingSource is not null
+                && Guid.TryParse(matchingSource.Id, out matchingId)
+                && !matchingId.Equals(nextEpisode.Id);
         }
 
         private static string GetUniqueSeriesKey(Series series)
@@ -346,5 +411,7 @@ namespace Emby.Server.Implementations.TV
                 totalCount,
                 items.ToArray());
         }
+
+        private readonly record struct NextUpSubject(MediaBrowser.Controller.Persistence.NextUpEpisodeBatchResult Result, User User);
     }
 }
