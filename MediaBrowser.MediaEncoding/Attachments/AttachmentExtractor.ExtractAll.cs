@@ -173,38 +173,7 @@ namespace MediaBrowser.MediaEncoding.Attachments
                     inputPath,
                     hasVideoOrAudioStream ? "-t 0 -f null null" : string.Empty);
 
-                int exitCode;
-
-                using (var process = new Process
-                {
-                    StartInfo = new ProcessStartInfo
-                    {
-                        Arguments = processArgs,
-                        FileName = _mediaEncoder.EncoderPath,
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        WindowStyle = ProcessWindowStyle.Hidden,
-                        WorkingDirectory = outputFolder,
-                        ErrorDialog = false
-                    },
-                    EnableRaisingEvents = true
-                })
-                {
-                    _logger.LogInformation("{File} {Arguments}", process.StartInfo.FileName, process.StartInfo.Arguments);
-
-                    process.Start();
-
-                    try
-                    {
-                        await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-                        exitCode = process.ExitCode;
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        process.Kill(true);
-                        exitCode = -1;
-                    }
-                }
+                var exitCode = await RunFfmpegInFolderAsync(processArgs, outputFolder, cancellationToken).ConfigureAwait(false);
 
                 var failed = DeleteOutputFolderOnFailure(outputFolder, exitCode, hasVideoOrAudioStream);
 
