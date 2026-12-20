@@ -243,21 +243,7 @@ namespace Jellyfin.Server
                     throw;
                 }
 
-                if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
-                {
-                    await appHost.RunStartupTasksAsync().ConfigureAwait(false);
-                    _logger.LogInformation("Startup complete {Time:g}", Stopwatch.GetElapsedTime(_startTimestamp));
-
-                    try
-                    {
-                        await _jellyfinHost.WaitForShutdownAsync().ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        // A hosted service that throws or times out while stopping must not cancel a pending restart.
-                        _logger.LogError(ex, "Failure while stopping the server");
-                    }
-                }
+                await RunUntilShutdownAsync(appHost, options, _jellyfinHost).ConfigureAwait(false);
 
                 _restartOnShutdown = appHost.ShouldRestart;
                 _restoreFromBackup = appHost.RestoreBackupPath;
@@ -280,6 +266,25 @@ namespace Jellyfin.Server
                 _appHost = null;
                 _jellyfinHost?.Dispose();
                 _jellyfinHost = null;
+            }
+        }
+
+        private static async Task RunUntilShutdownAsync(CoreAppHost appHost, StartupOptions options, IHost jellyfinHost)
+        {
+            if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
+            {
+                await appHost.RunStartupTasksAsync().ConfigureAwait(false);
+                _logger.LogInformation("Startup complete {Time:g}", Stopwatch.GetElapsedTime(_startTimestamp));
+
+                try
+                {
+                    await jellyfinHost.WaitForShutdownAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    // A hosted service that throws or times out while stopping must not cancel a pending restart.
+                    _logger.LogError(ex, "Failure while stopping the server");
+                }
             }
         }
 
