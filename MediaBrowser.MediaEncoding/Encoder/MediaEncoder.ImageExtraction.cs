@@ -138,6 +138,27 @@ namespace MediaBrowser.MediaEncoding.Encoder
             return enableHdrExtraction;
         }
 
+        private Process CreateFfmpegProcess(string args)
+        {
+            var process = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    FileName = _ffmpegPath,
+                    Arguments = args,
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    ErrorDialog = false,
+                },
+                EnableRaisingEvents = true
+            };
+
+            _logger.LogDebug("{ProcessFileName} {ProcessArguments}", process.StartInfo.FileName, process.StartInfo.Arguments);
+
+            return process;
+        }
+
         private async Task<string> ExtractImageInternal(
             string inputPath,
             string container,
@@ -221,21 +242,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 }
             }
 
-            var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-                    FileName = _ffmpegPath,
-                    Arguments = args,
-                    WindowStyle = ProcessWindowStyle.Hidden,
-                    ErrorDialog = false,
-                },
-                EnableRaisingEvents = true
-            };
-
-            _logger.LogDebug("{ProcessFileName} {ProcessArguments}", process.StartInfo.FileName, process.StartInfo.Arguments);
+            var process = CreateFfmpegProcess(args);
 
             using (var processWrapper = new ProcessWrapper(process, this))
             {
