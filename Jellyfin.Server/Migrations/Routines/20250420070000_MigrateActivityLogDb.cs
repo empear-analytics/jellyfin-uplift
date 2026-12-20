@@ -122,20 +122,7 @@ namespace Jellyfin.Server.Migrations.Routines
                         LogSeverity = severity
                     };
 
-                    if (entry.TryGetString(2, out var result))
-                    {
-                        newEntry.Overview = result;
-                    }
-
-                    if (entry.TryGetString(3, out result))
-                    {
-                        newEntry.ShortOverview = result;
-                    }
-
-                    if (entry.TryGetString(5, out result))
-                    {
-                        newEntry.ItemId = result;
-                    }
+                    ApplyOverviews(newEntry, entry);
 
                     newEntries.Add(newEntry);
                 }
@@ -144,6 +131,29 @@ namespace Jellyfin.Server.Migrations.Routines
                 dbContext.SaveChanges();
             }
 
+            RenameLegacyDatabase(dataPath);
+        }
+
+        private static void ApplyOverviews(ActivityLog newEntry, SqliteDataReader entry)
+        {
+            if (entry.TryGetString(2, out var result))
+            {
+                newEntry.Overview = result;
+            }
+
+            if (entry.TryGetString(3, out result))
+            {
+                newEntry.ShortOverview = result;
+            }
+
+            if (entry.TryGetString(5, out result))
+            {
+                newEntry.ItemId = result;
+            }
+        }
+
+        private void RenameLegacyDatabase(string dataPath)
+        {
             try
             {
                 File.Move(Path.Combine(dataPath, DbFilename), Path.Combine(dataPath, DbFilename + ".old"));
