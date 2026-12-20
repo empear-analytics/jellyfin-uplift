@@ -78,34 +78,7 @@ public class PlaystateController : BaseJellyfinApiController
         [FromRoute, Required] Guid itemId,
         [FromQuery, ModelBinder(typeof(LegacyDateTimeModelBinder))] DateTime? datePlayed)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        var user = _userManager.GetUserById(userId.Value);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        var item = _libraryManager.GetItemById<BaseItem>(itemId, user);
-        if (item is null)
-        {
-            return NotFound();
-        }
-
-        var session = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext, userId).ConfigureAwait(false);
-
-        var dto = UpdatePlayedStatus(user, item, true, datePlayed);
-        foreach (var additionalUserInfo in session.AdditionalUsers)
-        {
-            var additionalUser = _userManager.GetUserById(additionalUserInfo.UserId);
-            if (additionalUser is null)
-            {
-                return NotFound();
-            }
-
-            UpdatePlayedStatus(additionalUser, item, true, datePlayed);
-        }
-
-        return dto;
+        return await UpdatePlayedStatusForSessionUsers(userId, itemId, true, datePlayed).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -144,34 +117,7 @@ public class PlaystateController : BaseJellyfinApiController
         [FromQuery] Guid? userId,
         [FromRoute, Required] Guid itemId)
     {
-        userId = RequestHelpers.GetUserId(User, userId);
-        var user = _userManager.GetUserById(userId.Value);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        var item = _libraryManager.GetItemById<BaseItem>(itemId, user);
-        if (item is null)
-        {
-            return NotFound();
-        }
-
-        var session = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext, userId).ConfigureAwait(false);
-
-        var dto = UpdatePlayedStatus(user, item, false, null);
-        foreach (var additionalUserInfo in session.AdditionalUsers)
-        {
-            var additionalUser = _userManager.GetUserById(additionalUserInfo.UserId);
-            if (additionalUser is null)
-            {
-                return NotFound();
-            }
-
-            UpdatePlayedStatus(additionalUser, item, false, null);
-        }
-
-        return dto;
+        return await UpdatePlayedStatusForSessionUsers(userId, itemId, false, null).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -536,5 +482,37 @@ public class PlaystateController : BaseJellyfinApiController
         }
 
         return method;
+    }
+
+    private async Task<ActionResult<UserItemDataDto?>> UpdatePlayedStatusForSessionUsers(Guid? userId, Guid itemId, bool wasPlayed, DateTime? datePlayed)
+    {
+        userId = RequestHelpers.GetUserId(User, userId);
+        var user = _userManager.GetUserById(userId.Value);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var item = _libraryManager.GetItemById<BaseItem>(itemId, user);
+        if (item is null)
+        {
+            return NotFound();
+        }
+
+        var session = await RequestHelpers.GetSession(_sessionManager, _userManager, HttpContext, userId).ConfigureAwait(false);
+
+        var dto = UpdatePlayedStatus(user, item, wasPlayed, datePlayed);
+        foreach (var additionalUserInfo in session.AdditionalUsers)
+        {
+            var additionalUser = _userManager.GetUserById(additionalUserInfo.UserId);
+            if (additionalUser is null)
+            {
+                return NotFound();
+            }
+
+            UpdatePlayedStatus(additionalUser, item, wasPlayed, datePlayed);
+        }
+
+        return dto;
     }
 }
