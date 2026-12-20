@@ -100,74 +100,74 @@ namespace Jellyfin.Server.Migrations.Routines
 
         private void AddAuthenticatedDevices(SqliteConnection connection, JellyfinDbContext dbContext)
         {
-        var authenticatedDevices = connection.Query("SELECT * FROM Tokens");
+            var authenticatedDevices = connection.Query("SELECT * FROM Tokens");
 
-        foreach (var row in authenticatedDevices)
-        {
-            var dateCreatedStr = row.GetString(9);
-            _ = DateTime.TryParse(dateCreatedStr, CultureInfo.InvariantCulture, out var dateCreated);
-            var dateLastActivityStr = row.GetString(10);
-            _ = DateTime.TryParse(dateLastActivityStr, CultureInfo.InvariantCulture, out var dateLastActivity);
+            foreach (var row in authenticatedDevices)
+            {
+                var dateCreatedStr = row.GetString(9);
+                _ = DateTime.TryParse(dateCreatedStr, CultureInfo.InvariantCulture, out var dateCreated);
+                var dateLastActivityStr = row.GetString(10);
+                _ = DateTime.TryParse(dateLastActivityStr, CultureInfo.InvariantCulture, out var dateLastActivity);
 
-            if (row.IsDBNull(6))
-            {
-                dbContext.ApiKeys.Add(new ApiKey(row.GetString(3))
+                if (row.IsDBNull(6))
                 {
-                    AccessToken = row.GetString(1),
-                    DateCreated = dateCreated,
-                    DateLastActivity = dateLastActivity
-                });
-            }
-            else
-            {
-                var userId = row.GetGuid(6);
-                var user = _userManager.GetUserById(userId);
-                if (user is null)
-                {
-                    // User doesn't exist, don't bring over the device.
-                    continue;
+                    dbContext.ApiKeys.Add(new ApiKey(row.GetString(3))
+                    {
+                        AccessToken = row.GetString(1),
+                        DateCreated = dateCreated,
+                        DateLastActivity = dateLastActivity
+                    });
                 }
-
-                dbContext.Devices.Add(new Device(
-                    userId,
-                    row.GetString(3),
-                    row.GetString(4),
-                    row.GetString(5),
-                    row.GetString(2))
+                else
                 {
-                    AccessToken = row.GetString(1),
-                    IsActive = row.GetBoolean(8),
-                    DateCreated = dateCreated,
-                    DateLastActivity = dateLastActivity
-                });
+                    var userId = row.GetGuid(6);
+                    var user = _userManager.GetUserById(userId);
+                    if (user is null)
+                    {
+                        // User doesn't exist, don't bring over the device.
+                        continue;
+                    }
+
+                    dbContext.Devices.Add(new Device(
+                        userId,
+                        row.GetString(3),
+                        row.GetString(4),
+                        row.GetString(5),
+                        row.GetString(2))
+                    {
+                        AccessToken = row.GetString(1),
+                        IsActive = row.GetBoolean(8),
+                        DateCreated = dateCreated,
+                        DateLastActivity = dateLastActivity
+                    });
+                }
             }
-        }
         }
 
         private static void AddDeviceOptions(SqliteConnection connection, JellyfinDbContext dbContext)
         {
-        var deviceOptions = connection.Query("SELECT * FROM Devices");
-        var deviceIds = new HashSet<string>();
-        foreach (var row in deviceOptions)
-        {
-            if (row.IsDBNull(2))
+            var deviceOptions = connection.Query("SELECT * FROM Devices");
+            var deviceIds = new HashSet<string>();
+            foreach (var row in deviceOptions)
             {
-                continue;
+                if (row.IsDBNull(2))
+                {
+                    continue;
+                }
+
+                var deviceId = row.GetString(2);
+                if (deviceIds.Contains(deviceId))
+                {
+                    continue;
+                }
+
+                deviceIds.Add(deviceId);
+
+                dbContext.DeviceOptions.Add(new DeviceOptions(deviceId)
+                {
+                    CustomName = row.IsDBNull(1) ? null : row.GetString(1)
+                });
             }
-
-            var deviceId = row.GetString(2);
-            if (deviceIds.Contains(deviceId))
-            {
-                continue;
-            }
-
-            deviceIds.Add(deviceId);
-
-            dbContext.DeviceOptions.Add(new DeviceOptions(deviceId)
-            {
-                CustomName = row.IsDBNull(1) ? null : row.GetString(1)
-            });
-        }
         }
     }
 }
