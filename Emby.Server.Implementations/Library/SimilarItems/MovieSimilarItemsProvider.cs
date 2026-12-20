@@ -135,14 +135,7 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
             var sourceIds = sourceItems.Select(i => i.Id).ToList();
             var perSourceScores = await ComputeBatchScoresAsync(sourceIds, context, cancellationToken).ConfigureAwait(false);
 
-            var allCandidateIds = new HashSet<Guid>();
-            foreach (var (_, scores) in perSourceScores)
-            {
-                allCandidateIds.UnionWith(
-                    scores.OrderByDescending(kvp => kvp.Value)
-                        .Take(limit * 3)
-                        .Select(kvp => kvp.Key));
-            }
+            var allCandidateIds = CollectTopCandidateIds(perSourceScores, limit);
 
             var result = new Dictionary<Guid, IReadOnlyList<BaseItemDto>>();
             if (allCandidateIds.Count == 0)
@@ -229,6 +222,20 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
 
             return result;
         }
+    }
+
+    private static HashSet<Guid> CollectTopCandidateIds(Dictionary<Guid, Dictionary<Guid, int>> perSourceScores, int limit)
+    {
+        var allCandidateIds = new HashSet<Guid>();
+        foreach (var (_, scores) in perSourceScores)
+        {
+            allCandidateIds.UnionWith(
+                scores.OrderByDescending(kvp => kvp.Value)
+                    .Take(limit * 3)
+                    .Select(kvp => kvp.Key));
+        }
+
+        return allCandidateIds;
     }
 
     private static void SplitBySource(Dictionary<Guid, List<Guid>> perSourceOrderedIds, Dictionary<Guid, BaseItemDto?> entitiesById, Dictionary<Guid, IReadOnlyList<BaseItemDto>> result)
