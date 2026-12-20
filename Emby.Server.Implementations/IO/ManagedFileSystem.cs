@@ -198,15 +198,20 @@ namespace Emby.Server.Implementations.IO
             }
             else
             {
-                var fileInfo = new DirectoryInfo(path);
-
-                if (fileInfo.Exists)
-                {
-                    return GetFileSystemMetadata(fileInfo);
-                }
-
-                return GetFileSystemMetadata(new FileInfo(path));
+                return GetDirectoryOrFileMetadata(path);
             }
+        }
+
+        private FileSystemMetadata GetDirectoryOrFileMetadata(string path)
+        {
+            var fileInfo = new DirectoryInfo(path);
+
+            if (fileInfo.Exists)
+            {
+                return GetFileSystemMetadata(fileInfo);
+            }
+
+            return GetFileSystemMetadata(new FileInfo(path));
         }
 
         /// <summary>
