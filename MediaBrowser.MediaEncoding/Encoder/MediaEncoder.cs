@@ -541,7 +541,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                 ? "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_chapters -show_format"
                 : "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_format";
 
-            if (protocol == MediaProtocol.File && !isAudio && _proberSupportsFirstVideoFrame)
+            if (ShouldProbeFirstVideoFrame(protocol, isAudio))
             {
                 args += " -show_frames -only_first_vframe";
             }
@@ -593,7 +593,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
                     throw;
                 }
 
-                if (result is null || (result.Streams is null && result.Format is null))
+                if (IsEmptyProbeResult(result))
                 {
                     throw new FfmpegException("ffprobe failed - streams and format are both null.");
                 }
@@ -622,6 +622,16 @@ namespace MediaBrowser.MediaEncoding.Encoder
                     }
                 }
             }
+        }
+
+        private bool ShouldProbeFirstVideoFrame(MediaProtocol protocol, bool isAudio)
+        {
+            return protocol == MediaProtocol.File && !isAudio && _proberSupportsFirstVideoFrame;
+        }
+
+        private static bool IsEmptyProbeResult(InternalMediaInfoResult result)
+        {
+            return result is null || (result.Streams is null && result.Format is null);
         }
 
         /// <inheritdoc />
