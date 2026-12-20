@@ -693,7 +693,7 @@ public partial class TrickplayManager : ITrickplayManager
     private bool CanGenerateTrickplay(Video video, int interval)
     {
         var videoType = video.VideoType;
-        if (videoType == VideoType.Iso || videoType == VideoType.Dvd || videoType == VideoType.BluRay)
+        if (IsDiscVideoType(videoType))
         {
             return false;
         }
@@ -713,13 +713,23 @@ public partial class TrickplayManager : ITrickplayManager
             return false;
         }
 
-        if (!video.RunTimeTicks.HasValue || video.RunTimeTicks.Value < TimeSpan.FromMilliseconds(interval).Ticks)
+        if (IsRuntimeBelowInterval(video, interval))
         {
             return false;
         }
 
         // Can't extract images if there are no video streams
         return video.GetMediaStreams().Count > 0;
+    }
+
+    private static bool IsDiscVideoType(VideoType videoType)
+    {
+        return videoType == VideoType.Iso || videoType == VideoType.Dvd || videoType == VideoType.BluRay;
+    }
+
+    private static bool IsRuntimeBelowInterval(Video video, int interval)
+    {
+        return !video.RunTimeTicks.HasValue || video.RunTimeTicks.Value < TimeSpan.FromMilliseconds(interval).Ticks;
     }
 
     /// <inheritdoc />
