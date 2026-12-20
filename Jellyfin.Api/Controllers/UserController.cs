@@ -289,6 +289,11 @@ public class UserController : BaseJellyfinApiController
             return StatusCode(StatusCodes.Status403Forbidden, "User is not allowed to update the password.");
         }
 
+        return await ResetOrChangePassword(user, userId, request).ConfigureAwait(false);
+    }
+
+    private async Task<ActionResult> ResetOrChangePassword(User user, Guid? userId, UpdateUserPassword request)
+    {
         if (request.ResetPassword)
         {
             await _userManager.ResetPassword(user.Id).ConfigureAwait(false);
