@@ -146,25 +146,9 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
         dateModified = supportedImageInfo.DateModified;
         bool requiresTransparency = _transparentImageTypes.Contains(Path.GetExtension(originalImagePath));
 
-        bool autoOrient = false;
-        ImageOrientation? orientation = null;
-        if (item is Photo photo)
-        {
-            if (photo.Orientation.HasValue)
-            {
-                if (photo.Orientation.Value != ImageOrientation.TopLeft)
-                {
-                    autoOrient = true;
-                    orientation = photo.Orientation;
-                }
-            }
-            else
-            {
-                // Orientation unknown, so do it
-                autoOrient = true;
-                orientation = photo.Orientation;
-            }
-        }
+        var autoOrientation = GetAutoOrientation(item);
+        bool autoOrient = autoOrientation.AutoOrient;
+        ImageOrientation? orientation = autoOrientation.Orientation;
 
         if (options.HasDefaultOptions(originalImagePath, originalImageSize) && (!autoOrient || !options.RequiresAutoOrientation))
         {
@@ -218,6 +202,31 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
             _logger.LogError(ex, "Error encoding image");
             return (originalImagePath, MimeTypes.GetMimeType(originalImagePath), dateModified);
         }
+    }
+
+    private static AutoOrientation GetAutoOrientation(BaseItem item)
+    {
+        bool autoOrient = false;
+        ImageOrientation? orientation = null;
+        if (item is Photo photo)
+        {
+            if (photo.Orientation.HasValue)
+            {
+                if (photo.Orientation.Value != ImageOrientation.TopLeft)
+                {
+                    autoOrient = true;
+                    orientation = photo.Orientation;
+                }
+            }
+            else
+            {
+                // Orientation unknown, so do it
+                autoOrient = true;
+                orientation = photo.Orientation;
+            }
+        }
+
+        return new AutoOrientation(autoOrient, orientation);
     }
 
     private ImageFormat GetOutputFormat(IReadOnlyCollection<ImageFormat> clientSupportedFormats, bool requiresTransparency)
@@ -574,4 +583,6 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
 
         _disposed = true;
     }
+
+    private readonly record struct AutoOrientation(bool AutoOrient, ImageOrientation? Orientation);
 }
