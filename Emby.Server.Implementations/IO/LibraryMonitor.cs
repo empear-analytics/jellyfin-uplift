@@ -399,13 +399,23 @@ namespace Emby.Server.Implementations.IO
             _directoryService.Invalidate(path);
 
             // Ignore certain files, If the parent of an ignored path has a change event, ignore that too
+            if (IsIgnoredByTemporaryPath(path))
+            {
+                return;
+            }
+
+            CreateRefresher(path);
+        }
+
+        private bool IsIgnoredByTemporaryPath(string path)
+        {
             foreach (var i in _tempIgnoredPaths.Keys)
             {
                 if (_fileSystem.AreEqual(i, path)
                     || _fileSystem.ContainsSubPath(i, path))
                 {
                     _logger.LogDebug("Ignoring change to {Path}", path);
-                    return;
+                    return true;
                 }
 
                 // Go up a level
@@ -413,11 +423,11 @@ namespace Emby.Server.Implementations.IO
                 if (!string.IsNullOrEmpty(parent) && _fileSystem.AreEqual(parent, path))
                 {
                     _logger.LogDebug("Ignoring change to {Path}", path);
-                    return;
+                    return true;
                 }
             }
 
-            CreateRefresher(path);
+            return false;
         }
 
         private void CreateRefresher(string path)
