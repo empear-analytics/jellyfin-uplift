@@ -129,12 +129,7 @@ public partial class TvShowsController
             episodes.Shuffle();
         }
 
-        var returnItems = episodes;
-
-        if (startIndex.HasValue || limit.HasValue)
-        {
-            returnItems = ApplyPaging(episodes, startIndex, limit).ToList();
-        }
+        var returnItems = PageEpisodes(episodes, startIndex, limit);
 
         var dtos = _dtoService.GetBaseItemDtos(returnItems, dtoOptions, user);
 
@@ -174,5 +169,17 @@ public partial class TvShowsController
         }
 
         return episodes;
+    }
+
+    private List<BaseItem> PageEpisodes(List<BaseItem> episodes, int? startIndex, int? limit)
+    {
+        var returnItems = episodes;
+
+        if (startIndex.HasValue || limit.HasValue)
+        {
+            returnItems = ApplyPaging(episodes, startIndex, limit).ToList();
+        }
+
+        return returnItems;
     }
 }
