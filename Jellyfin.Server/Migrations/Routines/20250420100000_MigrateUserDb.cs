@@ -95,12 +95,7 @@ public class MigrateUserDb : IMigrationRoutine
 
                 var policy = LoadUserPolicy(userDataDir);
 
-                int? maxLoginAttempts = policy.LoginAttemptsBeforeLockout switch
-                {
-                    -1 => null,
-                    0 => 3,
-                    _ => policy.LoginAttemptsBeforeLockout
-                };
+                int? maxLoginAttempts = GetMaxLoginAttempts(policy);
 
                 var user = new User(mockup.Name, policy.AuthenticationProviderId!, policy.PasswordResetProviderId!)
                 {
@@ -231,6 +226,16 @@ public class MigrateUserDb : IMigrationRoutine
                 LastModified = info.DateModified
             };
         }
+    }
+
+    private static int? GetMaxLoginAttempts(UserPolicy policy)
+    {
+        return policy.LoginAttemptsBeforeLockout switch
+        {
+            -1 => null,
+            0 => 3,
+            _ => policy.LoginAttemptsBeforeLockout
+        };
     }
 
     private UserConfiguration LoadUserConfiguration(string userDataDir)
