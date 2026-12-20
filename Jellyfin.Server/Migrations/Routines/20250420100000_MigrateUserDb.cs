@@ -127,10 +127,7 @@ public class MigrateUserDb : IMigrationRoutine
 
                 ApplyPermissions(user, policy);
 
-                foreach (var policyAccessSchedule in policy.AccessSchedules)
-                {
-                    user.AccessSchedules.Add(policyAccessSchedule);
-                }
+                AddAccessSchedules(user, policy);
 
                 ApplyPreferences(user, policy, config);
 
@@ -236,6 +233,14 @@ public class MigrateUserDb : IMigrationRoutine
             0 => 3,
             _ => policy.LoginAttemptsBeforeLockout
         };
+    }
+
+    private static void AddAccessSchedules(User user, UserPolicy policy)
+    {
+        foreach (var policyAccessSchedule in policy.AccessSchedules)
+        {
+            user.AccessSchedules.Add(policyAccessSchedule);
+        }
     }
 
     private UserConfiguration LoadUserConfiguration(string userDataDir)
