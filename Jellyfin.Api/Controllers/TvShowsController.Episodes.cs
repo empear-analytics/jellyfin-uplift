@@ -122,19 +122,7 @@ public partial class TvShowsController
                 .ToList();
         }
 
-        if (startItemId.HasValue)
-        {
-            // The start item may be an alternate version, which is not part of the episode listing; start from its primary episode instead.
-            var startId = startItemId.Value;
-            if (_libraryManager.GetItemById<Video>(startId)?.PrimaryVersionId is { } primaryVersionId)
-            {
-                startId = primaryVersionId;
-            }
-
-            episodes = episodes
-                .SkipWhile(i => !startId.Equals(i.Id))
-                .ToList();
-        }
+        episodes = SkipToStartItem(episodes, startItemId);
 
         // This must be the last filter
         if (!adjacentTo.IsNullOrEmpty())
@@ -160,5 +148,24 @@ public partial class TvShowsController
             startIndex,
             episodes.Count,
             dtos);
+    }
+
+    private List<BaseItem> SkipToStartItem(List<BaseItem> episodes, Guid? startItemId)
+    {
+        if (startItemId.HasValue)
+        {
+            // The start item may be an alternate version, which is not part of the episode listing; start from its primary episode instead.
+            var startId = startItemId.Value;
+            if (_libraryManager.GetItemById<Video>(startId)?.PrimaryVersionId is { } primaryVersionId)
+            {
+                startId = primaryVersionId;
+            }
+
+            episodes = episodes
+                .SkipWhile(i => !startId.Equals(i.Id))
+                .ToList();
+        }
+
+        return episodes;
     }
 }
