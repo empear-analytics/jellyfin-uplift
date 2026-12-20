@@ -1002,21 +1002,7 @@ namespace Jellyfin.LiveTv.Channels
 
             forceUpdate = ApplyDateModified(item, info, forceUpdate);
 
-            if (!internalChannelId.Equals(item.ChannelId))
-            {
-                forceUpdate = true;
-                _logger.LogDebug("Forcing update due to ChannelId {0}", item.Name);
-            }
-
-            item.ChannelId = internalChannelId;
-
-            if (!item.ParentId.Equals(parentFolderId))
-            {
-                forceUpdate = true;
-                _logger.LogDebug("Forcing update due to parent folder Id {0}", item.Name);
-            }
-
-            item.ParentId = parentFolderId;
+            forceUpdate = ApplyChannelAndParent(item, internalChannelId, parentFolderId, forceUpdate);
 
             forceUpdate = ApplySeriesNameAndExternalId(item, info, forceUpdate);
 
@@ -1257,6 +1243,27 @@ namespace Jellyfin.LiveTv.Channels
                 _logger.LogDebug("Forcing update due to DateModified {0}", item.Name);
                 forceUpdate = true;
             }
+
+            return forceUpdate;
+        }
+
+        private bool ApplyChannelAndParent(BaseItem item, Guid internalChannelId, Guid parentFolderId, bool forceUpdate)
+        {
+            if (!internalChannelId.Equals(item.ChannelId))
+            {
+                forceUpdate = true;
+                _logger.LogDebug("Forcing update due to ChannelId {0}", item.Name);
+            }
+
+            item.ChannelId = internalChannelId;
+
+            if (!item.ParentId.Equals(parentFolderId))
+            {
+                forceUpdate = true;
+                _logger.LogDebug("Forcing update due to parent folder Id {0}", item.Name);
+            }
+
+            item.ParentId = parentFolderId;
 
             return forceUpdate;
         }
