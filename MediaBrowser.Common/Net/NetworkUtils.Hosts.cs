@@ -45,6 +45,11 @@ public static partial class NetworkUtils
             return false;
         }
 
+        return TryParseHostSegments(host, out addresses, isIPv4Enabled, isIPv6Enabled);
+    }
+
+    private static bool TryParseHostSegments(ReadOnlySpan<char> host, [NotNullWhen(true)] out IPAddress[]? addresses, bool isIPv4Enabled, bool isIPv6Enabled)
+    {
         var hosts = new List<string>();
         foreach (var splitSpan in host.Split(':'))
         {
