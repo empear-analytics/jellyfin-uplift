@@ -37,8 +37,7 @@ namespace Emby.Naming.Video
 
             foreach (ExtraRule rule in namingOptions.VideoExtraRules)
             {
-                if ((rule.MediaType == MediaType.Audio && !isAudioFile)
-                    || (rule.MediaType == MediaType.Video && !isVideoFile))
+                if (IsExcludedByMediaType(rule, isAudioFile, isVideoFile))
                 {
                     continue;
                 }
@@ -64,6 +63,12 @@ namespace Emby.Naming.Video
             }
 
             return result;
+        }
+
+        private static bool IsExcludedByMediaType(ExtraRule rule, bool isAudioFile, bool isVideoFile)
+        {
+            return (rule.MediaType == MediaType.Audio && !isAudioFile)
+                || (rule.MediaType == MediaType.Video && !isVideoFile);
         }
     }
 }
