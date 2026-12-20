@@ -230,6 +230,30 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
         // are dropped instead.
         var dropped = staleIds.Where(id => !id.Equals(sourceId)).ToArray();
 
+        await MoveDisplayPreferencesAsync(dbContext, canonicalId, sourceId, cancellationToken).ConfigureAwait(false);
+
+        await DropDisplayPreferencesAsync(dbContext, dropped, cancellationToken).ConfigureAwait(false);
+
+        var stale = staleIds.ToHashSet();
+        var preferences = await dbContext.Preferences
+            .Where(e => e.Kind == PreferenceKind.OrderedViews || e.Kind == PreferenceKind.MyMediaExcludes)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var changed = RewriteViewPreferences(preferences, stale, canonicalId);
+
+        if (changed)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task MoveDisplayPreferencesAsync(
+        JellyfinDbContext dbContext,
+        Guid canonicalId,
+        Guid sourceId,
+        CancellationToken cancellationToken)
+    {
         if (!sourceId.Equals(Guid.Empty))
         {
             var moved = new[] { sourceId };
@@ -249,20 +273,23 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
                 .ExecuteUpdateAsync(e => e.SetProperty(f => f.ItemId, canonicalId), cancellationToken)
                 .ConfigureAwait(false);
         }
+    }
 
+    private static async Task DropDisplayPreferencesAsync(
+        JellyfinDbContext dbContext,
+        Guid[] dropped,
+        CancellationToken cancellationToken)
+    {
         if (dropped.Length > 0)
         {
             await dbContext.DisplayPreferences.WhereOneOrMany(dropped, e => e.ItemId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await dbContext.ItemDisplayPreferences.WhereOneOrMany(dropped, e => e.ItemId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await dbContext.CustomItemDisplayPreferences.WhereOneOrMany(dropped, e => e.ItemId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }
+    }
 
-        var stale = staleIds.ToHashSet();
-        var preferences = await dbContext.Preferences
-            .Where(e => e.Kind == PreferenceKind.OrderedViews || e.Kind == PreferenceKind.MyMediaExcludes)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
+    private static bool RewriteViewPreferences(List<Preference> preferences, HashSet<Guid> stale, Guid canonicalId)
+    {
         var changed = false;
 
         foreach (var preference in preferences)
@@ -308,10 +335,7 @@ internal class ConsolidateLocalizedUserViews : IAsyncMigrationRoutine
             changed = true;
         }
 
-        if (changed)
-        {
-            await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
+        return changed;
     }
 
     private static async Task MoveAncestorsAsync(
