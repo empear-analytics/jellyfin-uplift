@@ -386,25 +386,37 @@ namespace Jellyfin.LiveTv
         {
             DayPattern? pattern = null;
 
-            if (days.Length > 0)
+            if (days.Length <= 0)
             {
-                if (days.Length == 7)
+                return pattern;
+            }
+
+            if (days.Length == 7)
+            {
+                pattern = DayPattern.Daily;
+            }
+            else if (days.Length == 2)
+            {
+                if (ContainsBothWeekendDays(days))
                 {
-                    pattern = DayPattern.Daily;
+                    pattern = DayPattern.Weekends;
                 }
-                else if (days.Length == 2)
+            }
+            else
+            {
+                pattern = GetWeekdaysPattern(days, pattern);
+            }
+
+            return pattern;
+        }
+
+        private static DayPattern? GetWeekdaysPattern(DayOfWeek[] days, DayPattern? pattern)
+        {
+            if (days.Length == 5)
+            {
+                if (ContainsAllWeekdays(days))
                 {
-                    if (ContainsBothWeekendDays(days))
-                    {
-                        pattern = DayPattern.Weekends;
-                    }
-                }
-                else if (days.Length == 5)
-                {
-                    if (ContainsAllWeekdays(days))
-                    {
-                        pattern = DayPattern.Weekdays;
-                    }
+                    pattern = DayPattern.Weekdays;
                 }
             }
 
