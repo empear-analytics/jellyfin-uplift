@@ -36,15 +36,17 @@ namespace Emby.Naming.TV
                 }
             }
 
-            if (result is not null)
+            if (result is null)
             {
-                if (!string.IsNullOrEmpty(result.SeriesName))
-                {
-                    result.SeriesName = result.SeriesName.Trim(' ', '_', '.', '-');
-                }
+                return new SeriesPathParserResult();
             }
 
-            return result ?? new SeriesPathParserResult();
+            if (!string.IsNullOrEmpty(result.SeriesName))
+            {
+                result.SeriesName = result.SeriesName.Trim(' ', '_', '.', '-');
+            }
+
+            return result;
         }
 
         private static SeriesPathParserResult Parse(string name, EpisodeExpression expression)
@@ -53,24 +55,28 @@ namespace Emby.Naming.TV
 
             var match = expression.Regex.Match(name);
 
-            if (match.Success && match.Groups.Count >= 3)
+            if (!match.Success || match.Groups.Count < 3)
             {
-                if (expression.IsNamed)
-                {
-                    // Reject implausible season numbers (e.g. resolutions like 1280x720
-                    // read as S1280E720), mirroring EpisodePathParser.
-                    var seasonNumberGroup = match.Groups["seasonnumber"];
-                    if (seasonNumberGroup.Success
-                        && int.TryParse(seasonNumberGroup.ValueSpan, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seasonNumber)
-                        && ((seasonNumber >= 200 && seasonNumber < 1928) || seasonNumber > 2500))
-                    {
-                        return result;
-                    }
-
-                    result.SeriesName = match.Groups["seriesname"].Value;
-                    result.Success = !string.IsNullOrEmpty(result.SeriesName) && !seasonNumberGroup.ValueSpan.IsEmpty;
-                }
+                return result;
             }
+
+            if (!expression.IsNamed)
+            {
+                return result;
+            }
+
+            // Reject implausible season numbers (e.g. resolutions like 1280x720
+            // read as S1280E720), mirroring EpisodePathParser.
+            var seasonNumberGroup = match.Groups["seasonnumber"];
+            if (seasonNumberGroup.Success
+                && int.TryParse(seasonNumberGroup.ValueSpan, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seasonNumber)
+                && ((seasonNumber >= 200 && seasonNumber < 1928) || seasonNumber > 2500))
+            {
+                return result;
+            }
+
+            result.SeriesName = match.Groups["seriesname"].Value;
+            result.Success = !string.IsNullOrEmpty(result.SeriesName) && !seasonNumberGroup.ValueSpan.IsEmpty;
 
             return result;
         }
