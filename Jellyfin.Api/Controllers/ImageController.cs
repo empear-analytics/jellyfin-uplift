@@ -1956,9 +1956,7 @@ public class ImageController : BaseJellyfinApiController
 
             // Check If-None-Match header for ETag-based validation (preferred over If-Modified-Since)
             var ifNoneMatch = Request.Headers[HeaderNames.IfNoneMatch].ToString();
-            if (!string.IsNullOrEmpty(ifNoneMatch)
-                && (string.Equals(ifNoneMatch, $"\"{tag}\"", StringComparison.Ordinal)
-                    || string.Equals(ifNoneMatch, tag, StringComparison.Ordinal)))
+            if (IsEtagMatch(ifNoneMatch, tag))
             {
                 Response.StatusCode = StatusCodes.Status304NotModified;
                 return true;
@@ -1977,6 +1975,13 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return false;
+    }
+
+    private static bool IsEtagMatch(string ifNoneMatch, string? tag)
+    {
+        return !string.IsNullOrEmpty(ifNoneMatch)
+            && (string.Equals(ifNoneMatch, $"\"{tag}\"", StringComparison.Ordinal)
+                || string.Equals(ifNoneMatch, tag, StringComparison.Ordinal));
     }
 
     private ImageFormat[] GetOutputFormats(ImageFormat? format)
