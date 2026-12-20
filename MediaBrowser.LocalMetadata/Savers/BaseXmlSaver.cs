@@ -476,6 +476,31 @@ namespace MediaBrowser.LocalMetadata.Savers
                 return;
             }
 
+            var pathById = ResolveLinkedChildPaths(linkedChildren);
+
+            await writer.WriteStartElementAsync(null, pluralNodeName, null).ConfigureAwait(false);
+
+            foreach (var link in linkedChildren)
+            {
+                string? path = null;
+                if (pathById is not null && link.ItemId.HasValue && pathById.TryGetValue(link.ItemId.Value, out var resolvedPath))
+                {
+                    path = resolvedPath;
+                }
+
+                if (!string.IsNullOrWhiteSpace(path))
+                {
+                    await writer.WriteStartElementAsync(null, singularNodeName, null).ConfigureAwait(false);
+                    await writer.WriteElementStringAsync(null, "Path", null, path).ConfigureAwait(false);
+                    await writer.WriteEndElementAsync().ConfigureAwait(false);
+                }
+            }
+
+            await writer.WriteEndElementAsync().ConfigureAwait(false);
+        }
+
+        private Dictionary<Guid, string?>? ResolveLinkedChildPaths(List<LinkedChild> linkedChildren)
+        {
             // Batch-resolve all ItemIds to paths in a single query to avoid an N+1 round-trip per linked child
             var idsToResolve = new HashSet<Guid>();
             foreach (var link in linkedChildren)
@@ -501,25 +526,7 @@ namespace MediaBrowser.LocalMetadata.Savers
                 }
             }
 
-            await writer.WriteStartElementAsync(null, pluralNodeName, null).ConfigureAwait(false);
-
-            foreach (var link in linkedChildren)
-            {
-                string? path = null;
-                if (pathById is not null && link.ItemId.HasValue && pathById.TryGetValue(link.ItemId.Value, out var resolvedPath))
-                {
-                    path = resolvedPath;
-                }
-
-                if (!string.IsNullOrWhiteSpace(path))
-                {
-                    await writer.WriteStartElementAsync(null, singularNodeName, null).ConfigureAwait(false);
-                    await writer.WriteElementStringAsync(null, "Path", null, path).ConfigureAwait(false);
-                    await writer.WriteEndElementAsync().ConfigureAwait(false);
-                }
-            }
-
-            await writer.WriteEndElementAsync().ConfigureAwait(false);
+            return pathById;
         }
     }
 }
