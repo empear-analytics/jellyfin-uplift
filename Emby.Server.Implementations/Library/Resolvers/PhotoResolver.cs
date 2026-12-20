@@ -61,8 +61,7 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 // Must be an image file within a photo collection
                 var collectionType = args.CollectionType;
 
-                if (collectionType == CollectionType.photos
-                    || (collectionType == CollectionType.homevideos && args.LibraryOptions.EnablePhotos))
+                if (IsPhotoCollection(collectionType, args))
                 {
                     if (IsImageFile(args.Path, _imageProcessor))
                     {
@@ -89,6 +88,12 @@ namespace Emby.Server.Implementations.Library.Resolvers
             }
 
             return null;
+        }
+
+        private static bool IsPhotoCollection(CollectionType? collectionType, ItemResolveArgs args)
+        {
+            return collectionType == CollectionType.photos
+                || (collectionType == CollectionType.homevideos && args.LibraryOptions.EnablePhotos);
         }
 
         internal static bool IsOwnedByMedia(NamingOptions namingOptions, string file, ReadOnlySpan<char> imageFilename)
