@@ -470,25 +470,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
         // Important - don't await the log task or we won't be able to kill FFmpeg when the user stops playback
         _ = new JobLogger(_logger).StartStreamingLog(state, process.StandardError, logStream);
 
-        // Wait for the file to exist before proceeding
-        var ffmpegTargetFile = state.WaitForPath ?? outputPath;
-        _logger.LogDebug("Waiting for the creation of {0}", ffmpegTargetFile);
-        while (!File.Exists(ffmpegTargetFile) && !transcodingJob.HasExited)
-        {
-            await Task.Delay(100, cancellationTokenSource.Token).ConfigureAwait(false);
-        }
-
-        _logger.LogDebug("File {0} created or transcoding has finished", ffmpegTargetFile);
-
-        if (state.IsInputVideo && transcodingJob.Type == TranscodingJobType.Progressive && !transcodingJob.HasExited)
-        {
-            await Task.Delay(1000, cancellationTokenSource.Token).ConfigureAwait(false);
-
-            if (state.ReadInputAtNativeFramerate && !transcodingJob.HasExited)
-            {
-                await Task.Delay(1500, cancellationTokenSource.Token).ConfigureAwait(false);
-            }
-        }
+        await WaitForTranscodeOutputAsync(state, outputPath, transcodingJob, cancellationTokenSource).ConfigureAwait(false);
 
         if (!transcodingJob.HasExited)
         {
@@ -550,6 +532,29 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
         };
 
         return process;
+    }
+
+    private async Task WaitForTranscodeOutputAsync(StreamState state, string outputPath, TranscodingJob transcodingJob, CancellationTokenSource cancellationTokenSource)
+    {
+        // Wait for the file to exist before proceeding
+        var ffmpegTargetFile = state.WaitForPath ?? outputPath;
+        _logger.LogDebug("Waiting for the creation of {0}", ffmpegTargetFile);
+        while (!File.Exists(ffmpegTargetFile) && !transcodingJob.HasExited)
+        {
+            await Task.Delay(100, cancellationTokenSource.Token).ConfigureAwait(false);
+        }
+
+        _logger.LogDebug("File {0} created or transcoding has finished", ffmpegTargetFile);
+
+        if (state.IsInputVideo && transcodingJob.Type == TranscodingJobType.Progressive && !transcodingJob.HasExited)
+        {
+            await Task.Delay(1000, cancellationTokenSource.Token).ConfigureAwait(false);
+
+            if (state.ReadInputAtNativeFramerate && !transcodingJob.HasExited)
+            {
+                await Task.Delay(1500, cancellationTokenSource.Token).ConfigureAwait(false);
+            }
+        }
     }
 
     private void StartThrottler(StreamState state, TranscodingJob transcodingJob)
