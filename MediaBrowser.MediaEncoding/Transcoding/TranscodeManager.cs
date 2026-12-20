@@ -501,7 +501,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
     private async Task ExtractSubtitleFontsAsync(StreamState state, CancellationTokenSource cancellationTokenSource)
     {
-        if (state.SubtitleStream is not null && (state.SubtitleDeliveryMethod == SubtitleDeliveryMethod.Encode || state.BaseRequest.AlwaysBurnInSubtitleWhenTranscoding))
+        if (state.SubtitleStream is not null && IsSubtitleBurnedIn(state))
         {
             if (state.MediaSource.VideoType == VideoType.Dvd || state.MediaSource.VideoType == VideoType.BluRay)
             {
@@ -565,6 +565,11 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
                 await Task.Delay(1500, cancellationTokenSource.Token).ConfigureAwait(false);
             }
         }
+    }
+
+    private static bool IsSubtitleBurnedIn(StreamState state)
+    {
+        return state.SubtitleDeliveryMethod == SubtitleDeliveryMethod.Encode || state.BaseRequest.AlwaysBurnInSubtitleWhenTranscoding;
     }
 
     private static bool IsRunningProgressiveVideo(StreamState state, TranscodingJob transcodingJob)
