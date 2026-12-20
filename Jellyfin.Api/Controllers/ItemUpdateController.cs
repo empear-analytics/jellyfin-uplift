@@ -304,40 +304,8 @@ public class ItemUpdateController : BaseJellyfinApiController
             addedTags = [];
         }
 
-        if (item is Series rseries)
-        {
-            foreach (var season in rseries.Children.OfType<Season>())
-            {
-                season.SeriesName = rseries.Name;
-
-                var previousSeasonOfficialRating = season.OfficialRating;
-                var previousSeasonCustomRating = season.CustomRating;
-                await UpdateRatingsAndTagsAsync(season, new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags)).ConfigureAwait(false);
-
-                foreach (var ep in season.Children.OfType<Episode>())
-                {
-                    ep.SeriesName = rseries.Name;
-
-                    await UpdateRatingsAndTagsAsync(ep, new RatingTagChange(previousSeasonOfficialRating, season.OfficialRating, previousSeasonCustomRating, season.CustomRating, addedTags, removedTags)).ConfigureAwait(false);
-                }
-            }
-        }
-        else if (item is Season season)
-        {
-            foreach (var ep in season.Children.OfType<Episode>())
-            {
-                ep.SeasonName = season.Name;
-
-                await UpdateRatingsAndTagsAsync(ep, new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags)).ConfigureAwait(false);
-            }
-        }
-        else if (item is MusicAlbum album)
-        {
-            foreach (BaseItem track in album.Children)
-            {
-                await UpdateRatingsAndTagsAsync(track, new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags)).ConfigureAwait(false);
-            }
-        }
+        var ratingTagChange = new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags);
+        await UpdateDescendantRatingsAndTagsAsync(item, ratingTagChange).ConfigureAwait(false);
 
         if (request.ProductionLocations is not null)
         {
@@ -416,6 +384,44 @@ public class ItemUpdateController : BaseJellyfinApiController
 
                     break;
                 }
+        }
+    }
+
+    private static async Task UpdateDescendantRatingsAndTagsAsync(BaseItem item, RatingTagChange change)
+    {
+        if (item is Series rseries)
+        {
+            foreach (var season in rseries.Children.OfType<Season>())
+            {
+                season.SeriesName = rseries.Name;
+
+                var previousSeasonOfficialRating = season.OfficialRating;
+                var previousSeasonCustomRating = season.CustomRating;
+                await UpdateRatingsAndTagsAsync(season, new RatingTagChange(change.PreviousOfficialRating, change.NewOfficialRating, change.PreviousCustomRating, change.NewCustomRating, change.AddedTags, change.RemovedTags)).ConfigureAwait(false);
+
+                foreach (var ep in season.Children.OfType<Episode>())
+                {
+                    ep.SeriesName = rseries.Name;
+
+                    await UpdateRatingsAndTagsAsync(ep, new RatingTagChange(previousSeasonOfficialRating, season.OfficialRating, previousSeasonCustomRating, season.CustomRating, change.AddedTags, change.RemovedTags)).ConfigureAwait(false);
+                }
+            }
+        }
+        else if (item is Season season)
+        {
+            foreach (var ep in season.Children.OfType<Episode>())
+            {
+                ep.SeasonName = season.Name;
+
+                await UpdateRatingsAndTagsAsync(ep, new RatingTagChange(change.PreviousOfficialRating, change.NewOfficialRating, change.PreviousCustomRating, change.NewCustomRating, change.AddedTags, change.RemovedTags)).ConfigureAwait(false);
+            }
+        }
+        else if (item is MusicAlbum album)
+        {
+            foreach (BaseItem track in album.Children)
+            {
+                await UpdateRatingsAndTagsAsync(track, new RatingTagChange(change.PreviousOfficialRating, change.NewOfficialRating, change.PreviousCustomRating, change.NewCustomRating, change.AddedTags, change.RemovedTags)).ConfigureAwait(false);
+            }
         }
     }
 
