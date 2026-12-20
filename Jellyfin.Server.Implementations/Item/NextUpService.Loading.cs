@@ -63,8 +63,7 @@ public partial class NextUpService
         foreach (var kvp in lastWatchedInfo)
         {
             if (TryGetKnownEpisode(lastWatchedEpisodes, kvp.Value, out var lw)
-                && lw.ParentIndexNumber.HasValue
-                && lw.IndexNumber.HasValue)
+                && HasSeasonAndEpisode(lw.ParentIndexNumber, lw.IndexNumber))
             {
                 positionLookup[kvp.Key] = (lw.ParentIndexNumber.Value, lw.IndexNumber.Value);
             }
@@ -78,6 +77,12 @@ public partial class NextUpService
         lw = default;
         return id != Guid.Empty
             && lastWatchedEpisodes.TryGetValue(id, out lw);
+    }
+
+    private static bool HasSeasonAndEpisode([NotNullWhen(true)] int? season, [NotNullWhen(true)] int? episode)
+    {
+        return season.HasValue
+            && episode.HasValue;
     }
 
     private Dictionary<Guid, BaseItemEntity> LoadNextEpisodes(NextUpQuery query, HashSet<Guid> nextEpisodeIds)
