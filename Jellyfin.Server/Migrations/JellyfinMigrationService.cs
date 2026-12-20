@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -335,7 +336,7 @@ internal class JellyfinMigrationService
 
     private async Task RollbackMigrationAsync(ILogger migrationLogger)
     {
-        if (_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null)
+        if (HasRollbackTargets())
         {
             if (_backupKey.LibraryDb is not null)
             {
@@ -377,6 +378,12 @@ internal class JellyfinMigrationService
                 }
             }
         }
+    }
+
+    [MemberNotNullWhen(true, nameof(_backupService), nameof(_jellyfinDatabaseProvider))]
+    private bool HasRollbackTargets()
+    {
+        return _backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null;
     }
 
     private static string GetJellyfinVersion()
