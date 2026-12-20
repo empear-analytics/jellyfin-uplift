@@ -527,16 +527,7 @@ public class NetworkManager : INetworkManager, IDisposable
                 }
                 else if (string.Equals(identifier, "internal", StringComparison.OrdinalIgnoreCase))
                 {
-                    foreach (var lan in _lanSubnets)
-                    {
-                        var lanPrefix = lan.BaseAddress;
-                        publishedServerUrls.Add(
-                            new PublishedServerUriOverride(
-                                new IPData(lanPrefix, new IPNetwork(lanPrefix, lan.PrefixLength)),
-                                replacement,
-                                true,
-                                false));
-                    }
+                    AddInternalLanOverrides(publishedServerUrls, replacement);
                 }
                 else if (NetworkUtils.TryParseToSubnet(identifier, out var result))
                 {
@@ -549,15 +540,7 @@ public class NetworkManager : INetworkManager, IDisposable
                 }
                 else if (TryParseInterface(identifier, out var ifaces))
                 {
-                    foreach (var iface in ifaces)
-                    {
-                        publishedServerUrls.Add(
-                            new PublishedServerUriOverride(
-                                iface,
-                                replacement,
-                                true,
-                                true));
-                    }
+                    AddInterfaceOverrides(publishedServerUrls, ifaces, replacement);
                 }
                 else
                 {
@@ -568,6 +551,33 @@ public class NetworkManager : INetworkManager, IDisposable
             WarnIfPublishedUrlBasePathDiffers(publishedServerUrls, config.BaseUrl);
             _publishedServerUrls = publishedServerUrls;
         }
+    }
+
+    private void AddInternalLanOverrides(List<PublishedServerUriOverride> publishedServerUrls, string replacement)
+    {
+            foreach (var lan in _lanSubnets)
+            {
+                var lanPrefix = lan.BaseAddress;
+                publishedServerUrls.Add(
+                    new PublishedServerUriOverride(
+                        new IPData(lanPrefix, new IPNetwork(lanPrefix, lan.PrefixLength)),
+                        replacement,
+                        true,
+                        false));
+            }
+    }
+
+    private static void AddInterfaceOverrides(List<PublishedServerUriOverride> publishedServerUrls, IReadOnlyList<IPData> ifaces, string replacement)
+    {
+            foreach (var iface in ifaces)
+            {
+                publishedServerUrls.Add(
+                    new PublishedServerUriOverride(
+                        iface,
+                        replacement,
+                        true,
+                        true));
+            }
     }
 
     private static void AddAnyAddressOverrides(List<PublishedServerUriOverride> publishedServerUrls, string uri, bool isInternalOverride, bool isExternalOverride)
