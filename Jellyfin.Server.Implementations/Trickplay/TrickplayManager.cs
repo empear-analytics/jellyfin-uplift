@@ -445,27 +445,7 @@ public partial class TrickplayManager : ITrickplayManager
                         }
 
                         // Import tiles
-                        var localTrickplayInfo = new TrickplayInfo
-                        {
-                            ItemId = video.Id,
-                            Width = width,
-                            Interval = options.Interval,
-                            TileWidth = options.TileWidth,
-                            TileHeight = options.TileHeight,
-                            ThumbnailCount = existingFiles.Length,
-                            Height = 0,
-                            Bandwidth = 0
-                        };
-
-                        foreach (var tile in existingFiles)
-                        {
-                            var image = _imageEncoder.GetImageSize(tile.FullName);
-                            localTrickplayInfo.Height = Math.Max(localTrickplayInfo.Height, (int)Math.Ceiling((double)image.Height / localTrickplayInfo.TileHeight));
-                            var bitrate = (int)Math.Ceiling((decimal)tile.Length * 8 / localTrickplayInfo.TileWidth / localTrickplayInfo.TileHeight / (localTrickplayInfo.Interval / 1000));
-                            localTrickplayInfo.Bandwidth = Math.Max(localTrickplayInfo.Bandwidth, bitrate);
-                        }
-
-                        await SaveTrickplayInfo(localTrickplayInfo).ConfigureAwait(false);
+                        await ImportExistingTrickplayTilesAsync(video, width, options, existingFiles).ConfigureAwait(false);
 
                         _logger.LogDebug("Imported existing trickplay files for {ItemId}.", video.Id);
                         return;
@@ -550,6 +530,31 @@ public partial class TrickplayManager : ITrickplayManager
                 }
             }
         }
+    }
+
+    private async Task ImportExistingTrickplayTilesAsync(Video video, int width, TrickplayOptions options, FileInfo[] existingFiles)
+    {
+        var localTrickplayInfo = new TrickplayInfo
+        {
+            ItemId = video.Id,
+            Width = width,
+            Interval = options.Interval,
+            TileWidth = options.TileWidth,
+            TileHeight = options.TileHeight,
+            ThumbnailCount = existingFiles.Length,
+            Height = 0,
+            Bandwidth = 0
+        };
+
+        foreach (var tile in existingFiles)
+        {
+            var image = _imageEncoder.GetImageSize(tile.FullName);
+            localTrickplayInfo.Height = Math.Max(localTrickplayInfo.Height, (int)Math.Ceiling((double)image.Height / localTrickplayInfo.TileHeight));
+            var bitrate = (int)Math.Ceiling((decimal)tile.Length * 8 / localTrickplayInfo.TileWidth / localTrickplayInfo.TileHeight / (localTrickplayInfo.Interval / 1000));
+            localTrickplayInfo.Bandwidth = Math.Max(localTrickplayInfo.Bandwidth, bitrate);
+        }
+
+        await SaveTrickplayInfo(localTrickplayInfo).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
