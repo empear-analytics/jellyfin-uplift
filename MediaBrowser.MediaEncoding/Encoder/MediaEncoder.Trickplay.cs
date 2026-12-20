@@ -186,7 +186,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
         private static void ResetStretchedImageHeight(MediaStream imageStream)
         {
-            if (imageStream.Width is not null && imageStream.Height is not null && !string.IsNullOrEmpty(imageStream.AspectRatio))
+            if (HasDimensionsAndAspectRatio(imageStream))
             {
                 // For hardware trickplay encoders, we need to re-calculate the size because they used fixed scale dimensions
                 var darParts = imageStream.AspectRatio.Split(':');
@@ -201,6 +201,11 @@ namespace MediaBrowser.MediaEncoding.Encoder
                     imageStream.Height = Convert.ToInt32(imageStream.Width.Value * ha / wa);
                 }
             }
+        }
+
+        private static bool HasDimensionsAndAspectRatio(MediaStream imageStream)
+        {
+            return imageStream.Width is not null && imageStream.Height is not null && !string.IsNullOrEmpty(imageStream.AspectRatio);
         }
 
         private static string NormalizeNonKeyFramePts(string filterParam, MediaStream imageStream, bool enableKeyFrameOnlyExtraction)
