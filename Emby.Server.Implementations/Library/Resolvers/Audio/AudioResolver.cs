@@ -191,38 +191,48 @@ namespace Emby.Server.Implementations.Library.Resolvers.Audio
 
             foreach (var resolvedItem in resolverResult)
             {
-                if (resolvedItem.Files.Count > 1)
-                {
-                    // For now, until we sort out naming for multi-part books
-                    continue;
-                }
-
-                // Until multi-part books are handled letting files stack hides them from browsing in the client
-                if (resolvedItem.Files.Count == 0 || resolvedItem.Extras.Count > 0 || resolvedItem.AlternateVersions.Count > 0)
+                if (AddAudioBookUnlessSkipped(resolvedItem, isInMixedFolder, parseName, result))
                 {
                     continue;
                 }
-
-                var firstMedia = resolvedItem.Files[0];
-
-                var libraryItem = new AudioBook
-                {
-                    Path = firstMedia.Path,
-                    IsInMixedFolder = isInMixedFolder,
-                    ProductionYear = resolvedItem.Year,
-                    Name = parseName ?
-                        resolvedItem.Name :
-                        Path.GetFileNameWithoutExtension(firstMedia.Path),
-                    // AdditionalParts = resolvedItem.Files.Skip(1).Select(i => i.Path).ToArray(),
-                    // LocalAlternateVersions = resolvedItem.AlternateVersions.Select(i => i.Path).ToArray()
-                };
-
-                result.Items.Add(libraryItem);
             }
 
             result.ExtraFiles.AddRange(files.Where(i => !ContainsFile(resolverResult, i)));
 
             return result;
+        }
+
+        private static bool AddAudioBookUnlessSkipped(AudioBookInfo resolvedItem, bool isInMixedFolder, bool parseName, MultiItemResolverResult result)
+        {
+            if (resolvedItem.Files.Count > 1)
+            {
+                // For now, until we sort out naming for multi-part books
+                return true;
+            }
+
+            // Until multi-part books are handled letting files stack hides them from browsing in the client
+            if (resolvedItem.Files.Count == 0 || resolvedItem.Extras.Count > 0 || resolvedItem.AlternateVersions.Count > 0)
+            {
+                return true;
+            }
+
+            var firstMedia = resolvedItem.Files[0];
+
+            var libraryItem = new AudioBook
+            {
+                Path = firstMedia.Path,
+                IsInMixedFolder = isInMixedFolder,
+                ProductionYear = resolvedItem.Year,
+                Name = parseName ?
+                    resolvedItem.Name :
+                    Path.GetFileNameWithoutExtension(firstMedia.Path),
+                // AdditionalParts = resolvedItem.Files.Skip(1).Select(i => i.Path).ToArray(),
+                // LocalAlternateVersions = resolvedItem.AlternateVersions.Select(i => i.Path).ToArray()
+            };
+
+            result.Items.Add(libraryItem);
+
+            return false;
         }
 
         private static bool ContainsFile(IEnumerable<AudioBookInfo> result, FileSystemMetadata file)
