@@ -525,36 +525,11 @@ namespace MediaBrowser.MediaEncoding.Encoder
             VideoType? videoType,
             CancellationToken cancellationToken)
         {
-            var args = extractChapters
-                ? "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_chapters -show_format"
-                : "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_format";
-
-            if (protocol == MediaProtocol.File && !isAudio && _proberSupportsFirstVideoFrame)
-            {
-                args += " -show_frames -only_first_vframe";
-            }
+            var args = GetProbeArgumentTemplate(extractChapters, protocol, isAudio);
 
             args = string.Format(CultureInfo.InvariantCulture, args, probeSizeArgument, inputPath, _threads).Trim();
 
-            var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-
-                    // Must consume both or ffmpeg may hang due to deadlocks.
-                    StandardOutputEncoding = Encoding.UTF8,
-                    RedirectStandardOutput = true,
-
-                    FileName = _ffprobePath,
-                    Arguments = args,
-
-                    WindowStyle = ProcessWindowStyle.Hidden,
-                    ErrorDialog = false,
-                },
-                EnableRaisingEvents = true
-            };
+            var process = CreateFfprobeProcess(args);
 
             _logger.LogDebug("Starting {ProcessFileName} with args {ProcessArgs}", _ffprobePath, args);
 
@@ -586,25 +561,69 @@ namespace MediaBrowser.MediaEncoding.Encoder
                     throw new FfmpegException("ffprobe failed - streams and format are both null.");
                 }
 
-                if (result.Streams is not null)
-                {
-                    // Normalize aspect ratio if invalid
-                    foreach (var stream in result.Streams)
-                    {
-                        if (string.Equals(stream.DisplayAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
-                        {
-                            stream.DisplayAspectRatio = string.Empty;
-                        }
-
-                        if (string.Equals(stream.SampleAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
-                        {
-                            stream.SampleAspectRatio = string.Empty;
-                        }
-                    }
-                }
+                NormalizeInvalidAspectRatios(result);
 
                 return new ProbeResultNormalizer(_logger, _localization).GetMediaInfo(result, videoType, isAudio, primaryPath, protocol);
             }
+        }
+
+        private string GetProbeArgumentTemplate(bool extractChapters, MediaProtocol protocol, bool isAudio)
+        {
+            var args = extractChapters
+                ? "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_chapters -show_format"
+                : "{0} -i {1} -threads {2} -v warning -print_format json -show_streams -show_format";
+
+            if (protocol == MediaProtocol.File && !isAudio && _proberSupportsFirstVideoFrame)
+            {
+                args += " -show_frames -only_first_vframe";
+            }
+
+            return args;
+        }
+
+        private Process CreateFfprobeProcess(string args)
+        {
+            var process = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+
+                    // Must consume both or ffmpeg may hang due to deadlocks.
+                    StandardOutputEncoding = Encoding.UTF8,
+                    RedirectStandardOutput = true,
+
+                    FileName = _ffprobePath,
+                    Arguments = args,
+
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    ErrorDialog = false,
+                },
+                EnableRaisingEvents = true
+            };
+
+            return process;
+        }
+
+        private static void NormalizeInvalidAspectRatios(InternalMediaInfoResult result)
+        {
+        if (result.Streams is not null)
+        {
+            // Normalize aspect ratio if invalid
+            foreach (var stream in result.Streams)
+            {
+                if (string.Equals(stream.DisplayAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
+                {
+                    stream.DisplayAspectRatio = string.Empty;
+                }
+
+                if (string.Equals(stream.SampleAspectRatio, "0:1", StringComparison.OrdinalIgnoreCase))
+                {
+                    stream.SampleAspectRatio = string.Empty;
+                }
+            }
+        }
         }
 
         public string GetTimeParameter(long ticks)
