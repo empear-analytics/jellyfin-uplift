@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -66,7 +67,7 @@ namespace Emby.Naming.TV
                 }
             }
 
-            if (result is not null && fillExtendedInfo)
+            if (ShouldFillExtendedInfo(result, fillExtendedInfo))
             {
                 FillExtendedInfo(path, result);
             }
@@ -115,6 +116,11 @@ namespace Emby.Naming.TV
 
             result.IsByDate = expression.IsByDate;
             return result;
+        }
+
+        private static bool ShouldFillExtendedInfo([NotNullWhen(true)] EpisodePathParserResult? result, bool fillExtendedInfo)
+        {
+            return result is not null && fillExtendedInfo;
         }
     }
 }
