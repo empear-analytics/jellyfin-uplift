@@ -2254,8 +2254,17 @@ every path returns.
    `var found = await Helper(...).ConfigureAwait(false); if (found is not null) { return found; }`
    (`M3UTunerHost.GetChannelStream`, the stream-sharing block).
 
+8. **A block at the end of a loop body whose `continue;` ends the iteration** (amendment, 2026-12-20). When
+   the block is the last statement of the body of a `for` / `foreach` / `while` loop, each `continue;` of the
+   block that targets that loop (and no other `break` or `continue`) counts as falling through: it becomes
+   `return false;` in the helper, as does the end of the block; each `return;` becomes `return true;`, and the
+   call site is `if (await Helper(...).ConfigureAwait(false)) { return; }` as the last statement of the loop
+   body, so that a `false` result ends the iteration exactly as the `continue;` did. A local declared outside
+   the block that the block only assigns before reading it, and that nothing reads after the block, is
+   declared in the helper instead (`int receivedBytes = await ...;`).
+
 **Only when:** the method is `async` and returns `Task` (or `Task<T>` with step 6); the block assigns no
-local that is read after it, contains no `break`, `continue` (other than in a loop of its own), `goto`,
+local that is read after it, contains no `break`, `continue` (other than in a loop of its own, or as in step 8), `goto`,
 `yield`, `ref` local or `await using` / `using` declaration whose scope ends after the block, and its
 `return` statements are the ones of step 2 or 6; the helper takes at most four parameters. The block's awaits all use the same `ConfigureAwait` value (a mix is refused); the enclosing method has no
 `ref` or `out` parameter that the block reads (an `async` helper cannot take one); the block assigns no local
@@ -3025,3 +3034,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe DF (new): copies identical apart from one value-returning call and the assigned member merge into a generic helper that takes a `Func<TIn, T>` for the call. | `ItemsController.ApplyArtistNames` and `ApplyStudioNames` (6.64 to 7.05, the duplication group cleared). Compiled under warnings as errors and compared with the original on 25,000 random inputs (two derived result types, a service that throws at a random call and logs every call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe DO (new): copies that create a state object, hand it to one shared call and make one `void` call on it merge into a generic helper that takes the object and an `Action<TState>`. | `PlayingGroupState.HandleRequest` (seven overloads; Recipe D's `Action<T>` form needs a looked-up object and one overload, 8.28 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (four request types with overloaded handlers, three state types, an early return, an exception at a random call; effect log and exception): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe TB (new): the branches of `if (c) { A } else { B }` before the final `return false;` of a Try method each become a Try helper with the same `out` parameter, and the call site is `if (c && TryA(..., out result)) { return true; }` and `if (!c && TryB(..., out result)) { return true; }`. | `NetworkManager.MatchesBindInterface`: two bumps (9.24 to 9.38); ETO needs every path to return, EH has no `out` result, MN needs no `else`. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (both values of the condition, a fall-through branch with a log, a throw after assigning `result`, a seeded `out` value): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe EA, step 8 (amendment): a block that is the last statement of a loop body may end some paths in `continue;` of that loop; each becomes `return false;` in the helper. | `HdHomerunManager.StartStreaming`: the target-setting block of the tuner loop returns on success and `continue`s after releasing the lock (9.09 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (an `async` loop with three earlier `continue` paths, an awaited release, a `finally`, an exception at a random await; result, log and a field assigned before the loop exit): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
