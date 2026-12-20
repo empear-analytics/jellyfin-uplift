@@ -223,19 +223,7 @@ namespace Jellyfin.Server
                 try
                 {
                     configurationCompleted = true;
-                    await _setupServer!.StopAsync().ConfigureAwait(false);
-
-                    if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
-                    {
-                        await _jellyfinHost.StartAsync().ConfigureAwait(false);
-
-                        if (!OperatingSystem.IsWindows() && startupConfig.UseUnixSocket())
-                        {
-                            var socketPath = StartupHelpers.GetUnixSocketPath(startupConfig, appPaths);
-
-                            StartupHelpers.SetUnixSocketPermissions(startupConfig, socketPath, _logger);
-                        }
-                    }
+                    await StartHostAsync(options, startupConfig, appPaths, _jellyfinHost).ConfigureAwait(false);
                 }
                 catch (Exception)
                 {
@@ -266,6 +254,23 @@ namespace Jellyfin.Server
                 _appHost = null;
                 _jellyfinHost?.Dispose();
                 _jellyfinHost = null;
+            }
+        }
+
+        private static async Task StartHostAsync(StartupOptions options, IConfiguration startupConfig, IServerApplicationPaths appPaths, IHost jellyfinHost)
+        {
+            await _setupServer!.StopAsync().ConfigureAwait(false);
+
+            if (options.StartupMode is null or Configuration.StartupMode.MediaServer)
+            {
+                await jellyfinHost.StartAsync().ConfigureAwait(false);
+
+                if (!OperatingSystem.IsWindows() && startupConfig.UseUnixSocket())
+                {
+                    var socketPath = StartupHelpers.GetUnixSocketPath(startupConfig, appPaths);
+
+                    StartupHelpers.SetUnixSocketPermissions(startupConfig, socketPath, _logger);
+                }
             }
         }
 
