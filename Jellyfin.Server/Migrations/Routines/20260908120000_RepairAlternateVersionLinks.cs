@@ -18,7 +18,7 @@ namespace Jellyfin.Server.Migrations.Routines;
 /// </summary>
 [JellyfinMigration("2026-09-08T12:00:00", nameof(RepairAlternateVersionLinks))]
 [JellyfinMigrationBackup(JellyfinDb = true)]
-internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
+internal partial class RepairAlternateVersionLinks : IAsyncMigrationRoutine
 {
     private const int BatchSize = 1000;
 
@@ -171,75 +171,6 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
         return item.PrimaryVersionId.HasValue
             && primaryId.Equals(item.PrimaryVersionId.Value)
             && string.Equals(item.PresentationUniqueKey, expectedKey, StringComparison.Ordinal);
-    }
-
-    private void ResolvePrimaries(Dictionary<Guid, Guid> primaryByChild)
-    {
-        var resolvedPrimaries = new Dictionary<Guid, Guid>(primaryByChild.Count);
-
-        foreach (var start in primaryByChild.Keys.ToList())
-        {
-            if (resolvedPrimaries.ContainsKey(start))
-            {
-                continue;
-            }
-
-            var chain = new List<Guid>();
-            var walked = new HashSet<Guid>();
-            var current = start;
-            Guid primary;
-
-            while (true)
-            {
-                if (resolvedPrimaries.TryGetValue(current, out var resolved))
-                {
-                    primary = resolved;
-                    break;
-                }
-
-                if (!primaryByChild.TryGetValue(current, out var next))
-                {
-                    // Nothing is linking this one as a version of something else, so it heads the group.
-                    primary = current;
-                    break;
-                }
-
-                if (!walked.Add(current))
-                {
-                    var loop = chain.Skip(chain.IndexOf(current)).ToList();
-
-                    // Which member heads the group is arbitrary; the lowest id keeps the repair
-                    // stable if the migration is ever re-run over the same data.
-                    primary = loop.Min();
-                    _logger.LogWarning(
-                        "Alternate version links form a loop ({Loop}); keeping {PrimaryId} as the primary of the group.",
-                        string.Join(" -> ", loop),
-                        primary);
-
-                    primaryByChild.Remove(primary);
-                    break;
-                }
-
-                chain.Add(current);
-                current = next;
-            }
-
-            foreach (var version in chain)
-            {
-                resolvedPrimaries[version] = primary;
-            }
-        }
-
-        foreach (var (version, primary) in resolvedPrimaries)
-        {
-            if (primary.Equals(version))
-            {
-                // The member of a loop that was kept as the primary of its group.
-                continue;
-            }
-
-            primaryByChild[version] = primary;
-        }
     }
 
     private readonly record struct RepairCounts(int Repaired, int Promoted);
