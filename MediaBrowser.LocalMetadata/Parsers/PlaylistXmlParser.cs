@@ -71,43 +71,52 @@ namespace MediaBrowser.LocalMetadata.Parsers
             // Loop through each element
             while (!reader.EOF && reader.ReadState == ReadState.Interactive)
             {
-                if (reader.NodeType == XmlNodeType.Element)
+                if (ReadItemNode(reader, list))
                 {
-                    switch (reader.Name)
-                    {
-                        case "PlaylistItem":
-                            {
-                                if (reader.IsEmptyElement)
-                                {
-                                    reader.Read();
-                                    continue;
-                                }
-
-                                using (var subReader = reader.ReadSubtree())
-                                {
-                                    var child = GetLinkedChild(subReader);
-
-                                    if (child is not null)
-                                    {
-                                        list.Add(child);
-                                    }
-                                }
-
-                                break;
-                            }
-
-                        default:
-                            reader.Skip();
-                            break;
-                    }
-                }
-                else
-                {
-                    reader.Read();
+                    continue;
                 }
             }
 
             item.LinkedChildren = list.ToArray();
+        }
+
+        private bool ReadItemNode(XmlReader reader, List<LinkedChild> list)
+        {
+            if (reader.NodeType != XmlNodeType.Element)
+            {
+                reader.Read();
+                return false;
+            }
+
+            switch (reader.Name)
+            {
+                case "PlaylistItem":
+                    {
+                        if (reader.IsEmptyElement)
+                        {
+                            reader.Read();
+                            return true;
+                        }
+
+                        using (var subReader = reader.ReadSubtree())
+                        {
+                            var child = GetLinkedChild(subReader);
+
+                            if (child is not null)
+                            {
+                                list.Add(child);
+                            }
+                        }
+
+                        break;
+                    }
+
+                default:
+                    reader.Skip();
+                    break;
+            }
+
+            return false;
         }
     }
 }
