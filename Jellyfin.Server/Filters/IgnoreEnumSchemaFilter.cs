@@ -17,7 +17,7 @@ public class IgnoreEnumSchemaFilter : ISchemaFilter
     /// <inheritdoc />
     public void Apply(IOpenApiSchema schema, SchemaFilterContext context)
     {
-        if (!(context.Type.IsEnum || (Nullable.GetUnderlyingType(context.Type)?.IsEnum ?? false)))
+        if (!IsEnumOrNullableEnum(context))
         {
             return;
         }
@@ -45,5 +45,10 @@ public class IgnoreEnumSchemaFilter : ISchemaFilter
         }
 
         concreteSchema.Enum = enumOpenApiNodes;
+    }
+
+    private static bool IsEnumOrNullableEnum(SchemaFilterContext context)
+    {
+        return context.Type.IsEnum || (Nullable.GetUnderlyingType(context.Type)?.IsEnum ?? false);
     }
 }
