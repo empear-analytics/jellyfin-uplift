@@ -480,7 +480,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
     private async Task ExtractFontAttachmentsAsync(StreamState state, CancellationTokenSource cancellationTokenSource)
     {
-        if (state.SubtitleStream is not null && (state.SubtitleDeliveryMethod == SubtitleDeliveryMethod.Encode || state.BaseRequest.AlwaysBurnInSubtitleWhenTranscoding))
+        if (state.SubtitleStream is not null && IsSubtitleBurnedIn(state))
         {
             if (state.MediaSource.VideoType == VideoType.Dvd || state.MediaSource.VideoType == VideoType.BluRay)
             {
@@ -562,11 +562,20 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
         }
     }
 
+    private bool SupportsPauseResume()
+    {
+        return _mediaEncoder.IsPkeyPauseSupported
+            || _mediaEncoder.EncoderVersion <= _maxFFmpegCkeyPauseSupported;
+    }
+
+    private static bool IsSubtitleBurnedIn(StreamState state)
+    {
+        return state.SubtitleDeliveryMethod == SubtitleDeliveryMethod.Encode || state.BaseRequest.AlwaysBurnInSubtitleWhenTranscoding;
+    }
+
     private void StartThrottler(StreamState state, TranscodingJob transcodingJob)
     {
-        if (EnableThrottling(state)
-            && (_mediaEncoder.IsPkeyPauseSupported
-                || _mediaEncoder.EncoderVersion <= _maxFFmpegCkeyPauseSupported))
+        if (EnableThrottling(state) && SupportsPauseResume())
         {
             transcodingJob.TranscodingThrottler = new TranscodingThrottler(transcodingJob, _loggerFactory.CreateLogger<TranscodingThrottler>(), _serverConfigurationManager, _fileSystem, _mediaEncoder);
             transcodingJob.TranscodingThrottler.Start();
