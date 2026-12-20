@@ -51,44 +51,7 @@ namespace Jellyfin.Server.Filters
 
             AddOutboundWebSocketSchema(context, webSocketTypes);
 
-            // Manually generate sync play GroupUpdate messages.
-            var groupUpdateTypes = typeof(GroupUpdate<>).Assembly.GetTypes()
-                .Where(t => t.BaseType is not null
-                            && t.BaseType.IsGenericType
-                            && t.BaseType.GetGenericTypeDefinition() == typeof(GroupUpdate<>))
-                .ToList();
-
-            var groupUpdateSchemas = new List<IOpenApiSchema>();
-            var groupUpdateDiscriminators = new Dictionary<string, OpenApiSchemaReference>();
-            foreach (var type in groupUpdateTypes)
-            {
-                var groupUpdateType = (GroupUpdateType?)type.GetProperty(nameof(GroupUpdate<object>.Type))?.GetCustomAttribute<DefaultValueAttribute>()?.Value;
-                if (groupUpdateType is null)
-                {
-                    continue;
-                }
-
-                var schema = context.SchemaGenerator.GenerateSchema(type, context.SchemaRepository);
-                groupUpdateSchemas.Add(schema);
-                if (schema is OpenApiSchemaReference schemaRef)
-                {
-                    groupUpdateDiscriminators[groupUpdateType.ToString()!] = schemaRef;
-                }
-            }
-
-            var groupUpdateSchema = new OpenApiSchema
-            {
-                Type = JsonSchemaType.Object,
-                Description = "Represents the list of possible group update types",
-                OneOf = groupUpdateSchemas,
-                Discriminator = new OpenApiDiscriminator
-                {
-                    PropertyName = nameof(GroupUpdate<object>.Type),
-                    Mapping = groupUpdateDiscriminators
-                }
-            };
-
-            context.SchemaRepository.Schemas[nameof(GroupUpdate<object>)] = groupUpdateSchema;
+            AddGroupUpdateSchema(context);
 
             context.SchemaGenerator.GenerateSchema(typeof(ServerDiscoveryInfo), context.SchemaRepository);
 
@@ -190,6 +153,48 @@ namespace Jellyfin.Server.Filters
                         new OpenApiSchemaReference(nameof(OutboundWebSocketMessage), null, null)
                     }
                 });
+        }
+
+        private static void AddGroupUpdateSchema(DocumentFilterContext context)
+        {
+            // Manually generate sync play GroupUpdate messages.
+            var groupUpdateTypes = typeof(GroupUpdate<>).Assembly.GetTypes()
+                .Where(t => t.BaseType is not null
+                            && t.BaseType.IsGenericType
+                            && t.BaseType.GetGenericTypeDefinition() == typeof(GroupUpdate<>))
+                .ToList();
+
+            var groupUpdateSchemas = new List<IOpenApiSchema>();
+            var groupUpdateDiscriminators = new Dictionary<string, OpenApiSchemaReference>();
+            foreach (var type in groupUpdateTypes)
+            {
+                var groupUpdateType = (GroupUpdateType?)type.GetProperty(nameof(GroupUpdate<object>.Type))?.GetCustomAttribute<DefaultValueAttribute>()?.Value;
+                if (groupUpdateType is null)
+                {
+                    continue;
+                }
+
+                var schema = context.SchemaGenerator.GenerateSchema(type, context.SchemaRepository);
+                groupUpdateSchemas.Add(schema);
+                if (schema is OpenApiSchemaReference schemaRef)
+                {
+                    groupUpdateDiscriminators[groupUpdateType.ToString()!] = schemaRef;
+                }
+            }
+
+            var groupUpdateSchema = new OpenApiSchema
+            {
+                Type = JsonSchemaType.Object,
+                Description = "Represents the list of possible group update types",
+                OneOf = groupUpdateSchemas,
+                Discriminator = new OpenApiDiscriminator
+                {
+                    PropertyName = nameof(GroupUpdate<object>.Type),
+                    Mapping = groupUpdateDiscriminators
+                }
+            };
+
+            context.SchemaRepository.Schemas[nameof(GroupUpdate<object>)] = groupUpdateSchema;
         }
 
         private static OpenApiSchema CreateSyncPlayGroupUpdateMessageSchema()
