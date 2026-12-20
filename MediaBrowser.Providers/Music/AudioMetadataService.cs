@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Entities.Audio;
@@ -46,13 +47,18 @@ public class AudioMetadataService : MetadataService<Audio, SongInfo>
         if (replaceData || string.IsNullOrEmpty(target))
         {
             var source = sourceItem.GetProviderId(provider);
-            if (!string.IsNullOrEmpty(source)
-                && (string.IsNullOrEmpty(target)
-                    || !target.Equals(source, StringComparison.Ordinal)))
+            if (IsProviderIdChange(source, target))
             {
                 targetItem.SetProviderId(provider, source);
             }
         }
+    }
+
+    private static bool IsProviderIdChange([NotNullWhen(true)] string? source, string? target)
+    {
+        return !string.IsNullOrEmpty(source)
+            && (string.IsNullOrEmpty(target)
+                || !target.Equals(source, StringComparison.Ordinal));
     }
 
     /// <inheritdoc />
