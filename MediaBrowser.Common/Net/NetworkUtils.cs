@@ -260,7 +260,18 @@ public static partial class NetworkUtils
                 return true;
             }
         }
-        else if (IPAddress.TryParse(value, out var address))
+        else
+        {
+            return TryParseSingleAddress(value, out result);
+        }
+
+        result = default;
+        return false;
+    }
+
+    private static bool TryParseSingleAddress(ReadOnlySpan<char> value, [NotNullWhen(true)] out IPData? result)
+    {
+        if (IPAddress.TryParse(value, out var address))
         {
             if (address.AddressFamily == AddressFamily.InterNetwork)
             {
