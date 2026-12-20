@@ -573,44 +573,7 @@ public class GuideManager : IGuideManager
             item.Height = 720;
         }
 
-        item.IsMovie = info.IsMovie;
-        item.IsRepeat = info.IsRepeat;
-        if (item.IsSeries != isSeries)
-        {
-            item.IsSeries = isSeries;
-            forceUpdate = true;
-        }
-
-        item.Name = info.Name;
-        item.OfficialRating = info.OfficialRating;
-        item.Overview = info.Overview;
-        item.RunTimeTicks = (info.EndDate - info.StartDate).Ticks;
-        foreach (var providerId in info.SeriesProviderIds)
-        {
-            info.ProviderIds["Series" + providerId.Key] = providerId.Value;
-        }
-
-        item.ProviderIds = info.ProviderIds;
-        if (item.StartDate != info.StartDate)
-        {
-            item.StartDate = info.StartDate;
-            forceUpdate = true;
-        }
-
-        if (item.EndDate != info.EndDate)
-        {
-            item.EndDate = info.EndDate;
-            forceUpdate = true;
-        }
-
-        item.ProductionYear = info.ProductionYear;
-        if (!isSeries || info.IsRepeat)
-        {
-            item.PremiereDate = info.OriginalAirDate;
-        }
-
-        item.IndexNumber = info.EpisodeNumber;
-        item.ParentIndexNumber = info.SeasonNumber;
+        forceUpdate = ApplyProgramDetails(item, info, isSeries, forceUpdate);
 
         forceUpdate |= UpdateImages(item, info);
 
@@ -724,6 +687,50 @@ public class GuideManager : IGuideManager
             item.ExternalSeriesId = seriesId;
             forceUpdate = true;
         }
+
+        return forceUpdate;
+    }
+
+    private static bool ApplyProgramDetails(LiveTvProgram item, ProgramInfo info, bool isSeries, bool forceUpdate)
+    {
+        item.IsMovie = info.IsMovie;
+        item.IsRepeat = info.IsRepeat;
+        if (item.IsSeries != isSeries)
+        {
+            item.IsSeries = isSeries;
+            forceUpdate = true;
+        }
+
+        item.Name = info.Name;
+        item.OfficialRating = info.OfficialRating;
+        item.Overview = info.Overview;
+        item.RunTimeTicks = (info.EndDate - info.StartDate).Ticks;
+        foreach (var providerId in info.SeriesProviderIds)
+        {
+            info.ProviderIds["Series" + providerId.Key] = providerId.Value;
+        }
+
+        item.ProviderIds = info.ProviderIds;
+        if (item.StartDate != info.StartDate)
+        {
+            item.StartDate = info.StartDate;
+            forceUpdate = true;
+        }
+
+        if (item.EndDate != info.EndDate)
+        {
+            item.EndDate = info.EndDate;
+            forceUpdate = true;
+        }
+
+        item.ProductionYear = info.ProductionYear;
+        if (!isSeries || info.IsRepeat)
+        {
+            item.PremiereDate = info.OriginalAirDate;
+        }
+
+        item.IndexNumber = info.EpisodeNumber;
+        item.ParentIndexNumber = info.SeasonNumber;
 
         return forceUpdate;
     }
