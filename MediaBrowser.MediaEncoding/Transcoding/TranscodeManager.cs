@@ -423,30 +423,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
         _logger.LogInformation("{Filename} {Arguments}", process.StartInfo.FileName, process.StartInfo.Arguments);
 
-        var logFilePrefix = GetLogFilePrefix(state);
-
-        var logFilePath = Path.Combine(
-            _serverConfigurationManager.ApplicationPaths.LogDirectoryPath,
-            $"{logFilePrefix}{DateTime.Now:yyyy-MM-dd_HH-mm-ss}_{state.Request.MediaSourceId}_{Guid.NewGuid().ToString()[..8]}.log");
-
-        // FFmpeg writes debug/error info to stderr. This is useful when debugging so let's put it in the log directory.
-        Stream logStream = new FileStream(
-            logFilePath,
-            FileMode.Create,
-            FileAccess.Write,
-            FileShare.Read,
-            IODefaults.FileStreamBufferSize,
-            FileOptions.Asynchronous);
-
-        await JsonSerializer.SerializeAsync(logStream, state.MediaSource, cancellationToken: cancellationTokenSource.Token).ConfigureAwait(false);
-        var commandLineLogMessageBytes = Encoding.UTF8.GetBytes(
-            Environment.NewLine
-            + Environment.NewLine
-            + process.StartInfo.FileName + " " + process.StartInfo.Arguments
-            + Environment.NewLine
-            + Environment.NewLine);
-
-        await logStream.WriteAsync(commandLineLogMessageBytes, cancellationTokenSource.Token).ConfigureAwait(false);
+        var logStream = await CreateFfMpegLogStreamAsync(process, state, cancellationTokenSource).ConfigureAwait(false);
 
         process.Exited += (_, _) => OnFfMpegProcessExited(process, transcodingJob, state);
 
@@ -581,6 +558,36 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
     {
         return _mediaEncoder.IsPkeyPauseSupported
             || _mediaEncoder.EncoderVersion <= _maxFFmpegCkeyPauseSupported;
+    }
+
+    private async Task<Stream> CreateFfMpegLogStreamAsync(Process process, StreamState state, CancellationTokenSource cancellationTokenSource)
+    {
+        var logFilePrefix = GetLogFilePrefix(state);
+
+        var logFilePath = Path.Combine(
+            _serverConfigurationManager.ApplicationPaths.LogDirectoryPath,
+            $"{logFilePrefix}{DateTime.Now:yyyy-MM-dd_HH-mm-ss}_{state.Request.MediaSourceId}_{Guid.NewGuid().ToString()[..8]}.log");
+
+        // FFmpeg writes debug/error info to stderr. This is useful when debugging so let's put it in the log directory.
+        Stream logStream = new FileStream(
+            logFilePath,
+            FileMode.Create,
+            FileAccess.Write,
+            FileShare.Read,
+            IODefaults.FileStreamBufferSize,
+            FileOptions.Asynchronous);
+
+        await JsonSerializer.SerializeAsync(logStream, state.MediaSource, cancellationToken: cancellationTokenSource.Token).ConfigureAwait(false);
+        var commandLineLogMessageBytes = Encoding.UTF8.GetBytes(
+            Environment.NewLine
+            + Environment.NewLine
+            + process.StartInfo.FileName + " " + process.StartInfo.Arguments
+            + Environment.NewLine
+            + Environment.NewLine);
+
+        await logStream.WriteAsync(commandLineLogMessageBytes, cancellationTokenSource.Token).ConfigureAwait(false);
+
+        return logStream;
     }
 
     private void StartThrottler(StreamState state, TranscodingJob transcodingJob)
