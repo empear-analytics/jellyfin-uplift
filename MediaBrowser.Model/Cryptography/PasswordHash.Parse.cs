@@ -43,31 +43,7 @@ namespace MediaBrowser.Model.Cryptography
             ReadOnlySpan<char> parametersSpan = nextSegment == -1 ? hashString : hashString[..nextSegment];
             if (parametersSpan.Contains('='))
             {
-                while (!parametersSpan.IsEmpty)
-                {
-                    ReadOnlySpan<char> parameter;
-                    int index = parametersSpan.IndexOf(',');
-                    if (index == -1)
-                    {
-                        parameter = parametersSpan;
-                        parametersSpan = ReadOnlySpan<char>.Empty;
-                    }
-                    else
-                    {
-                        parameter = parametersSpan[..index];
-                        parametersSpan = parametersSpan[(index + 1)..];
-                    }
-
-                    int splitIndex = parameter.IndexOf('=');
-                    if (splitIndex == -1 || splitIndex == 0 || splitIndex == parameter.Length - 1)
-                    {
-                        throw new FormatException("Malformed parameter in password hash string");
-                    }
-
-                    (parameters ??= new Dictionary<string, string>()).Add(
-                        parameter[..splitIndex].ToString(),
-                        parameter[(splitIndex + 1)..].ToString());
-                }
+                parameters = ParseParameters(parametersSpan);
 
                 if (nextSegment == -1)
                 {
@@ -80,6 +56,43 @@ namespace MediaBrowser.Model.Cryptography
             }
 
             return ParseSaltAndHash(id, hashString, nextSegment, parameters);
+        }
+
+        private static Dictionary<string, string>? ParseParameters(ReadOnlySpan<char> parametersSpan)
+        {
+            Dictionary<string, string>? parameters = null;
+            while (!parametersSpan.IsEmpty)
+            {
+                ReadOnlySpan<char> parameter;
+                int index = parametersSpan.IndexOf(',');
+                if (index == -1)
+                {
+                    parameter = parametersSpan;
+                    parametersSpan = ReadOnlySpan<char>.Empty;
+                }
+                else
+                {
+                    parameter = parametersSpan[..index];
+                    parametersSpan = parametersSpan[(index + 1)..];
+                }
+
+                int splitIndex = parameter.IndexOf('=');
+                if (IsMalformedParameterSplit(splitIndex, parameter))
+                {
+                    throw new FormatException("Malformed parameter in password hash string");
+                }
+
+                (parameters ??= new Dictionary<string, string>()).Add(
+                    parameter[..splitIndex].ToString(),
+                    parameter[(splitIndex + 1)..].ToString());
+            }
+
+            return parameters;
+        }
+
+        private static bool IsMalformedParameterSplit(int splitIndex, ReadOnlySpan<char> parameter)
+        {
+            return splitIndex == -1 || splitIndex == 0 || splitIndex == parameter.Length - 1;
         }
 
         private static PasswordHash ParseSaltAndHash(ReadOnlySpan<char> id, ReadOnlySpan<char> hashString, int nextSegment, Dictionary<string, string>? parameters)
