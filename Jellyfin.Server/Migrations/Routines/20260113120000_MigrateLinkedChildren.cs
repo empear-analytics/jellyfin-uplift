@@ -144,22 +144,7 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
                         continue;
                     }
 
-                    var childType = LinkedChildType.Manual;
-                    if (childElement.TryGetProperty("Type", out var typeProp))
-                    {
-                        if (typeProp.ValueKind == JsonValueKind.Number)
-                        {
-                            childType = (LinkedChildType)typeProp.GetInt32();
-                        }
-                        else if (typeProp.ValueKind == JsonValueKind.String)
-                        {
-                            var typeStr = typeProp.GetString();
-                            if (Enum.TryParse<LinkedChildType>(typeStr, out var parsedType))
-                            {
-                                childType = parsedType;
-                            }
-                        }
-                    }
+                    var childType = ParseLinkedChildType(childElement);
 
                     linkedChildrenToAdd.Add(new LinkedChildEntity
                     {
@@ -180,6 +165,44 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
             }
         }
 
+        InsertLinkedChildren(context, linkedChildrenToAdd, playlistParentIds);
+
+        _logger.LogInformation(
+            "LinkedChildren migration completed. Processed {Count} items, dropped {DroppedCount} unresolvable children.",
+            processedCount,
+            droppedChildren);
+
+        CleanupWrongTypeAlternateVersions(context);
+        CleanupOrphanedAlternateVersionBaseItems(context);
+        CleanupItemsFromDeletedLibraries(context);
+        CleanupStaleFileEntries(context);
+        CleanupOrphanedLinkedChildren(context);
+    }
+
+    private static LinkedChildType ParseLinkedChildType(JsonElement childElement)
+    {
+        var childType = LinkedChildType.Manual;
+        if (childElement.TryGetProperty("Type", out var typeProp))
+        {
+            if (typeProp.ValueKind == JsonValueKind.Number)
+            {
+                childType = (LinkedChildType)typeProp.GetInt32();
+            }
+            else if (typeProp.ValueKind == JsonValueKind.String)
+            {
+                var typeStr = typeProp.GetString();
+                if (Enum.TryParse<LinkedChildType>(typeStr, out var parsedType))
+                {
+                    childType = parsedType;
+                }
+            }
+        }
+
+        return childType;
+    }
+
+    private void InsertLinkedChildren(JellyfinDbContext context, List<LinkedChildEntity> linkedChildrenToAdd, HashSet<Guid> playlistParentIds)
+    {
         if (linkedChildrenToAdd.Count > 0)
         {
             _logger.LogInformation("Inserting {Count} LinkedChildren records.", linkedChildrenToAdd.Count);
@@ -271,17 +294,6 @@ internal class MigrateLinkedChildren : IDatabaseMigrationRoutine
         {
             _logger.LogInformation("No LinkedChildren data found to migrate.");
         }
-
-        _logger.LogInformation(
-            "LinkedChildren migration completed. Processed {Count} items, dropped {DroppedCount} unresolvable children.",
-            processedCount,
-            droppedChildren);
-
-        CleanupWrongTypeAlternateVersions(context);
-        CleanupOrphanedAlternateVersionBaseItems(context);
-        CleanupItemsFromDeletedLibraries(context);
-        CleanupStaleFileEntries(context);
-        CleanupOrphanedLinkedChildren(context);
     }
 
     private void CleanupWrongTypeAlternateVersions(JellyfinDbContext context)
