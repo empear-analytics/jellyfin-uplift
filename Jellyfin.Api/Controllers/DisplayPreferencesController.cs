@@ -190,6 +190,24 @@ public class DisplayPreferencesController : BaseJellyfinApiController
             existingDisplayPreferences.HomeSections.Add(new HomeSection { Order = order, Type = type });
         }
 
+        RemoveInvalidLandingPreferences(displayPreferences);
+
+        var itemPrefs = _displayPreferencesManager.GetItemDisplayPreferences(existingDisplayPreferences.UserId, itemId, existingDisplayPreferences.Client);
+        itemPrefs.SortBy = displayPreferences.SortBy ?? "SortName";
+        itemPrefs.SortOrder = displayPreferences.SortOrder;
+        itemPrefs.RememberIndexing = displayPreferences.RememberIndexing;
+        itemPrefs.RememberSorting = displayPreferences.RememberSorting;
+        itemPrefs.ItemId = itemId;
+
+        // Set all remaining custom preferences.
+        _displayPreferencesManager.SetCustomItemDisplayPreferences(userId.Value, itemId, existingDisplayPreferences.Client, displayPreferences.CustomPrefs);
+        _displayPreferencesManager.UpdateItemDisplayPreferences(itemPrefs);
+        _displayPreferencesManager.UpdateDisplayPreferences(existingDisplayPreferences);
+        return NoContent();
+    }
+
+    private void RemoveInvalidLandingPreferences(DisplayPreferencesDto displayPreferences)
+    {
         foreach (var key in displayPreferences.CustomPrefs.Keys.Where(key => key.StartsWith("landing-", StringComparison.OrdinalIgnoreCase)))
         {
             var viewType = displayPreferences.CustomPrefs[key];
@@ -206,18 +224,5 @@ public class DisplayPreferencesController : BaseJellyfinApiController
                 displayPreferences.CustomPrefs.Remove(key);
             }
         }
-
-        var itemPrefs = _displayPreferencesManager.GetItemDisplayPreferences(existingDisplayPreferences.UserId, itemId, existingDisplayPreferences.Client);
-        itemPrefs.SortBy = displayPreferences.SortBy ?? "SortName";
-        itemPrefs.SortOrder = displayPreferences.SortOrder;
-        itemPrefs.RememberIndexing = displayPreferences.RememberIndexing;
-        itemPrefs.RememberSorting = displayPreferences.RememberSorting;
-        itemPrefs.ItemId = itemId;
-
-        // Set all remaining custom preferences.
-        _displayPreferencesManager.SetCustomItemDisplayPreferences(userId.Value, itemId, existingDisplayPreferences.Client, displayPreferences.CustomPrefs);
-        _displayPreferencesManager.UpdateItemDisplayPreferences(itemPrefs);
-        _displayPreferencesManager.UpdateDisplayPreferences(existingDisplayPreferences);
-        return NoContent();
     }
 }
