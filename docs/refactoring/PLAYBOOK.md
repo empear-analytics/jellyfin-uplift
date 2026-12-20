@@ -1756,7 +1756,9 @@ expression itself.
 
 **Only when:** the block assigns no other `out` or `ref` parameter, contains no `yield`, and does not
 read the `out` parameter before assigning it (the compiler already refuses that); every path of the
-block returns, so the helper's `out` parameter is assigned on every path, as the compiler demands.
+block returns or throws, so the helper's `out` parameter is assigned on every path that returns, as
+the compiler demands; the block assigns no local that code after the call site (a `finally` or the
+disposal of a `using` included) reads, because the helper receives locals by value.
 
 **Before** (`NetworkUtils`, `TryParseHost`):
 
@@ -1996,3 +1998,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-18 | Recipe D (amendment): copies that differ in a type and in the one method they call may merge into a generic helper that takes a `static` lambda for that call. | R7-142 `SqliteExtensions` (`TryGetBoolean`, `TryGetInt32`, `TryGetInt64`, `TryGetSingle`, `TryGetDouble`): 8.81 to 9.68 on a trial. Compared with the originals on 25,000 random database values (NULL, integers, reals, text, blobs) times the five methods, 125,000 comparisons of result, `out` value and exception type and message: 0 failures. Added by Claude Sonnet 5.5 (Claude Code task agent). |
 | 2026-12-20 | Recipe OL (new): stacked constant case labels that share a body become one `case a or b:` label. | `XmlReaderExtensions.GetPersonFromXmlNode` (four sections, cc 17 to 12, 8.94 to 9.07); a scan of the server scope found 30 sections in 19 files. Compiled under warnings as errors and compared with the original on 30,000 random inputs (120,000 comparisons over string, enum, int and char switches, with side effects): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); the first uses are reported for review. |
 | 2026-12-20 | Recipe ETO (new): extract a block that assigns an `out` parameter and returns on every path, the helper keeping the `out` parameter's name, type and attributes. | `NetworkUtils.TryParseHost` and `TryParseToSubnet`: both `Try...` methods with bumps whose blocks Recipe ET refuses because they assign the `out` parameter. Compiled under warnings as errors and compared with the original on 30,000 random inputs (60,000 comparisons of result, `out` value, exception and effect log; a tail and a mid block with a recursive call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); the first uses are reported for review. |
+| 2026-12-20 | Recipe ETO: *Only when* also admits paths that throw, and refuses a block that assigns a local read after the call site (`finally`, `using` disposal). | Independent review of the first uses (`NetworkUtils`): both gaps found in the recipe text; no commit was affected. Wording only, no change to what the recipe may move. |
