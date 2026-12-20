@@ -554,6 +554,38 @@ namespace MediaBrowser.Controller.Entities
             static void ThrowConflictingFilters()
                 => throw new ArgumentException("Conflicting filters", nameof(filters));
 
+            void ApplyPreferenceFilter(ItemFilter filter)
+            {
+                switch (filter)
+                {
+                    case ItemFilter.IsFavorite:
+                        IsFavorite = true;
+                        break;
+                    case ItemFilter.IsResumable:
+                        IsResumable = true;
+                        break;
+                    case ItemFilter.Likes:
+                        if (filters.Contains(ItemFilter.Dislikes))
+                        {
+                            ThrowConflictingFilters();
+                        }
+
+                        IsLiked = true;
+                        break;
+                    case ItemFilter.Dislikes:
+                        if (filters.Contains(ItemFilter.Likes))
+                        {
+                            ThrowConflictingFilters();
+                        }
+
+                        IsLiked = false;
+                        break;
+                    case ItemFilter.IsFavoriteOrLikes:
+                        IsFavoriteOrLiked = true;
+                        break;
+                }
+            }
+
             foreach (var filter in filters)
             {
                 switch (filter)
@@ -590,30 +622,8 @@ namespace MediaBrowser.Controller.Entities
 
                         IsPlayed = true;
                         break;
-                    case ItemFilter.IsFavorite:
-                        IsFavorite = true;
-                        break;
-                    case ItemFilter.IsResumable:
-                        IsResumable = true;
-                        break;
-                    case ItemFilter.Likes:
-                        if (filters.Contains(ItemFilter.Dislikes))
-                        {
-                            ThrowConflictingFilters();
-                        }
-
-                        IsLiked = true;
-                        break;
-                    case ItemFilter.Dislikes:
-                        if (filters.Contains(ItemFilter.Likes))
-                        {
-                            ThrowConflictingFilters();
-                        }
-
-                        IsLiked = false;
-                        break;
-                    case ItemFilter.IsFavoriteOrLikes:
-                        IsFavoriteOrLiked = true;
+                    default:
+                        ApplyPreferenceFilter(filter);
                         break;
                 }
             }
