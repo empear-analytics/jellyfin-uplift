@@ -165,7 +165,7 @@ public sealed class SetupServer : IDisposable
     private async Task ServeStartupLogAsync(HttpContext context)
     {
         var networkManager = _networkManagerFactory();
-        if (context.Connection.RemoteIpAddress is null || networkManager is null || !networkManager.IsInLocalNetwork(context.Connection.RemoteIpAddress))
+        if (IsOutsideLocalNetwork(context, networkManager))
         {
             context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
             return;
@@ -180,6 +180,11 @@ public sealed class SetupServer : IDisposable
         {
             await context.Response.SendFileAsync(logFilePath, CancellationToken.None).ConfigureAwait(false);
         }
+    }
+
+    private static bool IsOutsideLocalNetwork(HttpContext context, INetworkManager? networkManager)
+    {
+        return context.Connection.RemoteIpAddress is null || networkManager is null || !networkManager.IsInLocalNetwork(context.Connection.RemoteIpAddress);
     }
 
     private async Task ServePublicSystemInfoAsync(HttpContext context, TimeSpan retryAfterValue)
