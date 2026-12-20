@@ -31,34 +31,49 @@ namespace Emby.Naming.AudioBook
             foreach (var expression in _options.AudioBookNamesExpressions)
             {
                 var match = Regex.Match(name, expression, RegexOptions.IgnoreCase);
-                if (match.Success)
+                if (!match.Success)
                 {
-                    if (result.Name is null)
-                    {
-                        var value = match.Groups["name"];
-                        if (value.Success)
-                        {
-                            result.Name = value.Value;
-                        }
-                    }
-
-                    if (!result.Year.HasValue)
-                    {
-                        var value = match.Groups["year"];
-                        if (value.Success)
-                        {
-                            if (int.TryParse(value.ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var intValue))
-                            {
-                                result.Year = intValue;
-                            }
-                        }
-                    }
+                    continue;
                 }
+
+                result = FillName(match, result);
+                result = FillYear(match, result);
             }
 
             if (string.IsNullOrEmpty(result.Name))
             {
                 result.Name = name;
+            }
+
+            return result;
+        }
+
+        private static AudioBookNameParserResult FillName(Match match, AudioBookNameParserResult result)
+        {
+            if (result.Name is null)
+            {
+                var value = match.Groups["name"];
+                if (value.Success)
+                {
+                    result.Name = value.Value;
+                }
+            }
+
+            return result;
+        }
+
+        private static AudioBookNameParserResult FillYear(Match match, AudioBookNameParserResult result)
+        {
+            if (!result.Year.HasValue)
+            {
+                var value = match.Groups["year"];
+                if (value.Success)
+                {
+                    if (int.TryParse(value.ValueSpan, NumberStyles.Integer, CultureInfo.InvariantCulture, out var intValue))
+                    {
+                        result.Year = intValue;
+                    }
+                }
             }
 
             return result;
