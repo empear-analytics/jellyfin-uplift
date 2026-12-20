@@ -103,9 +103,7 @@ namespace Emby.Naming.AudioBook
             foreach (var audioFile in group)
             {
                 var name = Path.GetFileNameWithoutExtension(audioFile.Path.AsSpan());
-                if (name.Equals("audiobook", StringComparison.OrdinalIgnoreCase)
-                    || name.Contains(parsedName, StringComparison.OrdinalIgnoreCase)
-                    || name.Contains(nameWithReplacedDots, StringComparison.OrdinalIgnoreCase))
+                if (IsAlternativeName(name, parsedName, nameWithReplacedDots))
                 {
                     (alt ??= new()).Add(audioFile);
                 }
@@ -116,6 +114,13 @@ namespace Emby.Naming.AudioBook
             }
 
             return new ClassifiedFiles(ex, alt);
+        }
+
+        private static bool IsAlternativeName(ReadOnlySpan<char> name, string parsedName, string nameWithReplacedDots)
+        {
+            return name.Equals("audiobook", StringComparison.OrdinalIgnoreCase)
+                || name.Contains(parsedName, StringComparison.OrdinalIgnoreCase)
+                || name.Contains(nameWithReplacedDots, StringComparison.OrdinalIgnoreCase);
         }
 
         private static List<AudioBookFileInfo> MoveExtras(List<AudioBookFileInfo>? ex, List<AudioBookFileInfo> stackFiles, List<AudioBookFileInfo> extras)
