@@ -62,9 +62,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
             if (allowHwAccel && enableKeyFrameOnlyExtraction)
             {
                 var hardwareAccelerationType = options.HardwareAccelerationType;
-                var supportsKeyFrameOnly = (hardwareAccelerationType == HardwareAccelerationType.nvenc && options.EnableEnhancedNvdecDecoder)
-                                           || (hardwareAccelerationType == HardwareAccelerationType.amf && OperatingSystem.IsWindows())
-                                           || (hardwareAccelerationType == HardwareAccelerationType.qsv && options.PreferSystemNativeHwDecoder)
+                var supportsKeyFrameOnly = IsVendorKeyFrameOnlyDecoder(hardwareAccelerationType, options)
                                            || hardwareAccelerationType == HardwareAccelerationType.vaapi
                                            || hardwareAccelerationType == HardwareAccelerationType.videotoolbox
                                            || hardwareAccelerationType == HardwareAccelerationType.rkmpp;
@@ -182,6 +180,13 @@ namespace MediaBrowser.MediaEncoding.Encoder
             }
 
             return inputArg;
+        }
+
+        private static bool IsVendorKeyFrameOnlyDecoder(HardwareAccelerationType hardwareAccelerationType, EncodingOptions options)
+        {
+            return (hardwareAccelerationType == HardwareAccelerationType.nvenc && options.EnableEnhancedNvdecDecoder)
+                   || (hardwareAccelerationType == HardwareAccelerationType.amf && OperatingSystem.IsWindows())
+                   || (hardwareAccelerationType == HardwareAccelerationType.qsv && options.PreferSystemNativeHwDecoder);
         }
 
         private static void ResetStretchedImageHeight(MediaStream imageStream)
