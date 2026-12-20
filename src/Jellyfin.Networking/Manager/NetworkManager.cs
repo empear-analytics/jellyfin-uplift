@@ -657,34 +657,39 @@ public class NetworkManager : INetworkManager, IDisposable
         }
         else // Used in testing only.
         {
-            // Format is <IPAddress>,<Index>,<Name>: <next interface>. Set index to -ve to simulate a gateway.
-            var interfaceList = MockNetworkSettings.Split('|');
-            var interfaces = new List<IPData>();
-            foreach (var details in interfaceList)
-            {
-                var parts = details.Split(',');
-                if (NetworkUtils.TryParseToSubnet(parts[0], out var data))
-                {
-                    data.Index = int.Parse(parts[1], CultureInfo.InvariantCulture);
-                    if (data.AddressFamily == AddressFamily.InterNetwork || data.AddressFamily == AddressFamily.InterNetworkV6)
-                    {
-                        data.Name = parts[2];
-                        interfaces.Add(data);
-                    }
-                }
-                else
-                {
-                    _logger.LogWarning("Could not parse mock interface settings: {Part}", details);
-                }
-            }
-
-            _interfaces = interfaces;
+            _interfaces = ParseMockInterfaces();
         }
 
         EnforceBindSettings(config);
         InitializeOverrides(config);
 
         PrintNetworkInformation(config, false);
+    }
+
+    private List<IPData> ParseMockInterfaces()
+    {
+        // Format is <IPAddress>,<Index>,<Name>: <next interface>. Set index to -ve to simulate a gateway.
+        var interfaceList = MockNetworkSettings.Split('|');
+        var interfaces = new List<IPData>();
+        foreach (var details in interfaceList)
+        {
+            var parts = details.Split(',');
+            if (NetworkUtils.TryParseToSubnet(parts[0], out var data))
+            {
+                data.Index = int.Parse(parts[1], CultureInfo.InvariantCulture);
+                if (data.AddressFamily == AddressFamily.InterNetwork || data.AddressFamily == AddressFamily.InterNetworkV6)
+                {
+                    data.Name = parts[2];
+                    interfaces.Add(data);
+                }
+            }
+            else
+            {
+                _logger.LogWarning("Could not parse mock interface settings: {Part}", details);
+            }
+        }
+
+        return interfaces;
     }
 
     /// <summary>
@@ -1045,18 +1050,20 @@ public class NetworkManager : INetworkManager, IDisposable
     {
         foreach (var lanSubnet in _lanSubnets)
         {
-            if (lanSubnet.Contains(address))
+            if (!lanSubnet.Contains(address))
             {
-                foreach (var excludedSubnet in _excludedSubnets)
-                {
-                    if (excludedSubnet.Contains(address))
-                    {
-                        return false;
-                    }
-                }
-
-                return true;
+                continue;
             }
+
+            foreach (var excludedSubnet in _excludedSubnets)
+            {
+                if (excludedSubnet.Contains(address))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         return false;
