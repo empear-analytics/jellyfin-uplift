@@ -115,7 +115,7 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
 
         if (_lastProgressMessageTimes.TryGetValue(item.Id, out var lastMessageSendTime))
         {
-            if (progress > 0 && progress < 100 && (DateTime.UtcNow - lastMessageSendTime).TotalMilliseconds < 1000)
+            if (IsThrottledProgress(progress, lastMessageSendTime))
             {
                 return;
             }
@@ -255,6 +255,11 @@ public sealed class LibraryChangedNotifier : IHostedService, IDisposable
         }
 
         await SendChangeNotifications(itemsAdded, itemsUpdated, itemsRemoved, foldersAddedTo, foldersRemovedFrom, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private static bool IsThrottledProgress(double progress, DateTime lastMessageSendTime)
+    {
+        return progress > 0 && progress < 100 && (DateTime.UtcNow - lastMessageSendTime).TotalMilliseconds < 1000;
     }
 
     private async Task SendChangeNotifications(
