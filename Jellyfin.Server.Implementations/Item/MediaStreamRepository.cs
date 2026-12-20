@@ -167,6 +167,13 @@ public class MediaStreamRepository : IMediaStreamRepository
         dto.Rotation = entity.Rotation;
         dto.Hdr10PlusPresentFlag = entity.Hdr10PlusPresentFlag;
 
+        AssignLocalizedStrings(dto);
+
+        return dto;
+    }
+
+    private void AssignLocalizedStrings(MediaStream dto)
+    {
         if (dto.Type is MediaStreamType.Audio or MediaStreamType.Subtitle)
         {
             dto.LocalizedDefault = _localization.GetLocalizedString("Default");
@@ -189,8 +196,6 @@ public class MediaStreamRepository : IMediaStreamRepository
                 dto.LocalizedHearingImpaired = _localization.GetLocalizedString("HearingImpaired");
             }
         }
-
-        return dto;
     }
 
     private MediaStreamInfo Map(MediaStream dto, Guid itemId)
