@@ -1000,12 +1000,7 @@ namespace Jellyfin.LiveTv.Channels
 
             forceUpdate = ApplyArtistsAndTrailerTypes(item, info, forceUpdate);
 
-            if (info.DateModified > item.DateModified)
-            {
-                item.DateModified = info.DateModified;
-                _logger.LogDebug("Forcing update due to DateModified {0}", item.Name);
-                forceUpdate = true;
-            }
+            forceUpdate = ApplyDateModified(item, info, forceUpdate);
 
             if (!internalChannelId.Equals(item.ChannelId))
             {
@@ -1250,6 +1245,18 @@ namespace Jellyfin.LiveTv.Channels
             }
 
             item.ExternalId = info.Id;
+
+            return forceUpdate;
+        }
+
+        private bool ApplyDateModified(BaseItem item, ChannelItemInfo info, bool forceUpdate)
+        {
+            if (info.DateModified > item.DateModified)
+            {
+                item.DateModified = info.DateModified;
+                _logger.LogDebug("Forcing update due to DateModified {0}", item.Name);
+                forceUpdate = true;
+            }
 
             return forceUpdate;
         }
