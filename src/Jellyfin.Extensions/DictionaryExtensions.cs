@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Jellyfin.Extensions
 {
@@ -24,22 +25,28 @@ namespace Jellyfin.Extensions
                 return val;
             }
 
-            if (!string.IsNullOrEmpty(key2) && dictionary.TryGetValue(key2, out val) && !string.IsNullOrWhiteSpace(val))
+            if (TryGetNotBlankValue(dictionary, key2, out val))
             {
                 return val;
             }
 
-            if (!string.IsNullOrEmpty(key3) && dictionary.TryGetValue(key3, out val) && !string.IsNullOrWhiteSpace(val))
+            if (TryGetNotBlankValue(dictionary, key3, out val))
             {
                 return val;
             }
 
-            if (!string.IsNullOrEmpty(key4) && dictionary.TryGetValue(key4, out val) && !string.IsNullOrWhiteSpace(val))
+            if (TryGetNotBlankValue(dictionary, key4, out val))
             {
                 return val;
             }
 
             return null;
+        }
+
+        private static bool TryGetNotBlankValue(IReadOnlyDictionary<string, string> dictionary, string? key, [NotNullWhen(true)] out string? val)
+        {
+            val = default;
+            return !string.IsNullOrEmpty(key) && dictionary.TryGetValue(key, out val) && !string.IsNullOrWhiteSpace(val);
         }
     }
 }
