@@ -648,8 +648,7 @@ namespace Jellyfin.LiveTv
                 return false;
             }
 
-            if (!seriesTimer.RecordAnyTime
-                && Math.Abs(seriesTimer.StartDate.TimeOfDay.Ticks - timer.StartDate.TimeOfDay.Ticks) >= TimeSpan.FromMinutes(10).Ticks)
+            if (IsOutsideRecordingWindow(seriesTimer, timer))
             {
                 return true;
             }
@@ -659,13 +658,24 @@ namespace Jellyfin.LiveTv
                 return true;
             }
 
-            if (!seriesTimer.RecordAnyChannel
-                && !string.Equals(timer.ChannelId, seriesTimer.ChannelId, StringComparison.OrdinalIgnoreCase))
+            if (IsOtherChannel(seriesTimer, timer))
             {
                 return true;
             }
 
             return seriesTimer.SkipEpisodesInLibrary && IsProgramAlreadyInLibrary(timer);
+        }
+
+        private static bool IsOutsideRecordingWindow(SeriesTimerInfo seriesTimer, TimerInfo timer)
+        {
+            return !seriesTimer.RecordAnyTime
+                && Math.Abs(seriesTimer.StartDate.TimeOfDay.Ticks - timer.StartDate.TimeOfDay.Ticks) >= TimeSpan.FromMinutes(10).Ticks;
+        }
+
+        private static bool IsOtherChannel(SeriesTimerInfo seriesTimer, TimerInfo timer)
+        {
+            return !seriesTimer.RecordAnyChannel
+                && !string.Equals(timer.ChannelId, seriesTimer.ChannelId, StringComparison.OrdinalIgnoreCase);
         }
 
         private void HandleDuplicateShowIds(List<TimerInfo> timers)
@@ -684,26 +694,31 @@ namespace Jellyfin.LiveTv
 
             foreach (var group in groups)
             {
-                if (string.IsNullOrWhiteSpace(group.Key))
-                {
-                    continue;
-                }
-
-                var groupTimers = group.ToList();
-
-                if (groupTimers.Count < 2)
-                {
-                    continue;
-                }
-
-                // Skip ShowId without SubKey from duplicate removal actions - https://github.com/jellyfin/jellyfin/issues/5856
-                if (group.Key.EndsWith("0000", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                HandleDuplicateShowIds(groupTimers);
+                RemoveDuplicateShowIds(group);
             }
+        }
+
+        private void RemoveDuplicateShowIds(IGrouping<string, TimerInfo> group)
+        {
+            if (string.IsNullOrWhiteSpace(group.Key))
+            {
+                return;
+            }
+
+            var groupTimers = group.ToList();
+
+            if (groupTimers.Count < 2)
+            {
+                return;
+            }
+
+            // Skip ShowId without SubKey from duplicate removal actions - https://github.com/jellyfin/jellyfin/issues/5856
+            if (group.Key.EndsWith("0000", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            HandleDuplicateShowIds(groupTimers);
         }
 
         private void UpdateTimersForSeriesTimer(SeriesTimerInfo seriesTimer, bool updateTimerSettings, bool deleteInvalidTimers)
@@ -758,16 +773,7 @@ namespace Jellyfin.LiveTv
                         enabledTimersForSeries.Add(existingTimer);
                     }
 
-                    if (updateTimerSettings)
-                    {
-                        existingTimer.KeepUntil = seriesTimer.KeepUntil;
-                        existingTimer.IsPostPaddingRequired = seriesTimer.IsPostPaddingRequired;
-                        existingTimer.IsPrePaddingRequired = seriesTimer.IsPrePaddingRequired;
-                        existingTimer.PostPaddingSeconds = seriesTimer.PostPaddingSeconds;
-                        existingTimer.PrePaddingSeconds = seriesTimer.PrePaddingSeconds;
-                        existingTimer.Priority = seriesTimer.Priority;
-                        existingTimer.SeriesTimerId = seriesTimer.Id;
-                    }
+                    ApplySeriesTimerSettings(updateTimerSettings, existingTimer, seriesTimer);
 
                     existingTimer.SeriesTimerId = seriesTimer.Id;
                     _timerManager.Update(existingTimer);
@@ -779,6 +785,11 @@ namespace Jellyfin.LiveTv
                 SearchForDuplicateShowIds(enabledTimersForSeries);
             }
 
+            DeleteInvalidTimers(deleteInvalidTimers, allTimers, seriesTimer);
+        }
+
+        private void DeleteInvalidTimers(bool deleteInvalidTimers, List<TimerInfo> allTimers, SeriesTimerInfo seriesTimer)
+        {
             if (deleteInvalidTimers)
             {
                 var allTimerIds = allTimers
@@ -800,6 +811,20 @@ namespace Jellyfin.LiveTv
                 {
                     CancelTimerInternal(timer.Id, false, false);
                 }
+            }
+        }
+
+        private static void ApplySeriesTimerSettings(bool updateTimerSettings, TimerInfo existingTimer, SeriesTimerInfo seriesTimer)
+        {
+            if (updateTimerSettings)
+            {
+                existingTimer.KeepUntil = seriesTimer.KeepUntil;
+                existingTimer.IsPostPaddingRequired = seriesTimer.IsPostPaddingRequired;
+                existingTimer.IsPrePaddingRequired = seriesTimer.IsPrePaddingRequired;
+                existingTimer.PostPaddingSeconds = seriesTimer.PostPaddingSeconds;
+                existingTimer.PrePaddingSeconds = seriesTimer.PrePaddingSeconds;
+                existingTimer.Priority = seriesTimer.Priority;
+                existingTimer.SeriesTimerId = seriesTimer.Id;
             }
         }
 
@@ -963,37 +988,41 @@ namespace Jellyfin.LiveTv
 
         private bool IsProgramAlreadyInLibrary(TimerInfo program)
         {
-            if ((program.EpisodeNumber.HasValue && program.SeasonNumber.HasValue) || !string.IsNullOrWhiteSpace(program.EpisodeTitle))
+            if (!((program.EpisodeNumber.HasValue && program.SeasonNumber.HasValue) || !string.IsNullOrWhiteSpace(program.EpisodeTitle)))
             {
-                var seriesIds = _libraryManager.GetItemIds(
-                    new InternalItemsQuery
-                    {
-                        IncludeItemTypes = new[] { BaseItemKind.Series },
-                        Name = program.Name
-                    }).ToArray();
+                return false;
+            }
 
-                if (seriesIds.Length == 0)
+            var seriesIds = _libraryManager.GetItemIds(
+                new InternalItemsQuery
                 {
-                    return false;
-                }
+                    IncludeItemTypes = new[] { BaseItemKind.Series },
+                    Name = program.Name
+                }).ToArray();
 
-                if (program.EpisodeNumber.HasValue && program.SeasonNumber.HasValue)
-                {
-                    var result = _libraryManager.GetItemIds(new InternalItemsQuery
-                    {
-                        IncludeItemTypes = new[] { BaseItemKind.Episode },
-                        ParentIndexNumber = program.SeasonNumber.Value,
-                        IndexNumber = program.EpisodeNumber.Value,
-                        AncestorIds = seriesIds,
-                        IsVirtualItem = false,
-                        Limit = 1
-                    });
+            if (seriesIds.Length == 0)
+            {
+                return false;
+            }
 
-                    if (result.Count > 0)
-                    {
-                        return true;
-                    }
-                }
+            if (!(program.EpisodeNumber.HasValue && program.SeasonNumber.HasValue))
+            {
+                return false;
+            }
+
+            var result = _libraryManager.GetItemIds(new InternalItemsQuery
+            {
+                IncludeItemTypes = new[] { BaseItemKind.Episode },
+                ParentIndexNumber = program.SeasonNumber.Value,
+                IndexNumber = program.EpisodeNumber.Value,
+                AncestorIds = seriesIds,
+                IsVirtualItem = false,
+                Limit = 1
+            });
+
+            if (result.Count > 0)
+            {
+                return true;
             }
 
             return false;

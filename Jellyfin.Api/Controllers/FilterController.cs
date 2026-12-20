@@ -216,11 +216,7 @@ public class FilterController : BaseJellyfinApiController
             streamLanguageQuery.IncludeItemTypes = [.. includeItemTypes, BaseItemKind.Episode];
         }
 
-        if (includeItemTypes.Length == 1
-            && (includeItemTypes[0] == BaseItemKind.MusicAlbum
-                || includeItemTypes[0] == BaseItemKind.MusicVideo
-                || includeItemTypes[0] == BaseItemKind.MusicArtist
-                || includeItemTypes[0] == BaseItemKind.Audio))
+        if (IsSingleMusicType(includeItemTypes))
         {
             filters.Genres = _libraryManager.GetMusicGenres(genreQuery).Items.Select(i => new NameGuidPair
             {
@@ -239,39 +235,46 @@ public class FilterController : BaseJellyfinApiController
 
         filters.Tags = _libraryManager.GetTagNames(tagQuery);
 
-        if (includeItemTypes.Contains(BaseItemKind.Movie)
-            || includeItemTypes.Contains(BaseItemKind.Series)
-            || includeItemTypes.Contains(BaseItemKind.Season)
-            || includeItemTypes.Contains(BaseItemKind.Episode))
+        if (HasStreamLanguageTypes(includeItemTypes))
         {
-            filters.AudioLanguages = _libraryManager
-                .GetMediaStreamLanguages(MediaStreamType.Audio, streamLanguageQuery)
-                .Select(language =>
-                {
-                    var culture = _localization.FindLanguageInfo(language);
-                    return new NameValuePair
-                    {
-                        Name = culture is null ? language : $"{culture.DisplayName} ({language})",
-                        Value = language
-                    };
-                })
-                .OrderBy(l => l.Name)
-                .ToArray();
-            filters.SubtitleLanguages = _libraryManager
-                .GetMediaStreamLanguages(MediaStreamType.Subtitle, streamLanguageQuery)
-                .Select(language =>
-                {
-                    var culture = _localization.FindLanguageInfo(language);
-                    return new NameValuePair
-                    {
-                        Name = culture is null ? language : $"{culture.DisplayName} ({language})",
-                        Value = language
-                    };
-                })
-                .OrderBy(l => l.Name)
-                .ToArray();
+            filters.AudioLanguages = GetStreamLanguages(MediaStreamType.Audio, streamLanguageQuery);
+            filters.SubtitleLanguages = GetStreamLanguages(MediaStreamType.Subtitle, streamLanguageQuery);
         }
 
         return filters;
+    }
+
+    private static bool IsSingleMusicType(BaseItemKind[] includeItemTypes)
+    {
+        return includeItemTypes.Length == 1
+            && (includeItemTypes[0] == BaseItemKind.MusicAlbum
+                || includeItemTypes[0] == BaseItemKind.MusicVideo
+                || includeItemTypes[0] == BaseItemKind.MusicArtist
+                || includeItemTypes[0] == BaseItemKind.Audio);
+    }
+
+    private static bool HasStreamLanguageTypes(BaseItemKind[] includeItemTypes)
+    {
+        return includeItemTypes.Contains(BaseItemKind.Movie)
+            || includeItemTypes.Contains(BaseItemKind.Series)
+            || includeItemTypes.Contains(BaseItemKind.Season)
+            || includeItemTypes.Contains(BaseItemKind.Episode);
+    }
+
+    private NameValuePair[] GetStreamLanguages(MediaStreamType streamType, InternalItemsQuery streamLanguageQuery)
+    {
+        return _libraryManager
+            .GetMediaStreamLanguages(streamType, streamLanguageQuery)
+            .Select(language =>
+            {
+                var culture = _localization.FindLanguageInfo(language);
+                return new NameValuePair
+                {
+                    Name = culture is null ? language : $"{culture.DisplayName} ({language})",
+                    Value = language
+                };
+            })
+            .OrderBy(l => l.Name)
+            .ToArray();
     }
 }

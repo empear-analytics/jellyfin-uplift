@@ -34,7 +34,6 @@ recipes are the protection; the tests are the backstop.
    media server is not.
 
 ---
-
 ## Absolutely forbidden
 
 These will change behaviour, or break code outside this file, and must never appear in a
@@ -61,7 +60,6 @@ campaign commit:
 - Modifying anything under `tests/`.
 
 ---
-
 ## Recipe E - Extract Method
 
 **Use when:** CodeScene reports *Bumpy Road Ahead* (a method with several separate
@@ -162,7 +160,6 @@ Name the new method for **what it does**, not where it came from. `ReleaseExited
 not `UpdateJobPart2`.
 
 ---
-
 ## Recipe G - Guard Clauses
 
 **Use when:** CodeScene reports *Deep, Nested Complexity* (nesting depth 4 or more).
@@ -217,7 +214,6 @@ The complement must be exact. `x > 0` becomes `x <= 0`; a nullable comparison su
 false for `null`), so write `!(stream.Channels > 0)` instead.
 
 ---
-
 ## Recipe P - Named Predicate
 
 **Use when:** CodeScene reports *Complex Conditional* or *Complex Method* driven by
@@ -334,7 +330,6 @@ private static bool IsParsableDate(string val, out DateTime dateTime)
 ```
 
 ---
-
 ## Nullable flow analysis (Recipes E and P)
 
 This section applies equally to the recipes split from Recipe E (ET, CI, SS, CX, XL, PO, XR, EH
@@ -440,7 +435,6 @@ pattern variable (`is Video video`) that the code after the condition uses. (An 
 expression assigns only on some paths is covered by Recipe P, `x = default;`.)
 
 ---
-
 ## Recipe D - Deduplicate
 
 **Use when:** CodeScene reports *Code Duplication*.
@@ -575,7 +569,6 @@ Removing a copy removes its literals, so check this recipe with
 it still occurs, and no value new to the file may appear.
 
 ---
-
 ## Recipe S - Split File
 
 **Use when:** CodeScene reports *Lines of Code in a Single File* or *Number of Functions in a
@@ -637,7 +630,6 @@ or moving members to another class. Widening accessibility is a behaviour change
 sense that matters here: it changes what the rest of the program can reach.
 
 ---
-
 ## Recipe ET - Extract a Tail That Ends the Method
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Large Method*, and the
@@ -720,7 +712,6 @@ Adopted by the campaign owner. Made a recipe of its own on 2026-12-11, text unch
 Claude Opus 5.5).
 
 ---
-
 ## Recipe CI - Extract Block Returning Whether It Continued
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Deep, Nested Complexity* or *Complex Method*
@@ -829,7 +820,6 @@ R4-02). Adopted by the campaign owner. Made a recipe of its own on 2026-12-11, t
 (Claude Code, Claude Opus 5.5).
 
 ---
-
 ## Recipe SS - Split a Switch at a Suffix of Its Arms
 
 **Use when:** CodeScene reports *Complex Method* (or *Large Method*), and much of the complexity is
@@ -945,7 +935,6 @@ the owner's mandate. Made a recipe of its own on 2026-12-11, text unchanged (Cla
 Opus 5.5).
 
 ---
-
 ## Recipe CX - Extract Block Taking a Context Struct
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity*,
@@ -1068,7 +1057,6 @@ owner's mandate. Made a recipe of its own on 2026-12-11, text unchanged (Claude 
 5.5).
 
 ---
-
 ## Recipe XL - Extract the Tail of an Else-If Chain
 
 **Use when:** CodeScene reports *Bumpy Road Ahead* or *Complex Method* on `else if` dispatch code:
@@ -1140,7 +1128,6 @@ owner's mandate. Made a recipe of its own on 2026-12-11, text unchanged (Claude 
 5.5).
 
 ---
-
 ## Recipe PO - Parameter Object for a Private Method
 
 **Use when:** CodeScene reports *Excess Number of Function Arguments* on a `private` method (or on a
@@ -1283,7 +1270,6 @@ same day. Made under the campaign owner's mandate. Made a recipe of its own on 2
 unchanged (Claude Code, Claude Opus 5.5).
 
 ---
-
 ## Recipe XR - Extract Block Returning a Result Struct
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity*,
@@ -1309,6 +1295,12 @@ method.
    (the bitmap a `switch` picks) may be a member too, as in step 7, in a block with no `continue` or
    `break` as well. The current value passed in for it is `default` (`null`), never read; the call site
    declares it from the result (`var currentImage = next.Image;`) after the assignments of the others.
+   **Locals declared inside the block need no current value.** When the block is `T a; U b; <if or switch
+   that assigns both on every path>` (the declarations directly before it move with it), the method
+   takes only the block's inputs, declares `a` and `b` itself, and returns `new FooResult(a, b)`; the call
+   site is `var result = Foo(...); var a = result.A; var b = result.B;`, with the declarations gone from the
+   call site. Only when each of them is assigned on every path of the block (the compiler's definite
+   assignment says so), and the block has no `continue`, `break` or `return`.
 6. **In a loop, the whole body.** When the block is the **whole body** of the loop, each `continue;`
    becomes `return new FooResult(...current values...);`, the end of the body returns the same, and
    the call site is the assignment of each local from the result, with nothing after it in the body.
@@ -1414,7 +1406,6 @@ local declared inside the block as a member (`attributeCloser`), and the `Stoppe
 its own on 2026-12-11, text unchanged (Claude Code, Claude Opus 5.5).
 
 ---
-
 ## Recipe EH - Extract an Exit Helper
 
 **Use when:** CodeScene reports *Bumpy Road Ahead* or *Deep, Nested Complexity*, and the block that
@@ -1514,7 +1505,6 @@ top-level blocks the same day; the inner `if` of an `else` branch on 2026-10-21
 mandate. Made a recipe of its own on 2026-12-11, text unchanged (Claude Code, Claude Opus 5.5).
 
 ---
-
 ## Recipe OR - Replace Stacked Case Labels by an `or` Pattern
 
 **Use when:** CodeScene reports *Complex Method* on a method whose `switch` holds a section of
@@ -1606,7 +1596,6 @@ owner's mandate. Made a recipe of its own on 2026-12-11, text unchanged (Claude 
 5.5).
 
 ---
-
 ## Recipe XF - Extract Block Returning a Result Struct With an Exit Flag
 
 **Use when:** CodeScene reports *Bumpy Road Ahead* or *Complex Method*, and the block that would fix
@@ -1738,7 +1727,6 @@ at a random call) and compared with the original on 30,000 random inputs: 0 fail
 task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
-
 ## Recipe OL - Merge Stacked Case Labels That Share a Body into One `or` Pattern
 
 **Use when:** CodeScene reports *Complex Method* on a method whose `switch` statement holds sections
@@ -1807,7 +1795,6 @@ files (`BaseItemXmlParser.Fields`, `EpisodeNfoParser`, `OpfReader`, `ProbeProvid
 `Photo` and others), so the shape recurs. Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
-
 ## Recipe ETO - Extract a Returning Block That Assigns an `out` Parameter
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on a
@@ -1883,7 +1870,6 @@ on `NetworkUtils.TryParseHost`: 9.48 to 9.53.
 task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
-
 ## Recipe LL - Lift a Lambda Body Into a Private Method
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on a
@@ -1981,7 +1967,6 @@ message at the enumeration point): 75,000 comparisons, 0 failures. Measured on
 Recipes E and ET could not reach). Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
-
 ## Recipe LB - Extract a Whole Loop Body That Continues on Some Paths
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Deep, Nested Complexity* or *Complex Method* on a
@@ -2004,6 +1989,12 @@ read later.
 4. The loop body becomes the single call `Helper(...);`.
 5. When the body contains `await`, the method is `async Task` and the call is awaited, with every
    `.ConfigureAwait(false)` kept (Recipe E step 5).
+6. **A leading check stays in the loop.** When the body starts with one statement that only calls a
+   method and uses no result (`cancellationToken.ThrowIfCancellationRequested();`), that statement
+   stays as the first statement of the loop body and the rest of the body moves, so the loop is
+   `<the statement> Helper(...);`. Steps 1 to 5 apply to the part that moves; the staying statement is
+   not a parameter of the helper unless the moved part reads the same value. Only when the staying
+   statement declares nothing and assigns no local, and nothing else precedes the moved part.
 
 **Only when:** the body contains no `break` that targets the loop, no `return`, `yield` or `goto`, and
 assigns no local declared outside the loop body (it may change objects it is passed, such as a list or a
@@ -2066,7 +2057,6 @@ step, compared by exception type, message and log): 50,000 comparisons, 0 failur
 (loop bodies with `continue`, one with `await`), and `AudioResolver.ResolveMultipleAudio` (done first with
 Recipe CI, leaving a redundant `if (...) { continue; }` as the last statement of the loop). Added by a task
 agent (Claude Code, Claude Sonnet 5.5).
-
 ## Recipe PA - Replace Guarded Identical Actions by a Predicate
 
 **Use when:** CodeScene reports *Bumpy Road Ahead* on a method whose `if` / `else if` chain (or
@@ -2145,7 +2135,6 @@ every action): 0 failures. Measured on `SyncPlayAccessHandler.HandleGroupRequire
 which Recipes XL and EH did not reach). Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
-
 ## Recipe LV - Extract a Whole Loop Body That Carries One Value
 
 **Use when:** CodeScene reports *Bumpy Road Ahead*, *Deep, Nested Complexity* or *Complex Method* on a
@@ -2235,6 +2224,307 @@ helper). Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
 
+## Recipe EA - Extract an Exit Helper That Awaits
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on an
+`async` method, and the block that would fix it (an `if` or a nested block) either returns from the
+method or falls through to the statement after it, and contains `await`.
+
+**Not covered by:** Recipe EH, whose block contains no `await`; Recipe XF, for a block that also writes
+locals read after it; Recipe E, which cannot move a `return` that leaves the method; Recipe ET, whose
+every path returns.
+
+**How:**
+
+1. Move the block to a new `private` method, placed after the current one as in Recipe E step 2, that
+   returns `Task<bool>` and is `async`. Every statement of the block moves unchanged, in the same order.
+2. Each `return;` of the block becomes `return true;`; the end of the helper is `return false;`.
+3. The call site is `if (await Helper(...).ConfigureAwait(false)) { return; }`, where the block stood.
+4. Every `await` inside the block keeps its `.ConfigureAwait(false)`. The call-site `await` takes the
+   `ConfigureAwait` value of the block's awaits (`false` when all of them are `false`) and never
+   introduces a `true` or a default hop.
+5. The values the block reads become parameters (at most four, or a Recipe CX context; a value that
+   Recipe PO already put in a struct travels as that struct).
+6. **One constant.** When every `return` of the block returns the same constant (`Task<T>` method:
+   `return null;`), the helper is as in Recipe EH step 3 (`bool`, `return true;`) and the call site is
+   `if (await Helper(...).ConfigureAwait(false)) { return <constant>; }`.
+
+**Only when:** the method is `async` and returns `Task` (or `Task<T>` with step 6); the block assigns no
+local that is read after it, contains no `break`, `continue` (other than in a loop of its own), `goto`,
+`yield`, `ref` local or `await using` / `using` declaration whose scope ends after the block, and its
+`return` statements are the ones of step 2 or 6; the helper takes at most four parameters. A block inside
+a `try` whose `finally` or `catch` runs on the `return`: the call-site `return` runs them exactly as the
+original `return` did, because the helper has already completed.
+
+**Before** (`TrickplayManager.RefreshTrickplayDataInternal`, inside a `try` in a `using` of a lock):
+
+```csharp
+// Import existing trickplay tiles
+if (!refresh.Replace && outputDir.Exists)
+{
+    var existingFiles = outputDir.GetFiles();
+    if (existingFiles.Length > 0)
+    {
+        var hasTrickplayResolution = await HasTrickplayResolutionAsync(video.Id, actualWidth).ConfigureAwait(false);
+        if (hasTrickplayResolution)
+        {
+            _logger.LogDebug("Found existing trickplay files for {ItemId}.", video.Id);
+            return;
+        }
+        // ...
+        return;
+    }
+}
+```
+
+**After:**
+
+```csharp
+if (await ImportExistingTrickplayAsync(video, refresh, actualWidth, outputDir).ConfigureAwait(false))
+{
+    return;
+}
+
+private async Task<bool> ImportExistingTrickplayAsync(Video video, TrickplayRefreshSettings refresh, int actualWidth, DirectoryInfo outputDir)
+{
+    // the block, each `return;` as `return true;`
+    return false;
+}
+```
+
+**Careful:** like Recipe EH, the block's own nesting moves with it, so the step removes bumps only where
+the block holds more than the helper's call; measure it. An exception thrown inside the helper reaches
+the caller's `catch` and `finally` as before.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs
+(a block with a `return` on two paths and a fall-through, three awaits with `ConfigureAwait(false)`, an
+exception thrown at a random await, a `try` / `finally` around the call): the effect log, the exception
+message and the number of awaited steps were equal in all 25,000 runs, 0 failures.
+
+**Provenance:** 2026-12-20, `TrickplayManager.RefreshTrickplayDataInternal` (8.40 to 8.46): Recipe EH
+refuses a block with `await`, and the block does not write a local, so Recipe XF does not apply. Added by
+a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
+## Recipe DX - Deduplicate Copies Whose Differing Values Travel in a Struct
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Large Method* on a method that
+holds three or more copies of one block, each applied to another variable, with the copies differing in
+the values they read (four or more, so Recipe D stays out) and in the variable they work on.
+
+**Not covered by:** Recipe D, which allows at most three differing values and a helper of four
+parameters; Recipe CX, which moves one block and constructs its struct once for blocks that read the
+same values; Recipe PO, which changes the parameters of an existing method.
+
+**How:**
+
+1. Declare a `private readonly record struct` (`FooChange`), nested at the end of the class, with one
+   member for each value that differs or is shared by the copies (the shared variables too), named after
+   what the values are.
+2. Move the block that all copies have in common to a new `private` method placed after the current one,
+   taking the variable the copies work on (typed as the base type that declares every member the block
+   uses) and the struct. In the helper the block is the copy character for character, except that the
+   variable is replaced by the parameter's name and each differing or shared value by `change.X`.
+3. Each copy becomes one statement, `Helper(variable, new FooChange(v1, v2, ...));`, with the values
+   that copy used, written on one line and in the struct's order.
+4. When the copies contain `await`, the helper is `async Task`, every `.ConfigureAwait(false)` stays, and
+   the call is awaited with `.ConfigureAwait(false)` (as in Recipe LB).
+5. Statements of a copy that precede or follow the common block stay at the call site, in their place.
+
+**Only when:** the copies are identical character for character apart from the variable and the values;
+every value is read from a local or a property of a local or of `request`, with no side effect and no
+change between the construction and the point where the copy read it (a value the block itself assigns
+is not read from the struct after that; the struct is a copy); the variable's members are the same
+members on every type used (no `new` hiding, no overload that differs by type); the struct has at most
+eight members; the helper has two parameters; the helper is `static` when it uses no instance member.
+
+**Before** (`ItemUpdateController.UpdateItem`, four copies, here two of them):
+
+```csharp
+foreach (var ep in season.Children.OfType<Episode>())
+{
+    ep.SeasonName = season.Name;
+
+    if (!ep.LockedFields.Contains(MetadataField.OfficialRating))
+    {
+        ep.OfficialRating = GetPropagatedRating(ep.OfficialRating, previousOfficialRating, request.OfficialRating);
+    }
+
+    ep.CustomRating = GetPropagatedRating(ep.CustomRating, previousCustomRating, request.CustomRating);
+    // ... tags, OnMetadataChanged, UpdateToRepositoryAsync
+}
+// the same block again for a season (previousOfficialRating, request.OfficialRating, ...),
+// for an episode of a series (previousSeasonOfficialRating, season.OfficialRating, ...)
+// and for a track of an album
+```
+
+**After:**
+
+```csharp
+foreach (var ep in season.Children.OfType<Episode>())
+{
+    ep.SeasonName = season.Name;
+
+    await UpdateRatingsAndTagsAsync(ep, new RatingTagChange(previousOfficialRating, request.OfficialRating, previousCustomRating, request.CustomRating, addedTags, removedTags)).ConfigureAwait(false);
+}
+
+private static async Task UpdateRatingsAndTagsAsync(BaseItem child, RatingTagChange change) { /* the common block */ }
+private readonly record struct RatingTagChange(string? PreviousOfficialRating, string? NewOfficialRating, string? PreviousCustomRating, string? NewCustomRating, List<string> AddedTags, List<string> RemovedTags);
+```
+
+**Careful:** the guard runs with `--dedup`. The common block starts after the statements that differ
+between copies (`ep.SeasonName = season.Name;`, `ep.SeriesName = rseries.Name;`); those stay where they
+are. A value that changes between the copy's start and its use (the parent's rating, assigned before the
+child loop) is read when the struct is built, inside the loop, as the copy read it.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random trees
+(null and mixed-case ratings, locked fields, tags, two nesting modes with the parent's values mutated before
+the children are processed; final state and the effect log of every change and update): 0 failures.
+
+**Provenance:** 2026-12-20, `ItemUpdateController.UpdateItem` (cc 47, four copies of the rating and tag
+propagation; 6.53 to 7.24). Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
+## Recipe MN - Merge Nested Ifs
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* or *Deep, Nested Complexity*, and the nesting comes
+from an `if` whose block holds nothing but another `if`: `if (A) { if (B) { S } }`.
+
+**Not covered by:** Recipe G, which inverts a condition and returns early (no return is possible where
+other statements follow); Recipe P, which names a condition without removing a nesting level; Recipe PA,
+for branches that repeat the same action.
+
+**How:**
+
+1. Replace the two `if` statements by one, `if (A && B) { S }`, with `S` unchanged and the braces and
+   indentation of a single `if`.
+2. `A` and `B` are copied character for character. A top-level `||` (or `?:`, or an assignment) in one of
+   them is parenthesised: `(A1 || A2) && B`, `A && (B1 || B2)`. Nothing else is parenthesised, and no
+   term is reordered, so each term is evaluated in the same cases, in the same order, as before.
+3. A pattern variable or an `out var` declared in `B` stays declared in the merged condition and is
+   definitely assigned in `S`, as it was.
+4. A comment between the two statements moves above the merged `if`.
+
+**Only when:** neither `if` has an `else` branch, the outer block holds no statement besides the inner
+`if` (nothing before or after it), and no variable declared in `A` shares its name with one in `B`.
+
+**Before** (`ItemUpdateController.UpdateItem`, the private part that sets the artists):
+
+```csharp
+if (request.AlbumArtists is not null)
+{
+    if (item is IHasAlbumArtist hasAlbumArtists)
+    {
+        hasAlbumArtists.AlbumArtists = Array.ConvertAll(request.AlbumArtists, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+}
+```
+
+**After:**
+
+```csharp
+if (request.AlbumArtists is not null && item is IHasAlbumArtist hasAlbumArtists)
+{
+    hasAlbumArtists.AlbumArtists = Array.ConvertAll(request.AlbumArtists, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+}
+```
+
+**Careful:** the merged condition counts as one conditional with `&&`; where `A` or `B` is already long,
+the step can bring *Complex Conditional* (three or more operators in one expression); measure it, and
+use Recipe P on the merged condition's terms if that smell appears.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs
+(pattern variables, a logged evaluation of every term, `||` terms in both conditions, three shapes
+per run; effect log and final state): 0 failures.
+
+**Provenance:** 2026-12-20, `ItemUpdateController.UpdateItem`, the artist blocks (8.81 to 8.95). Added by
+a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+
+## Recipe LA - Lift an Async Lambda Body Into a Private Method
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Complex Method* or *Deep, Nested Complexity* on a
+method whose branches stand inside one `async` lambda (a callback of `Parallel.ForEachAsync`, a
+`Task.Run`, an event handler), which Recipe LL refuses (it is `async` and may have two parameters).
+
+**Not covered by:** Recipe LL, whose lambda is not `async` and has one parameter and whose every path
+returns a value; Recipe E, which cannot move a block that `return`s out of a lambda; Recipe LB, whose body
+is the body of a loop.
+
+**How:**
+
+1. Take an `async` lambda with a block body (`async (item, cancellationToken) => { ... }`) whose paths end
+   in `return;`, a throw or the end of the block (the lambda returns `Task` or `ValueTask`, no value).
+2. Move the statements of the block, in the same order and unchanged, to a new `private async Task`
+   method placed before or after the method that held the lambda, with the lambda's parameters first,
+   in order, and then every local of the enclosing method the body reads and does not assign. An instance
+   member it reads makes the method an instance method; otherwise it is `private static`.
+3. The lambda keeps its signature and `async`, and its body becomes the single statement
+   `await Helper(item, cancellationToken, ...).ConfigureAwait(false);`, with the same parameter names.
+4. `return;` statements stay as they are in the helper; an `await` in the body keeps its
+   `.ConfigureAwait(false)`.
+
+**Only when:** the lambda assigns no local of the enclosing method and has no `ref`, `out` or `in`
+capture; the helper has at most four parameters; the lambda returns no value (`Task` / `ValueTask` only);
+the call-site `await` takes the `ConfigureAwait` value of the body's awaits (`false` when all are `false`)
+and never introduces a `true` or default hop. The lambda stays `async`, so a delegate type that needs
+`ValueTask` still binds.
+
+**Before** (`GuideManager.PreCacheImages`):
+
+```csharp
+await Parallel.ForEachAsync(
+    programs.Where(...).DistinctBy(p => p.Id),
+    _cacheParallelOptions,
+    async (program, cancellationToken) =>
+    {
+        // Re-check: limit may have been set by a parallel task since the LINQ filter ran.
+        if (_schedulesDirectService.IsImageDailyLimitActive() && program.ImageInfos.All(...))
+        {
+            return;
+        }
+
+        for (var i = 0; i < program.ImageInfos.Length; i++)
+        {
+            // ... continue, return, await ConvertImageToLocal ...
+        }
+    }).ConfigureAwait(false);
+```
+
+**After:**
+
+```csharp
+await Parallel.ForEachAsync(
+    programs.Where(...).DistinctBy(p => p.Id),
+    _cacheParallelOptions,
+    async (program, cancellationToken) =>
+    {
+        await PreCacheProgramImages(program, cancellationToken).ConfigureAwait(false);
+    }).ConfigureAwait(false);
+
+private async Task PreCacheProgramImages(BaseItem program, CancellationToken cancellationToken)
+{
+    // the body, unchanged
+}
+```
+
+**Careful:** the helper can still be a *Bumpy Road* of its own (the loop inside); the step must score `UP`
+and a further split of the helper is a Recipe LB or E step. Exceptions thrown in the body surface from the
+same await as before, and the cancellation token is the one the lambda received.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 25,000 random inputs
+(`Parallel.ForEachAsync` over programs with local and remote images, two `return` paths, a `continue`, an
+`await` that throws at a random call, a token cancelled before the start, a service whose answer changes
+with the number of calls; final state and effect log): 0 failures.
+
+**Provenance:** 2026-12-20, `GuideManager.PreCacheImages` (7.31 to 7.37). Added by a task agent (Claude
+Code, Claude Sonnet 5.5).
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -2248,7 +2538,6 @@ the first smell was reported (R2-04 `GetVideoDirectPlayProfile`); a step that do
 by the usual rule. Do not retry it; report the method as blocked until its line count falls.
 
 ---
-
 ## The verification loop
 
 The loop is **fast** from phase 2 on (owner, 2026-12-11): the checks are scaled to what a step
@@ -2308,7 +2597,6 @@ each. A playbook commit carries none. The campaign counts how often each recipe 
 these trailers, so the code must be exactly the one in this playbook.
 
 ---
-
 ## Growing the catalogue
 
 Phase 2 of the campaign (from 2026-12-11; campaign owner) opens the catalogue: any agent may add a
@@ -2349,7 +2637,6 @@ not changed by an agent: propose a change in your report. A recipe never relaxes
 a new recipe comes from what you find in this codebase.
 
 ---
-
 ## Changes to this playbook
 
 The founding version restated the five founding recipes of the 3SX campaign (3sx commit
@@ -2449,3 +2736,8 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe LV (new): move the whole body of a loop that carries one local value into a method returning that value, each `continue;` becoming `return x;`; the call site is `x = Helper(...);`. | `M3uParser.GetChannelsAsync`: the body carries `extInf` and continues on three paths, so LB (no written local read later), CI (not the whole body, no written local read later) and XR (a struct for two or three locals) did not apply; 8.41 to 8.81. Compiled under warnings as errors and compared with the original on 25,000 random inputs times two models (sync list parser with an effect log; `async` body with `ConfigureAwait(false)` and an exception at a random call): 50,000 comparisons, 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe LV: *Only when* refuses a `catch` or `finally` outside the loop that reads the carried value, and step 5 names the call-site `ConfigureAwait`; the XR *Not covered by* wording is repaired. | Independent review of the first use (`M3uParser.GetChannelsAsync`): the use complies; the text left gaps. Wording only. |
 | 2026-12-20 | Recipe PO (amendment): an `internal` method of an assembly that is not a plugin package, not called from tests, may take a parameter object like the public non-package exception; the struct is `internal`. | `DtoExtensions.AddAdditionalDtoOptions` (`internal static`, five arguments, 27 call sites in `Jellyfin.Api` controllers, none in tests). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (null and non-null `bool?`/`int?` values, an evaluation-order log of the call-site arguments, the options object's resulting state and identity), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe LB, step 6 (amendment): one leading call statement of the body (`cancellationToken.ThrowIfCancellationRequested();`) may stay in the loop, the rest of the body moving. Recipe XR, step 5 (amendment): locals declared inside the block, assigned on every path, need no current value passed in. | `TrickplayManager.DiscoverExistingTrickplayAsync` (the loop body needs five parameters with the cancellation token; the interval and count block declares and assigns both locals). Compiled under warnings as errors and compared with the original on 25,000 random inputs (a cancellation at a random step, an `async` body with three `continue` paths, an interval and count chosen on two paths; result log, exception type and message, count of checks), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first uses reported for review. |
+| 2026-12-20 | Recipe EA (new): extract an exit helper whose block contains `await` (`async Task<bool>`, `return;` becomes `return true;`, the call site `if (await Helper(...).ConfigureAwait(false)) { return; }`). | `TrickplayManager.RefreshTrickplayDataInternal`: the import of existing tiles returns on two paths after two awaits (8.40 to 8.46); EH forbids `await`, XF needs a written local. Compiled under warnings as errors and compared with the original on 25,000 random inputs (two return paths and a fall-through, three awaits, an exception at a random await, `try` / `finally` around the call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe DX (new): merge three or more copies of a block that differ in the variable and in four or more values into one helper taking the variable and a `readonly record struct` of the values. | `ItemUpdateController.UpdateItem`: four copies (season, episode of a series, episode of a season, track) of the rating and tag propagation; Recipe D allows three differing values. Compiled under warnings as errors and compared with the original on 25,000 random trees (null and mixed-case ratings, locked fields, tags, two nesting modes, the parent mutated before its children): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe MN (new): `if (A) { if (B) { S } }` with no else and nothing else in the outer block becomes `if (A && B) { S }`. | `ItemUpdateController.UpdateItem` (the album-artist and artist blocks, 8.81 to 8.95): the nesting made two bumps that Recipe G cannot remove (statements follow). Compiled under warnings as errors and compared with the original on 25,000 random inputs (pattern variables, a log of every term evaluated, `||` terms parenthesised): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe LA (new): lift the body of an `async` lambda (any number of parameters, no returned value) into a private `async Task` method; the lambda keeps `async` and awaits the helper. | `GuideManager.PreCacheImages`: a `Parallel.ForEachAsync` callback of 42 lines; Recipe LL refuses `async` lambdas and more than one parameter (7.31 to 7.37). Compiled under warnings as errors and compared with the original on 25,000 random inputs (two returns, a `continue`, an exception at a random await, a token cancelled at the start, a service whose answer depends on the call count): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
