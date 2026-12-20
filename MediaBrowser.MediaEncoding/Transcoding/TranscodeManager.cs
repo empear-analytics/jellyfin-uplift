@@ -382,16 +382,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
 
         await AcquireResources(state, cancellationTokenSource).ConfigureAwait(false);
 
-        if (state.VideoRequest is not null && !EncodingHelper.IsCopyCodec(state.OutputVideoCodec))
-        {
-            var user = userId.IsEmpty() ? null : _userManager.GetUserById(userId);
-            if (user is not null && !user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding))
-            {
-                OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
-
-                throw new ArgumentException("User does not have access to video transcoding.");
-            }
-        }
+        EnsureTranscodingAllowed(state, outputPath, transcodingJobType, userId);
 
         ArgumentException.ThrowIfNullOrEmpty(_mediaEncoder.EncoderPath);
 
@@ -553,6 +544,20 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
             if (state.ReadInputAtNativeFramerate && !transcodingJob.HasExited)
             {
                 await Task.Delay(1500, cancellationTokenSource.Token).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private void EnsureTranscodingAllowed(StreamState state, string outputPath, TranscodingJobType transcodingJobType, Guid userId)
+    {
+        if (state.VideoRequest is not null && !EncodingHelper.IsCopyCodec(state.OutputVideoCodec))
+        {
+            var user = userId.IsEmpty() ? null : _userManager.GetUserById(userId);
+            if (user is not null && !user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding))
+            {
+                OnTranscodeFailedToStart(outputPath, transcodingJobType, state);
+
+                throw new ArgumentException("User does not have access to video transcoding.");
             }
         }
     }
