@@ -101,25 +101,31 @@ public class PhotoProvider : ICustomMetadataProvider<Photo>, IForcedProvider, IH
 
     private static void ReadExifValues(Photo item, TagLib.File file)
     {
-        if (file.GetTag(TagTypes.TiffIFD) is IFDTag tag)
+        if (file.GetTag(TagTypes.TiffIFD) is not IFDTag tag)
         {
-            var structure = tag.Structure;
-            if (structure?.GetEntry(0, (ushort)IFDEntryTag.ExifIFD) is SubIFDEntry exif)
-            {
-                var exifStructure = exif.Structure;
-                if (exifStructure is not null)
-                {
-                    if (exifStructure.GetEntry(0, (ushort)ExifEntryTag.ApertureValue) is RationalIFDEntry apertureEntry)
-                    {
-                        item.Aperture = (double)apertureEntry.Value.Numerator / apertureEntry.Value.Denominator;
-                    }
+            return;
+        }
 
-                    if (exifStructure.GetEntry(0, (ushort)ExifEntryTag.ShutterSpeedValue) is RationalIFDEntry shutterSpeedEntry)
-                    {
-                        item.ShutterSpeed = (double)shutterSpeedEntry.Value.Numerator / shutterSpeedEntry.Value.Denominator;
-                    }
-                }
-            }
+        var structure = tag.Structure;
+        if (structure?.GetEntry(0, (ushort)IFDEntryTag.ExifIFD) is not SubIFDEntry exif)
+        {
+            return;
+        }
+
+        var exifStructure = exif.Structure;
+        if (exifStructure is null)
+        {
+            return;
+        }
+
+        if (exifStructure.GetEntry(0, (ushort)ExifEntryTag.ApertureValue) is RationalIFDEntry apertureEntry)
+        {
+            item.Aperture = (double)apertureEntry.Value.Numerator / apertureEntry.Value.Denominator;
+        }
+
+        if (exifStructure.GetEntry(0, (ushort)ExifEntryTag.ShutterSpeedValue) is RationalIFDEntry shutterSpeedEntry)
+        {
+            item.ShutterSpeed = (double)shutterSpeedEntry.Value.Numerator / shutterSpeedEntry.Value.Denominator;
         }
     }
 
