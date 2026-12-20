@@ -108,15 +108,7 @@ public static class UserEntityExtensions
     public static void SetPreference(this User entity, PreferenceKind preference, string[] values)
     {
         var value = string.Join(Delimiter, values);
-        var currentPreference = entity.Preferences.FirstOrDefault(p => p.Kind == preference);
-        if (currentPreference is null)
-        {
-            entity.Preferences.Add(new Preference(preference, value));
-        }
-        else
-        {
-            currentPreference.Value = value;
-        }
+        StorePreference(entity, preference, value);
     }
 
     /// <summary>
@@ -129,15 +121,7 @@ public static class UserEntityExtensions
     public static void SetPreference<T>(this User entity, PreferenceKind preference, T[] values)
     {
         var value = string.Join(Delimiter, values);
-        var currentPreference = entity.Preferences.FirstOrDefault(p => p.Kind == preference);
-        if (currentPreference is null)
-        {
-            entity.Preferences.Add(new Preference(preference, value));
-        }
-        else
-        {
-            currentPreference.Value = value;
-        }
+        StorePreference(entity, preference, value);
     }
 
     /// <summary>
@@ -233,5 +217,18 @@ public static class UserEntityExtensions
         return schedule.DayOfWeek.Contains(currentDayOfWeek)
                && hour >= schedule.StartHour
                && hour <= schedule.EndHour;
+    }
+
+    private static void StorePreference(User entity, PreferenceKind preference, string value)
+    {
+        var currentPreference = entity.Preferences.FirstOrDefault(p => p.Kind == preference);
+        if (currentPreference is null)
+        {
+            entity.Preferences.Add(new Preference(preference, value));
+        }
+        else
+        {
+            currentPreference.Value = value;
+        }
     }
 }
