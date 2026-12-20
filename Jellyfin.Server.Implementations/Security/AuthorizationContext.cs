@@ -307,28 +307,10 @@ namespace Jellyfin.Server.Implementations.Security
             int i;
             for (i = 0; i < authorizationHeader.Length; i++)
             {
-                var token = authorizationHeader[i];
-                if (token == '"' || token == ',')
-                {
-                    // Applying a XOR logic to evaluate whether it is opening or closing a value
-                    escaped = (!escaped) == (token == '"');
-                    if (token == ',' && !escaped)
-                    {
-                        // Meeting a comma after a closing escape char means the value is complete
-                        if (start < i)
-                        {
-                            result[key] = WebUtility.UrlDecode(authorizationHeader[start..i].Trim('"').ToString());
-                            key = string.Empty;
-                        }
-
-                        start = i + 1;
-                    }
-                }
-                else if (!escaped && token == '=')
-                {
-                    key = authorizationHeader[start..i].Trim().ToString();
-                    start = i + 1;
-                }
+                var step = ParseHeaderCharacter(authorizationHeader, i, result, new HeaderParseState(escaped, start, key));
+                escaped = step.Escaped;
+                start = step.Start;
+                key = step.Key;
             }
 
             // Add last value
@@ -339,5 +321,38 @@ namespace Jellyfin.Server.Implementations.Security
 
             return result;
         }
+
+        private static HeaderParseState ParseHeaderCharacter(ReadOnlySpan<char> authorizationHeader, int i, Dictionary<string, string> result, HeaderParseState current)
+        {
+            var escaped = current.Escaped;
+            var start = current.Start;
+            var key = current.Key;
+            var token = authorizationHeader[i];
+            if (token == '"' || token == ',')
+            {
+                // Applying a XOR logic to evaluate whether it is opening or closing a value
+                escaped = (!escaped) == (token == '"');
+                if (token == ',' && !escaped)
+                {
+                    // Meeting a comma after a closing escape char means the value is complete
+                    if (start < i)
+                    {
+                        result[key] = WebUtility.UrlDecode(authorizationHeader[start..i].Trim('"').ToString());
+                        key = string.Empty;
+                    }
+
+                    start = i + 1;
+                }
+            }
+            else if (!escaped && token == '=')
+            {
+                key = authorizationHeader[start..i].Trim().ToString();
+                start = i + 1;
+            }
+
+            return new HeaderParseState(escaped, start, key);
+        }
+
+        private readonly record struct HeaderParseState(bool Escaped, int Start, string Key);
     }
 }
