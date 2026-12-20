@@ -1844,28 +1844,9 @@ public class ImageController : BaseJellyfinApiController
         BaseItem? item,
         ItemImageInfo? imageInfo = null)
     {
-        if (percentPlayed.HasValue)
-        {
-            if (percentPlayed.Value <= 0)
-            {
-                percentPlayed = null;
-            }
-            else if (percentPlayed.Value >= 100)
-            {
-                percentPlayed = null;
-            }
-        }
-
-        if (percentPlayed.HasValue)
-        {
-            unplayedCount = null;
-        }
-
-        if (unplayedCount.HasValue
-            && unplayedCount.Value <= 0)
-        {
-            unplayedCount = null;
-        }
+        var played = NormalizePlayedOptions(new PlayedOptions(percentPlayed, unplayedCount));
+        percentPlayed = played.PercentPlayed;
+        unplayedCount = played.UnplayedCount;
 
         if (imageInfo is null)
         {
@@ -1922,6 +1903,36 @@ public class ImageController : BaseJellyfinApiController
             cacheDuration,
             responseHeaders,
             tag).ConfigureAwait(false);
+    }
+
+    private static PlayedOptions NormalizePlayedOptions(PlayedOptions current)
+    {
+        var percentPlayed = current.PercentPlayed;
+        var unplayedCount = current.UnplayedCount;
+        if (percentPlayed.HasValue)
+        {
+            if (percentPlayed.Value <= 0)
+            {
+                percentPlayed = null;
+            }
+            else if (percentPlayed.Value >= 100)
+            {
+                percentPlayed = null;
+            }
+        }
+
+        if (percentPlayed.HasValue)
+        {
+            unplayedCount = null;
+        }
+
+        if (unplayedCount.HasValue
+            && unplayedCount.Value <= 0)
+        {
+            unplayedCount = null;
+        }
+
+        return new PlayedOptions(percentPlayed, unplayedCount);
     }
 
     private ImageFormat[] GetOutputFormats(ImageFormat? format)
@@ -2087,4 +2098,6 @@ public class ImageController : BaseJellyfinApiController
 
         return false;
     }
+
+    private readonly record struct PlayedOptions(double? PercentPlayed, int? UnplayedCount);
 }
