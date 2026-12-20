@@ -113,20 +113,12 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
         SimilarItemsQuery query,
         CancellationToken cancellationToken)
     {
-        var includeItemTypes = new List<BaseItemKind> { BaseItemKind.Movie };
-        if (_serverConfigurationManager.Configuration.EnableExternalContentInSuggestions)
-        {
-            includeItemTypes.Add(BaseItemKind.Trailer);
-            includeItemTypes.Add(BaseItemKind.LiveTvProgram);
-        }
+        var includeItemTypes = GetIncludeItemTypes();
 
-        var limit = query.Limit ?? 50;
+        var limit = GetLimit(query);
         var dtoOptions = query.DtoOptions ?? new DtoOptions();
 
-        if (sourceItems.Count > MaxBatchSourceItems)
-        {
-            sourceItems = sourceItems.Take(MaxBatchSourceItems).ToList();
-        }
+        sourceItems = CapSourceItems(sourceItems);
 
         var context = await _dbProvider.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (context.ConfigureAwait(false))
@@ -198,6 +190,33 @@ public sealed class MovieSimilarItemsProvider : ILocalSimilarItemsProvider<Movie
 
             return result;
         }
+    }
+
+    private List<BaseItemKind> GetIncludeItemTypes()
+    {
+        var includeItemTypes = new List<BaseItemKind> { BaseItemKind.Movie };
+        if (_serverConfigurationManager.Configuration.EnableExternalContentInSuggestions)
+        {
+            includeItemTypes.Add(BaseItemKind.Trailer);
+            includeItemTypes.Add(BaseItemKind.LiveTvProgram);
+        }
+
+        return includeItemTypes;
+    }
+
+    private static IReadOnlyList<BaseItemDto> CapSourceItems(IReadOnlyList<BaseItemDto> sourceItems)
+    {
+        if (sourceItems.Count > MaxBatchSourceItems)
+        {
+            sourceItems = sourceItems.Take(MaxBatchSourceItems).ToList();
+        }
+
+        return sourceItems;
+    }
+
+    private static int GetLimit(SimilarItemsQuery query)
+    {
+        return query.Limit ?? 50;
     }
 
     private InternalItemsQuery CreateAccessFilter(SimilarItemsQuery query, List<BaseItemKind> includeItemTypes, DtoOptions dtoOptions)
