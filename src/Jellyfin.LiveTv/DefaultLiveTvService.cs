@@ -758,16 +758,7 @@ namespace Jellyfin.LiveTv
                         enabledTimersForSeries.Add(existingTimer);
                     }
 
-                    if (updateTimerSettings)
-                    {
-                        existingTimer.KeepUntil = seriesTimer.KeepUntil;
-                        existingTimer.IsPostPaddingRequired = seriesTimer.IsPostPaddingRequired;
-                        existingTimer.IsPrePaddingRequired = seriesTimer.IsPrePaddingRequired;
-                        existingTimer.PostPaddingSeconds = seriesTimer.PostPaddingSeconds;
-                        existingTimer.PrePaddingSeconds = seriesTimer.PrePaddingSeconds;
-                        existingTimer.Priority = seriesTimer.Priority;
-                        existingTimer.SeriesTimerId = seriesTimer.Id;
-                    }
+                    ApplySeriesTimerSettings(updateTimerSettings, existingTimer, seriesTimer);
 
                     existingTimer.SeriesTimerId = seriesTimer.Id;
                     _timerManager.Update(existingTimer);
@@ -805,6 +796,20 @@ namespace Jellyfin.LiveTv
                 {
                     CancelTimerInternal(timer.Id, false, false);
                 }
+            }
+        }
+
+        private static void ApplySeriesTimerSettings(bool updateTimerSettings, TimerInfo existingTimer, SeriesTimerInfo seriesTimer)
+        {
+            if (updateTimerSettings)
+            {
+                existingTimer.KeepUntil = seriesTimer.KeepUntil;
+                existingTimer.IsPostPaddingRequired = seriesTimer.IsPostPaddingRequired;
+                existingTimer.IsPrePaddingRequired = seriesTimer.IsPrePaddingRequired;
+                existingTimer.PostPaddingSeconds = seriesTimer.PostPaddingSeconds;
+                existingTimer.PrePaddingSeconds = seriesTimer.PrePaddingSeconds;
+                existingTimer.Priority = seriesTimer.Priority;
+                existingTimer.SeriesTimerId = seriesTimer.Id;
             }
         }
 
