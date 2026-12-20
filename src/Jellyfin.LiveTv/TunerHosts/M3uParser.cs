@@ -74,43 +74,52 @@ namespace Jellyfin.LiveTv.TunerHosts
             var channels = new List<ChannelInfo>();
             string extInf = string.Empty;
 
+            var listing = new ChannelListing(channelIdPrefix, tunerHostId);
+
             await foreach (var line in reader.ReadAllLinesAsync().ConfigureAwait(false))
             {
-                var trimmedLine = line.Trim();
-                if (string.IsNullOrWhiteSpace(trimmedLine))
-                {
-                    continue;
-                }
-
-                if (trimmedLine.StartsWith("#EXTM3U", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                if (trimmedLine.StartsWith(ExtInfPrefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    extInf = trimmedLine.Substring(ExtInfPrefix.Length).Trim();
-                }
-                else if (!string.IsNullOrWhiteSpace(extInf) && !trimmedLine.StartsWith('#'))
-                {
-                    if (!IsValidChannelUrl(trimmedLine))
-                    {
-                        _logger.LogWarning("Skipping M3U channel entry with non-HTTP path: {Path}", trimmedLine);
-                        extInf = string.Empty;
-                        continue;
-                    }
-
-                    var channel = GetChannelInfo(extInf, tunerHostId, trimmedLine);
-                    channel.Id = channelIdPrefix + trimmedLine.GetMD5().ToString("N", CultureInfo.InvariantCulture);
-
-                    channel.Path = trimmedLine;
-                    channels.Add(channel);
-                    _logger.LogInformation("Parsed channel: {ChannelName}", channel.Name);
-                    extInf = string.Empty;
-                }
+                extInf = ReadChannelLine(line, extInf, channels, listing);
             }
 
             return channels;
+        }
+
+        private string ReadChannelLine(string line, string extInf, List<ChannelInfo> channels, ChannelListing listing)
+        {
+            var trimmedLine = line.Trim();
+            if (string.IsNullOrWhiteSpace(trimmedLine))
+            {
+                return extInf;
+            }
+
+            if (trimmedLine.StartsWith("#EXTM3U", StringComparison.OrdinalIgnoreCase))
+            {
+                return extInf;
+            }
+
+            if (trimmedLine.StartsWith(ExtInfPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                extInf = trimmedLine.Substring(ExtInfPrefix.Length).Trim();
+            }
+            else if (!string.IsNullOrWhiteSpace(extInf) && !trimmedLine.StartsWith('#'))
+            {
+                if (!IsValidChannelUrl(trimmedLine))
+                {
+                    _logger.LogWarning("Skipping M3U channel entry with non-HTTP path: {Path}", trimmedLine);
+                    extInf = string.Empty;
+                    return extInf;
+                }
+
+                var channel = GetChannelInfo(extInf, listing.TunerHostId, trimmedLine);
+                channel.Id = listing.ChannelIdPrefix + trimmedLine.GetMD5().ToString("N", CultureInfo.InvariantCulture);
+
+                channel.Path = trimmedLine;
+                channels.Add(channel);
+                _logger.LogInformation("Parsed channel: {ChannelName}", channel.Name);
+                extInf = string.Empty;
+            }
+
+            return extInf;
         }
 
         private ChannelInfo GetChannelInfo(string extInf, string tunerHostId, string mediaUrl)
@@ -379,5 +388,7 @@ namespace Jellyfin.LiveTv.TunerHosts
 
             return dict;
         }
+
+        private readonly record struct ChannelListing(string ChannelIdPrefix, string TunerHostId);
     }
 }
