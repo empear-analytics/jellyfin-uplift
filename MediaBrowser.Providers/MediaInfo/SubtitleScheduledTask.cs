@@ -102,28 +102,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 return;
             }
 
-            var numComplete = 0;
-
-            foreach (var video in videos)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                try
-                {
-                    await DownloadSubtitles(video as Video, cancellationToken).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error downloading subtitles for {Path}", video.Path);
-                }
-
-                // Update progress
-                numComplete++;
-                double percent = numComplete;
-                percent /= videos.Count;
-
-                progress.Report(100 * percent);
-            }
+            await DownloadSubtitlesForVideos(videos, progress, cancellationToken).ConfigureAwait(false);
         }
 
         private void AddVideosMissingSubtitles(LibraryScanContext scanContext, string[] subtitleDownloadLanguages, Dictionary<Guid, BaseItem> dict)
@@ -150,6 +129,32 @@ namespace MediaBrowser.Providers.MediaInfo
                 {
                     dict[video.Id] = video;
                 }
+            }
+        }
+
+        private async Task DownloadSubtitlesForVideos(List<BaseItem> videos, IProgress<double> progress, CancellationToken cancellationToken)
+        {
+            var numComplete = 0;
+
+            foreach (var video in videos)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                try
+                {
+                    await DownloadSubtitles(video as Video, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error downloading subtitles for {Path}", video.Path);
+                }
+
+                // Update progress
+                numComplete++;
+                double percent = numComplete;
+                percent /= videos.Count;
+
+                progress.Report(100 * percent);
             }
         }
 
