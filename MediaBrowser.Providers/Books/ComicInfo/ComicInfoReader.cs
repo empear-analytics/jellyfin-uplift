@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
@@ -144,11 +145,23 @@ public static class ComicInfoReader
 
     private static bool ReadStringInto(XDocument xml, string xPath, Action<string> commitResult)
     {
+        if (TryReadElementValue(xml, xPath, out var value))
+        {
+            commitResult(value);
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadElementValue(XDocument xml, string xPath, [NotNullWhen(true)] out string? value)
+    {
         var resultElement = xml.XPathSelectElement(xPath);
 
+        value = default;
         if (resultElement is not null && !string.IsNullOrWhiteSpace(resultElement.Value))
         {
-            commitResult(resultElement.Value);
+            value = resultElement.Value;
             return true;
         }
 
@@ -183,11 +196,9 @@ public static class ComicInfoReader
 
     private static bool ReadIntInto(XDocument xml, string xPath, Action<int> commitResult)
     {
-        var resultElement = xml.XPathSelectElement(xPath);
-
-        if (resultElement is not null && !string.IsNullOrWhiteSpace(resultElement.Value))
+        if (TryReadElementValue(xml, xPath, out var value))
         {
-            return ParseInt(resultElement.Value, commitResult);
+            return ParseInt(value, commitResult);
         }
 
         return false;
