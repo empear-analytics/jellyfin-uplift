@@ -128,15 +128,7 @@ public class MigrateUserDb : IMigrationRoutine
                     LastActivityDate = mockup.LastActivityDate
                 };
 
-                if (mockup.ImageInfos.Length > 0)
-                {
-                    ItemImageInfo info = mockup.ImageInfos[0];
-
-                    user.ProfileImage = new ImageInfo(info.Path)
-                    {
-                        LastModified = info.DateModified
-                    };
-                }
+                ApplyProfileImage(user, mockup);
 
                 ApplyPermissions(user, policy);
 
@@ -225,6 +217,19 @@ public class MigrateUserDb : IMigrationRoutine
         catch (IOException e)
         {
             _logger.LogError(e, "Error renaming legacy user database to 'users.db.old'");
+        }
+    }
+
+    private static void ApplyProfileImage(User user, UserMockup mockup)
+    {
+        if (mockup.ImageInfos.Length > 0)
+        {
+            ItemImageInfo info = mockup.ImageInfos[0];
+
+            user.ProfileImage = new ImageInfo(info.Path)
+            {
+                LastModified = info.DateModified
+            };
         }
     }
 
