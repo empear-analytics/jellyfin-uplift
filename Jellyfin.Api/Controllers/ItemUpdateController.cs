@@ -31,7 +31,7 @@ namespace Jellyfin.Api.Controllers;
 /// </summary>
 [Route("")]
 [Authorize(Policy = Policies.RequiresElevation)]
-public class ItemUpdateController : BaseJellyfinApiController
+public partial class ItemUpdateController : BaseJellyfinApiController
 {
     private readonly ILibraryManager _libraryManager;
     private readonly IProviderManager _providerManager;
@@ -90,17 +90,7 @@ public class ItemUpdateController : BaseJellyfinApiController
             StringComparison.OrdinalIgnoreCase);
 
         // Do this first so that metadata savers can pull the updates from the database.
-        if (request.People is not null)
-        {
-            _libraryManager.UpdatePeople(
-                item,
-                request.People.Select(x => new PersonInfo
-                {
-                    Name = x.Name,
-                    Role = x.Role,
-                    Type = x.Type
-                }).ToList());
-        }
+        UpdatePeople(request, item);
 
         await UpdateItem(request, item).ConfigureAwait(false);
 
@@ -108,29 +98,9 @@ public class ItemUpdateController : BaseJellyfinApiController
 
         await item.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
 
-        if (isLockedChanged && item.IsFolder)
-        {
-            var folder = (Folder)item;
+        await UpdateChildLocksAsync(item, newLockData, isLockedChanged).ConfigureAwait(false);
 
-            foreach (var child in folder.GetRecursiveChildren())
-            {
-                child.IsLocked = newLockData;
-                await child.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-            }
-        }
-
-        if (displayOrderChanged)
-        {
-            _providerManager.QueueRefresh(
-                series!.Id,
-                new MetadataRefreshOptions(new DirectoryService(_fileSystem))
-                {
-                    MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
-                    ImageRefreshMode = MetadataRefreshMode.FullRefresh,
-                    ReplaceAllMetadata = true
-                },
-                RefreshPriority.High);
-        }
+        QueueSeriesRefresh(series, displayOrderChanged);
 
         return NoContent();
     }
@@ -164,13 +134,7 @@ public class ItemUpdateController : BaseJellyfinApiController
                 .ToArray()
         };
 
-        if (!item.IsVirtualItem
-            && item is not ICollectionFolder
-            && item is not UserView
-            && item is not AggregateFolder
-            && item is not LiveTvChannel
-            && item is not IItemByName
-            && item.SourceType == SourceType.Library)
+        if (IsLibraryContentTypeCandidate(item))
         {
             var inheritedContentType = _libraryManager.GetInheritedContentType(item);
             var configuredContentType = _libraryManager.GetConfiguredContentType(item);
@@ -180,9 +144,7 @@ public class ItemUpdateController : BaseJellyfinApiController
                 info.ContentTypeOptions = GetContentTypeOptions(true).ToArray();
                 info.ContentType = configuredContentType;
 
-                if (inheritedContentType is null
-                    || inheritedContentType == CollectionType.tvshows
-                    || inheritedContentType == CollectionType.movies)
+                if (IsMissingTvShowsOrMoviesContentType(inheritedContentType))
                 {
                     info.ContentTypeOptions = info.ContentTypeOptions
                         .Where(i => string.IsNullOrWhiteSpace(i.Value)
@@ -238,59 +200,7 @@ public class ItemUpdateController : BaseJellyfinApiController
 
     internal async Task UpdateItem(BaseItemDto request, BaseItem item)
     {
-        item.Name = request.Name;
-        item.ForcedSortName = request.ForcedSortName;
-
-        item.OriginalTitle = string.IsNullOrWhiteSpace(request.OriginalTitle) ? null : request.OriginalTitle;
-        item.OriginalLanguage = string.IsNullOrWhiteSpace(request.OriginalLanguage) ? null : request.OriginalLanguage;
-
-        item.CriticRating = request.CriticRating;
-
-        item.CommunityRating = request.CommunityRating;
-        item.IndexNumber = request.IndexNumber;
-        item.ParentIndexNumber = request.ParentIndexNumber;
-        item.Overview = request.Overview;
-
-        if (request.Genres is not null)
-        {
-            item.Genres = request.Genres.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        }
-
-        if (item is Episode episode)
-        {
-            episode.AirsAfterSeasonNumber = request.AirsAfterSeasonNumber;
-            episode.AirsBeforeEpisodeNumber = request.AirsBeforeEpisodeNumber;
-            episode.AirsBeforeSeasonNumber = request.AirsBeforeSeasonNumber;
-        }
-
-        if (request.Height is not null && item is LiveTvChannel channel)
-        {
-            channel.Height = request.Height.Value;
-        }
-
-        if (request.Taglines is not null)
-        {
-            item.Tagline = request.Taglines.FirstOrDefault();
-        }
-
-        if (request.Studios is not null)
-        {
-            item.Studios = Array.ConvertAll(request.Studios, x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        }
-
-        if (request.DateCreated.HasValue)
-        {
-            item.DateCreated = NormalizeDateTime(request.DateCreated.Value);
-        }
-
-        if (request.SeriesName is not null && item is IHasSeries hasSeries)
-        {
-            hasSeries.SeriesName = request.SeriesName;
-        }
-
-        item.EndDate = request.EndDate.HasValue ? NormalizeDateTime(request.EndDate.Value) : null;
-        item.PremiereDate = request.PremiereDate.HasValue ? NormalizeDateTime(request.PremiereDate.Value) : null;
-        item.ProductionYear = request.ProductionYear;
+        ApplyGeneralFields(request, item);
 
         var previousOfficialRating = item.OfficialRating;
         var previousCustomRating = item.CustomRating;
@@ -314,203 +224,73 @@ public class ItemUpdateController : BaseJellyfinApiController
             addedTags = [];
         }
 
-        if (item is Series rseries)
+        var propagation = new RatingPropagationContext(request, previousOfficialRating, previousCustomRating, addedTags, removedTags);
+        await PropagateToDescendantsAsync(item, propagation).ConfigureAwait(false);
+
+        ApplyRemainingFields(request, item);
+    }
+
+    private static bool IsLibraryContentTypeCandidate(BaseItem item)
+    {
+        return !item.IsVirtualItem
+            && item is not ICollectionFolder
+            && item is not UserView
+            && item is not AggregateFolder
+            && item is not LiveTvChannel
+            && item is not IItemByName
+            && item.SourceType == SourceType.Library;
+    }
+
+    private static bool IsMissingTvShowsOrMoviesContentType(CollectionType? inheritedContentType)
+    {
+        return inheritedContentType is null
+            || inheritedContentType == CollectionType.tvshows
+            || inheritedContentType == CollectionType.movies;
+    }
+
+    private async Task UpdateChildLocksAsync(BaseItem item, bool newLockData, bool isLockedChanged)
+    {
+        if (isLockedChanged && item.IsFolder)
         {
-            foreach (var season in rseries.Children.OfType<Season>())
+            var folder = (Folder)item;
+
+            foreach (var child in folder.GetRecursiveChildren())
             {
-                season.SeriesName = rseries.Name;
-
-                var previousSeasonOfficialRating = season.OfficialRating;
-                var previousSeasonCustomRating = season.CustomRating;
-                if (!season.LockedFields.Contains(MetadataField.OfficialRating))
-                {
-                    season.OfficialRating = GetPropagatedRating(season.OfficialRating, previousOfficialRating, request.OfficialRating);
-                }
-
-                season.CustomRating = GetPropagatedRating(season.CustomRating, previousCustomRating, request.CustomRating);
-
-                if (!season.LockedFields.Contains(MetadataField.Tags))
-                {
-                    season.Tags = season.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-
-                season.OnMetadataChanged();
-                await season.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-
-                foreach (var ep in season.Children.OfType<Episode>())
-                {
-                    ep.SeriesName = rseries.Name;
-
-                    if (!ep.LockedFields.Contains(MetadataField.OfficialRating))
-                    {
-                        ep.OfficialRating = GetPropagatedRating(ep.OfficialRating, previousSeasonOfficialRating, season.OfficialRating);
-                    }
-
-                    ep.CustomRating = GetPropagatedRating(ep.CustomRating, previousSeasonCustomRating, season.CustomRating);
-
-                    if (!ep.LockedFields.Contains(MetadataField.Tags))
-                    {
-                        ep.Tags = ep.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                    }
-
-                    ep.OnMetadataChanged();
-                    await ep.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-                }
+                child.IsLocked = newLockData;
+                await child.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
             }
-        }
-        else if (item is Season season)
-        {
-            foreach (var ep in season.Children.OfType<Episode>())
-            {
-                ep.SeasonName = season.Name;
-
-                if (!ep.LockedFields.Contains(MetadataField.OfficialRating))
-                {
-                    ep.OfficialRating = GetPropagatedRating(ep.OfficialRating, previousOfficialRating, request.OfficialRating);
-                }
-
-                ep.CustomRating = GetPropagatedRating(ep.CustomRating, previousCustomRating, request.CustomRating);
-
-                if (!ep.LockedFields.Contains(MetadataField.Tags))
-                {
-                    ep.Tags = ep.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-
-                ep.OnMetadataChanged();
-                await ep.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-            }
-        }
-        else if (item is MusicAlbum album)
-        {
-            foreach (BaseItem track in album.Children)
-            {
-                if (!track.LockedFields.Contains(MetadataField.OfficialRating))
-                {
-                    track.OfficialRating = GetPropagatedRating(track.OfficialRating, previousOfficialRating, request.OfficialRating);
-                }
-
-                track.CustomRating = GetPropagatedRating(track.CustomRating, previousCustomRating, request.CustomRating);
-
-                if (!track.LockedFields.Contains(MetadataField.Tags))
-                {
-                    track.Tags = track.Tags.Concat(addedTags).Except(removedTags).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                }
-
-                track.OnMetadataChanged();
-                await track.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
-            }
-        }
-
-        if (request.ProductionLocations is not null)
-        {
-            item.ProductionLocations = request.ProductionLocations.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        }
-
-        item.PreferredMetadataCountryCode = request.PreferredMetadataCountryCode;
-        item.PreferredMetadataLanguage = request.PreferredMetadataLanguage;
-
-        if (item is IHasDisplayOrder hasDisplayOrder)
-        {
-            hasDisplayOrder.DisplayOrder = request.DisplayOrder;
-        }
-
-        if (item is IHasAspectRatio hasAspectRatio)
-        {
-            hasAspectRatio.AspectRatio = request.AspectRatio;
-        }
-
-        item.IsLocked = request.LockData ?? false;
-
-        if (request.LockedFields is not null)
-        {
-            item.LockedFields = request.LockedFields;
-        }
-
-        // Only allow this for series. Runtimes for media comes from ffprobe.
-        if (item is Series)
-        {
-            item.RunTimeTicks = request.RunTimeTicks;
-        }
-
-        if (request.ProviderIds is not null)
-        {
-            item.SetProviderIds(request.ProviderIds);
-        }
-
-        if (item is Video video)
-        {
-            video.Video3DFormat = request.Video3DFormat;
-        }
-
-        if (request.AlbumArtists is not null)
-        {
-            if (item is IHasAlbumArtist hasAlbumArtists)
-            {
-                hasAlbumArtists.AlbumArtists = Array.ConvertAll(request.AlbumArtists, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            }
-        }
-
-        if (request.ArtistItems is not null)
-        {
-            if (item is IHasArtist hasArtists)
-            {
-                hasArtists.Artists = Array.ConvertAll(request.ArtistItems, i => i.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            }
-        }
-
-        switch (item)
-        {
-            case Audio song:
-                song.Album = request.Album;
-                break;
-            case MusicVideo musicVideo:
-                musicVideo.Album = request.Album;
-                break;
-            case Series series:
-                {
-                    series.Status = GetSeriesStatus(request);
-
-                    if (request.AirDays is not null)
-                    {
-                        series.AirDays = request.AirDays;
-                        series.AirTime = request.AirTime;
-                    }
-
-                    break;
-                }
         }
     }
 
-    /// <summary>
-    /// Gets the rating a child should carry after its parent's rating changed from <paramref name="previousRating"/>
-    /// to <paramref name="newRating"/>: a child with no rating, or the parent's previous one, follows the parent.
-    /// A child with a rating of its own, or any child when the parent's rating did not change, keeps its rating.
-    /// </summary>
-    private static string? GetPropagatedRating(string? childRating, string? previousRating, string? newRating)
+    private void QueueSeriesRefresh(Series? series, bool displayOrderChanged)
     {
-        if (string.Equals(previousRating ?? string.Empty, newRating ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+        if (displayOrderChanged)
         {
-            return childRating;
+            _providerManager.QueueRefresh(
+                series!.Id,
+                new MetadataRefreshOptions(new DirectoryService(_fileSystem))
+                {
+                    MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
+                    ImageRefreshMode = MetadataRefreshMode.FullRefresh,
+                    ReplaceAllMetadata = true
+                },
+                RefreshPriority.High);
         }
-
-        return string.IsNullOrEmpty(childRating) || string.Equals(childRating, previousRating, StringComparison.OrdinalIgnoreCase)
-            ? newRating
-            : childRating;
     }
 
-    private SeriesStatus? GetSeriesStatus(BaseItemDto item)
+    private void UpdatePeople(BaseItemDto request, BaseItem item)
     {
-        if (string.IsNullOrEmpty(item.Status))
+        if (request.People is not null)
         {
-            return null;
+            _libraryManager.UpdatePeople(
+                item,
+                request.People.Select(x => new PersonInfo
+                {
+                    Name = x.Name,
+                    Role = x.Role,
+                    Type = x.Type
+                }).ToList());
         }
-
-        return Enum.Parse<SeriesStatus>(item.Status, true);
-    }
-
-    private DateTime NormalizeDateTime(DateTime val)
-    {
-        return DateTime.SpecifyKind(val, DateTimeKind.Utc);
     }
 
     private List<NameValuePair> GetContentTypeOptions(bool isForItem)
