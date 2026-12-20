@@ -11,6 +11,61 @@ namespace Jellyfin.Database.Providers.Sqlite.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            RemoveOrphanedBaseItems(migrationBuilder);
+
+            // Normalize OwnerId to uppercase GUID format
+            migrationBuilder.Sql(
+                @"UPDATE BaseItems
+                  SET OwnerId = UPPER(OwnerId)
+                  WHERE OwnerId IS NOT NULL");
+
+            // Clear invalid OwnerId values (not 36 characters = not a valid GUID)
+            migrationBuilder.Sql(
+                @"UPDATE BaseItems
+                  SET OwnerId = null
+                  WHERE OwnerId IS NOT NULL AND length(OwnerId) != 36");
+
+            // Clear placeholder/empty GUIDs
+            migrationBuilder.UpdateData(
+                table: "BaseItems",
+                keyColumn: "OwnerId",
+                keyValue: new Guid("00000000-0000-0000-0000-000000000000"),
+                column: "OwnerId",
+                value: null);
+
+            migrationBuilder.UpdateData(
+                table: "BaseItems",
+                keyColumn: "OwnerId",
+                keyValue: new Guid("00000000-0000-0000-0000-000000000001"),
+                column: "OwnerId",
+                value: null);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "BaseItemEntityId",
+                table: "BaseItems",
+                type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.UpdateData(
+                table: "BaseItems",
+                keyColumn: "Id",
+                keyValue: new Guid("00000000-0000-0000-0000-000000000001"),
+                columns: new[] { "BaseItemEntityId", "Name", "OwnerId" },
+                values: new object[] { null, "This is a placeholder item for UserData that has been detached from its original item", null });
+
+            // No CreateIndex calls here on purpose: AddForeignKey rebuilds BaseItems on SQLite and
+            // recreates every index of the target model afterwards, so building them first only
+            // pays for a full index pass that the rebuild immediately throws away.
+            migrationBuilder.AddForeignKey(
+                name: "FK_BaseItems_BaseItems_BaseItemEntityId",
+                table: "BaseItems",
+                column: "BaseItemEntityId",
+                principalTable: "BaseItems",
+                principalColumn: "Id");
+        }
+
+        private static void RemoveOrphanedBaseItems(MigrationBuilder migrationBuilder)
+        {
             migrationBuilder.Sql(
                 """
                 DROP TABLE IF EXISTS "OrphanedBaseItemIds";
@@ -78,56 +133,6 @@ namespace Jellyfin.Database.Providers.Sqlite.Migrations
                 DROP TABLE "DoomedUserDataKeys";
                 DROP TABLE "OrphanedBaseItemIds";
                 """);
-
-            // Normalize OwnerId to uppercase GUID format
-            migrationBuilder.Sql(
-                @"UPDATE BaseItems
-                  SET OwnerId = UPPER(OwnerId)
-                  WHERE OwnerId IS NOT NULL");
-
-            // Clear invalid OwnerId values (not 36 characters = not a valid GUID)
-            migrationBuilder.Sql(
-                @"UPDATE BaseItems
-                  SET OwnerId = null
-                  WHERE OwnerId IS NOT NULL AND length(OwnerId) != 36");
-
-            // Clear placeholder/empty GUIDs
-            migrationBuilder.UpdateData(
-                table: "BaseItems",
-                keyColumn: "OwnerId",
-                keyValue: new Guid("00000000-0000-0000-0000-000000000000"),
-                column: "OwnerId",
-                value: null);
-
-            migrationBuilder.UpdateData(
-                table: "BaseItems",
-                keyColumn: "OwnerId",
-                keyValue: new Guid("00000000-0000-0000-0000-000000000001"),
-                column: "OwnerId",
-                value: null);
-
-            migrationBuilder.AddColumn<Guid>(
-                name: "BaseItemEntityId",
-                table: "BaseItems",
-                type: "TEXT",
-                nullable: true);
-
-            migrationBuilder.UpdateData(
-                table: "BaseItems",
-                keyColumn: "Id",
-                keyValue: new Guid("00000000-0000-0000-0000-000000000001"),
-                columns: new[] { "BaseItemEntityId", "Name", "OwnerId" },
-                values: new object[] { null, "This is a placeholder item for UserData that has been detached from its original item", null });
-
-            // No CreateIndex calls here on purpose: AddForeignKey rebuilds BaseItems on SQLite and
-            // recreates every index of the target model afterwards, so building them first only
-            // pays for a full index pass that the rebuild immediately throws away.
-            migrationBuilder.AddForeignKey(
-                name: "FK_BaseItems_BaseItems_BaseItemEntityId",
-                table: "BaseItems",
-                column: "BaseItemEntityId",
-                principalTable: "BaseItems",
-                principalColumn: "Id");
         }
 
         /// <inheritdoc />
