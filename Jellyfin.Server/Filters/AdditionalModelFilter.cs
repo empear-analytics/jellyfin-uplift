@@ -49,56 +49,7 @@ namespace Jellyfin.Server.Filters
 
             AddInboundWebSocketSchema(context, webSocketTypes);
 
-            var outboundWebSocketSchemas = new List<IOpenApiSchema>();
-            var outboundWebSocketDiscriminators = new Dictionary<string, OpenApiSchemaReference>();
-            foreach (var type in webSocketTypes.Where(t => typeof(IOutboundWebSocketMessage).IsAssignableFrom(t)))
-            {
-                var messageType = (SessionMessageType?)type.GetProperty(nameof(WebSocketMessage.MessageType))?.GetCustomAttribute<DefaultValueAttribute>()?.Value;
-                if (messageType is null)
-                {
-                    continue;
-                }
-
-                var schema = context.SchemaGenerator.GenerateSchema(type, context.SchemaRepository);
-                outboundWebSocketSchemas.Add(schema);
-                if (schema is OpenApiSchemaReference schemaRef)
-                {
-                    outboundWebSocketDiscriminators.Add(messageType.ToString()!, schemaRef);
-                }
-            }
-
-            // Add custom "SyncPlayGroupUpdateMessage" schema because Swashbuckle cannot generate it for us
-            var syncPlayGroupUpdateMessageSchema = CreateSyncPlayGroupUpdateMessageSchema();
-            context.SchemaRepository.AddDefinition("SyncPlayGroupUpdateMessage", syncPlayGroupUpdateMessageSchema);
-            var syncPlayRef = new OpenApiSchemaReference("SyncPlayGroupUpdateMessage", null, null);
-            outboundWebSocketSchemas.Add(syncPlayRef);
-            outboundWebSocketDiscriminators[nameof(SessionMessageType.SyncPlayGroupUpdate)] = syncPlayRef;
-
-            var outboundWebSocketMessageSchema = new OpenApiSchema
-            {
-                Type = JsonSchemaType.Object,
-                Description = "Represents the list of possible outbound websocket types",
-                OneOf = outboundWebSocketSchemas,
-                Discriminator = new OpenApiDiscriminator
-                {
-                    PropertyName = nameof(WebSocketMessage.MessageType),
-                    Mapping = outboundWebSocketDiscriminators
-                }
-            };
-
-            context.SchemaRepository.AddDefinition(nameof(OutboundWebSocketMessage), outboundWebSocketMessageSchema);
-            context.SchemaRepository.AddDefinition(
-                nameof(WebSocketMessage),
-                new OpenApiSchema
-                {
-                    Type = JsonSchemaType.Object,
-                    Description = "Represents the possible websocket types",
-                    OneOf = new List<IOpenApiSchema>
-                    {
-                        new OpenApiSchemaReference(nameof(InboundWebSocketMessage), null, null),
-                        new OpenApiSchemaReference(nameof(OutboundWebSocketMessage), null, null)
-                    }
-                });
+            AddOutboundWebSocketSchema(context, webSocketTypes);
 
             // Manually generate sync play GroupUpdate messages.
             var groupUpdateTypes = typeof(GroupUpdate<>).Assembly.GetTypes()
@@ -185,6 +136,60 @@ namespace Jellyfin.Server.Filters
             };
 
             context.SchemaRepository.AddDefinition(nameof(InboundWebSocketMessage), inboundWebSocketMessageSchema);
+        }
+
+        private static void AddOutboundWebSocketSchema(DocumentFilterContext context, List<Type> webSocketTypes)
+        {
+            var outboundWebSocketSchemas = new List<IOpenApiSchema>();
+            var outboundWebSocketDiscriminators = new Dictionary<string, OpenApiSchemaReference>();
+            foreach (var type in webSocketTypes.Where(t => typeof(IOutboundWebSocketMessage).IsAssignableFrom(t)))
+            {
+                var messageType = (SessionMessageType?)type.GetProperty(nameof(WebSocketMessage.MessageType))?.GetCustomAttribute<DefaultValueAttribute>()?.Value;
+                if (messageType is null)
+                {
+                    continue;
+                }
+
+                var schema = context.SchemaGenerator.GenerateSchema(type, context.SchemaRepository);
+                outboundWebSocketSchemas.Add(schema);
+                if (schema is OpenApiSchemaReference schemaRef)
+                {
+                    outboundWebSocketDiscriminators.Add(messageType.ToString()!, schemaRef);
+                }
+            }
+
+            // Add custom "SyncPlayGroupUpdateMessage" schema because Swashbuckle cannot generate it for us
+            var syncPlayGroupUpdateMessageSchema = CreateSyncPlayGroupUpdateMessageSchema();
+            context.SchemaRepository.AddDefinition("SyncPlayGroupUpdateMessage", syncPlayGroupUpdateMessageSchema);
+            var syncPlayRef = new OpenApiSchemaReference("SyncPlayGroupUpdateMessage", null, null);
+            outboundWebSocketSchemas.Add(syncPlayRef);
+            outboundWebSocketDiscriminators[nameof(SessionMessageType.SyncPlayGroupUpdate)] = syncPlayRef;
+
+            var outboundWebSocketMessageSchema = new OpenApiSchema
+            {
+                Type = JsonSchemaType.Object,
+                Description = "Represents the list of possible outbound websocket types",
+                OneOf = outboundWebSocketSchemas,
+                Discriminator = new OpenApiDiscriminator
+                {
+                    PropertyName = nameof(WebSocketMessage.MessageType),
+                    Mapping = outboundWebSocketDiscriminators
+                }
+            };
+
+            context.SchemaRepository.AddDefinition(nameof(OutboundWebSocketMessage), outboundWebSocketMessageSchema);
+            context.SchemaRepository.AddDefinition(
+                nameof(WebSocketMessage),
+                new OpenApiSchema
+                {
+                    Type = JsonSchemaType.Object,
+                    Description = "Represents the possible websocket types",
+                    OneOf = new List<IOpenApiSchema>
+                    {
+                        new OpenApiSchemaReference(nameof(InboundWebSocketMessage), null, null),
+                        new OpenApiSchemaReference(nameof(OutboundWebSocketMessage), null, null)
+                    }
+                });
         }
 
         private static OpenApiSchema CreateSyncPlayGroupUpdateMessageSchema()
