@@ -472,21 +472,7 @@ public class UserLibraryController : BaseJellyfinApiController
 
         var resolvedItems = new BaseItem[list.Count];
         var childCounts = new int[list.Count];
-        for (int i = 0; i < list.Count; i++)
-        {
-            var tuple = list[i];
-            var item = tuple.Item2[0];
-            var childCount = 0;
-
-            if (tuple.Item1 is not null && (tuple.Item2.Count > 1 || tuple.Item1 is MusicAlbum))
-            {
-                item = tuple.Item1;
-                childCount = tuple.Item2.Count;
-            }
-
-            resolvedItems[i] = item;
-            childCounts[i] = childCount;
-        }
+        ResolveLatestItems(list, resolvedItems, childCounts);
 
         // Fetch DTOs without visibility check since we've already done that in GetLatestItems and restore child counts afterwards
         var dtos = _dtoService.GetBaseItemDtos(resolvedItems, dtoOptions, user, skipVisibilityCheck: true);
@@ -545,6 +531,25 @@ public class UserLibraryController : BaseJellyfinApiController
             enableUserData,
             limit,
             groupItems);
+
+    private static void ResolveLatestItems(List<Tuple<BaseItem, List<BaseItem>>> list, BaseItem[] resolvedItems, int[] childCounts)
+    {
+        for (int i = 0; i < list.Count; i++)
+        {
+            var tuple = list[i];
+            var item = tuple.Item2[0];
+            var childCount = 0;
+
+            if (tuple.Item1 is not null && (tuple.Item2.Count > 1 || tuple.Item1 is MusicAlbum))
+            {
+                item = tuple.Item1;
+                childCount = tuple.Item2.Count;
+            }
+
+            resolvedItems[i] = item;
+            childCounts[i] = childCount;
+        }
+    }
 
     private async Task RefreshOnDemandIfNeeded(BaseItem item)
     {
