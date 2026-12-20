@@ -47,37 +47,7 @@ namespace Jellyfin.Server.Filters
                             && t != typeof(WebSocketMessageInfo))
                 .ToList();
 
-            var inboundWebSocketSchemas = new List<IOpenApiSchema>();
-            var inboundWebSocketDiscriminators = new Dictionary<string, OpenApiSchemaReference>();
-            foreach (var type in webSocketTypes.Where(t => typeof(IInboundWebSocketMessage).IsAssignableFrom(t)))
-            {
-                var messageType = (SessionMessageType?)type.GetProperty(nameof(WebSocketMessage.MessageType))?.GetCustomAttribute<DefaultValueAttribute>()?.Value;
-                if (messageType is null)
-                {
-                    continue;
-                }
-
-                var schema = context.SchemaGenerator.GenerateSchema(type, context.SchemaRepository);
-                inboundWebSocketSchemas.Add(schema);
-                if (schema is OpenApiSchemaReference schemaRef)
-                {
-                    inboundWebSocketDiscriminators[messageType.ToString()!] = schemaRef;
-                }
-            }
-
-            var inboundWebSocketMessageSchema = new OpenApiSchema
-            {
-                Type = JsonSchemaType.Object,
-                Description = "Represents the list of possible inbound websocket types",
-                OneOf = inboundWebSocketSchemas,
-                Discriminator = new OpenApiDiscriminator
-                {
-                    PropertyName = nameof(WebSocketMessage.MessageType),
-                    Mapping = inboundWebSocketDiscriminators
-                }
-            };
-
-            context.SchemaRepository.AddDefinition(nameof(InboundWebSocketMessage), inboundWebSocketMessageSchema);
+            AddInboundWebSocketSchema(context, webSocketTypes);
 
             var outboundWebSocketSchemas = new List<IOpenApiSchema>();
             var outboundWebSocketDiscriminators = new Dictionary<string, OpenApiSchemaReference>();
@@ -180,6 +150,41 @@ namespace Jellyfin.Server.Filters
 
                 context.SchemaGenerator.GenerateSchema(configuration.ConfigurationType, context.SchemaRepository);
             }
+        }
+
+        private static void AddInboundWebSocketSchema(DocumentFilterContext context, List<Type> webSocketTypes)
+        {
+            var inboundWebSocketSchemas = new List<IOpenApiSchema>();
+            var inboundWebSocketDiscriminators = new Dictionary<string, OpenApiSchemaReference>();
+            foreach (var type in webSocketTypes.Where(t => typeof(IInboundWebSocketMessage).IsAssignableFrom(t)))
+            {
+                var messageType = (SessionMessageType?)type.GetProperty(nameof(WebSocketMessage.MessageType))?.GetCustomAttribute<DefaultValueAttribute>()?.Value;
+                if (messageType is null)
+                {
+                    continue;
+                }
+
+                var schema = context.SchemaGenerator.GenerateSchema(type, context.SchemaRepository);
+                inboundWebSocketSchemas.Add(schema);
+                if (schema is OpenApiSchemaReference schemaRef)
+                {
+                    inboundWebSocketDiscriminators[messageType.ToString()!] = schemaRef;
+                }
+            }
+
+            var inboundWebSocketMessageSchema = new OpenApiSchema
+            {
+                Type = JsonSchemaType.Object,
+                Description = "Represents the list of possible inbound websocket types",
+                OneOf = inboundWebSocketSchemas,
+                Discriminator = new OpenApiDiscriminator
+                {
+                    PropertyName = nameof(WebSocketMessage.MessageType),
+                    Mapping = inboundWebSocketDiscriminators
+                }
+            };
+
+            context.SchemaRepository.AddDefinition(nameof(InboundWebSocketMessage), inboundWebSocketMessageSchema);
         }
 
         private static OpenApiSchema CreateSyncPlayGroupUpdateMessageSchema()
