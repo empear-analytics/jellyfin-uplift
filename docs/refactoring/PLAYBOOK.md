@@ -1205,6 +1205,14 @@ CA1034`, as the codebase already does (`SubtitleEncoder.cs`, `SplitStringExtensi
 `OmdbProvider.cs`), and give it the XML documentation the project requires (`<summary>` and one
 `<param>` per member where CS1591 or SA1600 is active).
 
+**An `internal` method of such an assembly** (an extension method that only the controllers of
+`Jellyfin.Api` call, say) is treated like the public method above: it implements no interface or base
+member, no file under `tests/` calls it (`git grep -n "Name(" -- tests` finds nothing, also not through
+`InternalsVisibleTo`), and every call site in the solution passes the new struct. The struct is `internal
+readonly record struct`, nested in the method's class (CA1034 applies to externally visible types only, so
+no pragma), with the XML documentation the project requires. Only `internal`, never `protected internal`.
+*Added 2026-12-20: see the changes table.*
+
 **For Primitive Obsession and String Heavy Function Arguments.** When the file reports either smell,
 this recipe also applies to a private method with four or fewer parameters, for a run of two or more
 parameters of which at least one is a primitive (`bool`, `string`, a number, or one of these nullable
@@ -2349,3 +2357,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe EH (amendment): step 3 also admits a block whose every `return` returns the same result-building expression (`NotFound()`, `new ContentResult()`), evaluated at the call site. | `ImageController.GetImageResult` (the not-modified checks, `return new ContentResult();` twice) and `EnvironmentController.ValidatePath`. Compared with the originals on 20,000 random inputs (branch flags and counters, effect log including the evaluation of the returned expression), 0 failures; compiled under warnings as errors. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe PA (new): a chain of branches that each hold one nested `if (c) { A }` with the same action becomes a predicate returning the inner conditions, and the original runs `A` once. | `SyncPlayAccessHandler.HandleGroupRequirement`: Bumpy Road Ahead (3 bumps), 9.84 to 10.00. Compiled under warnings as errors and compared with the original on 20,000 random inputs (non-exclusive outer conditions, effect log of every evaluation and action), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipes PA, D (Action<T> form, Try-helper prefix), XR amendment: preconditions tightened (chain is the method's tail, nested `if` has no `else`, `A` uses no condition variable, no `await` in a condition; `Action<T>` statement returns `void` and has no `await`/`ref`/`out`/mutable capture; Try-helper not `async`, `[NotNullWhen]` only where the original guarded; XR `break` rule targets an enclosing loop). | Independent review of the first uses (`SyncPlayAccessHandler`, `PluginsController`, `UserLibraryController`, `LibraryController`, `SplashscreenBuilder`): the uses all comply; the text left gaps. Wording only. |
+| 2026-12-20 | Recipe PO (amendment): an `internal` method of an assembly that is not a plugin package, not called from tests, may take a parameter object like the public non-package exception; the struct is `internal`. | `DtoExtensions.AddAdditionalDtoOptions` (`internal static`, five arguments, 28 call sites in `Jellyfin.Api` controllers, none in tests). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (null and non-null `bool?`/`int?` values, an evaluation-order log of the call-site arguments, the options object's resulting state and identity), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
