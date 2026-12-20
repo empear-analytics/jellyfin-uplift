@@ -43,28 +43,31 @@ internal class FixPlaylistOwner : IMigrationRoutine
         .Where(x => x.OwnerUserId.Equals(Guid.Empty))
         .ToArray();
 
-        if (playlists.Length > 0)
+        if (playlists.Length <= 0)
         {
-            foreach (var playlist in playlists)
+            return;
+        }
+
+        foreach (var playlist in playlists)
+        {
+            var shares = playlist.Shares;
+            if (shares.Count <= 0)
             {
-                var shares = playlist.Shares;
-                if (shares.Count > 0)
-                {
-                    var firstEditShare = shares.First(x => x.CanEdit);
-                    if (firstEditShare is not null)
-                    {
-                        playlist.OwnerUserId = firstEditShare.UserId;
-                        playlist.Shares = shares.Where(x => x != firstEditShare).ToArray();
-                        playlist.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).GetAwaiter().GetResult();
-                        _playlistManager.SavePlaylistFile(playlist);
-                    }
-                }
-                else
-                {
-                    playlist.OpenAccess = true;
-                    playlist.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).GetAwaiter().GetResult();
-                }
+                playlist.OpenAccess = true;
+                playlist.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).GetAwaiter().GetResult();
+                continue;
             }
+
+            var firstEditShare = shares.First(x => x.CanEdit);
+            if (firstEditShare is null)
+            {
+                continue;
+            }
+
+            playlist.OwnerUserId = firstEditShare.UserId;
+            playlist.Shares = shares.Where(x => x != firstEditShare).ToArray();
+            playlist.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).GetAwaiter().GetResult();
+            _playlistManager.SavePlaylistFile(playlist);
         }
     }
 }
