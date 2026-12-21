@@ -115,7 +115,7 @@ public partial class VideosController
 
         foreach (var linkedItem in item.LinkedAlternateVersions)
         {
-            if (linkedItem.ItemId.HasValue && !alternateVersionsOfPrimary.Any(i => i.ItemId.HasValue && i.ItemId.Value.Equals(linkedItem.ItemId.Value)))
+            if (IsMissingAlternateVersion(linkedItem, alternateVersionsOfPrimary))
             {
                 alternateVersionsOfPrimary.Add(linkedItem);
             }
@@ -126,5 +126,10 @@ public partial class VideosController
             item.LinkedAlternateVersions = Array.Empty<LinkedChild>();
             await item.UpdateToRepositoryAsync(ItemUpdateType.MetadataEdit, CancellationToken.None).ConfigureAwait(false);
         }
+    }
+
+    private static bool IsMissingAlternateVersion(LinkedChild linkedItem, List<LinkedChild> alternateVersionsOfPrimary)
+    {
+        return linkedItem.ItemId.HasValue && !alternateVersionsOfPrimary.Any(i => i.ItemId.HasValue && i.ItemId.Value.Equals(linkedItem.ItemId.Value));
     }
 }
