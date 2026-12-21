@@ -100,6 +100,11 @@ internal partial class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationR
             }
         }
 
+        SaveRestoredEntries(context, restoredEntries, restoredPlaylists);
+    }
+
+    private void SaveRestoredEntries(JellyfinDbContext context, int restoredEntries, int restoredPlaylists)
+    {
         if (restoredEntries > 0)
         {
             context.SaveChanges();
