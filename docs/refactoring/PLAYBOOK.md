@@ -582,6 +582,13 @@ bring *Number of Functions in a Single Module* or *Overall Code Complexity* (the
 complexity of the file's methods: one more method pushes it over, and every later step then
 scores `DOWN`).
 
+**Also when CodeScene reports *Low Cohesion*:** the file holds groups of members that share no
+field and do not call each other (in a controller: the actions of separate route families, or the
+actions and the private helpers that only another part of the class calls). Move one such group per
+commit, so that the members left in the original are connected; the grouping rules below apply
+unchanged (at most two groupings tried for a step, the original must score `UP`). *Added 2026-12-21:
+see the changes table.*
+
 **Never the first recipe.** Work through the task's steps once first; the file often drops
 below the limit without a split. Split when the remaining steps stall on the file's size or
 on those file-level smells.
@@ -3205,3 +3212,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-21 | Recipe TG (new): a prefix of lookups and guards that leave the method or the iteration becomes a `Try` helper with a `[NotNullWhen(true)] out` value, called as `if (!TryX(..., out var x)) { continue; }`. | `NextUpService.CollectNextPlayed` (9.63 to 9.68): the loop body cannot move whole because its candidates are an anonymous-type list; Recipe D's Try prefix needs two copies. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (missing keys, missing and null entities; an effect log): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-21 | Recipe G (wording): the if/else flip with a repeated final return and renamed same-scope locals is named in the recipe. | Review of `LocalizationManager.GetSingleRatingScore` (lane T): the use was sound but the text did not cover it. Wording only. |
 | 2026-12-21 | Recipe MD (new): `if (A) { var x = E; if (x is not null) { S } }` with a reference-type `E` becomes `if (A && E is { } x) { S }`, the merged variable named uniquely in the method. | `DtoService.AddParentLogoArtAndThumbImages`: three blocks of the shape, Bumpy Road Ahead (8.95 to 9.09); Recipe MN needs nothing between the two `if`s. Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs times two shapes (50,000 comparisons of effect log and written members), 0 failures; the scratch build showed that a pattern variable of an `if` condition leaks into the enclosing block, hence the unique names. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Recipe S (amendment): also when CodeScene reports *Low Cohesion*; one group of unconnected members per commit. | `ImageController.Items` (6.49 after a PO step, Low Cohesion with nine by-name image actions, three item-id image actions, the user-image and splashscreen actions and the serving helpers in one file): two splits, each moving members unchanged, took it to 9.38 with Low Cohesion gone. Earlier lanes already split for this smell (`ImageController`, 4e996f63ce; `NetworkManager`) without the trigger being written down. The transformation is the one Recipe S already moves; only its trigger is new, so no random-input comparison is needed. Added by a task agent (Claude Code, Claude Opus 5.5); first use reported for review. |
