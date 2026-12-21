@@ -112,18 +112,26 @@ public partial class MoveExtractedFiles
             return modified;
         }
 
-        if (File.Exists(newAttachmentPath))
+        var move = new AttachmentMove(oldAttachmentPath, newAttachmentPath, attachmentIndex);
+        modified = MoveOrDeleteAttachment(owner, move, modified);
+
+        return modified;
+    }
+
+    private bool MoveOrDeleteAttachment(ExtractedFileOwner owner, AttachmentMove move, bool modified)
+    {
+        if (File.Exists(move.NewAttachmentPath))
         {
-            File.Delete(oldAttachmentPath);
+            File.Delete(move.OldAttachmentPath);
         }
         else
         {
-            var newDirectory = Path.GetDirectoryName(newAttachmentPath);
+            var newDirectory = Path.GetDirectoryName(move.NewAttachmentPath);
             if (newDirectory is not null)
             {
                 Directory.CreateDirectory(newDirectory);
-                File.Move(oldAttachmentPath, newAttachmentPath, false);
-                _logger.LogDebug("Moved attachment {Index} for {Item} from {Source} to {Destination}", attachmentIndex, owner.Id, oldAttachmentPath, newAttachmentPath);
+                File.Move(move.OldAttachmentPath, move.NewAttachmentPath, false);
+                _logger.LogDebug("Moved attachment {Index} for {Item} from {Source} to {Destination}", move.AttachmentIndex, owner.Id, move.OldAttachmentPath, move.NewAttachmentPath);
 
                 modified = true;
             }
@@ -136,4 +144,6 @@ public partial class MoveExtractedFiles
     {
         return string.IsNullOrEmpty(path) || !File.Exists(path);
     }
+
+    private readonly record struct AttachmentMove(string OldAttachmentPath, string NewAttachmentPath, int AttachmentIndex);
 }
