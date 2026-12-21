@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace MediaBrowser.Model.Drawing
 {
@@ -19,17 +20,17 @@ namespace MediaBrowser.Model.Drawing
         {
             // Return original size if input is invalid.
             if (IsNullOrZero(fillWidth)
-                && (fillHeight is null || fillHeight == 0))
+                && IsNullOrZero(fillHeight))
             {
                 return size;
             }
 
-            if (fillWidth is null || fillWidth == 0)
+            if (IsNullOrZero(fillWidth))
             {
                 fillWidth = 1;
             }
 
-            if (fillHeight is null || fillHeight == 0)
+            if (IsNullOrZero(fillHeight))
             {
                 fillHeight = 1;
             }
@@ -50,7 +51,7 @@ namespace MediaBrowser.Model.Drawing
             return new ImageDimensions(newWidth, newHeight);
         }
 
-        private static bool IsNullOrZero(int? value)
+        private static bool IsNullOrZero([NotNullWhen(false)] int? value)
         {
             return value is null || value == 0;
         }
