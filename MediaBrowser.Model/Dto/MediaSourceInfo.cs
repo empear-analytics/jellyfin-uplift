@@ -11,7 +11,7 @@ using MediaBrowser.Model.Session;
 
 namespace MediaBrowser.Model.Dto
 {
-    public class MediaSourceInfo
+    public partial class MediaSourceInfo
     {
         public MediaSourceInfo()
         {
@@ -170,40 +170,6 @@ namespace MediaBrowser.Model.Dto
             {
                 Bitrate = bitrate;
             }
-        }
-
-        public MediaStream GetDefaultAudioStream(int? defaultIndex)
-        {
-            if (defaultIndex.HasValue && defaultIndex != -1)
-            {
-                var val = defaultIndex.Value;
-
-                foreach (var i in MediaStreams)
-                {
-                    if (i.Type == MediaStreamType.Audio && i.Index == val)
-                    {
-                        return i;
-                    }
-                }
-            }
-
-            foreach (var i in MediaStreams)
-            {
-                if (i.Type == MediaStreamType.Audio && i.IsDefault)
-                {
-                    return i;
-                }
-            }
-
-            foreach (var i in MediaStreams)
-            {
-                if (i.Type == MediaStreamType.Audio)
-                {
-                    return i;
-                }
-            }
-
-            return null;
         }
 
         public MediaStream GetMediaStream(MediaStreamType type, int index)
