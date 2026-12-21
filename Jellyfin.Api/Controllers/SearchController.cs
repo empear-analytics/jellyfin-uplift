@@ -28,7 +28,7 @@ namespace Jellyfin.Api.Controllers;
 /// </summary>
 [Route("Search/Hints")]
 [Authorize]
-public class SearchController : BaseJellyfinApiController
+public partial class SearchController : BaseJellyfinApiController
 {
     private readonly ISearchManager _searchManager;
     private readonly ILibraryManager _libraryManager;
@@ -217,51 +217,5 @@ public class SearchController : BaseJellyfinApiController
         }
 
         return result;
-    }
-
-    private void SetThumbImageInfo(SearchHint hint, BaseItem item)
-    {
-        var itemWithImage = item.HasImage(ImageType.Thumb) ? item : null;
-
-        if (itemWithImage is null && item is Episode)
-        {
-            itemWithImage = GetParentWithImage<Series>(item, ImageType.Thumb);
-        }
-
-        itemWithImage ??= GetParentWithImage<BaseItem>(item, ImageType.Thumb);
-
-        if (itemWithImage is not null)
-        {
-            var tag = _imageProcessor.GetImageCacheTag(itemWithImage, ImageType.Thumb);
-
-            if (tag is not null)
-            {
-                hint.ThumbImageTag = tag;
-                hint.ThumbImageItemId = itemWithImage.Id.ToString("N", CultureInfo.InvariantCulture);
-            }
-        }
-    }
-
-    private void SetBackdropImageInfo(SearchHint hint, BaseItem item)
-    {
-        var itemWithImage = (item.HasImage(ImageType.Backdrop) ? item : null)
-            ?? GetParentWithImage<BaseItem>(item, ImageType.Backdrop);
-
-        if (itemWithImage is not null)
-        {
-            var tag = _imageProcessor.GetImageCacheTag(itemWithImage, ImageType.Backdrop);
-
-            if (tag is not null)
-            {
-                hint.BackdropImageTag = tag;
-                hint.BackdropImageItemId = itemWithImage.Id.ToString("N", CultureInfo.InvariantCulture);
-            }
-        }
-    }
-
-    private T? GetParentWithImage<T>(BaseItem item, ImageType type)
-        where T : BaseItem
-    {
-        return item.GetParents().OfType<T>().FirstOrDefault(i => i.HasImage(type));
     }
 }
