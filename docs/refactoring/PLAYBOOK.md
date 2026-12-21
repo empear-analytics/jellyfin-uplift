@@ -2984,6 +2984,150 @@ to 9.09). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use repo
 
 ---
 
+## Recipe EF - Extract an Exit Helper That Returns the Action Result
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Deep, Nested Complexity* or *Complex Method* in a
+method of a controller (a class deriving from `ControllerBase`) that returns `ActionResult`,
+`ActionResult<T>`, or a `Task` of one, and the block that would fix it (an `if`, an `if` / `else`, an
+`if` / `else if` chain) has every path ending either in a `return` of an action result or by falling
+through to the statement after it, where the returns differ (`NotFound("...")` on one path, `Forbid()` on
+another).
+
+**Not covered by:** Recipe EH step 3, which needs the same expression on every `return`; EH step 8 (the
+null-sentinel form), which needs a non-virtual callee, while `NotFound`, `Forbid`, `BadRequest`,
+`Unauthorized`, `StatusCode` and the other result factories of `ControllerBase` are `virtual`; EH step 4,
+only for the last statement of a loop body; Recipe EA, for a block that awaits; Recipe ET, whose every path
+returns; Recipes XR and XF, for a block that assigns locals read after it.
+
+**How:**
+
+1. Move the block to a new private instance method of the same controller that returns `ActionResult?`
+   (synchronous, also when the action is `async`). Each `return e;` stays exactly as it is.
+2. The end of the helper is `return null;`. The call site, where the block stood, is
+   `var denied = Helper(...); if (denied is not null) { return denied; }`, the local named so that the
+   name occurs nowhere else in the method (`denied`, `failure`). For `ActionResult<T>` the returned
+   `ActionResult` converts implicitly, as the factory's result did.
+3. Every `return e;` of the block returns either a call of a result factory of `ControllerBase` on the
+   controller itself (`NotFound(...)`, `Forbid()`, `BadRequest(...)`, `Unauthorized()`, `NoContent()`,
+   `Ok(...)`, `StatusCode(...)`, ...) or a `new` of a class deriving from `ActionResult`. ASP.NET Core
+   implements each factory as `new <X>Result(...)`, so none returns `null`; check with `grep` that no
+   class in the repository overrides the factory and that the controller has no subclass here.
+4. The declarations directly before the block whose locals only the block reads may move with it, in
+   their order, as in Recipe EH step 6.
+5. **Flip inside the helper.** When the block is `if (c) { A } else { B }`, the helper may begin with
+   `if (!c) { B return null; }` (B's statements, then `return null;` where B fell through) followed by
+   `A` unwrapped and the final `return null;`. The complement is written exactly as in Recipe G (`!(x > 0)`
+   for a nullable comparison, or `x.IsEmpty()` for `!x.IsEmpty()`). Locals of both branches now share one
+   scope; rename one only when the compiler requires it, and say so in the commit message.
+6. The helper's parameters are the parameters and locals the block reads, in their order of first use; at
+   most four (or a Recipe CX context).
+
+**Only when:** the block contains no `break`, `continue`, `goto`, `yield` or `await`; assigns no local
+that is read after it; its `return`s all satisfy step 3; and the method is an instance method of the
+controller (the factories are called on `this`).
+
+**Before** (`PlaylistsController.RemoveItemFromPlaylist`):
+
+```csharp
+var callingUserId = User.GetUserId();
+
+if (!callingUserId.IsEmpty())
+{
+    var playlist = _playlistManager.GetPlaylistForUser(Guid.Parse(playlistId), callingUserId);
+    if (playlist is null)
+    {
+        return NotFound("Playlist not found");
+    }
+
+    var isPermitted = playlist.OwnerUserId.Equals(callingUserId)
+                      || playlist.Shares.Any(s => s.CanEdit && s.UserId.Equals(callingUserId));
+
+    if (!isPermitted)
+    {
+        return Forbid();
+    }
+}
+else
+{
+    var isApiKey = User.GetIsApiKey();
+
+    if (!isApiKey)
+    {
+        return Forbid();
+    }
+}
+
+try
+{
+```
+
+**After:**
+
+```csharp
+var callingUserId = User.GetUserId();
+
+var denied = GetRemoveItemsDenial(playlistId, callingUserId);
+if (denied is not null)
+{
+    return denied;
+}
+
+try
+{
+
+private ActionResult? GetRemoveItemsDenial(string playlistId, Guid callingUserId)
+{
+    if (callingUserId.IsEmpty())
+    {
+        var isApiKey = User.GetIsApiKey();
+
+        if (!isApiKey)
+        {
+            return Forbid();
+        }
+
+        return null;
+    }
+
+    var playlist = _playlistManager.GetPlaylistForUser(Guid.Parse(playlistId), callingUserId);
+    if (playlist is null)
+    {
+        return NotFound("Playlist not found");
+    }
+
+    var isPermitted = playlist.OwnerUserId.Equals(callingUserId)
+                      || playlist.Shares.Any(s => s.CanEdit && s.UserId.Equals(callingUserId));
+
+    if (!isPermitted)
+    {
+        return Forbid();
+    }
+
+    return null;
+}
+```
+
+**Careful:** without the flip of step 5 the helper takes the block's bumps with it, and the step measured
+`FLAT` (`RemoveItemFromPlaylist`, 8.67 both ways); with it, `UP`. The null test relies on step 3: a
+subclass that overrode a factory to return `null` would make the action continue where it returned
+before, which is why the check for overrides and subclasses is part of the recipe. A factory called on
+another object, or a method of the controller that wraps a factory, is not covered.
+
+**Evidence:** compiled under warnings as errors (`latest-recommended` analyzers) in a scratch project that
+derives real `ControllerBase` subclasses, and compared with the original on 25,000 random inputs times two
+shapes (the `RemoveItemFromPlaylist` block with step 5, with a logged lookup, API-key check and removal
+that may throw; an `ActionResult<string>` method whose block, with two moved declarations and a flipped
+`if` / `else`, returns `BadRequest`, `StatusCode(413, ...)` or `Unauthorized()` built from block locals):
+the result type, status code and value and the effect log, 0 failures. Two planted mutations (a missing
+`return null;` after the flipped branch; a dropped statement before the end) were caught (3,108 and 6,362
+failures).
+
+**Provenance:** 2026-12-21, `PlaylistsController.RemoveItemFromPlaylist` (Bumpy Road Ahead, 2 bumps; EH
+step 8 refuses because `NotFound` and `Forbid` are virtual). Proposed in the lane V report and approved by
+the campaign owner. Added by a task agent (Claude Code, Claude Opus 5.5); first use reported for review.
+
+---
+
 ## Choosing the next step
 
 Work the task file's steps in order, with one exception. When a file is close to a file-level
@@ -3213,3 +3357,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-21 | Recipe G (wording): the if/else flip with a repeated final return and renamed same-scope locals is named in the recipe. | Review of `LocalizationManager.GetSingleRatingScore` (lane T): the use was sound but the text did not cover it. Wording only. |
 | 2026-12-21 | Recipe MD (new): `if (A) { var x = E; if (x is not null) { S } }` with a reference-type `E` becomes `if (A && E is { } x) { S }`, the merged variable named uniquely in the method. | `DtoService.AddParentLogoArtAndThumbImages`: three blocks of the shape, Bumpy Road Ahead (8.95 to 9.09); Recipe MN needs nothing between the two `if`s. Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs times two shapes (50,000 comparisons of effect log and written members), 0 failures; the scratch build showed that a pattern variable of an `if` condition leaks into the enclosing block, hence the unique names. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-21 | Recipe S (amendment): also when CodeScene reports *Low Cohesion*; one group of unconnected members per commit. | `ImageController.Items` (6.49 after a PO step, Low Cohesion with nine by-name image actions, three item-id image actions, the user-image and splashscreen actions and the serving helpers in one file): two splits, each moving members unchanged, took it to 9.38 with Low Cohesion gone. Earlier lanes already split for this smell (`ImageController`, 4e996f63ce; `NetworkManager`) without the trigger being written down. The transformation is the one Recipe S already moves; only its trigger is new, so no random-input comparison is needed. Added by a task agent (Claude Code, Claude Opus 5.5); first use reported for review. |
+| 2026-12-21 | Recipe EF (new): a block of a controller action whose paths return different `ControllerBase` result factories (`NotFound`, `Forbid`, ...) or fall through becomes a helper returning `ActionResult?`, `null` at its end, called as `var denied = Helper(...); if (denied is not null) { return denied; }`; an `if` / `else` block may be flipped inside the helper. | `PlaylistsController.RemoveItemFromPlaylist` (Bumpy Road Ahead, 2 bumps): EH step 8 refuses because the factories are virtual; no override or controller subclass exists in the repository. Compiled under warnings as errors in a scratch project of real `ControllerBase` subclasses and compared with the original on 25,000 random inputs times two shapes (result type, status code, value and effect log), 0 failures; two planted mutations were caught. Approved by the campaign owner from the lane V report. Added by a task agent (Claude Code, Claude Opus 5.5); first use reported for review. |
