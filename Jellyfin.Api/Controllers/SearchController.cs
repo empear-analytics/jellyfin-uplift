@@ -172,6 +172,19 @@ public partial class SearchController : BaseJellyfinApiController
         SetThumbImageInfo(result, item);
         SetBackdropImageInfo(result, item);
 
+        SetItemTypeInfo(result, item);
+
+        if (!item.ChannelId.IsEmpty())
+        {
+            var channel = _libraryManager.GetItemById<BaseItem>(item.ChannelId);
+            result.ChannelName = channel?.Name;
+        }
+
+        return result;
+    }
+
+    private static void SetItemTypeInfo(SearchHint result, BaseItem item)
+    {
         switch (item)
         {
             case IHasSeries hasSeries:
@@ -209,13 +222,5 @@ public partial class SearchController : BaseJellyfinApiController
 
                 break;
         }
-
-        if (!item.ChannelId.IsEmpty())
-        {
-            var channel = _libraryManager.GetItemById<BaseItem>(item.ChannelId);
-            result.ChannelName = channel?.Name;
-        }
-
-        return result;
     }
 }
