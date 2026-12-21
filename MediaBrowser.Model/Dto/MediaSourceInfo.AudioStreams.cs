@@ -22,6 +22,11 @@ namespace MediaBrowser.Model.Dto
                 }
             }
 
+            return GetFlaggedOrFirstAudioStream();
+        }
+
+        private MediaStream GetFlaggedOrFirstAudioStream()
+        {
             foreach (var i in MediaStreams)
             {
                 if (i.Type == MediaStreamType.Audio && i.IsDefault)
@@ -30,6 +35,11 @@ namespace MediaBrowser.Model.Dto
                 }
             }
 
+            return GetFirstAudioStream();
+        }
+
+        private MediaStream GetFirstAudioStream()
+        {
             foreach (var i in MediaStreams)
             {
                 if (i.Type == MediaStreamType.Audio)
