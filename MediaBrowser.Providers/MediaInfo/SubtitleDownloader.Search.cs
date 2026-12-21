@@ -81,6 +81,11 @@ namespace MediaBrowser.Providers.MediaInfo
                 request.SeriesName = episode.SeriesName;
             }
 
+            return await SearchAndDownloadFirstAsync(video, request, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task<bool> SearchAndDownloadFirstAsync(Video video, SubtitleSearchRequest request, CancellationToken cancellationToken)
+        {
             try
             {
                 var searchResults = await _subtitleManager.SearchSubtitles(request, cancellationToken).ConfigureAwait(false);
