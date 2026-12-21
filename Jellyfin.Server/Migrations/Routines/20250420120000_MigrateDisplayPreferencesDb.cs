@@ -198,12 +198,17 @@ namespace Jellyfin.Server.Migrations.Routines
                 SkipBackwardLength = context.Dto.CustomPrefs.TryGetValue("skipBackLength", out length) && int.TryParse(length, out var skipBackwardLength)
                     ? skipBackwardLength
                     : 10000,
-                EnableNextVideoInfoOverlay = !context.Dto.CustomPrefs.TryGetValue("enableNextVideoInfoOverlay", out var enabled) || string.IsNullOrEmpty(enabled) || bool.Parse(enabled),
+                EnableNextVideoInfoOverlay = IsNextVideoInfoOverlayEnabled(context.Dto.CustomPrefs),
                 DashboardTheme = context.Dto.CustomPrefs.TryGetValue("dashboardtheme", out var theme) ? theme : string.Empty,
                 TvHome = context.Dto.CustomPrefs.TryGetValue("tvhome", out var home) ? home : string.Empty
             };
 
             return displayPreferences;
+        }
+
+        private static bool IsNextVideoInfoOverlayEnabled(Dictionary<string, string?> customPrefs)
+        {
+            return !customPrefs.TryGetValue("enableNextVideoInfoOverlay", out var enabled) || string.IsNullOrEmpty(enabled) || bool.Parse(enabled);
         }
 
         private readonly record struct MigrationState(HomeSectionType[] Defaults, Dictionary<string, ChromecastVersion> ChromecastDict, HashSet<string> DisplayPrefs, HashSet<string> CustomDisplayPrefs);
