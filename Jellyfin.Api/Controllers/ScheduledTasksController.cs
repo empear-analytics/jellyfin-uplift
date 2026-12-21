@@ -45,20 +45,30 @@ public partial class ScheduledTasksController : BaseJellyfinApiController
 
         foreach (var task in tasks)
         {
-            if (task.ScheduledTask is IConfigurableScheduledTask scheduledTask)
+            if (IsFilteredOut(task, isHidden, isEnabled))
             {
-                if (isHidden.HasValue && isHidden.Value != scheduledTask.IsHidden)
-                {
-                    continue;
-                }
-
-                if (isEnabled.HasValue && isEnabled.Value != scheduledTask.IsEnabled)
-                {
-                    continue;
-                }
+                continue;
             }
 
             yield return ScheduledTaskHelpers.GetTaskInfo(task);
         }
+    }
+
+    private static bool IsFilteredOut(IScheduledTaskWorker task, bool? isHidden, bool? isEnabled)
+    {
+        if (task.ScheduledTask is IConfigurableScheduledTask scheduledTask)
+        {
+            if (isHidden.HasValue && isHidden.Value != scheduledTask.IsHidden)
+            {
+                return true;
+            }
+
+            if (isEnabled.HasValue && isEnabled.Value != scheduledTask.IsEnabled)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
