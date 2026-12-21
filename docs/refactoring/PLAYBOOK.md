@@ -2976,6 +2976,79 @@ CS0128 of step 3.
 to 9.09). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review.
 
 ---
+## Recipe HC - Hoist a Loop's Collection Expression Into a Local
+
+**Use when:** CodeScene reports *Complex Conditional* (or *Complex Method*) on the header of a `foreach` or
+`await foreach` whose collection expression carries the logical operators, typically the lambdas of a query
+chain (`.Where(b => a && !b.X && !b.Y)`) that cannot become a predicate because a query provider translates
+them.
+
+**Not covered by:** Recipe P, which moves a boolean expression into a method (an Entity Framework lambda
+cannot call a private method, and the operators sit in lambdas, not in a condition); Recipe E, whose new method
+would have to return the anonymous type the query projects to; Recipe LL, which lifts a lambda body out of a
+query that a provider does not translate.
+
+**How:**
+
+1. Declare a new local with `var`, `var x = <the collection expression>;`, as the statement directly before the
+   loop. The expression is copied character for character, lambdas, line breaks and `.ConfigureAwait(false)`
+   included.
+2. The loop header becomes `foreach (<the same iteration variable> in x)` (`await foreach` stays `await
+   foreach`). Nothing else in the loop changes.
+3. The local's name occurs nowhere else in the method (a lambda of the method included).
+
+**Only when:** the loop is a statement of a block (not the unbraced body of an `if`, `else`, loop or `using`, where
+the declaration would change what the statement covers) and carries no label; the collection expression has a
+natural type (`var` compiles), so the same `GetEnumerator` / `GetAsyncEnumerator` and the same iteration type bind;
+nothing stands between the new declaration and the loop. The expression is evaluated exactly once, at the same
+point, as the language evaluates a `foreach` collection expression once before the first iteration; lambdas in it
+capture the same variables, so a counter that the body changes is still seen by a callback (the progress logger
+of `WithPartitionProgress`). A struct collection is copied into the local instead of a hidden temporary; the
+enumerator is obtained from it once, as before.
+
+**Before** (`MoveExtractedFiles.PerformAsync`):
+
+```csharp
+await foreach (var result in context.BaseItems
+                  .Include(e => e.MediaStreams!.Where(s => s.StreamType == MediaStreamTypeEntity.Subtitle && !s.IsExternal))
+                  .Where(b => b.MediaType == MediaType.Video.ToString() && !b.IsVirtualItem && !b.IsFolder)
+                  // ... Select, OrderBy, WithPartitionProgress, PartitionEagerAsync ...
+                  .WithCancellation(cancellationToken)
+                  .ConfigureAwait(false))
+{
+```
+
+**After:**
+
+```csharp
+var results = context.BaseItems
+                  .Include(e => e.MediaStreams!.Where(s => s.StreamType == MediaStreamTypeEntity.Subtitle && !s.IsExternal))
+                  .Where(b => b.MediaType == MediaType.Video.ToString() && !b.IsVirtualItem && !b.IsFolder)
+                  // ... unchanged ...
+                  .WithCancellation(cancellationToken)
+                  .ConfigureAwait(false);
+await foreach (var result in results)
+{
+```
+
+**Careful:** the expression trees a provider sees are the same, because the lambdas are not touched and are
+still converted where they stand. The local keeps the collection object reachable until the end of the block
+instead of the end of the loop; that changes no behaviour of the program, only how long the garbage collector
+waits. A `ref struct` collection (`Span<T>`) cannot be a local of an `async` method; the compiler refuses that case.
+
+**Evidence:** compiled under warnings as errors in a scratch project and compared with the original on 25,000
+random inputs times three shapes (a synchronous LINQ chain whose `Where` lambda captures a counter the body
+changes, with `break`; a struct enumerable with a logged `GetEnumerator`; an `await foreach` over an async
+iterator with `WithCancellation` and `ConfigureAwait(false)` whose progress callback captures a counter the body
+changes, with `break` or a cancellation at a random item; an exception thrown at a random point when the source is
+created or while it is enumerated; effect log, result and exception compared): 75,000 comparisons, 0 failures. A
+deliberately wrong variant (an extra `GetEnumerator` call on the hoisted struct) failed 25,000 of them.
+
+**Provenance:** 2026-12-21, `MoveExtractedFiles.PerformAsync` (Complex Conditional, three `&&` in the Entity Framework
+lambdas of the `await foreach` header; 9.24 to 9.68). Added by a task agent (Claude Code, Claude Opus 5.5); first use
+reported for review.
+
+---
 
 ## Choosing the next step
 
@@ -3205,3 +3278,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-21 | Recipe TG (new): a prefix of lookups and guards that leave the method or the iteration becomes a `Try` helper with a `[NotNullWhen(true)] out` value, called as `if (!TryX(..., out var x)) { continue; }`. | `NextUpService.CollectNextPlayed` (9.63 to 9.68): the loop body cannot move whole because its candidates are an anonymous-type list; Recipe D's Try prefix needs two copies. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (missing keys, missing and null entities; an effect log): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-21 | Recipe G (wording): the if/else flip with a repeated final return and renamed same-scope locals is named in the recipe. | Review of `LocalizationManager.GetSingleRatingScore` (lane T): the use was sound but the text did not cover it. Wording only. |
 | 2026-12-21 | Recipe MD (new): `if (A) { var x = E; if (x is not null) { S } }` with a reference-type `E` becomes `if (A && E is { } x) { S }`, the merged variable named uniquely in the method. | `DtoService.AddParentLogoArtAndThumbImages`: three blocks of the shape, Bumpy Road Ahead (8.95 to 9.09); Recipe MN needs nothing between the two `if`s. Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs times two shapes (50,000 comparisons of effect log and written members), 0 failures; the scratch build showed that a pattern variable of an `if` condition leaks into the enclosing block, hence the unique names. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Recipe HC (new): the collection expression of a `foreach` / `await foreach` header moves into a `var` local declared directly before the loop. | `MoveExtractedFiles.PerformAsync`: the Complex Conditional sits in the Entity Framework lambdas of the `await foreach` header, which Recipe P cannot move (9.24 to 9.68). Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs times three shapes (75,000 comparisons of effect log, result and exception; a capturing progress callback, a struct enumerable, cancellation and random exceptions): 0 failures; a deliberately wrong variant failed. Added by a task agent (Claude Code, Claude Opus 5.5); first use reported for review. |
