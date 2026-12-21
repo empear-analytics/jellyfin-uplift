@@ -21,7 +21,7 @@ using Microsoft.Extensions.Logging;
 namespace MediaBrowser.LocalMetadata.Savers
 {
     /// <inheritdoc />
-    public abstract class BaseXmlSaver : IMetadataFileSaver
+    public abstract partial class BaseXmlSaver : IMetadataFileSaver
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="BaseXmlSaver"/> class.
@@ -321,33 +321,6 @@ namespace MediaBrowser.LocalMetadata.Savers
             if (item.CriticRating.HasValue)
             {
                 await writer.WriteElementStringAsync(null, "CriticRating", null, item.CriticRating.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
-            }
-        }
-
-        private static async Task WriteDateNodesAsync(BaseItem item, XmlWriter writer)
-        {
-            if (item.PremiereDate.HasValue)
-            {
-                if (item is Person)
-                {
-                    await writer.WriteElementStringAsync(null, "BirthDate", null, item.PremiereDate.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-                else if (item is not Episode)
-                {
-                    await writer.WriteElementStringAsync(null, "PremiereDate", null, item.PremiereDate.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-            }
-
-            if (item.EndDate.HasValue)
-            {
-                if (item is Person)
-                {
-                    await writer.WriteElementStringAsync(null, "DeathDate", null, item.EndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-                else if (item is not Episode)
-                {
-                    await writer.WriteElementStringAsync(null, "EndDate", null, item.EndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
             }
         }
 
