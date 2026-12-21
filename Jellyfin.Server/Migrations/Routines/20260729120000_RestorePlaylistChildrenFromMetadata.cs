@@ -62,7 +62,7 @@ internal partial class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationR
             // A playlist that is itself a file (.m3u and friends) is re-read by the library scan.
             var playlistPath = _appHost.ExpandVirtualPath(playlist.Path!);
             var metadataPath = Path.Combine(playlistPath, PlaylistFileName);
-            if (!Directory.Exists(playlistPath) || !File.Exists(metadataPath))
+            if (IsMetadataMissing(playlistPath, metadataPath))
             {
                 continue;
             }
@@ -105,6 +105,11 @@ internal partial class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationR
             context.SaveChanges();
             _logger.LogInformation("Restored {EntryCount} entries across {PlaylistCount} playlists.", restoredEntries, restoredPlaylists);
         }
+    }
+
+    private static bool IsMetadataMissing(string playlistPath, string metadataPath)
+    {
+        return !Directory.Exists(playlistPath) || !File.Exists(metadataPath);
     }
 
     private void WarnIfMetadataListsMore(int childCount, List<string> storedPaths, string metadataPath, PlaylistRef playlistRef)
