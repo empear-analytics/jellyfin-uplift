@@ -22,6 +22,11 @@ namespace MediaBrowser.LocalMetadata.Savers
                 }
             }
 
+            await WriteEndDateNodeAsync(item, writer).ConfigureAwait(false);
+        }
+
+        private static async Task WriteEndDateNodeAsync(BaseItem item, XmlWriter writer)
+        {
             if (item.EndDate.HasValue)
             {
                 if (item is Person)
