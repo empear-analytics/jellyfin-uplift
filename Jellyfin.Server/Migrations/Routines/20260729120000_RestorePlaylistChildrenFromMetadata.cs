@@ -74,26 +74,17 @@ internal partial class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationR
             }
 
             var childCount = childCountByPlaylist.GetValueOrDefault(playlist.Id);
+            var playlistRef = new PlaylistRef(playlist.Id, playlist.Name);
             if (childCount > 0)
             {
                 // Merging into a playlist that still has entries would resurrect anything the user
                 // removed while the metadata file was not rewritten, and there is no way to tell the
                 // two apart. Report the mismatch instead so it can be checked by hand.
-                if (storedPaths.Count > childCount)
-                {
-                    _logger.LogWarning(
-                        "Playlist {PlaylistName} ({PlaylistId}) holds {ChildCount} entries but {MetadataPath} lists {StoredCount}. Not restoring automatically.",
-                        playlist.Name,
-                        playlist.Id,
-                        childCount,
-                        metadataPath,
-                        storedPaths.Count);
-                }
+                WarnIfMetadataListsMore(childCount, storedPaths, metadataPath, playlistRef);
 
                 continue;
             }
 
-            var playlistRef = new PlaylistRef(playlist.Id, playlist.Name);
             var sortOrder = AddStoredEntries(context, pathToIdMap, storedPaths, playlistRef);
 
             if (sortOrder > 0)
@@ -113,6 +104,20 @@ internal partial class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationR
         {
             context.SaveChanges();
             _logger.LogInformation("Restored {EntryCount} entries across {PlaylistCount} playlists.", restoredEntries, restoredPlaylists);
+        }
+    }
+
+    private void WarnIfMetadataListsMore(int childCount, List<string> storedPaths, string metadataPath, PlaylistRef playlistRef)
+    {
+        if (storedPaths.Count > childCount)
+        {
+            _logger.LogWarning(
+                "Playlist {PlaylistName} ({PlaylistId}) holds {ChildCount} entries but {MetadataPath} lists {StoredCount}. Not restoring automatically.",
+                playlistRef.Name,
+                playlistRef.Id,
+                childCount,
+                metadataPath,
+                storedPaths.Count);
         }
     }
 
