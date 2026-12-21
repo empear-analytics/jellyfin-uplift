@@ -352,14 +352,19 @@ namespace Jellyfin.LiveTv.Listings
             // Construct an id from the channel and start date
             programInfo.Id = string.Format(CultureInfo.InvariantCulture, "{0}_{1:O}", program.ChannelId, program.StartDate);
 
+            ClearSeriesInfoForMovie(programInfo);
+
+            return programInfo;
+        }
+
+        private static void ClearSeriesInfoForMovie(ProgramInfo programInfo)
+        {
             if (programInfo.IsMovie)
             {
                 programInfo.IsSeries = false;
                 programInfo.EpisodeNumber = null;
                 programInfo.EpisodeTitle = null;
             }
-
-            return programInfo;
         }
 
         public Task Validate(ListingsProviderInfo info, bool validateLogin, bool validateListings)
