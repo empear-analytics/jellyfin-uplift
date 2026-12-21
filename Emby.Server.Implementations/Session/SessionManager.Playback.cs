@@ -435,7 +435,7 @@ namespace Emby.Server.Implementations.Session
 
             if (!string.IsNullOrEmpty(playSessionId))
             {
-                MapPlaySession(activeSessionMappings, sessionId, playSessionId);
+                MapPlaySession(activeSessionMappings, new PlaySessionMapping(sessionId, playSessionId));
             }
             else
             {
@@ -443,17 +443,17 @@ namespace Emby.Server.Implementations.Session
             }
         }
 
-        private static void MapPlaySession(ConcurrentDictionary<string, string> activeSessionMappings, string sessionId, string playSessionId)
+        private static void MapPlaySession(ConcurrentDictionary<string, string> activeSessionMappings, PlaySessionMapping mapping)
         {
-            if (!activeSessionMappings.TryGetValue(sessionId, out var currentPlaySessionId) || currentPlaySessionId != playSessionId)
+            if (!activeSessionMappings.TryGetValue(mapping.SessionId, out var currentPlaySessionId) || currentPlaySessionId != mapping.PlaySessionId)
             {
                 if (!string.IsNullOrEmpty(currentPlaySessionId))
                 {
                     activeSessionMappings.TryRemove(currentPlaySessionId, out _);
                 }
 
-                activeSessionMappings[sessionId] = playSessionId;
-                activeSessionMappings[playSessionId] = sessionId;
+                activeSessionMappings[mapping.SessionId] = mapping.PlaySessionId;
+                activeSessionMappings[mapping.PlaySessionId] = mapping.SessionId;
             }
         }
 
@@ -860,5 +860,7 @@ namespace Emby.Server.Implementations.Session
 
             return playedToCompletion;
         }
+
+        private readonly record struct PlaySessionMapping(string SessionId, string PlaySessionId);
     }
 }
