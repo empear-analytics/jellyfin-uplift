@@ -344,39 +344,41 @@ namespace Jellyfin.LiveTv
 
         private void FillTimerProgramImages(SeriesTimerInfoDto dto, BaseItem program)
         {
-            if (program is not null)
+            if (program is null)
             {
-                var image = program.GetImageInfo(ImageType.Primary, 0);
+                return;
+            }
+
+            var image = program.GetImageInfo(ImageType.Primary, 0);
+            if (image is not null)
+            {
+                try
+                {
+                    dto.ParentPrimaryImageTag = _imageProcessor.GetImageCacheTag(program, image);
+                    dto.ParentPrimaryImageItemId = program.Id;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "GetImageCacheTag raised an exception in LiveTvDtoService.FillImages.");
+                }
+            }
+
+            if (dto.ParentBackdropImageTags is null || dto.ParentBackdropImageTags.Length == 0)
+            {
+                image = program.GetImageInfo(ImageType.Backdrop, 0);
                 if (image is not null)
                 {
                     try
                     {
-                        dto.ParentPrimaryImageTag = _imageProcessor.GetImageCacheTag(program, image);
-                        dto.ParentPrimaryImageItemId = program.Id;
+                        dto.ParentBackdropImageTags = new[]
+                        {
+                                _imageProcessor.GetImageCacheTag(program, image)
+                        };
+                        dto.ParentBackdropItemId = program.Id.ToString("N", CultureInfo.InvariantCulture);
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogDebug(ex, "GetImageCacheTag raised an exception in LiveTvDtoService.FillImages.");
-                    }
-                }
-
-                if (dto.ParentBackdropImageTags is null || dto.ParentBackdropImageTags.Length == 0)
-                {
-                    image = program.GetImageInfo(ImageType.Backdrop, 0);
-                    if (image is not null)
-                    {
-                        try
-                        {
-                            dto.ParentBackdropImageTags = new[]
-                            {
-                                    _imageProcessor.GetImageCacheTag(program, image)
-                            };
-                            dto.ParentBackdropItemId = program.Id.ToString("N", CultureInfo.InvariantCulture);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogError(ex, "Error");
-                        }
+                        _logger.LogError(ex, "Error");
                     }
                 }
             }

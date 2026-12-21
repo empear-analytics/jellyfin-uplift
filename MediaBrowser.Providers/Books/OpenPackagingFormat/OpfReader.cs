@@ -255,47 +255,6 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
             }
         }
 
-        private PersonKind GetRole(string? role)
-        {
-            switch (role)
-            {
-                case "arr":
-                    return PersonKind.Arranger;
-                case "art":
-                    return PersonKind.Artist;
-                case "aut":
-                case "aqt":
-                case "aft":
-                case "aui":
-                    return PersonKind.Author;
-                default:
-                    return GetEditorialRole(role);
-            }
-        }
-
-        private static PersonKind GetEditorialRole(string? role)
-        {
-            switch (role)
-            {
-                case "edt":
-                    return PersonKind.Editor;
-                case "ill":
-                    return PersonKind.Illustrator;
-                case "lyr":
-                    return PersonKind.Lyricist;
-                case "mus":
-                    return PersonKind.AlbumArtist;
-                case "nrt":
-                    return PersonKind.Narrator;
-                case "oth":
-                    return PersonKind.Unknown;
-                case "trl":
-                    return PersonKind.Translator;
-                default:
-                    return PersonKind.Author;
-            }
-        }
-
         private void ReadStringInto(string xmlPath, Action<string> commitResult)
         {
             var resultElement = _document.SelectSingleNode(xmlPath, _namespaceManager);
@@ -345,7 +304,7 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
             var href = manifestNode.Attributes?["href"]?.Value;
             var mediaType = manifestNode.Attributes?["media-type"]?.Value;
 
-            if (string.IsNullOrEmpty(href) || string.IsNullOrEmpty(mediaType) || !IsValidImage(mediaType))
+            if (IsUnusableCoverItem(href, mediaType))
             {
                 return null;
             }
@@ -353,6 +312,11 @@ namespace MediaBrowser.Providers.Books.OpenPackagingFormat
             var coverPath = Path.Combine(opfRootDirectory, href);
 
             return (MimeType: mediaType, Path: coverPath);
+        }
+
+        private static bool IsUnusableCoverItem([NotNullWhen(false)] string? href, [NotNullWhen(false)] string? mediaType)
+        {
+            return string.IsNullOrEmpty(href) || string.IsNullOrEmpty(mediaType) || !IsValidImage(mediaType);
         }
 
         private static bool IsValidImage(string? mimeType)

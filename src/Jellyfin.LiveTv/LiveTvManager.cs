@@ -359,6 +359,11 @@ namespace Jellyfin.LiveTv
                 return score;
             }
 
+            return AddChannelUserDataScore(score, channel, user, factorChannelWatchCount);
+        }
+
+        private int AddChannelUserDataScore(int score, BaseItem channel, User user, bool factorChannelWatchCount)
+        {
             var channelUserdata = _userDataManager.GetUserData(user, channel);
 
             if (channelUserdata.Likes.HasValue)

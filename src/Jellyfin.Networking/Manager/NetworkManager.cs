@@ -321,7 +321,7 @@ public partial class NetworkManager : INetworkManager, IDisposable
             var startupOverrideKey = _startupConfig[AddressOverrideKey];
             if (!string.IsNullOrEmpty(startupOverrideKey))
             {
-                AddAnyAddressOverrides(publishedServerUrls, startupOverrideKey, true, true);
+                AddAnyAddressOverrides(publishedServerUrls, startupOverrideKey, new OverrideFlags(true, true));
                 WarnIfPublishedUrlBasePathDiffers(publishedServerUrls, config.BaseUrl);
                 _publishedServerUrls = publishedServerUrls;
                 return;
@@ -343,12 +343,12 @@ public partial class NetworkManager : INetworkManager, IDisposable
                 {
                     // Drop any other overrides in case an "all" override exists
                     publishedServerUrls.Clear();
-                    AddAnyAddressOverrides(publishedServerUrls, replacement, true, true);
+                    AddAnyAddressOverrides(publishedServerUrls, replacement, new OverrideFlags(true, true));
                     break;
                 }
                 else if (string.Equals(identifier, "external", StringComparison.OrdinalIgnoreCase))
                 {
-                    AddAnyAddressOverrides(publishedServerUrls, replacement, false, true);
+                    AddAnyAddressOverrides(publishedServerUrls, replacement, new OverrideFlags(false, true));
                 }
                 else if (string.Equals(identifier, "internal", StringComparison.OrdinalIgnoreCase))
                 {
@@ -650,7 +650,7 @@ public partial class NetworkManager : INetworkManager, IDisposable
 
         readIpv6 = DisableIpv6IfUnsupported(logger, readIpv6);
 
-        return GetListenAllInterfaces(knownInterfaces, readIpv4, readIpv6);
+        return GetListenAllInterfaces(knownInterfaces, new ListenFamilies(readIpv4, readIpv6));
     }
 
     /// <inheritdoc/>
@@ -1035,48 +1035,66 @@ public partial class NetworkManager : INetworkManager, IDisposable
             return false;
         }
 
-        IPAddress? bindAddress = null;
-        if (isInExternalSubnet)
+        if (isInExternalSubnet && TryMatchExternalBindInterface(source, out result))
         {
-            var externalInterfaces = _interfaces.Where(x => !IsInLocalNetwork(x.Address))
-                .Where(x => !IsLinkLocalAddress(x.Address))
-                .OrderBy(x => x.Index)
-                .ToList();
-            if (externalInterfaces.Count > 0)
-            {
-                // Check to see if any of the external bind interfaces are in the same subnet as the source.
-                // If none exists, this will select the first external interface if there is one.
-                bindAddress = externalInterfaces
-                    .OrderByDescending(x => NetworkUtils.SubnetContainsAddress(x.Subnet, source))
-                    .ThenByDescending(x => x.Subnet.PrefixLength)
-                    .ThenBy(x => x.Index)
-                    .Select(x => x.Address)
-                    .First();
-
-                result = NetworkUtils.FormatIPString(bindAddress);
-                _logger.LogDebug("{Source}: External request received, matching external bind address found: {Result}", source, result);
-                return true;
-            }
-
-            _logger.LogDebug("{Source}: External request received, no matching external bind address found, trying internal addresses", source);
+            return true;
         }
-        else
+
+        if (!isInExternalSubnet && TryMatchInternalBindInterface(source, out result))
         {
-            // Check to see if any of the internal bind interfaces are in the same subnet as the source.
-            // If none exists, this will select the first internal interface if there is one.
-            bindAddress = _interfaces.Where(x => IsInLocalNetwork(x.Address))
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryMatchExternalBindInterface(IPAddress source, out string result)
+    {
+        result = string.Empty;
+        IPAddress? bindAddress = null;
+        var externalInterfaces = _interfaces.Where(x => !IsInLocalNetwork(x.Address))
+            .Where(x => !IsLinkLocalAddress(x.Address))
+            .OrderBy(x => x.Index)
+            .ToList();
+        if (externalInterfaces.Count > 0)
+        {
+            // Check to see if any of the external bind interfaces are in the same subnet as the source.
+            // If none exists, this will select the first external interface if there is one.
+            bindAddress = externalInterfaces
                 .OrderByDescending(x => NetworkUtils.SubnetContainsAddress(x.Subnet, source))
                 .ThenByDescending(x => x.Subnet.PrefixLength)
                 .ThenBy(x => x.Index)
                 .Select(x => x.Address)
-                .FirstOrDefault();
+                .First();
 
-            if (bindAddress is not null)
-            {
-                result = NetworkUtils.FormatIPString(bindAddress);
-                _logger.LogDebug("{Source}: Internal request received, matching internal bind address found: {Result}", source, result);
-                return true;
-            }
+            result = NetworkUtils.FormatIPString(bindAddress);
+            _logger.LogDebug("{Source}: External request received, matching external bind address found: {Result}", source, result);
+            return true;
+        }
+
+        _logger.LogDebug("{Source}: External request received, no matching external bind address found, trying internal addresses", source);
+
+        return false;
+    }
+
+    private bool TryMatchInternalBindInterface(IPAddress source, out string result)
+    {
+        result = string.Empty;
+        IPAddress? bindAddress = null;
+        // Check to see if any of the internal bind interfaces are in the same subnet as the source.
+        // If none exists, this will select the first internal interface if there is one.
+        bindAddress = _interfaces.Where(x => IsInLocalNetwork(x.Address))
+            .OrderByDescending(x => NetworkUtils.SubnetContainsAddress(x.Subnet, source))
+            .ThenByDescending(x => x.Subnet.PrefixLength)
+            .ThenBy(x => x.Index)
+            .Select(x => x.Address)
+            .FirstOrDefault();
+
+        if (bindAddress is not null)
+        {
+            result = NetworkUtils.FormatIPString(bindAddress);
+            _logger.LogDebug("{Source}: Internal request received, matching internal bind address found: {Result}", source, result);
+            return true;
         }
 
         return false;

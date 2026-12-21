@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations;
@@ -127,13 +128,7 @@ public partial class NextUpService
 
         foreach (var seriesKey in query.SeriesKeys)
         {
-            if (!lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId))
-            {
-                continue;
-            }
-
-            var lastByDateEntity = lastWatchedEpisodes.GetValueOrDefault(lastByDateId);
-            if (lastByDateEntity is null)
+            if (!TryGetLastWatchedEpisode(lastWatchedByDateInfo, lastWatchedEpisodes, seriesKey, out var lastByDateEntity))
             {
                 continue;
             }
@@ -163,5 +158,22 @@ public partial class NextUpService
         }
 
         return seriesNextPlayedIdMap;
+    }
+
+    private static bool TryGetLastWatchedEpisode(Dictionary<string, Guid> lastWatchedByDateInfo, Dictionary<Guid, BaseItemEntity> lastWatchedEpisodes, string seriesKey, [NotNullWhen(true)] out BaseItemEntity? lastByDateEntity)
+    {
+        lastByDateEntity = null;
+        if (!lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId))
+        {
+            return false;
+        }
+
+        lastByDateEntity = lastWatchedEpisodes.GetValueOrDefault(lastByDateId);
+        if (lastByDateEntity is null)
+        {
+            return false;
+        }
+
+        return true;
     }
 }

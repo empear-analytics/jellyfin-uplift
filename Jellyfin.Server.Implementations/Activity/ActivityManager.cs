@@ -19,7 +19,7 @@ namespace Jellyfin.Server.Implementations.Activity;
 /// <summary>
 /// Manages the storage and retrieval of <see cref="ActivityLog"/> instances.
 /// </summary>
-public class ActivityManager : IActivityManager
+public partial class ActivityManager : IActivityManager
 {
     private readonly IDbContextFactory<JellyfinDbContext> _provider;
 
@@ -176,51 +176,6 @@ public class ActivityManager : IActivityManager
         }
 
         return entries;
-    }
-
-    private IOrderedQueryable<ExpandedActivityLog> ApplyOrdering(IQueryable<ExpandedActivityLog> query, IReadOnlyCollection<(ActivityLogSortBy, SortOrder)>? sorting)
-    {
-        if (sorting is null || sorting.Count == 0)
-        {
-            return query.OrderByDescending(e => e.ActivityLog.DateCreated);
-        }
-
-        IOrderedQueryable<ExpandedActivityLog> ordered = null!;
-
-        foreach (var (sortBy, sortOrder) in sorting)
-        {
-            var orderBy = MapOrderBy(sortBy);
-
-            if (ordered == null)
-            {
-                ordered = sortOrder == SortOrder.Ascending
-                    ? query.OrderBy(orderBy)
-                    : query.OrderByDescending(orderBy);
-            }
-            else
-            {
-                ordered = sortOrder == SortOrder.Ascending
-                    ? ordered.ThenBy(orderBy)
-                    : ordered.ThenByDescending(orderBy);
-            }
-        }
-
-        return ordered;
-    }
-
-    private Expression<Func<ExpandedActivityLog, object?>> MapOrderBy(ActivityLogSortBy sortBy)
-    {
-        return sortBy switch
-        {
-            ActivityLogSortBy.Name => e => e.ActivityLog.Name,
-            ActivityLogSortBy.Overiew => e => e.ActivityLog.Overview,
-            ActivityLogSortBy.ShortOverview => e => e.ActivityLog.ShortOverview,
-            ActivityLogSortBy.Type => e => e.ActivityLog.Type,
-            ActivityLogSortBy.DateCreated => e => e.ActivityLog.DateCreated,
-            ActivityLogSortBy.Username => e => e.Username,
-            ActivityLogSortBy.LogSeverity => e => e.ActivityLog.LogSeverity,
-            _ => throw new ArgumentOutOfRangeException(nameof(sortBy), sortBy, "Unhandled ActivityLogSortBy")
-        };
     }
 
     private class ExpandedActivityLog

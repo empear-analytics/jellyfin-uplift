@@ -53,9 +53,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         public override void HandleRequest(PlayGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
             // Change state.
-            var waitingState = new WaitingGroupState(LoggerFactory);
-            context.SetState(waitingState);
-            waitingState.HandleRequest(request, context, Type, session, cancellationToken);
+            SwitchStateAndHandle(new WaitingGroupState(LoggerFactory), context, waitingState => waitingState.HandleRequest(request, context, Type, session, cancellationToken));
         }
 
         /// <inheritdoc />
@@ -90,27 +88,21 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         public override void HandleRequest(PauseGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
             // Change state.
-            var pausedState = new PausedGroupState(LoggerFactory);
-            context.SetState(pausedState);
-            pausedState.HandleRequest(request, context, Type, session, cancellationToken);
+            SwitchStateAndHandle(new PausedGroupState(LoggerFactory), context, pausedState => pausedState.HandleRequest(request, context, Type, session, cancellationToken));
         }
 
         /// <inheritdoc />
         public override void HandleRequest(StopGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
             // Change state.
-            var idleState = new IdleGroupState(LoggerFactory);
-            context.SetState(idleState);
-            idleState.HandleRequest(request, context, Type, session, cancellationToken);
+            SwitchStateAndHandle(new IdleGroupState(LoggerFactory), context, idleState => idleState.HandleRequest(request, context, Type, session, cancellationToken));
         }
 
         /// <inheritdoc />
         public override void HandleRequest(SeekGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
             // Change state.
-            var waitingState = new WaitingGroupState(LoggerFactory);
-            context.SetState(waitingState);
-            waitingState.HandleRequest(request, context, Type, session, cancellationToken);
+            SwitchStateAndHandle(new WaitingGroupState(LoggerFactory), context, waitingState => waitingState.HandleRequest(request, context, Type, session, cancellationToken));
         }
 
         /// <inheritdoc />
@@ -122,9 +114,7 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
             }
 
             // Change state.
-            var waitingState = new WaitingGroupState(LoggerFactory);
-            context.SetState(waitingState);
-            waitingState.HandleRequest(request, context, Type, session, cancellationToken);
+            SwitchStateAndHandle(new WaitingGroupState(LoggerFactory), context, waitingState => waitingState.HandleRequest(request, context, Type, session, cancellationToken));
         }
 
         /// <inheritdoc />
@@ -147,18 +137,21 @@ namespace MediaBrowser.Controller.SyncPlay.GroupStates
         public override void HandleRequest(NextItemGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
             // Change state.
-            var waitingState = new WaitingGroupState(LoggerFactory);
-            context.SetState(waitingState);
-            waitingState.HandleRequest(request, context, Type, session, cancellationToken);
+            SwitchStateAndHandle(new WaitingGroupState(LoggerFactory), context, waitingState => waitingState.HandleRequest(request, context, Type, session, cancellationToken));
         }
 
         /// <inheritdoc />
         public override void HandleRequest(PreviousItemGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
         {
             // Change state.
-            var waitingState = new WaitingGroupState(LoggerFactory);
-            context.SetState(waitingState);
-            waitingState.HandleRequest(request, context, Type, session, cancellationToken);
+            SwitchStateAndHandle(new WaitingGroupState(LoggerFactory), context, waitingState => waitingState.HandleRequest(request, context, Type, session, cancellationToken));
+        }
+
+        private static void SwitchStateAndHandle<TState>(TState state, IGroupStateContext context, Action<TState> handle)
+            where TState : IGroupState
+        {
+            context.SetState(state);
+            handle(state);
         }
     }
 }

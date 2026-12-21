@@ -303,14 +303,7 @@ public partial class ImageController : BaseJellyfinApiController
         [FromRoute, Required] ImageType imageType,
         [FromQuery] int? imageIndex)
     {
-        var item = _libraryManager.GetItemById<BaseItem>(itemId, User.GetUserId());
-        if (item is null)
-        {
-            return NotFound();
-        }
-
-        await item.DeleteImageAsync(imageType, imageIndex ?? 0).ConfigureAwait(false);
-        return NoContent();
+        return await DeleteImageOfItem(itemId, imageType, imageIndex ?? 0).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -331,14 +324,7 @@ public partial class ImageController : BaseJellyfinApiController
         [FromRoute, Required] ImageType imageType,
         [FromRoute] int imageIndex)
     {
-        var item = _libraryManager.GetItemById<BaseItem>(itemId, User.GetUserId());
-        if (item is null)
-        {
-            return NotFound();
-        }
-
-        await item.DeleteImageAsync(imageType, imageIndex).ConfigureAwait(false);
-        return NoContent();
+        return await DeleteImageOfItem(itemId, imageType, imageIndex).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -360,27 +346,7 @@ public partial class ImageController : BaseJellyfinApiController
         [FromRoute, Required] Guid itemId,
         [FromRoute, Required] ImageType imageType)
     {
-        var item = _libraryManager.GetItemById<BaseItem>(itemId, User.GetUserId());
-        if (item is null)
-        {
-            return NotFound();
-        }
-
-        if (!TryGetImageExtensionFromContentType(Request.ContentType, out _))
-        {
-            return BadRequest("Incorrect ContentType.");
-        }
-
-        var stream = GetFromBase64Stream(Request.Body);
-        await using (stream.ConfigureAwait(false))
-        {
-            // Handle image/png; charset=utf-8
-            var mimeType = Request.ContentType?.Split(';').FirstOrDefault();
-            await _providerManager.SaveImage(item, stream, mimeType, imageType, null, CancellationToken.None).ConfigureAwait(false);
-            await item.UpdateToRepositoryAsync(ItemUpdateType.ImageUpdate, CancellationToken.None).ConfigureAwait(false);
-
-            return NoContent();
-        }
+        return await SaveItemImageFromRequestBody(itemId, imageType).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -404,27 +370,7 @@ public partial class ImageController : BaseJellyfinApiController
         [FromRoute, Required] ImageType imageType,
         [FromRoute] int imageIndex)
     {
-        var item = _libraryManager.GetItemById<BaseItem>(itemId, User.GetUserId());
-        if (item is null)
-        {
-            return NotFound();
-        }
-
-        if (!TryGetImageExtensionFromContentType(Request.ContentType, out _))
-        {
-            return BadRequest("Incorrect ContentType.");
-        }
-
-        var stream = GetFromBase64Stream(Request.Body);
-        await using (stream.ConfigureAwait(false))
-        {
-            // Handle image/png; charset=utf-8
-            var mimeType = Request.ContentType?.Split(';').FirstOrDefault();
-            await _providerManager.SaveImage(item, stream, mimeType, imageType, null, CancellationToken.None).ConfigureAwait(false);
-            await item.UpdateToRepositoryAsync(ItemUpdateType.ImageUpdate, CancellationToken.None).ConfigureAwait(false);
-
-            return NoContent();
-        }
+        return await SaveItemImageFromRequestBody(itemId, imageType).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -491,6 +437,43 @@ public partial class ImageController : BaseJellyfinApiController
         AddMultipleImageInfos(item, itemImages, list);
 
         return list;
+    }
+
+    private async Task<ActionResult> DeleteImageOfItem(Guid itemId, ImageType imageType, int imageIndex)
+    {
+        var item = _libraryManager.GetItemById<BaseItem>(itemId, User.GetUserId());
+        if (item is null)
+        {
+            return NotFound();
+        }
+
+        await item.DeleteImageAsync(imageType, imageIndex).ConfigureAwait(false);
+        return NoContent();
+    }
+
+    private async Task<ActionResult> SaveItemImageFromRequestBody(Guid itemId, ImageType imageType)
+    {
+        var item = _libraryManager.GetItemById<BaseItem>(itemId, User.GetUserId());
+        if (item is null)
+        {
+            return NotFound();
+        }
+
+        if (!TryGetImageExtensionFromContentType(Request.ContentType, out _))
+        {
+            return BadRequest("Incorrect ContentType.");
+        }
+
+        var stream = GetFromBase64Stream(Request.Body);
+        await using (stream.ConfigureAwait(false))
+        {
+            // Handle image/png; charset=utf-8
+            var mimeType = Request.ContentType?.Split(';').FirstOrDefault();
+            await _providerManager.SaveImage(item, stream, mimeType, imageType, null, CancellationToken.None).ConfigureAwait(false);
+            await item.UpdateToRepositoryAsync(ItemUpdateType.ImageUpdate, CancellationToken.None).ConfigureAwait(false);
+
+            return NoContent();
+        }
     }
 
     internal static bool TryGetImageExtensionFromContentType(string? contentType, [NotNullWhen(true)] out string? extension)

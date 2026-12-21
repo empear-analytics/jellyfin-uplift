@@ -109,20 +109,19 @@ public static class FfProbeKeyframeExtractor
         }
         else if (lineType.Equals("stream", StringComparison.OrdinalIgnoreCase))
         {
-            if (double.TryParse(rest, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var streamDurationResult))
-            {
-                streamDuration = streamDurationResult;
-            }
+            streamDuration = ParseDurationOrKeep(rest, streamDuration);
         }
         else if (lineType.Equals("format", StringComparison.OrdinalIgnoreCase))
         {
-            if (double.TryParse(rest, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var formatDurationResult))
-            {
-                formatDuration = formatDurationResult;
-            }
+            formatDuration = ParseDurationOrKeep(rest, formatDuration);
         }
 
         return new Durations(streamDuration, formatDuration);
+    }
+
+    private static double ParseDurationOrKeep(ReadOnlySpan<char> text, double current)
+    {
+        return double.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var parsed) ? parsed : current;
     }
 
     internal static KeyframeData ParseStream(StreamReader reader)

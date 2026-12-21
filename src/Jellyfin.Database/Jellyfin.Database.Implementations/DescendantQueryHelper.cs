@@ -407,14 +407,19 @@ public static class DescendantQueryHelper
                 frontier.Add(id);
                 linkRoots.Add(id);
 
-                // Only a folder reached through a link adds a closure the roots so far do not cover.
-                if (linkedFolders.Contains(id))
-                {
-                    closureRoots.Add(id);
-                }
+                AddClosureRootOfLinkedFolder(id, linkedFolders, closureRoots);
             }
         }
 
         return (closureRoots, linkRoots);
+    }
+
+    private static void AddClosureRootOfLinkedFolder(Guid id, HashSet<Guid> linkedFolders, List<Guid> closureRoots)
+    {
+        // Only a folder reached through a link adds a closure the roots so far do not cover.
+        if (linkedFolders.Contains(id))
+        {
+            closureRoots.Add(id);
+        }
     }
 }

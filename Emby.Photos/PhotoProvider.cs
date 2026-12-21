@@ -66,82 +66,8 @@ public class PhotoProvider : ICustomMetadataProvider<Photo>, IForcedProvider, IH
             try
             {
                 using var file = TagLib.File.Create(item.Path);
-                if (file.GetTag(TagTypes.TiffIFD) is IFDTag tag)
-                {
-                    var structure = tag.Structure;
-                    if (structure?.GetEntry(0, (ushort)IFDEntryTag.ExifIFD) is SubIFDEntry exif)
-                    {
-                        var exifStructure = exif.Structure;
-                        if (exifStructure is not null)
-                        {
-                            if (exifStructure.GetEntry(0, (ushort)ExifEntryTag.ApertureValue) is RationalIFDEntry apertureEntry)
-                            {
-                                item.Aperture = (double)apertureEntry.Value.Numerator / apertureEntry.Value.Denominator;
-                            }
-
-                            if (exifStructure.GetEntry(0, (ushort)ExifEntryTag.ShutterSpeedValue) is RationalIFDEntry shutterSpeedEntry)
-                            {
-                                item.ShutterSpeed = (double)shutterSpeedEntry.Value.Numerator / shutterSpeedEntry.Value.Denominator;
-                            }
-                        }
-                    }
-                }
-
-                if (file is TagLib.Image.File image)
-                {
-                    item.CameraMake = image.ImageTag.Make;
-                    item.CameraModel = image.ImageTag.Model;
-
-                    item.Width = image.Properties.PhotoWidth;
-                    item.Height = image.Properties.PhotoHeight;
-
-                    item.CommunityRating = image.ImageTag.Rating;
-
-                    item.Overview = image.ImageTag.Comment;
-
-                    if (!string.IsNullOrWhiteSpace(image.ImageTag.Title)
-                        && !item.LockedFields.Contains(MetadataField.Name))
-                    {
-                        item.Name = image.ImageTag.Title;
-                    }
-
-                    var dateTaken = image.ImageTag.DateTime;
-                    if (dateTaken.HasValue)
-                    {
-                        item.DateCreated = dateTaken.Value.ToUniversalTime();
-                        item.PremiereDate = dateTaken.Value;
-                        item.ProductionYear = dateTaken.Value.Year;
-                    }
-
-                    item.Genres = image.ImageTag.Genres;
-                    item.Tags = image.ImageTag.Keywords;
-                    item.Software = image.ImageTag.Software;
-
-                    if (image.ImageTag.Orientation == TagLib.Image.ImageOrientation.None)
-                    {
-                        item.Orientation = null;
-                    }
-                    else if (Enum.TryParse(image.ImageTag.Orientation.ToString(), true, out ImageOrientation orientation))
-                    {
-                        item.Orientation = orientation;
-                    }
-
-                    item.ExposureTime = image.ImageTag.ExposureTime;
-                    item.FocalLength = image.ImageTag.FocalLength;
-
-                    item.Latitude = image.ImageTag.Latitude;
-                    item.Longitude = image.ImageTag.Longitude;
-                    item.Altitude = image.ImageTag.Altitude;
-
-                    if (image.ImageTag.ISOSpeedRatings.HasValue)
-                    {
-                        item.IsoSpeedRating = Convert.ToInt32(image.ImageTag.ISOSpeedRatings.Value);
-                    }
-                    else
-                    {
-                        item.IsoSpeedRating = null;
-                    }
-                }
+                ReadExifValues(item, file);
+                ReadImageTags(item, file);
             }
             catch (Exception ex)
             {
@@ -171,5 +97,94 @@ public class PhotoProvider : ICustomMetadataProvider<Photo>, IForcedProvider, IH
 
         const ItemUpdateType Result = ItemUpdateType.ImageUpdate | ItemUpdateType.MetadataImport;
         return Task.FromResult(Result);
+    }
+
+    private static void ReadExifValues(Photo item, TagLib.File file)
+    {
+        if (file.GetTag(TagTypes.TiffIFD) is not IFDTag tag)
+        {
+            return;
+        }
+
+        var structure = tag.Structure;
+        if (structure?.GetEntry(0, (ushort)IFDEntryTag.ExifIFD) is not SubIFDEntry exif)
+        {
+            return;
+        }
+
+        var exifStructure = exif.Structure;
+        if (exifStructure is null)
+        {
+            return;
+        }
+
+        if (exifStructure.GetEntry(0, (ushort)ExifEntryTag.ApertureValue) is RationalIFDEntry apertureEntry)
+        {
+            item.Aperture = (double)apertureEntry.Value.Numerator / apertureEntry.Value.Denominator;
+        }
+
+        if (exifStructure.GetEntry(0, (ushort)ExifEntryTag.ShutterSpeedValue) is RationalIFDEntry shutterSpeedEntry)
+        {
+            item.ShutterSpeed = (double)shutterSpeedEntry.Value.Numerator / shutterSpeedEntry.Value.Denominator;
+        }
+    }
+
+    private static void ReadImageTags(Photo item, TagLib.File file)
+    {
+        if (file is TagLib.Image.File image)
+        {
+            item.CameraMake = image.ImageTag.Make;
+            item.CameraModel = image.ImageTag.Model;
+
+            item.Width = image.Properties.PhotoWidth;
+            item.Height = image.Properties.PhotoHeight;
+
+            item.CommunityRating = image.ImageTag.Rating;
+
+            item.Overview = image.ImageTag.Comment;
+
+            if (!string.IsNullOrWhiteSpace(image.ImageTag.Title)
+                && !item.LockedFields.Contains(MetadataField.Name))
+            {
+                item.Name = image.ImageTag.Title;
+            }
+
+            var dateTaken = image.ImageTag.DateTime;
+            if (dateTaken.HasValue)
+            {
+                item.DateCreated = dateTaken.Value.ToUniversalTime();
+                item.PremiereDate = dateTaken.Value;
+                item.ProductionYear = dateTaken.Value.Year;
+            }
+
+            item.Genres = image.ImageTag.Genres;
+            item.Tags = image.ImageTag.Keywords;
+            item.Software = image.ImageTag.Software;
+
+            if (image.ImageTag.Orientation == TagLib.Image.ImageOrientation.None)
+            {
+                item.Orientation = null;
+            }
+            else if (Enum.TryParse(image.ImageTag.Orientation.ToString(), true, out ImageOrientation orientation))
+            {
+                item.Orientation = orientation;
+            }
+
+            item.ExposureTime = image.ImageTag.ExposureTime;
+            item.FocalLength = image.ImageTag.FocalLength;
+
+            item.Latitude = image.ImageTag.Latitude;
+            item.Longitude = image.ImageTag.Longitude;
+            item.Altitude = image.ImageTag.Altitude;
+
+            if (image.ImageTag.ISOSpeedRatings.HasValue)
+            {
+                item.IsoSpeedRating = Convert.ToInt32(image.ImageTag.ISOSpeedRatings.Value);
+            }
+            else
+            {
+                item.IsoSpeedRating = null;
+            }
+        }
     }
 }

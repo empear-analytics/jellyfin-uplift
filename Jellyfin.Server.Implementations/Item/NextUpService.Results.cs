@@ -44,6 +44,13 @@ public partial class NextUpService
             batchResult.Specials = Array.Empty<BaseItemDto>();
         }
 
+        ApplyRewatchingEntries(query, lookups, seriesKey, batchResult);
+
+        return batchResult;
+    }
+
+    private void ApplyRewatchingEntries(NextUpQuery query, NextUpLookups lookups, string seriesKey, NextUpEpisodeBatchResult batchResult)
+    {
         if (lookups.IncludeWatchedForRewatching)
         {
             if (lookups.LastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId) &&
@@ -58,8 +65,6 @@ public partial class NextUpService
                 batchResult.NextPlayedForRewatching = _queryHelpers.DeserializeBaseItem(nextPlayedEntity, query.Filter.SkipDeserialization);
             }
         }
-
-        return batchResult;
     }
 
     private readonly record struct NextUpLookups(Dictionary<string, Guid> LastWatchedInfo, Dictionary<Guid, BaseItemEntity> LastWatchedEpisodes, Dictionary<string, Guid> SeriesNextIdMap, Dictionary<Guid, BaseItemEntity> NextEpisodes, Dictionary<string, List<BaseItemEntity>> SpecialsBySeriesKey, Dictionary<string, Guid> LastWatchedByDateInfo, Dictionary<string, Guid> SeriesNextPlayedIdMap, bool IncludeSpecials, bool IncludeWatchedForRewatching);

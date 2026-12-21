@@ -18,7 +18,7 @@ namespace Jellyfin.Server.Migrations.Routines;
 /// </summary>
 [JellyfinMigration("2026-09-08T12:00:00", nameof(RepairAlternateVersionLinks))]
 [JellyfinMigrationBackup(JellyfinDb = true)]
-internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
+internal partial class RepairAlternateVersionLinks : IAsyncMigrationRoutine
 {
     private const int BatchSize = 1000;
 
@@ -94,43 +94,9 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
 
                 foreach (var item in items)
                 {
-                    if (primaryByChild.TryGetValue(item.Id, out var primaryId))
-                    {
-                        // Mirrors Video.CreatePresentationUniqueKey for a video that has a primary.
-                        var expectedKey = primaryId.ToString("N", CultureInfo.InvariantCulture);
-                        if (IsPrimaryLinkCurrent(item, primaryId, expectedKey))
-                        {
-                            continue;
-                        }
-
-                        item.PrimaryVersionId = primaryId;
-                        item.PresentationUniqueKey = expectedKey;
-                        repaired++;
-                    }
-                    else if (item.PrimaryVersionId.HasValue)
-                    {
-                        if (item.OwnerId.HasValue)
-                        {
-                            // An owned item is hidden by its owner rather than by its primary, so
-                            // clearing the primary here would not bring the group back.
-                            _logger.LogWarning(
-                                "Alternate versions are linked to {ItemId}, which is owned by {OwnerId}; the group stays hidden until the owner is repaired.",
-                                item.Id,
-                                item.OwnerId.Value);
-                            continue;
-                        }
-
-                        // Nothing links this one as a version, so the leftover primary is stale and
-                        // would hide it, and with it every version linked to it.
-                        _logger.LogWarning(
-                            "Clearing the stale primary {PrimaryVersionId} of {ItemId}, which other versions are linked to.",
-                            item.PrimaryVersionId.Value,
-                            item.Id);
-
-                        item.PrimaryVersionId = null;
-                        item.PresentationUniqueKey = item.Id.ToString("N", CultureInfo.InvariantCulture);
-                        promoted++;
-                    }
+                    var counts = RepairItemLink(item, primaryByChild, new RepairCounts(repaired, promoted));
+                    repaired = counts.Repaired;
+                    promoted = counts.Promoted;
                 }
 
                 await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -144,6 +110,62 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
         }
     }
 
+    private RepairCounts RepairItemLink(BaseItemEntity item, Dictionary<Guid, Guid> primaryByChild, RepairCounts current)
+    {
+        var repaired = current.Repaired;
+        var promoted = current.Promoted;
+
+        if (primaryByChild.TryGetValue(item.Id, out var primaryId))
+        {
+            // Mirrors Video.CreatePresentationUniqueKey for a video that has a primary.
+            var expectedKey = primaryId.ToString("N", CultureInfo.InvariantCulture);
+            if (IsPrimaryLinkCurrent(item, primaryId, expectedKey))
+            {
+                return new RepairCounts(repaired, promoted);
+            }
+
+            item.PrimaryVersionId = primaryId;
+            item.PresentationUniqueKey = expectedKey;
+            repaired++;
+        }
+        else
+        {
+            promoted = PromoteStalePrimary(item, promoted);
+        }
+
+        return new RepairCounts(repaired, promoted);
+    }
+
+    private int PromoteStalePrimary(BaseItemEntity item, int promoted)
+    {
+        if (item.PrimaryVersionId.HasValue)
+        {
+            if (item.OwnerId.HasValue)
+            {
+                // An owned item is hidden by its owner rather than by its primary, so
+                // clearing the primary here would not bring the group back.
+                _logger.LogWarning(
+                    "Alternate versions are linked to {ItemId}, which is owned by {OwnerId}; the group stays hidden until the owner is repaired.",
+                    item.Id,
+                    item.OwnerId.Value);
+                return promoted;
+            }
+
+            // Nothing links this one as a version, so the leftover primary is stale and
+            // would hide it, and with it every version linked to it.
+            _logger.LogWarning(
+                "Clearing the stale primary {PrimaryVersionId} of {ItemId}, which other versions are linked to.",
+                item.PrimaryVersionId.Value,
+                item.Id);
+
+            item.PrimaryVersionId = null;
+            item.PresentationUniqueKey = item.Id.ToString("N", CultureInfo.InvariantCulture);
+            promoted++;
+        }
+
+        return promoted;
+    }
+
     private static bool IsPrimaryLinkCurrent(BaseItemEntity item, Guid primaryId, string expectedKey)
     {
         return item.PrimaryVersionId.HasValue
@@ -151,72 +173,5 @@ internal class RepairAlternateVersionLinks : IAsyncMigrationRoutine
             && string.Equals(item.PresentationUniqueKey, expectedKey, StringComparison.Ordinal);
     }
 
-    private void ResolvePrimaries(Dictionary<Guid, Guid> primaryByChild)
-    {
-        var resolvedPrimaries = new Dictionary<Guid, Guid>(primaryByChild.Count);
-
-        foreach (var start in primaryByChild.Keys.ToList())
-        {
-            if (resolvedPrimaries.ContainsKey(start))
-            {
-                continue;
-            }
-
-            var chain = new List<Guid>();
-            var walked = new HashSet<Guid>();
-            var current = start;
-            Guid primary;
-
-            while (true)
-            {
-                if (resolvedPrimaries.TryGetValue(current, out var resolved))
-                {
-                    primary = resolved;
-                    break;
-                }
-
-                if (!primaryByChild.TryGetValue(current, out var next))
-                {
-                    // Nothing is linking this one as a version of something else, so it heads the group.
-                    primary = current;
-                    break;
-                }
-
-                if (!walked.Add(current))
-                {
-                    var loop = chain.Skip(chain.IndexOf(current)).ToList();
-
-                    // Which member heads the group is arbitrary; the lowest id keeps the repair
-                    // stable if the migration is ever re-run over the same data.
-                    primary = loop.Min();
-                    _logger.LogWarning(
-                        "Alternate version links form a loop ({Loop}); keeping {PrimaryId} as the primary of the group.",
-                        string.Join(" -> ", loop),
-                        primary);
-
-                    primaryByChild.Remove(primary);
-                    break;
-                }
-
-                chain.Add(current);
-                current = next;
-            }
-
-            foreach (var version in chain)
-            {
-                resolvedPrimaries[version] = primary;
-            }
-        }
-
-        foreach (var (version, primary) in resolvedPrimaries)
-        {
-            if (primary.Equals(version))
-            {
-                // The member of a loop that was kept as the primary of its group.
-                continue;
-            }
-
-            primaryByChild[version] = primary;
-        }
-    }
+    private readonly record struct RepairCounts(int Repaired, int Promoted);
 }

@@ -213,6 +213,11 @@ The complement must be exact. `x > 0` becomes `x <= 0`; a nullable comparison su
 `stream.Channels > 0` with `int? Channels` is **not** the complement of `<= 0` (both are
 false for `null`), so write `!(stream.Channels > 0)` instead.
 
+An `if (c) { A } else { B }` whose `else` is the last statement may also be flipped:
+`if (!c) { B-with-its-own-return }` followed by `A` unwrapped, where the guard repeats the
+return value the fall-through produced. Locals declared in both branches now share one scope;
+rename them only when the compiler requires it, and say so in the commit message.
+
 ---
 ## Recipe P - Named Predicate
 
@@ -1445,6 +1450,12 @@ after it.
    constructed object; an overridable callee could return null), the helper returns that object, and `null` at its end; the call site is
    `var found = Helper(...); if (found is not null) { return found; }` (or `return` of a value built from
    `found`, as the original block's `return` did). Only when the method's return type is a reference type.
+   **Value-type form.** When the method returns `T?` for a value type `T` (`Guid?`) and every `return e;` of
+   the block returns a value of type `T` (never `null` and never a `T?` that may be empty), the helper returns
+   `T?`, each `return e;` stays and its end is `return null;`, and the call site is
+   `var found = Helper(...); if (found.HasValue) { return found; }`. The original returned `e` converted to
+   `T?`, which has the same value as `found`. The block's condition stays inside the helper (a
+   `[NotNullWhen(true)]` guard on one of its parameters is then still seen by the compiler).
 
 **Only when:** the block contains no `break`, `goto`, `yield` or `await`, no `continue` other than in
 the third form, and assigns no local that is read after it (then Recipe XR or nothing applies); the
@@ -2614,6 +2625,357 @@ call; resulting id arrays and the call log): 0 failures.
 Added by a task agent (Claude Code, Claude Sonnet 5.5).
 
 ---
+## Recipe DO - Deduplicate Copies That Differ in a Freshly Created Object and the Void Call Made on It
+
+**Use when:** CodeScene reports *Code Duplication* or *Excess Number of Function Arguments* (several
+overloads with the same parameter list) on two or more methods whose bodies are three statements: create
+an object, hand it to one call on a field or parameter (`context.SetState(state)`), then make one `void`
+call on the new object (`state.HandleRequest(request, context, Type, session, cancellationToken)`). The
+copies differ in the type of the object and in the type of the request, so the call binds to a different
+overload in each.
+
+**Not covered by:** Recipe D, whose differing value is a constant, a type with the same call in every copy
+(the generic form), or a statement on a field or `this` that a looked-up object receives (the `Action<T>`
+form); here the object is created in the copy and the call is made on it, and its overload depends on the
+request type; Recipe DF, whose differing call returns a value; Recipe DX, for copies with four or more
+differing values.
+
+**How:**
+
+1. Add one `private static` generic method, placed after the last copy:
+   `private static void SwitchStateAndHandle<TState>(TState state, IGroupStateContext context, Action<TState> handle) where TState : IGroupState`.
+   `TState` is constrained to the type that the shared call (`context.SetState(state)`) accepts, and to
+   nothing else. Its body is that call, character for character, then `handle(state);`.
+2. In each copy, the three statements become one statement
+   `SwitchStateAndHandle(new WaitingGroupState(LoggerFactory), context, waitingState => waitingState.HandleRequest(request, context, Type, session, cancellationToken));`:
+   the creating expression moves, character for character, into the first argument; the lambda's
+   parameter has the name the copy gave its local, and its body is the copy's `void` call, character for
+   character.
+3. Statements before the three (a guard that returns early, a comment) stay where they were.
+
+**Only when:** the copies are identical apart from the created type, the request variable and the
+overload that results from them; each lambda body is the one call its copy made, once, on the new object
+only, with the same arguments; the new object is not read after the call (the copy had no later statement
+using the local); the call returns `void` and contains no `await`, `ref` or `out` local; the creating
+expression has no side effect that is ordered against another argument (passing it first evaluates it
+first, as the local declaration did, and the shared call runs after it, as before); the lambda captures
+parameters and `this` only, so it is not `static`; the helper has at most four parameters; every public
+signature stays as it was. The guard runs with `--dedup`.
+
+**Before** (`PlayingGroupState`, seven overloads of `HandleRequest`):
+
+```csharp
+public override void HandleRequest(SeekGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
+{
+    // Change state.
+    var waitingState = new WaitingGroupState(LoggerFactory);
+    context.SetState(waitingState);
+    waitingState.HandleRequest(request, context, Type, session, cancellationToken);
+}
+// ... the same with PausedGroupState (PauseGroupRequest) and IdleGroupState (StopGroupRequest)
+```
+
+**After:**
+
+```csharp
+public override void HandleRequest(SeekGroupRequest request, IGroupStateContext context, GroupStateType prevState, SessionInfo session, CancellationToken cancellationToken)
+{
+    // Change state.
+    SwitchStateAndHandle(new WaitingGroupState(LoggerFactory), context, waitingState => waitingState.HandleRequest(request, context, Type, session, cancellationToken));
+}
+
+private static void SwitchStateAndHandle<TState>(TState state, IGroupStateContext context, Action<TState> handle)
+    where TState : IGroupState
+{
+    context.SetState(state);
+    handle(state);
+}
+```
+
+**Careful:** the lambda is compiled at the call site, where `request` has its own static type, so the same
+overload is chosen as before; the helper never calls `HandleRequest` itself. A new helper name must not
+exist anywhere in the class or its base classes.
+
+**Evidence:** compiled under warnings as errors in a scratch project and compared with the original on
+30,000 random inputs (four request types with overloaded handlers, three state types created with an
+effect log, a copy with an early return, an exception at a random call; effect log and exception): 0
+failures. Measured on `PlayingGroupState`: 8.28 to 9.38.
+
+**Provenance:** 2026-12-20, `PlayingGroupState.HandleRequest` (Code Duplication and Excess Arguments on
+seven near-identical overloads). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use
+reported for review.
+
+---
+## Recipe TB - Split the Branches of a Try Method Into Try Helpers
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* on a `bool` method with an `out` parameter, whose last
+statements are `if (c) { A } else { B }` followed by `return false;` (or `if (c) { A }` alone), where each
+branch holds an `if` that assigns the `out` parameter and returns `true`, and otherwise falls through to
+that `return false;`.
+
+**Not covered by:** Recipe ETO, whose moved block returns on every path (here a branch falls through);
+Recipe EH, whose helper may not assign the method's `out` parameter in the block (EH's one-constant form
+has no `out` result); Recipe MN, which merges an `if` with no `else` and nothing else in the outer block;
+Recipe XF, whose block writes locals read later.
+
+**How:**
+
+1. Move each branch (`A`, then `B`) to its own `private` method `bool TryFoo(<what it reads>, out <T> result)`,
+   with the same name, type and attributes for `result` as the original's `out` parameter, placed after the
+   original. The helper starts with a copy of the statement that gave the original's `out` parameter its
+   starting value (`result = string.Empty;`), then the declarations that only that branch reads, then the
+   branch's statements unchanged (each `return true;` stays), and ends with `return false;`.
+2. The `if` / `else` becomes two statements of the form
+   `if (c && TryFoo(<args>, out result)) { return true; }` for `A` and
+   `if (!c && TryBar(<args>, out result)) { return true; }` for `B`; for a lone `if (c) { A }` only the first.
+   The final `return false;` of the original stays.
+3. The inner `if` of a branch, with its fall-through logging, moves with the branch (they are part of
+   the branch's statements).
+
+**Only when:** `c` is a `bool` parameter or a local that neither branch assigns, evaluated without a side
+effect (so `c` and `!c` are each evaluated at most once per path as before, and the two conditions are
+exact complements); the original assigns the `out` parameter only inside the branches, after the
+starting value, so that on a path that falls through its value is still the starting value that each
+helper assigns first; nothing between the end of a branch and the final `return false;` of the original;
+no `await`, `yield`, `ref` or second `out` in the branches; each helper has at most four parameters
+besides `result`; every public signature stays as it was. The guard runs as for Recipe E.
+
+**Before** (`NetworkManager.MatchesBindInterface`):
+
+```csharp
+result = string.Empty;
+// ... early returns ...
+IPAddress? bindAddress = null;
+if (isInExternalSubnet)
+{
+    var externalInterfaces = ...;
+    if (externalInterfaces.Count > 0)
+    {
+        bindAddress = ...;
+        result = NetworkUtils.FormatIPString(bindAddress);
+        _logger.LogDebug("...", source, result);
+        return true;
+    }
+
+    _logger.LogDebug("... trying internal addresses", source);
+}
+else
+{
+    bindAddress = ...;
+    if (bindAddress is not null)
+    {
+        result = NetworkUtils.FormatIPString(bindAddress);
+        _logger.LogDebug("...", source, result);
+        return true;
+    }
+}
+
+return false;
+```
+
+**After:**
+
+```csharp
+if (isInExternalSubnet && TryMatchExternalBindInterface(source, out result))
+{
+    return true;
+}
+
+if (!isInExternalSubnet && TryMatchInternalBindInterface(source, out result))
+{
+    return true;
+}
+
+return false;
+
+private bool TryMatchExternalBindInterface(IPAddress source, out string result)
+{
+    result = string.Empty;
+    IPAddress? bindAddress = null;
+    // ... the external branch, unchanged ...
+    return false;
+}
+```
+
+**Careful:** an `out` argument writes the caller's own variable, so a value assigned before an exception is
+the one the caller sees, as before. Nothing may read `result` between the two calls: the first helper
+leaves it at the starting value when it returns `false`. Keep a statement such as the early
+`return false;` guards of the original where they were. Measured on `MatchesBindInterface`: 9.24 to 9.38.
+
+**Evidence:** compiled under warnings as errors in a scratch project and compared with the original on
+30,000 random inputs (a list of interface records, both values of `c`, a branch with a fall-through log, a
+branch that throws after assigning `result`, a seeded `out` value; result, return value, exception and
+effect log): 0 failures.
+
+**Provenance:** 2026-12-20, `NetworkManager.MatchesBindInterface` (two bumps, the external and the internal
+branch). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review.
+
+---
+## Recipe TG - Move a Lookup-and-Guard Prefix Into a Try Helper
+
+**Use when:** CodeScene reports *Complex Method* (or *Bumpy Road Ahead*) on a method, usually a loop body,
+that starts with two or more guards that leave it (`continue;`, `return;` or one constant) after lookups that
+bind a local the rest of the method reads, and no second copy of the prefix exists for Recipe D to merge.
+
+**Not covered by:** Recipe D (Try-helper prefix), which needs two or more identical copies; Recipe CI, whose
+block writes no local read after it; Recipe EH, whose block is not a prefix that binds a local read later;
+Recipe ETO, whose original method already has an `out` parameter; Recipe TB, which splits the branches of a
+Try method.
+
+**How:**
+
+1. The prefix is the first statements of the method (or of the loop body), a run of lookups (`TryGetValue`,
+   `GetValueOrDefault`, an `as` cast) each followed by `if (<null test or failed lookup>) { continue; }`
+   (`return;`, or one constant), with nothing between them but the lookups.
+2. Move the prefix into a new `private static bool Try<Name>(<the values it reads>, out <T> x)` (instance
+   method when it reads an instance member), placed after the current method. `x` is the last local the
+   prefix binds that the rest of the method reads, declared `[NotNullWhen(true)] out T? x` for a reference
+   type and starting the helper with `x = null;` (`default` for a struct).
+3. Locals the prefix binds that nothing after it reads (the intermediate `id`) are declared inside the helper.
+4. Each guard's `continue;` becomes `return false;`; the end of the prefix is `return true;`.
+5. The prefix at the call site becomes `if (!Try<Name>(..., out var x)) { continue; }` (`return;` or the
+   same constant for a method), which leaves the same way the first failed guard left.
+6. The helper is `static` when it reads no instance member, takes at most four parameters, and the lookups
+   keep their order and arguments.
+
+**Only when:** the prefix contains no `await`, `ref` or `out` local and no side effect other than the
+lookups (the lookups are pure or the same calls run in the same order); exactly one local bound by the
+prefix is read afterwards; `x`'s null-state after the guards is the only fact the rest of the method uses
+(the helper returns `true` only when `x` is not null, which is exactly the original's
+fall-through state).
+
+**Before** (`NextUpService.CollectNextPlayed`):
+
+```csharp
+foreach (var seriesKey in query.SeriesKeys)
+{
+    if (!lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId))
+    {
+        continue;
+    }
+
+    var lastByDateEntity = lastWatchedEpisodes.GetValueOrDefault(lastByDateId);
+    if (lastByDateEntity is null)
+    {
+        continue;
+    }
+
+    // ... the rest reads lastByDateEntity
+```
+
+**After:**
+
+```csharp
+foreach (var seriesKey in query.SeriesKeys)
+{
+    if (!TryGetLastWatchedEpisode(lastWatchedByDateInfo, lastWatchedEpisodes, seriesKey, out var lastByDateEntity))
+    {
+        continue;
+    }
+
+    // ... the rest reads lastByDateEntity
+}
+
+private static bool TryGetLastWatchedEpisode(Dictionary<string, Guid> lastWatchedByDateInfo, Dictionary<Guid, BaseItemEntity> lastWatchedEpisodes, string seriesKey, [NotNullWhen(true)] out BaseItemEntity? lastByDateEntity)
+{
+    lastByDateEntity = null;
+    if (!lastWatchedByDateInfo.TryGetValue(seriesKey, out var lastByDateId))
+    {
+        return false;
+    }
+
+    lastByDateEntity = lastWatchedEpisodes.GetValueOrDefault(lastByDateId);
+    if (lastByDateEntity is null)
+    {
+        return false;
+    }
+
+    return true;
+}
+```
+
+**Careful:** `x = null;` first is required (CS0177) and is the value the caller sees only when the call
+returned `false`, where the caller leaves the method or the iteration without reading `x`. In a file with
+`#nullable disable`, write `out T x` without `?`.
+
+**Evidence:** compiled under warnings as errors and compared with the original on 30,000 random inputs
+(missing key, missing entity, null entity; an effect log of every surviving iteration): 0 failures.
+Measured on `NextUpService.CollectNextPlayed`: 9.63 to 9.68.
+
+**Provenance:** 2026-12-21, `NextUpService.CollectNextPlayed` (the anonymous-type candidates list keeps
+the loop body out of Recipes LB and LV). Added by a task agent (Claude Code, Claude Sonnet 5.5).
+
+---
+## Recipe MD - Merge a Nested If Through a Lookup Declaration
+
+**Use when:** CodeScene reports *Bumpy Road Ahead* or *Deep, Nested Complexity*, and the nesting comes from
+an `if` whose block holds one declaration of a reference-type value and an `if` that only tests it for
+null: `if (A) { var x = E; if (x is not null) { S } }`.
+
+**Not covered by:** Recipe MN, whose outer block holds nothing but the inner `if` (here the declaration
+stands between them); Recipe G, which returns early where statements follow; Recipe P, which names a
+condition without removing a nesting level. A comparison instead of the null test
+(`var w = item.Width; if (w > 0)`, merged as `item.Width is var w && w > 0`) is not covered: it measured
+*Complex Conditional* (three terms) and a lower score.
+
+**How:**
+
+1. Replace the outer `if`, the declaration and the inner `if` by one `if (A && E is { } x) { S }`, with `S`
+   unchanged and the braces and indentation of a single `if`.
+2. `A` and `E` are copied character for character, and no term is reordered: `E` is evaluated once, only when
+   `A` is true, as before. A top-level `||`, `?:`, `??` or assignment in `A` is parenthesised (`(A1 || A2) &&
+   E is { } x`); the same in `E` (`(E1 ?? E2) is { } x`). A call or member chain needs nothing.
+3. **The pattern variable keeps the scope of the enclosing block, not of the `if`.** Two merged statements
+   in one block that both declared `image` in their own braces cannot both declare it in a condition
+   (CS0128), and a later use of that name would see the wrong one. Give each merged variable a name that
+   occurs nowhere else in the method (`logoImage`, `artImage`) and use it in `S`; nothing else is renamed.
+4. A comment between the two statements moves above the merged `if`.
+
+**Only when:** neither `if` has an `else` branch; the outer block holds exactly the declaration and the
+inner `if`; the declaration is `var x = E;` (or `T x = E;`) with `T` a reference type, or a nullable
+reference type; the inner condition is exactly `x is not null`; `x` is read only in `S`; `E` has no `ref`
+or `out` argument and no `await`; and no other variable of the method has the new name. Never for a
+nullable value type (`int?`): there `is { } x` would declare an `int`, a different type.
+
+**Before** (`DtoService.AddParentLogoArtAndThumbImages`, the logo block; the art and thumb blocks have the same shape):
+
+```csharp
+if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto))
+{
+    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
+
+    if (image is not null)
+    {
+        dto.ParentLogoItemId = parent.Id;
+        dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, image);
+    }
+}
+```
+
+**After:**
+
+```csharp
+if (NeedsParentLogo(context.ImageTags, context.LogoLimit, dto) && allImages.FirstOrDefault(i => i.Type == ImageType.Logo) is { } logoImage)
+{
+    dto.ParentLogoItemId = parent.Id;
+    dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, logoImage);
+}
+```
+
+**Careful:** the merged condition has two `&&` terms; where `A` is itself long the step can bring *Complex
+Conditional*: measure it, and use Recipe P on `A` if that smell appears. The lambda in `E` is unchanged and
+captures what it captured before.
+
+**Evidence:** compiled under warnings as errors in a scratch project and compared with the original on
+25,000 random inputs times two shapes (two sibling blocks over an array lookup with a lambda; a single
+block with a logged lookup; both values of `A`, a missing, a present and a repeated element; effect log of
+every evaluation, the written members): 50,000 comparisons, 0 failures. A first scratch build also showed the
+CS0128 of step 3.
+
+**Provenance:** 2026-12-21, `DtoService.AddParentLogoArtAndThumbImages` (three such blocks: 3 bumps, file 8.95
+to 9.09). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review.
+
+---
 
 ## Choosing the next step
 
@@ -2835,3 +3197,11 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-20 | Recipe EH (amendment, step 8): the null-sentinel form also admits blocks whose every `return e;` returns a string literal or a local tested `is not null` just before. | `SvgSecurityValidator.Validate` (cc 10, the node `switch` of the reader loop returns a literal or the `reason` of a validator; 9.38 to 9.68). Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs (a loop of node kinds with a `when` section, stacked labels, an effect log of every call; result and log), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe P (amendment): the trailing terms of an `&&` chain may become a predicate when the leading terms (including a pattern variable such as `raw is long ts`) stay at the call site and the moved terms read that variable. | `MigrateLibraryDb.ReadDateTimeFromColumn` (`rawValue is long unixTimestamp && unixTimestamp > 0 && unixTimestamp <= ...`; a pattern variable of a struct type, which the existing pattern-variable form excludes; 9.68 to 10.00). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (a leading effect term, `long`, `int`, `string` and null values, an effect log of every term evaluated), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-20 | Recipe DF (new): copies identical apart from one value-returning call and the assigned member merge into a generic helper that takes a `Func<TIn, T>` for the call. | `ItemsController.ApplyArtistNames` and `ApplyStudioNames` (6.64 to 7.05, the duplication group cleared). Compiled under warnings as errors and compared with the original on 25,000 random inputs (two derived result types, a service that throws at a random call and logs every call): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe DO (new): copies that create a state object, hand it to one shared call and make one `void` call on it merge into a generic helper that takes the object and an `Action<TState>`. | `PlayingGroupState.HandleRequest` (seven overloads; Recipe D's `Action<T>` form needs a looked-up object and one overload, 8.28 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (four request types with overloaded handlers, three state types, an early return, an exception at a random call; effect log and exception): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe TB (new): the branches of `if (c) { A } else { B }` before the final `return false;` of a Try method each become a Try helper with the same `out` parameter, and the call site is `if (c && TryA(..., out result)) { return true; }` and `if (!c && TryB(..., out result)) { return true; }`. | `NetworkManager.MatchesBindInterface`: two bumps (9.24 to 9.38); ETO needs every path to return, EH has no `out` result, MN needs no `else`. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (both values of the condition, a fall-through branch with a log, a throw after assigning `result`, a seeded `out` value): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-20 | Recipe EA, step 8 (amendment): a block that is the last statement of a loop body may end some paths in `continue;` of that loop; each becomes `return false;` in the helper. | `HdHomerunManager.StartStreaming`: the target-setting block of the tuner loop returns on success and `continue`s after releasing the lock (9.09 to 9.38). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (an `async` loop with three earlier `continue` paths, an awaited release, a `finally`, an exception at a random await; result, log and a field assigned before the loop exit): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Recipe EH (amendment, step 8): a value-type sentinel form for a block of a `T?` method whose every `return e;` returns a `T`. | `MigrateLinkedChildren.ResolveChildIdFromPathOrLibraryItem` (`Guid?`; the relative-path block returns `idByAbsolutePath` on one path and falls through otherwise). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (null and rooted paths, null folders, random path maps, a `\0` path that throws, an effect log; result, exception type and log), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Nullable flow analysis, case 4 (amendment): a private instance predicate that null-checks fields of its own object carries `[MemberNotNullWhen(true, nameof(...))]` for exactly those fields. | `JellyfinMigrationService.RollbackMigrationAsync` (`_backupKey != default && _backupService is not null && _jellyfinDatabaseProvider is not null`, 8.15 to 8.41; the file is not `#nullable disable`). Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (default and non-default tuples, null and non-null fields; result of the guarded body), 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Recipe TG (new): a prefix of lookups and guards that leave the method or the iteration becomes a `Try` helper with a `[NotNullWhen(true)] out` value, called as `if (!TryX(..., out var x)) { continue; }`. | `NextUpService.CollectNextPlayed` (9.63 to 9.68): the loop body cannot move whole because its candidates are an anonymous-type list; Recipe D's Try prefix needs two copies. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (missing keys, missing and null entities; an effect log): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Recipe G (wording): the if/else flip with a repeated final return and renamed same-scope locals is named in the recipe. | Review of `LocalizationManager.GetSingleRatingScore` (lane T): the use was sound but the text did not cover it. Wording only. |
+| 2026-12-21 | Recipe MD (new): `if (A) { var x = E; if (x is not null) { S } }` with a reference-type `E` becomes `if (A && E is { } x) { S }`, the merged variable named uniquely in the method. | `DtoService.AddParentLogoArtAndThumbImages`: three blocks of the shape, Bumpy Road Ahead (8.95 to 9.09); Recipe MN needs nothing between the two `if`s. Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs times two shapes (50,000 comparisons of effect log and written members), 0 failures; the scratch build showed that a pattern variable of an `if` condition leaks into the enclosing block, hence the unique names. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |

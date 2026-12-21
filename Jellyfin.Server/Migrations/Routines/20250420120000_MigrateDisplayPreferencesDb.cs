@@ -135,29 +135,9 @@ namespace Jellyfin.Server.Migrations.Routines
                 return;
             }
 
-            var chromecastVersion = dto.CustomPrefs.TryGetValue("chromecastVersion", out var version)
-                                    && !string.IsNullOrEmpty(version)
-                ? state.ChromecastDict[version]
-                : ChromecastVersion.Stable;
-            dto.CustomPrefs.Remove("chromecastVersion");
+            var chromecastVersion = TakeChromecastVersion(dto, state);
 
-            var displayPreferences = new DisplayPreferences(dtoUserId, itemId, client)
-            {
-                IndexBy = Enum.TryParse<IndexingKind>(dto.IndexBy, true, out var indexBy) ? indexBy : null,
-                ShowBackdrop = dto.ShowBackdrop,
-                ShowSidebar = dto.ShowSidebar,
-                ScrollDirection = dto.ScrollDirection,
-                ChromecastVersion = chromecastVersion,
-                SkipForwardLength = dto.CustomPrefs.TryGetValue("skipForwardLength", out var length) && int.TryParse(length, out var skipForwardLength)
-                    ? skipForwardLength
-                    : 30000,
-                SkipBackwardLength = dto.CustomPrefs.TryGetValue("skipBackLength", out length) && int.TryParse(length, out var skipBackwardLength)
-                    ? skipBackwardLength
-                    : 10000,
-                EnableNextVideoInfoOverlay = !dto.CustomPrefs.TryGetValue("enableNextVideoInfoOverlay", out var enabled) || string.IsNullOrEmpty(enabled) || bool.Parse(enabled),
-                DashboardTheme = dto.CustomPrefs.TryGetValue("dashboardtheme", out var theme) ? theme : string.Empty,
-                TvHome = dto.CustomPrefs.TryGetValue("tvhome", out var home) ? home : string.Empty
-            };
+            var displayPreferences = CreateDisplayPreferences(new DisplayPreferencesContext(dto, dtoUserId, itemId, client, chromecastVersion));
 
             dto.CustomPrefs.Remove("skipForwardLength");
             dto.CustomPrefs.Remove("skipBackLength");
@@ -193,6 +173,41 @@ namespace Jellyfin.Server.Migrations.Routines
             dbContext.Add(displayPreferences);
         }
 
+        private static ChromecastVersion TakeChromecastVersion(DisplayPreferencesDto dto, MigrationState state)
+        {
+            var chromecastVersion = dto.CustomPrefs.TryGetValue("chromecastVersion", out var version)
+                                    && !string.IsNullOrEmpty(version)
+                ? state.ChromecastDict[version]
+                : ChromecastVersion.Stable;
+            dto.CustomPrefs.Remove("chromecastVersion");
+            return chromecastVersion;
+        }
+
+        private static DisplayPreferences CreateDisplayPreferences(DisplayPreferencesContext context)
+        {
+            var displayPreferences = new DisplayPreferences(context.DtoUserId, context.ItemId, context.Client)
+            {
+                IndexBy = Enum.TryParse<IndexingKind>(context.Dto.IndexBy, true, out var indexBy) ? indexBy : null,
+                ShowBackdrop = context.Dto.ShowBackdrop,
+                ShowSidebar = context.Dto.ShowSidebar,
+                ScrollDirection = context.Dto.ScrollDirection,
+                ChromecastVersion = context.ChromecastVersion,
+                SkipForwardLength = context.Dto.CustomPrefs.TryGetValue("skipForwardLength", out var length) && int.TryParse(length, out var skipForwardLength)
+                    ? skipForwardLength
+                    : 30000,
+                SkipBackwardLength = context.Dto.CustomPrefs.TryGetValue("skipBackLength", out length) && int.TryParse(length, out var skipBackwardLength)
+                    ? skipBackwardLength
+                    : 10000,
+                EnableNextVideoInfoOverlay = !context.Dto.CustomPrefs.TryGetValue("enableNextVideoInfoOverlay", out var enabled) || string.IsNullOrEmpty(enabled) || bool.Parse(enabled),
+                DashboardTheme = context.Dto.CustomPrefs.TryGetValue("dashboardtheme", out var theme) ? theme : string.Empty,
+                TvHome = context.Dto.CustomPrefs.TryGetValue("tvhome", out var home) ? home : string.Empty
+            };
+
+            return displayPreferences;
+        }
+
         private readonly record struct MigrationState(HomeSectionType[] Defaults, Dictionary<string, ChromecastVersion> ChromecastDict, HashSet<string> DisplayPrefs, HashSet<string> CustomDisplayPrefs);
+
+        private readonly record struct DisplayPreferencesContext(DisplayPreferencesDto Dto, Guid DtoUserId, Guid ItemId, string Client, ChromecastVersion ChromecastVersion);
     }
 }
