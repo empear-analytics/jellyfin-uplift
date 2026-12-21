@@ -115,12 +115,17 @@ namespace Emby.Naming.TV
             }
 
             var postMatch = ProcessPost().Match(filename);
-            if (postMatch.Success && isMixedLibrary && !SeasonKeyword().IsMatch(fileName))
+            if (IsUnkeywordedMatchInMixedLibrary(postMatch, isMixedLibrary, fileName))
             {
                 return (null, false);
             }
 
             return CheckMatch(postMatch);
+        }
+
+        private static bool IsUnkeywordedMatchInMixedLibrary(Match postMatch, bool isMixedLibrary, string fileName)
+        {
+            return postMatch.Success && isMixedLibrary && !SeasonKeyword().IsMatch(fileName);
         }
 
         private static bool IsSpecialAlias(bool supportSpecialAliases, string filename)
