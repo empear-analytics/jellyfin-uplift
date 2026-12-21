@@ -338,7 +338,8 @@ private static bool IsParsableDate(string val, out DateTime dateTime)
 ## Nullable flow analysis (Recipes E and P)
 
 This section applies equally to the recipes split from Recipe E (ET, CI, SS, CX, XL, PO, XR, EH
-and OR), which move code the same way.
+and OR), and to the later recipes that move code into a new method (EF among them), which move code the
+same way.
 
 The build treats nullable warnings as errors. Moving a null check into a predicate, or moving
 code away from the check that guards it, hides that check from the compiler: CS8629
@@ -637,7 +638,9 @@ each later step on the file it changes.
 2. Mark the class `partial` (if it is not already) and move that group to a new file
    beside the original, named `<ClassName>.<Theme>.cs`.
 3. Move members only; the class, its namespace, its fields and the moved members'
-   accessibility stay exactly as they were.
+   accessibility stay exactly as they were. The new partial declaration carries no attribute: class-level
+   attributes stay on the original declaration only (in a controller, a second `[Route]` would add a
+   second route prefix, a second `[Authorize]` a second policy).
 4. Re-run `dotnet build Jellyfin.sln` and confirm the analyzers accept the new file.
 5. Check the literals of the original and the new files as one unit:
    `python tools/refactor_guard.py --together <original> <new files>`.
@@ -3104,7 +3107,9 @@ returns; Recipes XR and XF, for a block that assigns locals read after it.
    controller itself (`NotFound(...)`, `Forbid()`, `BadRequest(...)`, `Unauthorized()`, `NoContent()`,
    `Ok(...)`, `StatusCode(...)`, ...) or a `new` of a class deriving from `ActionResult`. ASP.NET Core
    implements each factory as `new <X>Result(...)`, so none returns `null`; check with `grep` that no
-   class in the repository overrides the factory and that the controller has no subclass here.
+   class in the repository overrides the factory, hides it with `new`, or declares an overload of it in a
+   base class between the controller and `ControllerBase` (such as `BaseJellyfinApiController`) unless every
+   return of that overload is a `new`, and that the controller has no subclass here.
 4. The declarations directly before the block whose locals only the block reads may move with it, in
    their order, as in Recipe EH step 6.
 5. **Flip inside the helper.** When the block is `if (c) { A } else { B }`, the helper may begin with
@@ -3116,7 +3121,7 @@ returns; Recipes XR and XF, for a block that assigns locals read after it.
    most four (or a Recipe CX context).
 
 **Only when:** the block contains no `break`, `continue`, `goto`, `yield` or `await`; assigns no local
-that is read after it; its `return`s all satisfy step 3; and the method is an instance method of the
+or parameter that is read after it; its `return`s all satisfy step 3; and the method is an instance method of the
 controller (the factories are called on `this`).
 
 **Before** (`PlaylistsController.RemoveItemFromPlaylist`):
@@ -3454,3 +3459,4 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-21 | Recipe S (amendment): a split may also move a method whose smell-removing step is blocked in place only by a file-level finding the step brings or reveals (*Overall Code Complexity*, *Primitive Obsession*, *String Heavy Function Arguments*, *Low Cohesion*, *Code Duplication* with other methods of the file), when the original scores `UP` and the blocked step then scores `UP` in the new file; a split that only moves a smell is reverted. | Server-scope lane V (core packages): `SeasonPathParser.GetSeasonNumberFromPathSubstring` (E in place FLAT: *Overall Code Complexity* and *Primitive Obsession*), `MediaSourceInfo.GetDefaultAudioStream` and `MediaStream.VideoRange` (ET and E in place brought *Overall Code Complexity*), `ContainerHelper.ContainsContainer` (EH in place DOWN 9.38 to 8.81: *Code Duplication*, *Primitive Obsession*, *String Heavy Function Arguments*), `DrawingUtils.ResizeFill` (P in place WORSE: *Primitive Obsession*), `FileSystemHelper.ResolveLinkTarget` (ET FLAT: *String Heavy Function Arguments*), `Video.RefreshedOwnedItems` (E DOWN 9.84 to 8.81: *Low Cohesion*), `BaseXmlSaver.WriteDateNodesAsync` (E DOWN: *Code Duplication*), `EpisodeNfoParser.FetchDataFromXmlNode` (SS DOWN: *Overall Code Complexity*), `SubtitleDownloader.DownloadSubtitles` (ET DOWN: *Primitive Obsession*); in each, the step then scored `UP` in the new file (most to 10.00). The *Use when* named only *Number of Functions* and *Overall Code Complexity*, and the FLAT-split paragraph already counted *Primitive Obsession* and revealed *Code Duplication* as file-level smells. Wording only: what the recipe moves (members, unchanged, nothing widened) and how it is checked (`--together`) do not change, so no random-input comparison applies. Added by a lane agent (Claude Code, Claude Opus 5.5); first uses reported for review. |
 | 2026-12-21 | Recipe HC (new): the collection expression of a `foreach` / `await foreach` header moves into a `var` local declared directly before the loop. | `MoveExtractedFiles.PerformAsync`: the Complex Conditional sits in the Entity Framework lambdas of the `await foreach` header, which Recipe P cannot move (9.24 to 9.68). Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs times three shapes (75,000 comparisons of effect log, result and exception; a capturing progress callback, a struct enumerable, cancellation and random exceptions): 0 failures; a deliberately wrong variant failed. Added by a task agent (Claude Code, Claude Opus 5.5); first use reported for review. |
 | 2026-12-21 | Recipe HC, *Only when* (amendment, narrowing): the collection expression must produce a new value (a call or query chain, an object creation, or a reference-type expression); never a struct-typed variable or `ref`-returning access, never an inline array; *Careful* says the recipe moves the operators out of the loop header and does not lower the method's complexity. | Independent review of the first use (`MoveExtractedFiles.PerformAsync`, a call chain, unaffected): hoisting a struct variable makes the loop iterate a copy, which for an inline array silently redirects `foreach (ref ...)` writes; the original evidence covered struct values only. Narrows the recipe, so no new comparison is needed. Added by the coordinating agent (Claude Code, Claude Opus 5.5). |
+| 2026-12-21 | Recipe EF step 3 and *Only when*, Recipe S step 3, *Nullable flow analysis* scope (wording): EF's step 3 also rules out a factory hidden with `new` or overloaded in an intermediate base class unless every return there is a `new`; *Only when* says "local or parameter"; the nullable rules (no `!`) name EF; a new partial file of a split carries no class-level attribute. | Independent review of the first uses (`PlaylistsController.RemoveItemFromPlaylist`, and the controller splits of lane V): all sound; the gaps were in the text only. `BaseJellyfinApiController` declares `Ok<T>` overloads that return `new`. Wording only. Added by the coordinating agent (Claude Code, Claude Opus 5.5). |
