@@ -18,7 +18,7 @@ namespace MediaBrowser.Model.Drawing
             int? fillHeight)
         {
             // Return original size if input is invalid.
-            if ((fillWidth is null || fillWidth == 0)
+            if (IsNullOrZero(fillWidth)
                 && (fillHeight is null || fillHeight == 0))
             {
                 return size;
@@ -48,6 +48,11 @@ namespace MediaBrowser.Model.Drawing
             int newHeight = Convert.ToInt32(Math.Ceiling(size.Height / scaleRatio));
 
             return new ImageDimensions(newWidth, newHeight);
+        }
+
+        private static bool IsNullOrZero(int? value)
+        {
+            return value is null || value == 0;
         }
     }
 }
