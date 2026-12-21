@@ -80,7 +80,7 @@ public partial class MoveExtractedFiles : IAsyncMigrationRoutine
         Directory.CreateDirectory(SubtitleCachePath);
         Directory.CreateDirectory(AttachmentCachePath);
 
-        await foreach (var result in context.BaseItems
+        var results = context.BaseItems
                           .Include(e => e.MediaStreams!.Where(s => s.StreamType == MediaStreamTypeEntity.Subtitle && !s.IsExternal))
                           .Where(b => b.MediaType == MediaType.Video.ToString() && !b.IsVirtualItem && !b.IsFolder)
                           .Select(b => new
@@ -93,7 +93,8 @@ public partial class MoveExtractedFiles : IAsyncMigrationRoutine
                           .WithPartitionProgress((partition) => _logger.LogInformation("Checked: {Count} - Moved: {Items} - Time: {Time}", partition * Limit, itemCount, sw.Elapsed))
                           .PartitionEagerAsync(Limit, cancellationToken)
                           .WithCancellation(cancellationToken)
-                          .ConfigureAwait(false))
+                          .ConfigureAwait(false);
+        await foreach (var result in results)
         {
             if (MoveSubtitleAndAttachmentFiles(result.Id, result.Path, result.MediaStreams, context))
             {
