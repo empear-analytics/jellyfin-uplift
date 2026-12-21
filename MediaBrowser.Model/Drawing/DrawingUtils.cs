@@ -42,7 +42,7 @@ namespace MediaBrowser.Model.Drawing
                 newWidth = width;
             }
 
-            if (maxHeight > 0 && maxHeight < newHeight)
+            if (ExceedsMaxHeight(maxHeight, newHeight))
             {
                 newWidth = GetNewWidth(newHeight, newWidth, maxHeight);
                 newHeight = maxHeight;
@@ -55,6 +55,11 @@ namespace MediaBrowser.Model.Drawing
             }
 
             return new ImageDimensions(newWidth, newHeight);
+        }
+
+        private static bool ExceedsMaxHeight(int maxHeight, int newHeight)
+        {
+            return maxHeight > 0 && maxHeight < newHeight;
         }
 
         /// <summary>
