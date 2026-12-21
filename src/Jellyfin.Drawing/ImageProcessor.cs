@@ -146,7 +146,7 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
         bool autoOrient = autoOrientation.AutoOrient;
         ImageOrientation? orientation = autoOrientation.Orientation;
 
-        if (IsOriginalSufficient(options, originalImagePath, originalImageSize, autoOrient))
+        if (IsOriginalSufficient(options, new OriginalImage(originalImagePath, originalImageSize, autoOrient)))
         {
             // Just spit out the original file if all the options are default
             return (originalImagePath, MimeTypes.GetMimeType(originalImagePath), dateModified);
@@ -198,9 +198,9 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
         return originalImageSize;
     }
 
-    private static bool IsOriginalSufficient(ImageProcessingOptions options, string originalImagePath, ImageDimensions? originalImageSize, bool autoOrient)
+    private static bool IsOriginalSufficient(ImageProcessingOptions options, OriginalImage originalImage)
     {
-        return options.HasDefaultOptions(originalImagePath, originalImageSize) && (!autoOrient || !options.RequiresAutoOrientation);
+        return options.HasDefaultOptions(originalImage.OriginalImagePath, originalImage.OriginalImageSize) && (!originalImage.AutoOrient || !options.RequiresAutoOrientation);
     }
 
     private static AutoOrientation GetAutoOrientation(BaseItem item)
@@ -538,4 +538,6 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
     private readonly record struct CacheFileOverlay(double PercentPlayed, int? UnwatchedCount, int? Blur, string BackgroundColor, string ForegroundLayer);
 
     private readonly record struct AutoOrientation(bool AutoOrient, ImageOrientation? Orientation);
+
+    private readonly record struct OriginalImage(string OriginalImagePath, ImageDimensions? OriginalImageSize, bool AutoOrient);
 }
