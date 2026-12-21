@@ -12,12 +12,7 @@ namespace MediaBrowser.Model.Entities
         {
             (VideoRange, VideoRangeType) dvRangeSet = GetDolbyVisionRangeSet(baseVideoRange, dvProfile, dvBlCompatId);
 
-            var expectedTransfer = dvRangeSet.Item2 switch
-            {
-                VideoRangeType.DOVIWithHDR10 or VideoRangeType.DOVIWithEL => "smpte2084",
-                VideoRangeType.DOVIWithHLG => "arib-std-b67",
-                _ => null
-            };
+            var expectedTransfer = GetExpectedTransfer(dvRangeSet.Item2);
 
             if (HasMismatchedTransfer(expectedTransfer))
             {
@@ -35,6 +30,16 @@ namespace MediaBrowser.Model.Entities
             }
 
             return dvRangeSet;
+        }
+
+        private static string GetExpectedTransfer(VideoRangeType videoRangeType)
+        {
+            return videoRangeType switch
+            {
+                VideoRangeType.DOVIWithHDR10 or VideoRangeType.DOVIWithEL => "smpte2084",
+                VideoRangeType.DOVIWithHLG => "arib-std-b67",
+                _ => null
+            };
         }
 
         private static (VideoRange VideoRange, VideoRangeType VideoRangeType) GetDolbyVisionRangeSet(VideoRange baseVideoRange, int? dvProfile, int? dvBlCompatId)
