@@ -35,6 +35,11 @@ namespace MediaBrowser.Model.Entities
                 return GetDolbyVisionColorRange(baseVideoRange, dvProfile, dvBlCompatId);
             }
 
+            return GetTransferColorRange(isPq, isHlg);
+        }
+
+        private (VideoRange VideoRange, VideoRangeType VideoRangeType) GetTransferColorRange(bool isPq, bool isHlg)
+        {
             if (isPq)
             {
                 return Hdr10PlusPresentFlag == true ? (VideoRange.HDR, VideoRangeType.HDR10Plus) : (VideoRange.HDR, VideoRangeType.HDR10);
