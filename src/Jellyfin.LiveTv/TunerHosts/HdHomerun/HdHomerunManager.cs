@@ -52,18 +52,18 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             await client.ConnectAsync(remoteIP, HdHomeRunPort, cancellationToken).ConfigureAwait(false);
 
             using var stream = client.GetStream();
-            return await CheckTunerAvailability(stream, tuner, cancellationToken).ConfigureAwait(false);
+            return await CheckTunerAvailability(new TunerStream(stream, tuner), cancellationToken).ConfigureAwait(false);
         }
 
-        private static async Task<bool> CheckTunerAvailability(NetworkStream stream, int tuner, CancellationToken cancellationToken)
+        private static async Task<bool> CheckTunerAvailability(TunerStream tunerStream, CancellationToken cancellationToken)
         {
             byte[] buffer = ArrayPool<byte>.Shared.Rent(8192);
             try
             {
-                var msgLen = WriteGetMessage(buffer, tuner, "lockkey");
-                await stream.WriteAsync(buffer.AsMemory(0, msgLen), cancellationToken).ConfigureAwait(false);
+                var msgLen = WriteGetMessage(buffer, tunerStream.Tuner, "lockkey");
+                await tunerStream.Stream.WriteAsync(buffer.AsMemory(0, msgLen), cancellationToken).ConfigureAwait(false);
 
-                int receivedBytes = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+                int receivedBytes = await tunerStream.Stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
 
                 return VerifyReturnValueOfGetSet(buffer.AsSpan(0, receivedBytes), "none");
             }
@@ -93,7 +93,7 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             {
                 for (int i = 0; i < numTuners; ++i)
                 {
-                    if (!await CheckTunerAvailability(stream, i, cancellationToken).ConfigureAwait(false))
+                    if (!await CheckTunerAvailability(new TunerStream(stream, i), cancellationToken).ConfigureAwait(false))
                     {
                         continue;
                     }
@@ -113,7 +113,7 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
                     var channel = new TunerChannel(stream, buffer, i, lockKeyValue);
                     await SendChannelCommands(channel, commands, cancellationToken).ConfigureAwait(false);
 
-                    if (await TrySetTarget(channel, localIP, localPort, cancellationToken).ConfigureAwait(false))
+                    if (await TrySetTarget(channel, new TargetAddress(localIP, localPort), cancellationToken).ConfigureAwait(false))
                     {
                         return;
                     }
@@ -191,9 +191,9 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
             }
         }
 
-        private async Task<bool> TrySetTarget(TunerChannel channel, IPAddress localIP, int localPort, CancellationToken cancellationToken)
+        private async Task<bool> TrySetTarget(TunerChannel channel, TargetAddress target, CancellationToken cancellationToken)
         {
-            var targetValue = string.Format(CultureInfo.InvariantCulture, "rtp://{0}:{1}", localIP, localPort);
+            var targetValue = string.Format(CultureInfo.InvariantCulture, "rtp://{0}:{1}", target.LocalIP, target.LocalPort);
             var targetMsgLen = WriteSetMessage(channel.Buffer, channel.Tuner, "target", targetValue, channel.LockKeyValue);
 
             await channel.Stream.WriteAsync(channel.Buffer.AsMemory(0, targetMsgLen), cancellationToken).ConfigureAwait(false);
@@ -374,5 +374,9 @@ namespace Jellyfin.LiveTv.TunerHosts.HdHomerun
         }
 
         private readonly record struct TunerChannel(NetworkStream Stream, byte[] Buffer, int Tuner, uint LockKeyValue);
+
+        private readonly record struct TargetAddress(IPAddress LocalIP, int LocalPort);
+
+        private readonly record struct TunerStream(NetworkStream Stream, int Tuner);
     }
 }
