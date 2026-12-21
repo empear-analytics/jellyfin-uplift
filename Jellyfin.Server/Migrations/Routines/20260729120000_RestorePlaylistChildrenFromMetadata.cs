@@ -93,28 +93,8 @@ internal partial class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationR
                 continue;
             }
 
-            var sortOrder = 0;
-            foreach (var storedPath in storedPaths)
-            {
-                if (!pathToIdMap.TryGetValue(storedPath, out var childId))
-                {
-                    _logger.LogWarning(
-                        "Cannot restore entry {EntryPath} of playlist {PlaylistName}: no library item has that path.",
-                        storedPath,
-                        playlist.Name);
-                    continue;
-                }
-
-                context.LinkedChildren.Add(new LinkedChildEntity
-                {
-                    ParentId = playlist.Id,
-                    ChildId = childId,
-                    ChildType = LinkedChildType.Manual,
-                    SortOrder = sortOrder
-                });
-
-                sortOrder++;
-            }
+            var playlistRef = new PlaylistRef(playlist.Id, playlist.Name);
+            var sortOrder = AddStoredEntries(context, pathToIdMap, storedPaths, playlistRef);
 
             if (sortOrder > 0)
             {
@@ -136,6 +116,34 @@ internal partial class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationR
         }
     }
 
+    private int AddStoredEntries(JellyfinDbContext context, Dictionary<string, Guid> pathToIdMap, List<string> storedPaths, PlaylistRef playlistRef)
+    {
+        var sortOrder = 0;
+        foreach (var storedPath in storedPaths)
+        {
+            if (!pathToIdMap.TryGetValue(storedPath, out var childId))
+            {
+                _logger.LogWarning(
+                    "Cannot restore entry {EntryPath} of playlist {PlaylistName}: no library item has that path.",
+                    storedPath,
+                    playlistRef.Name);
+                continue;
+            }
+
+            context.LinkedChildren.Add(new LinkedChildEntity
+            {
+                ParentId = playlistRef.Id,
+                ChildId = childId,
+                ChildType = LinkedChildType.Manual,
+                SortOrder = sortOrder
+            });
+
+            sortOrder++;
+        }
+
+        return sortOrder;
+    }
+
     private static Dictionary<Guid, int> ReadChildCountByPlaylist(JellyfinDbContext context)
     {
         return context.LinkedChildren
@@ -153,4 +161,6 @@ internal partial class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationR
             .GroupBy(b => b.Path!)
             .ToDictionary(g => g.Key, g => g.First().Id);
     }
+
+    private readonly record struct PlaylistRef(Guid Id, string? Name);
 }
