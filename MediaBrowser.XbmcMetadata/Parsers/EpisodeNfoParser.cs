@@ -17,7 +17,7 @@ namespace MediaBrowser.XbmcMetadata.Parsers
     /// <summary>
     /// Nfo parser for episodes.
     /// </summary>
-    public class EpisodeNfoParser : BaseNfoParser<Episode>
+    public partial class EpisodeNfoParser : BaseNfoParser<Episode>
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="EpisodeNfoParser"/> class.
@@ -141,76 +141,6 @@ namespace MediaBrowser.XbmcMetadata.Parsers
             item.Item.Name = name.ToString();
             item.Item.OriginalTitle = originalTitle.ToString();
             item.Item.Overview = overview.ToString();
-        }
-
-        /// <inheritdoc />
-        protected override void FetchDataFromXmlNode(XmlReader reader, MetadataResult<Episode> itemResult)
-        {
-            var item = itemResult.Item;
-
-            switch (reader.Name)
-            {
-                case "season":
-                    if (reader.TryReadInt(out var seasonNumber))
-                    {
-                        item.ParentIndexNumber = seasonNumber;
-                    }
-
-                    break;
-                case "episode":
-                    if (reader.TryReadInt(out var episodeNumber))
-                    {
-                        item.IndexNumber = episodeNumber;
-                    }
-
-                    break;
-                case "episodenumberend":
-                    if (reader.TryReadInt(out var episodeNumberEnd))
-                    {
-                        item.IndexNumberEnd = episodeNumberEnd;
-                    }
-
-                    break;
-                case "showtitle":
-                    item.SeriesName = reader.ReadNormalizedString();
-                    break;
-                default:
-                    FetchAirsDataFromXmlNode(reader, itemResult);
-                    break;
-            }
-        }
-
-        private void FetchAirsDataFromXmlNode(XmlReader reader, MetadataResult<Episode> itemResult)
-        {
-            var item = itemResult.Item;
-
-            switch (reader.Name)
-            {
-                case "airsbefore_episode" or "displayepisode":
-                    if (reader.TryReadInt(out var airsBeforeEpisode))
-                    {
-                        item.AirsBeforeEpisodeNumber = airsBeforeEpisode;
-                    }
-
-                    break;
-                case "airsafter_season" or "displayafterseason":
-                    if (reader.TryReadInt(out var airsAfterSeason))
-                    {
-                        item.AirsAfterSeasonNumber = airsAfterSeason;
-                    }
-
-                    break;
-                case "airsbefore_season" or "displayseason":
-                    if (reader.TryReadInt(out var airsBeforeSeason))
-                    {
-                        item.AirsBeforeSeasonNumber = airsBeforeSeason;
-                    }
-
-                    break;
-                default:
-                    base.FetchDataFromXmlNode(reader, itemResult);
-                    break;
-            }
         }
 
         /// <summary>

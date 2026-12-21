@@ -338,7 +338,8 @@ private static bool IsParsableDate(string val, out DateTime dateTime)
 ## Nullable flow analysis (Recipes E and P)
 
 This section applies equally to the recipes split from Recipe E (ET, CI, SS, CX, XL, PO, XR, EH
-and OR), which move code the same way.
+and OR), and to the later recipes that move code into a new method (EF among them), which move code the
+same way.
 
 The build treats nullable warnings as errors. Moving a null check into a predicate, or moving
 code away from the check that guards it, hides that check from the compiler: CS8629
@@ -582,6 +583,13 @@ bring *Number of Functions in a Single Module* or *Overall Code Complexity* (the
 complexity of the file's methods: one more method pushes it over, and every later step then
 scores `DOWN`).
 
+**Also when CodeScene reports *Low Cohesion*:** the file holds groups of members that share no
+field and do not call each other (in a controller: the actions of separate route families, or the
+actions and the private helpers that only another part of the class calls). Move one such group per
+commit, so that the members left in the original are connected; the grouping rules below apply
+unchanged (at most two groupings tried for a step, the original must score `UP`). *Added 2026-12-21:
+see the changes table.*
+
 **Never the first recipe.** Work through the task's steps once first; the file often drops
 below the limit without a split. Split when the remaining steps stall on the file's size or
 on those file-level smells.
@@ -609,6 +617,17 @@ and not against the score before the split, revert both. The split moves members
 nothing, so this exception adds no behaviour risk. *Primitive Obsession* counts as a file-level smell
 here, like *Overall Code Complexity*.
 
+**A split that moves a blocked method.** When the step that would remove a method's smell (Recipe E, ET,
+EH, P, SS, PO or another extraction) scores `FLAT`, `DOWN` or `WORSE` in place only because it brings or
+reveals a file-level finding of the file (*Overall Code Complexity*, *Primitive Obsession*, *String Heavy
+Function Arguments*, *Low Cohesion*, or *Code Duplication* between the new helper and other methods of the
+file), that method, with the private members only it uses, may move to a new file first, so that the step
+can be applied there. Measure the step in place first and say in the split's commit message what it
+brought. The original must score `UP`, and the blocked step, applied in the new file afterwards, must score
+`UP` there (measure it before committing the split); if it does not, revert the split: a split that only
+moves a smell from one file to another is not kept. The split is checked as any other (`--together`). *Added
+2026-12-21: see the changes table.*
+
 **After the split, keep going.** Work the remaining steps, and retry the steps that were
 `FLAT`, `DOWN` or `WORSE` before the split, on whichever file now holds each method. Measure
 each later step on the file it changes.
@@ -619,7 +638,9 @@ each later step on the file it changes.
 2. Mark the class `partial` (if it is not already) and move that group to a new file
    beside the original, named `<ClassName>.<Theme>.cs`.
 3. Move members only; the class, its namespace, its fields and the moved members'
-   accessibility stay exactly as they were.
+   accessibility stay exactly as they were. The new partial declaration carries no attribute: class-level
+   attributes stay on the original declaration only (in a controller, a second `[Route]` would add a
+   second route prefix, a second `[Authorize]` a second policy).
 4. Re-run `dotnet build Jellyfin.sln` and confirm the analyzers accept the new file.
 5. Check the literals of the original and the new files as one unit:
    `python tools/refactor_guard.py --together <original> <new files>`.
@@ -2976,6 +2997,234 @@ CS0128 of step 3.
 to 9.09). Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review.
 
 ---
+## Recipe HC - Hoist a Loop's Collection Expression Into a Local
+
+**Use when:** CodeScene reports *Complex Conditional* (or *Complex Method*) on the header of a `foreach` or
+`await foreach` whose collection expression carries the logical operators, typically the lambdas of a query
+chain (`.Where(b => a && !b.X && !b.Y)`) that cannot become a predicate because a query provider translates
+them.
+
+**Not covered by:** Recipe P, which moves a boolean expression into a method (an Entity Framework lambda
+cannot call a private method, and the operators sit in lambdas, not in a condition); Recipe E, whose new method
+would have to return the anonymous type the query projects to; Recipe LL, which lifts a lambda body out of a
+query that a provider does not translate.
+
+**How:**
+
+1. Declare a new local with `var`, `var x = <the collection expression>;`, as the statement directly before the
+   loop. The expression is copied character for character, lambdas, line breaks and `.ConfigureAwait(false)`
+   included.
+2. The loop header becomes `foreach (<the same iteration variable> in x)` (`await foreach` stays `await
+   foreach`). Nothing else in the loop changes.
+3. The local's name occurs nowhere else in the method (a lambda of the method included).
+
+**Only when:** the loop is a statement of a block (not the unbraced body of an `if`, `else`, loop or `using`, where
+the declaration would change what the statement covers) and carries no label; the collection expression has a
+natural type (`var` compiles), so the same `GetEnumerator` / `GetAsyncEnumerator` and the same iteration type bind;
+nothing stands between the new declaration and the loop. The expression is evaluated exactly once, at the same
+point, as the language evaluates a `foreach` collection expression once before the first iteration; lambdas in it
+capture the same variables, so a counter that the body changes is still seen by a callback (the progress logger
+of `WithPartitionProgress`). The collection expression must produce a new value: a method or query call chain
+(ending, for example, in `.ConfigureAwait(false)`), an object creation, or any expression of reference type. It
+must **not** be a variable or a `ref`-returning access of struct type (a local, parameter, field, array element,
+property returning a struct held elsewhere, or a call returning by `ref`), and never an inline array: there the
+loop works on the variable's own storage, and after the hoisting it would iterate a copy (a `foreach (ref var e
+in buffer)` would write into the copy, and writes to the variable in the body would no longer be seen). For a
+call result of struct type the value is copied into the local instead of a hidden temporary, and the enumerator
+is obtained from it once, as before.
+
+**Before** (`MoveExtractedFiles.PerformAsync`):
+
+```csharp
+await foreach (var result in context.BaseItems
+                  .Include(e => e.MediaStreams!.Where(s => s.StreamType == MediaStreamTypeEntity.Subtitle && !s.IsExternal))
+                  .Where(b => b.MediaType == MediaType.Video.ToString() && !b.IsVirtualItem && !b.IsFolder)
+                  // ... Select, OrderBy, WithPartitionProgress, PartitionEagerAsync ...
+                  .WithCancellation(cancellationToken)
+                  .ConfigureAwait(false))
+{
+```
+
+**After:**
+
+```csharp
+var results = context.BaseItems
+                  .Include(e => e.MediaStreams!.Where(s => s.StreamType == MediaStreamTypeEntity.Subtitle && !s.IsExternal))
+                  .Where(b => b.MediaType == MediaType.Video.ToString() && !b.IsVirtualItem && !b.IsFolder)
+                  // ... unchanged ...
+                  .WithCancellation(cancellationToken)
+                  .ConfigureAwait(false);
+await foreach (var result in results)
+{
+```
+
+**Careful:** the expression trees a provider sees are the same, because the lambdas are not touched and are
+still converted where they stand. The local keeps the collection object reachable until the end of the block
+instead of the end of the loop; that changes no behaviour of the program, only how long the garbage collector
+waits. A `ref struct` collection (`Span<T>`) cannot be a local of an `async` method; the compiler refuses that case.
+The recipe does not make the code simpler: the operators in the lambdas still count toward the method's
+complexity. It moves them out of the loop header, where CodeScene reports a *Complex Conditional*; say so when
+you report a use.
+
+**Evidence:** compiled under warnings as errors in a scratch project and compared with the original on 25,000
+random inputs times three shapes (a synchronous LINQ chain whose `Where` lambda captures a counter the body
+changes, with `break`; a struct enumerable with a logged `GetEnumerator`; an `await foreach` over an async
+iterator with `WithCancellation` and `ConfigureAwait(false)` whose progress callback captures a counter the body
+changes, with `break` or a cancellation at a random item; an exception thrown at a random point when the source is
+created or while it is enumerated; effect log, result and exception compared): 75,000 comparisons, 0 failures. A
+deliberately wrong variant (an extra `GetEnumerator` call on the hoisted struct) failed 25,000 of them.
+
+**Provenance:** 2026-12-21, `MoveExtractedFiles.PerformAsync` (Complex Conditional, three `&&` in the Entity Framework
+lambdas of the `await foreach` header; 9.24 to 9.68). Added by a task agent (Claude Code, Claude Opus 5.5); first use
+reported for review.
+
+---
+
+## Recipe EF - Extract an Exit Helper That Returns the Action Result
+
+**Use when:** CodeScene reports *Bumpy Road Ahead*, *Deep, Nested Complexity* or *Complex Method* in a
+method of a controller (a class deriving from `ControllerBase`) that returns `ActionResult`,
+`ActionResult<T>`, or a `Task` of one, and the block that would fix it (an `if`, an `if` / `else`, an
+`if` / `else if` chain) has every path ending either in a `return` of an action result or by falling
+through to the statement after it, where the returns differ (`NotFound("...")` on one path, `Forbid()` on
+another).
+
+**Not covered by:** Recipe EH step 3, which needs the same expression on every `return`; EH step 8 (the
+null-sentinel form), which needs a non-virtual callee, while `NotFound`, `Forbid`, `BadRequest`,
+`Unauthorized`, `StatusCode` and the other result factories of `ControllerBase` are `virtual`; EH step 4,
+only for the last statement of a loop body; Recipe EA, for a block that awaits; Recipe ET, whose every path
+returns; Recipes XR and XF, for a block that assigns locals read after it.
+
+**How:**
+
+1. Move the block to a new private instance method of the same controller that returns `ActionResult?`
+   (synchronous, also when the action is `async`). Each `return e;` stays exactly as it is.
+2. The end of the helper is `return null;`. The call site, where the block stood, is
+   `var denied = Helper(...); if (denied is not null) { return denied; }`, the local named so that the
+   name occurs nowhere else in the method (`denied`, `failure`). For `ActionResult<T>` the returned
+   `ActionResult` converts implicitly, as the factory's result did.
+3. Every `return e;` of the block returns either a call of a result factory of `ControllerBase` on the
+   controller itself (`NotFound(...)`, `Forbid()`, `BadRequest(...)`, `Unauthorized()`, `NoContent()`,
+   `Ok(...)`, `StatusCode(...)`, ...) or a `new` of a class deriving from `ActionResult`. ASP.NET Core
+   implements each factory as `new <X>Result(...)`, so none returns `null`; check with `grep` that no
+   class in the repository overrides the factory, hides it with `new`, or declares an overload of it in a
+   base class between the controller and `ControllerBase` (such as `BaseJellyfinApiController`) unless every
+   return of that overload is a `new`, and that the controller has no subclass here.
+4. The declarations directly before the block whose locals only the block reads may move with it, in
+   their order, as in Recipe EH step 6.
+5. **Flip inside the helper.** When the block is `if (c) { A } else { B }`, the helper may begin with
+   `if (!c) { B return null; }` (B's statements, then `return null;` where B fell through) followed by
+   `A` unwrapped and the final `return null;`. The complement is written exactly as in Recipe G (`!(x > 0)`
+   for a nullable comparison, or `x.IsEmpty()` for `!x.IsEmpty()`). Locals of both branches now share one
+   scope; rename one only when the compiler requires it, and say so in the commit message.
+6. The helper's parameters are the parameters and locals the block reads, in their order of first use; at
+   most four (or a Recipe CX context).
+
+**Only when:** the block contains no `break`, `continue`, `goto`, `yield` or `await`; assigns no local
+or parameter that is read after it; its `return`s all satisfy step 3; and the method is an instance method of the
+controller (the factories are called on `this`).
+
+**Before** (`PlaylistsController.RemoveItemFromPlaylist`):
+
+```csharp
+var callingUserId = User.GetUserId();
+
+if (!callingUserId.IsEmpty())
+{
+    var playlist = _playlistManager.GetPlaylistForUser(Guid.Parse(playlistId), callingUserId);
+    if (playlist is null)
+    {
+        return NotFound("Playlist not found");
+    }
+
+    var isPermitted = playlist.OwnerUserId.Equals(callingUserId)
+                      || playlist.Shares.Any(s => s.CanEdit && s.UserId.Equals(callingUserId));
+
+    if (!isPermitted)
+    {
+        return Forbid();
+    }
+}
+else
+{
+    var isApiKey = User.GetIsApiKey();
+
+    if (!isApiKey)
+    {
+        return Forbid();
+    }
+}
+
+try
+{
+```
+
+**After:**
+
+```csharp
+var callingUserId = User.GetUserId();
+
+var denied = GetRemoveItemsDenial(playlistId, callingUserId);
+if (denied is not null)
+{
+    return denied;
+}
+
+try
+{
+
+private ActionResult? GetRemoveItemsDenial(string playlistId, Guid callingUserId)
+{
+    if (callingUserId.IsEmpty())
+    {
+        var isApiKey = User.GetIsApiKey();
+
+        if (!isApiKey)
+        {
+            return Forbid();
+        }
+
+        return null;
+    }
+
+    var playlist = _playlistManager.GetPlaylistForUser(Guid.Parse(playlistId), callingUserId);
+    if (playlist is null)
+    {
+        return NotFound("Playlist not found");
+    }
+
+    var isPermitted = playlist.OwnerUserId.Equals(callingUserId)
+                      || playlist.Shares.Any(s => s.CanEdit && s.UserId.Equals(callingUserId));
+
+    if (!isPermitted)
+    {
+        return Forbid();
+    }
+
+    return null;
+}
+```
+
+**Careful:** without the flip of step 5 the helper takes the block's bumps with it, and the step measured
+`FLAT` (`RemoveItemFromPlaylist`, 8.67 both ways); with it, `UP`. The null test relies on step 3: a
+subclass that overrode a factory to return `null` would make the action continue where it returned
+before, which is why the check for overrides and subclasses is part of the recipe. A factory called on
+another object, or a method of the controller that wraps a factory, is not covered.
+
+**Evidence:** compiled under warnings as errors (`latest-recommended` analyzers) in a scratch project that
+derives real `ControllerBase` subclasses, and compared with the original on 25,000 random inputs times two
+shapes (the `RemoveItemFromPlaylist` block with step 5, with a logged lookup, API-key check and removal
+that may throw; an `ActionResult<string>` method whose block, with two moved declarations and a flipped
+`if` / `else`, returns `BadRequest`, `StatusCode(413, ...)` or `Unauthorized()` built from block locals):
+the result type, status code and value and the effect log, 0 failures. Two planted mutations (a missing
+`return null;` after the flipped branch; a dropped statement before the end) were caught (3,108 and 6,362
+failures).
+
+**Provenance:** 2026-12-21, `PlaylistsController.RemoveItemFromPlaylist` (Bumpy Road Ahead, 2 bumps; EH
+step 8 refuses because `NotFound` and `Forbid` are virtual). Proposed in the lane V report and approved by
+the campaign owner. Added by a task agent (Claude Code, Claude Opus 5.5); first use reported for review.
+
+---
 
 ## Choosing the next step
 
@@ -3205,3 +3454,9 @@ recipes those rules became are in Recipe E's table (rule 7 is ET, 10 CI, 11 SS, 
 | 2026-12-21 | Recipe TG (new): a prefix of lookups and guards that leave the method or the iteration becomes a `Try` helper with a `[NotNullWhen(true)] out` value, called as `if (!TryX(..., out var x)) { continue; }`. | `NextUpService.CollectNextPlayed` (9.63 to 9.68): the loop body cannot move whole because its candidates are an anonymous-type list; Recipe D's Try prefix needs two copies. Compiled under warnings as errors in a scratch project and compared with the original on 30,000 random inputs (missing keys, missing and null entities; an effect log): 0 failures. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
 | 2026-12-21 | Recipe G (wording): the if/else flip with a repeated final return and renamed same-scope locals is named in the recipe. | Review of `LocalizationManager.GetSingleRatingScore` (lane T): the use was sound but the text did not cover it. Wording only. |
 | 2026-12-21 | Recipe MD (new): `if (A) { var x = E; if (x is not null) { S } }` with a reference-type `E` becomes `if (A && E is { } x) { S }`, the merged variable named uniquely in the method. | `DtoService.AddParentLogoArtAndThumbImages`: three blocks of the shape, Bumpy Road Ahead (8.95 to 9.09); Recipe MN needs nothing between the two `if`s. Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs times two shapes (50,000 comparisons of effect log and written members), 0 failures; the scratch build showed that a pattern variable of an `if` condition leaks into the enclosing block, hence the unique names. Added by a task agent (Claude Code, Claude Sonnet 5.5); first use reported for review. |
+| 2026-12-21 | Recipe S (amendment): also when CodeScene reports *Low Cohesion*; one group of unconnected members per commit. | `ImageController.Items` (6.49 after a PO step, Low Cohesion with nine by-name image actions, three item-id image actions, the user-image and splashscreen actions and the serving helpers in one file): two splits, each moving members unchanged, took it to 9.38 with Low Cohesion gone. Earlier lanes already split for this smell (`ImageController`, 4e996f63ce; `NetworkManager`) without the trigger being written down. The transformation is the one Recipe S already moves; only its trigger is new, so no random-input comparison is needed. Added by a task agent (Claude Code, Claude Opus 5.5); first use reported for review. |
+| 2026-12-21 | Recipe EF (new): a block of a controller action whose paths return different `ControllerBase` result factories (`NotFound`, `Forbid`, ...) or fall through becomes a helper returning `ActionResult?`, `null` at its end, called as `var denied = Helper(...); if (denied is not null) { return denied; }`; an `if` / `else` block may be flipped inside the helper. | `PlaylistsController.RemoveItemFromPlaylist` (Bumpy Road Ahead, 2 bumps): EH step 8 refuses because the factories are virtual; no override or controller subclass exists in the repository. Compiled under warnings as errors in a scratch project of real `ControllerBase` subclasses and compared with the original on 25,000 random inputs times two shapes (result type, status code, value and effect log), 0 failures; two planted mutations were caught. Approved by the campaign owner from the lane V report. Added by a task agent (Claude Code, Claude Opus 5.5); first use reported for review. |
+| 2026-12-21 | Recipe S (amendment): a split may also move a method whose smell-removing step is blocked in place only by a file-level finding the step brings or reveals (*Overall Code Complexity*, *Primitive Obsession*, *String Heavy Function Arguments*, *Low Cohesion*, *Code Duplication* with other methods of the file), when the original scores `UP` and the blocked step then scores `UP` in the new file; a split that only moves a smell is reverted. | Server-scope lane V (core packages): `SeasonPathParser.GetSeasonNumberFromPathSubstring` (E in place FLAT: *Overall Code Complexity* and *Primitive Obsession*), `MediaSourceInfo.GetDefaultAudioStream` and `MediaStream.VideoRange` (ET and E in place brought *Overall Code Complexity*), `ContainerHelper.ContainsContainer` (EH in place DOWN 9.38 to 8.81: *Code Duplication*, *Primitive Obsession*, *String Heavy Function Arguments*), `DrawingUtils.ResizeFill` (P in place WORSE: *Primitive Obsession*), `FileSystemHelper.ResolveLinkTarget` (ET FLAT: *String Heavy Function Arguments*), `Video.RefreshedOwnedItems` (E DOWN 9.84 to 8.81: *Low Cohesion*), `BaseXmlSaver.WriteDateNodesAsync` (E DOWN: *Code Duplication*), `EpisodeNfoParser.FetchDataFromXmlNode` (SS DOWN: *Overall Code Complexity*), `SubtitleDownloader.DownloadSubtitles` (ET DOWN: *Primitive Obsession*); in each, the step then scored `UP` in the new file (most to 10.00). The *Use when* named only *Number of Functions* and *Overall Code Complexity*, and the FLAT-split paragraph already counted *Primitive Obsession* and revealed *Code Duplication* as file-level smells. Wording only: what the recipe moves (members, unchanged, nothing widened) and how it is checked (`--together`) do not change, so no random-input comparison applies. Added by a lane agent (Claude Code, Claude Opus 5.5); first uses reported for review. |
+| 2026-12-21 | Recipe HC (new): the collection expression of a `foreach` / `await foreach` header moves into a `var` local declared directly before the loop. | `MoveExtractedFiles.PerformAsync`: the Complex Conditional sits in the Entity Framework lambdas of the `await foreach` header, which Recipe P cannot move (9.24 to 9.68). Compiled under warnings as errors in a scratch project and compared with the original on 25,000 random inputs times three shapes (75,000 comparisons of effect log, result and exception; a capturing progress callback, a struct enumerable, cancellation and random exceptions): 0 failures; a deliberately wrong variant failed. Added by a task agent (Claude Code, Claude Opus 5.5); first use reported for review. |
+| 2026-12-21 | Recipe HC, *Only when* (amendment, narrowing): the collection expression must produce a new value (a call or query chain, an object creation, or a reference-type expression); never a struct-typed variable or `ref`-returning access, never an inline array; *Careful* says the recipe moves the operators out of the loop header and does not lower the method's complexity. | Independent review of the first use (`MoveExtractedFiles.PerformAsync`, a call chain, unaffected): hoisting a struct variable makes the loop iterate a copy, which for an inline array silently redirects `foreach (ref ...)` writes; the original evidence covered struct values only. Narrows the recipe, so no new comparison is needed. Added by the coordinating agent (Claude Code, Claude Opus 5.5). |
+| 2026-12-21 | Recipe EF step 3 and *Only when*, Recipe S step 3, *Nullable flow analysis* scope (wording): EF's step 3 also rules out a factory hidden with `new` or overloaded in an intermediate base class unless every return there is a `new`; *Only when* says "local or parameter"; the nullable rules (no `!`) name EF; a new partial file of a split carries no class-level attribute. | Independent review of the first uses (`PlaylistsController.RemoveItemFromPlaylist`, and the controller splits of lane V): all sound; the gaps were in the text only. `BaseJellyfinApiController` declares `Ok<T>` overloads that return `new`. Wording only. Added by the coordinating agent (Claude Code, Claude Opus 5.5). |

@@ -131,7 +131,7 @@ namespace Jellyfin.Server.Migrations.Routines
                 statement.TryBind("@Id", id);
 
                 using var reader = statement.ExecuteReader();
-                if (reader.HasRows && reader.Read() && reader.TryGetGuid(0, out guid))
+                if (HasReadRow(reader) && reader.TryGetGuid(0, out guid))
                 {
                     // Successfully parsed a Guid from the user table.
                     return new UserGuidLookup(guid, true);
@@ -139,6 +139,11 @@ namespace Jellyfin.Server.Migrations.Routines
             }
 
             return new UserGuidLookup(guid, false);
+        }
+
+        private static bool HasReadRow(SqliteDataReader reader)
+        {
+            return reader.HasRows && reader.Read();
         }
 
         private bool IsActivityLogTableMissing(SqliteConnection connection, string activityLogPath)

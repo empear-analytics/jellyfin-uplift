@@ -15,7 +15,7 @@ namespace Jellyfin.Api.Controllers;
 /// </summary>
 [Authorize(Policy = Policies.RequiresElevation)]
 [Tags("ScheduledTask")]
-public class ScheduledTasksController : BaseJellyfinApiController
+public partial class ScheduledTasksController : BaseJellyfinApiController
 {
     private readonly ITaskManager _taskManager;
 
@@ -45,117 +45,30 @@ public class ScheduledTasksController : BaseJellyfinApiController
 
         foreach (var task in tasks)
         {
-            if (task.ScheduledTask is IConfigurableScheduledTask scheduledTask)
+            if (IsFilteredOut(task, isHidden, isEnabled))
             {
-                if (isHidden.HasValue && isHidden.Value != scheduledTask.IsHidden)
-                {
-                    continue;
-                }
-
-                if (isEnabled.HasValue && isEnabled.Value != scheduledTask.IsEnabled)
-                {
-                    continue;
-                }
+                continue;
             }
 
             yield return ScheduledTaskHelpers.GetTaskInfo(task);
         }
     }
 
-    /// <summary>
-    /// Get task by id.
-    /// </summary>
-    /// <param name="taskId">Task Id.</param>
-    /// <response code="200">Task retrieved.</response>
-    /// <response code="404">Task not found.</response>
-    /// <returns>An <see cref="OkResult"/> containing the task on success, or a <see cref="NotFoundResult"/> if the task could not be found.</returns>
-    [HttpGet("{taskId}")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<TaskInfo> GetTask([FromRoute, Required] string taskId)
+    private static bool IsFilteredOut(IScheduledTaskWorker task, bool? isHidden, bool? isEnabled)
     {
-        var task = _taskManager.ScheduledTasks.FirstOrDefault(i =>
-            string.Equals(i.Id, taskId, StringComparison.OrdinalIgnoreCase));
-
-        if (task is null)
+        if (task.ScheduledTask is IConfigurableScheduledTask scheduledTask)
         {
-            return NotFound();
+            if (isHidden.HasValue && isHidden.Value != scheduledTask.IsHidden)
+            {
+                return true;
+            }
+
+            if (isEnabled.HasValue && isEnabled.Value != scheduledTask.IsEnabled)
+            {
+                return true;
+            }
         }
 
-        return ScheduledTaskHelpers.GetTaskInfo(task);
-    }
-
-    /// <summary>
-    /// Start specified task.
-    /// </summary>
-    /// <param name="taskId">Task Id.</param>
-    /// <response code="204">Task started.</response>
-    /// <response code="404">Task not found.</response>
-    /// <returns>An <see cref="NoContentResult"/> on success, or a <see cref="NotFoundResult"/> if the file could not be found.</returns>
-    [HttpPost("Running/{taskId}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult StartTask([FromRoute, Required] string taskId)
-    {
-        var task = _taskManager.ScheduledTasks.FirstOrDefault(o =>
-            o.Id.Equals(taskId, StringComparison.OrdinalIgnoreCase));
-
-        if (task is null)
-        {
-            return NotFound();
-        }
-
-        _taskManager.Execute(task, new TaskOptions());
-        return NoContent();
-    }
-
-    /// <summary>
-    /// Stop specified task.
-    /// </summary>
-    /// <param name="taskId">Task Id.</param>
-    /// <response code="204">Task stopped.</response>
-    /// <response code="404">Task not found.</response>
-    /// <returns>An <see cref="OkResult"/> on success, or a <see cref="NotFoundResult"/> if the file could not be found.</returns>
-    [HttpDelete("Running/{taskId}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult StopTask([FromRoute, Required] string taskId)
-    {
-        var task = _taskManager.ScheduledTasks.FirstOrDefault(o =>
-            o.Id.Equals(taskId, StringComparison.OrdinalIgnoreCase));
-
-        if (task is null)
-        {
-            return NotFound();
-        }
-
-        _taskManager.Cancel(task);
-        return NoContent();
-    }
-
-    /// <summary>
-    /// Update specified task triggers.
-    /// </summary>
-    /// <param name="taskId">Task Id.</param>
-    /// <param name="triggerInfos">Triggers.</param>
-    /// <response code="204">Task triggers updated.</response>
-    /// <response code="404">Task not found.</response>
-    /// <returns>An <see cref="OkResult"/> on success, or a <see cref="NotFoundResult"/> if the file could not be found.</returns>
-    [HttpPost("{taskId}/Triggers")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult UpdateTask(
-        [FromRoute, Required] string taskId,
-        [FromBody, Required] TaskTriggerInfo[] triggerInfos)
-    {
-        var task = _taskManager.ScheduledTasks.FirstOrDefault(o =>
-            o.Id.Equals(taskId, StringComparison.OrdinalIgnoreCase));
-        if (task is null)
-        {
-            return NotFound();
-        }
-
-        task.Triggers = triggerInfos;
-        return NoContent();
+        return false;
     }
 }

@@ -90,74 +90,71 @@ namespace Emby.Server.Implementations.Dto
         /// <summary>
         /// Sets simple property values on a DTOBaseItem.
         /// </summary>
-        /// <param name="dto">The dto.</param>
-        /// <param name="item">The item.</param>
-        /// <param name="owner">The owner.</param>
-        /// <param name="options">The options.</param>
+        /// <param name="target">The dto, the item, the owner and the options.</param>
         /// <param name="artistsBatch">Optional pre-fetched artist lookup shared across a batch of items.</param>
         /// <param name="user">The user, for per-user values such as the accessible media source count.</param>
         /// <param name="alternateVersionItemIds">Optional pre-fetched set of item IDs that own alternate versions, shared across a batch of items.</param>
-        private void AttachBasicFields(BaseItemDto dto, BaseItem item, BaseItem? owner, DtoOptions options, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch = null, User? user = null, IReadOnlySet<Guid>? alternateVersionItemIds = null)
+        private void AttachBasicFields(BasicFieldsTarget target, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch = null, User? user = null, IReadOnlySet<Guid>? alternateVersionItemIds = null)
         {
-            AttachSettingsAndTagFields(dto, item, options);
+            AttachSettingsAndTagFields(target.Dto, target.Item, target.Options);
 
-            AttachImageFields(dto, item, options);
+            AttachImageFields(target.Dto, target.Item, target.Options);
 
-            AttachIdentityFields(dto, item, options);
+            AttachIdentityFields(target.Dto, target.Item, target.Options);
 
-            AttachTitleFields(dto, item, options);
+            AttachTitleFields(target.Dto, target.Item, target.Options);
 
-            AddInheritedImages(dto, item, options, new ParentImageSources(owner, artistsBatch));
+            AddInheritedImages(target.Dto, target.Item, target.Options, new ParentImageSources(target.Owner, artistsBatch));
 
-            AttachPathAndSortFields(dto, item, owner, options);
+            AttachPathAndSortFields(target.Dto, target.Item, target.Owner, target.Options);
 
-            AttachTaglines(dto, item, options);
+            AttachTaglines(target.Dto, target.Item, target.Options);
 
-            AttachTypeAndRatingFields(dto, item);
+            AttachTypeAndRatingFields(target.Dto, target.Item);
 
             // Add audio info
-            AttachAudioInfo(dto, item);
+            AttachAudioInfo(target.Dto, target.Item);
 
-            AttachArtistItems(dto, item, artistsBatch);
+            AttachArtistItems(target.Dto, target.Item, artistsBatch);
 
-            AttachAlbumArtistItems(dto, item, artistsBatch);
+            AttachAlbumArtistItems(target.Dto, target.Item, artistsBatch);
 
             // Add video info
-            var videoFieldsContext = new VideoFieldsContext(dto, options, user, alternateVersionItemIds);
-            AttachVideoInfo(videoFieldsContext, item);
+            var videoFieldsContext = new VideoFieldsContext(target.Dto, target.Options, user, alternateVersionItemIds);
+            AttachVideoInfo(videoFieldsContext, target.Item);
 
-            if (options.ContainsField(ItemFields.Chapters))
+            if (target.Options.ContainsField(ItemFields.Chapters))
             {
-                dto.Chapters = _chapterManager.GetChapters(item.Id).ToList();
+                target.Dto.Chapters = _chapterManager.GetChapters(target.Item.Id).ToList();
             }
 
-            AttachMediaStreams(dto, item, options);
+            AttachMediaStreams(target.Dto, target.Item, target.Options);
 
-            AttachExtraCounts(dto, item, options);
+            AttachExtraCounts(target.Dto, target.Item, target.Options);
 
             // Add EpisodeInfo
-            AttachEpisodeInfo(dto, item, options);
+            AttachEpisodeInfo(target.Dto, target.Item, target.Options);
 
             // Add SeriesInfo
-            AttachSeriesAndSeasonInfo(dto, item, options);
+            AttachSeriesAndSeasonInfo(target.Dto, target.Item, target.Options);
 
-            if (item is MusicVideo musicVideo)
+            if (target.Item is MusicVideo musicVideo)
             {
-                SetMusicVideoProperties(dto, musicVideo);
+                SetMusicVideoProperties(target.Dto, musicVideo);
             }
 
-            if (item is Book book)
+            if (target.Item is Book book)
             {
-                SetBookProperties(dto, book);
+                SetBookProperties(target.Dto, book);
             }
 
-            AttachProductionLocations(dto, item, options);
+            AttachProductionLocations(target.Dto, target.Item, target.Options);
 
-            AttachSize(dto, item, options);
+            AttachSize(target.Dto, target.Item, target.Options);
 
-            AttachIsHD(dto, item, options);
+            AttachIsHD(target.Dto, target.Item, target.Options);
 
-            AttachPhotoAndChannelFields(dto, item);
+            AttachPhotoAndChannelFields(target.Dto, target.Item);
         }
 
         private void AttachSettingsAndTagFields(BaseItemDto dto, BaseItem item, DtoOptions options)
@@ -800,6 +797,8 @@ namespace Emby.Server.Implementations.Dto
                 }
             }
         }
+
+        private readonly record struct BasicFieldsTarget(BaseItemDto Dto, BaseItem Item, BaseItem? Owner, DtoOptions Options);
 
         private readonly record struct VideoFieldsContext(BaseItemDto Dto, DtoOptions Options, User? User, IReadOnlySet<Guid>? AlternateVersionItemIds);
     }
