@@ -98,23 +98,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                itemId,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(itemId, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -176,23 +161,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                itemId,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(itemId, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -254,23 +224,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                itemId,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(itemId, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -332,23 +287,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -410,23 +350,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -488,23 +413,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -566,23 +476,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -644,23 +539,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -722,23 +602,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -800,23 +665,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -878,23 +728,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -956,23 +791,8 @@ public partial class ImageController
         }
 
         return await GetImageInternal(
-                item.Id,
-                imageType,
-                imageIndex,
-                tag,
-                format,
-                maxWidth,
-                maxHeight,
-                percentPlayed,
-                unplayedCount,
-                width,
-                height,
-                quality,
-                fillWidth,
-                fillHeight,
-                blur,
-                backgroundColor,
-                foregroundLayer,
+                new ImageRequest(item.Id, imageType, imageIndex, tag, format),
+                new ImageRenderOptions(maxWidth, maxHeight, percentPlayed, unplayedCount, width, height, quality, fillWidth, fillHeight, blur, backgroundColor, foregroundLayer),
                 item)
             .ConfigureAwait(false);
     }
@@ -1021,23 +841,8 @@ public partial class ImageController
         };
 
         return await GetImageInternal(
-                user.Id,
-                ImageType.Profile,
-                null,
-                tag,
-                format,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                90,
-                null,
-                null,
-                null,
-                null,
-                null,
+                new ImageRequest(user.Id, ImageType.Profile, null, tag, format),
+                new ImageRenderOptions(null, null, null, null, null, null, 90, null, null, null, null, null),
                 null,
                 info)
             .ConfigureAwait(false);
@@ -1381,65 +1186,52 @@ public partial class ImageController
     }
 
     private async Task<ActionResult> GetImageInternal(
-        Guid itemId,
-        ImageType imageType,
-        int? imageIndex,
-        string? tag,
-        ImageFormat? format,
-        int? maxWidth,
-        int? maxHeight,
-        double? percentPlayed,
-        int? unplayedCount,
-        int? width,
-        int? height,
-        int? quality,
-        int? fillWidth,
-        int? fillHeight,
-        int? blur,
-        string? backgroundColor,
-        string? foregroundLayer,
+        ImageRequest request,
+        ImageRenderOptions render,
         BaseItem? item,
         ItemImageInfo? imageInfo = null)
     {
+        var percentPlayed = render.PercentPlayed;
+        var unplayedCount = render.UnplayedCount;
         var played = NormalizePlayedOptions(new PlayedOptions(percentPlayed, unplayedCount));
         percentPlayed = played.PercentPlayed;
         unplayedCount = played.UnplayedCount;
 
         if (imageInfo is null)
         {
-            imageInfo = item?.GetImageInfo(imageType, imageIndex ?? 0);
+            imageInfo = item?.GetImageInfo(request.ImageType, request.ImageIndex ?? 0);
             if (imageInfo is null)
             {
-                return NotFound(string.Format(NumberFormatInfo.InvariantInfo, "{0} does not have an image of type {1}", item?.Name, imageType));
+                return NotFound(string.Format(NumberFormatInfo.InvariantInfo, "{0} does not have an image of type {1}", item?.Name, request.ImageType));
             }
         }
 
-        var outputFormats = GetOutputFormats(format);
+        var outputFormats = GetOutputFormats(request.Format);
 
-        var cacheDuration = GetTagCacheDuration(tag);
+        var cacheDuration = GetTagCacheDuration(request.Tag);
 
         var responseHeaders = GetDlnaResponseHeaders();
 
-        imageInfo = await ConvertToLocalImageAsync(item, imageInfo, imageIndex).ConfigureAwait(false);
+        imageInfo = await ConvertToLocalImageAsync(item, imageInfo, request.ImageIndex).ConfigureAwait(false);
 
         var options = new ImageProcessingOptions
         {
-            Height = height,
-            ImageIndex = imageIndex ?? 0,
+            Height = render.Height,
+            ImageIndex = request.ImageIndex ?? 0,
             Image = imageInfo,
             Item = item,
-            ItemId = itemId,
-            MaxHeight = maxHeight,
-            MaxWidth = maxWidth,
-            FillHeight = fillHeight,
-            FillWidth = fillWidth,
-            Quality = quality ?? 100,
-            Width = width,
+            ItemId = request.ItemId,
+            MaxHeight = render.MaxHeight,
+            MaxWidth = render.MaxWidth,
+            FillHeight = render.FillHeight,
+            FillWidth = render.FillWidth,
+            Quality = render.Quality ?? 100,
+            Width = render.Width,
             PercentPlayed = percentPlayed ?? 0,
             UnplayedCount = unplayedCount,
-            Blur = blur,
-            BackgroundColor = backgroundColor,
-            ForegroundLayer = foregroundLayer,
+            Blur = render.Blur,
+            BackgroundColor = render.BackgroundColor,
+            ForegroundLayer = render.ForegroundLayer,
             SupportedOutputFormats = outputFormats
         };
 
@@ -1447,7 +1239,7 @@ public partial class ImageController
             options,
             cacheDuration,
             responseHeaders,
-            tag).ConfigureAwait(false);
+            request.Tag).ConfigureAwait(false);
     }
 
     private async Task<ItemImageInfo> ConvertToLocalImageAsync(BaseItem? item, ItemImageInfo imageInfo, int? imageIndex)
@@ -1684,4 +1476,8 @@ public partial class ImageController
 
         return PhysicalFile(imagePath, imageContentType ?? MediaTypeNames.Text.Plain);
     }
+
+    private readonly record struct ImageRequest(Guid ItemId, ImageType ImageType, int? ImageIndex, string? Tag, ImageFormat? Format);
+
+    private readonly record struct ImageRenderOptions(int? MaxWidth, int? MaxHeight, double? PercentPlayed, int? UnplayedCount, int? Width, int? Height, int? Quality, int? FillWidth, int? FillHeight, int? Blur, string? BackgroundColor, string? ForegroundLayer);
 }
