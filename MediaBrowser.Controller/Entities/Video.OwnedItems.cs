@@ -24,15 +24,7 @@ namespace MediaBrowser.Controller.Entities
             }
 
             // Clean up LocalAlternateVersions - remove paths that no longer exist
-            if (LocalAlternateVersions.Length > 0)
-            {
-                var validPaths = LocalAlternateVersions.Where(FileSystem.FileExists).ToArray();
-                if (validPaths.Length != LocalAlternateVersions.Length)
-                {
-                    LocalAlternateVersions = validPaths;
-                    hasChanges = true;
-                }
-            }
+            hasChanges = RemoveMissingAlternateVersions(hasChanges);
 
             if (IsStacked)
             {
@@ -56,6 +48,21 @@ namespace MediaBrowser.Controller.Entities
 
                 if (existingVersionCount != LocalAlternateVersions.Length)
                 {
+                    hasChanges = true;
+                }
+            }
+
+            return hasChanges;
+        }
+
+        private bool RemoveMissingAlternateVersions(bool hasChanges)
+        {
+            if (LocalAlternateVersions.Length > 0)
+            {
+                var validPaths = LocalAlternateVersions.Where(FileSystem.FileExists).ToArray();
+                if (validPaths.Length != LocalAlternateVersions.Length)
+                {
+                    LocalAlternateVersions = validPaths;
                     hasChanges = true;
                 }
             }
