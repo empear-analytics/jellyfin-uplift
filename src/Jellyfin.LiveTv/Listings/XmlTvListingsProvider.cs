@@ -75,7 +75,7 @@ namespace Jellyfin.LiveTv.Listings
 
             var isRemote = IsRemote(info);
 
-            if (isRemote && HasRecentDownloadFailure(info))
+            if (IsRemoteWithRecentFailure(isRemote, info))
             {
                 if (File.Exists(cacheFile))
                 {
@@ -180,6 +180,11 @@ namespace Jellyfin.LiveTv.Listings
         {
             return _lastDownloadFailures.TryGetValue(info.Path, out var lastFailure)
                 && DateTime.UtcNow - lastFailure < _maxCacheAge;
+        }
+
+        private bool IsRemoteWithRecentFailure(bool isRemote, ListingsProviderInfo info)
+        {
+            return isRemote && HasRecentDownloadFailure(info);
         }
 
         private void TryDeleteTempFile(string tempFile)
