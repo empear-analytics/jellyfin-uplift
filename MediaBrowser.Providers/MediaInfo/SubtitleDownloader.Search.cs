@@ -20,15 +20,11 @@ namespace MediaBrowser.Providers.MediaInfo
         private async Task<bool> DownloadSubtitles(
             Video video,
             IReadOnlyList<MediaStream> mediaStreams,
-            SubtitleSearchOptions options,
-            string[] disabledSubtitleFetchers,
-            string[] subtitleFetcherOrder,
-            VideoContentType mediaType,
-            bool isAutomated,
+            SubtitleFetchParts parts,
             CancellationToken cancellationToken)
         {
             // There's already subtitles for this language
-            if (HasTextSubtitleStreamForLanguage(mediaStreams, options.Language))
+            if (HasTextSubtitleStreamForLanguage(mediaStreams, parts.Options.Language))
             {
                 return false;
             }
@@ -43,23 +39,23 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             // There's already a default audio stream for this language
-            if (options.SkipIfAudioTrackMatches &&
-                defaultAudioStreams.Any(i => string.Equals(i.Language, options.Language, StringComparison.OrdinalIgnoreCase)))
+            if (parts.Options.SkipIfAudioTrackMatches &&
+                defaultAudioStreams.Any(i => string.Equals(i.Language, parts.Options.Language, StringComparison.OrdinalIgnoreCase)))
             {
                 return false;
             }
 
             // There's an internal subtitle stream for this language
-            if (options.SkipIfEmbeddedSubtitlesPresent && HasEmbeddedSubtitleStreamForLanguage(mediaStreams, options.Language))
+            if (parts.Options.SkipIfEmbeddedSubtitlesPresent && HasEmbeddedSubtitleStreamForLanguage(mediaStreams, parts.Options.Language))
             {
                 return false;
             }
 
             var request = new SubtitleSearchRequest
             {
-                ContentType = mediaType,
+                ContentType = parts.MediaType,
                 IndexNumber = video.IndexNumber,
-                Language = options.Language,
+                Language = parts.Options.Language,
                 MediaPath = video.Path,
                 Name = video.Name,
                 ParentIndexNumber = video.ParentIndexNumber,
@@ -69,10 +65,10 @@ namespace MediaBrowser.Providers.MediaInfo
                 // Stop as soon as we find something
                 SearchAllProviders = false,
 
-                IsPerfectMatch = options.RequirePerfectMatch,
-                DisabledSubtitleFetchers = disabledSubtitleFetchers,
-                SubtitleFetcherOrder = subtitleFetcherOrder,
-                IsAutomated = isAutomated
+                IsPerfectMatch = parts.Options.RequirePerfectMatch,
+                DisabledSubtitleFetchers = parts.DisabledSubtitleFetchers,
+                SubtitleFetcherOrder = parts.SubtitleFetcherOrder,
+                IsAutomated = parts.IsAutomated
             };
 
             if (video is Episode episode)
@@ -119,5 +115,7 @@ namespace MediaBrowser.Providers.MediaInfo
         {
             return mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && string.Equals(i.Language, language, StringComparison.OrdinalIgnoreCase));
         }
+
+        private readonly record struct SubtitleFetchParts(SubtitleSearchOptions Options, string[] DisabledSubtitleFetchers, string[] SubtitleFetcherOrder, VideoContentType MediaType, bool IsAutomated);
     }
 }

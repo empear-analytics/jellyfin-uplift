@@ -107,11 +107,7 @@ namespace MediaBrowser.Providers.MediaInfo
             return DownloadSubtitles(
                 video,
                 mediaStreams,
-                new SubtitleSearchOptions(skipIfEmbeddedSubtitlesPresent, skipIfAudioTrackMatches, requirePerfectMatch, lang),
-                disabledSubtitleFetchers,
-                subtitleFetcherOrder,
-                mediaType,
-                isAutomated,
+                new SubtitleFetchParts(new SubtitleSearchOptions(skipIfEmbeddedSubtitlesPresent, skipIfAudioTrackMatches, requirePerfectMatch, lang), disabledSubtitleFetchers, subtitleFetcherOrder, mediaType, isAutomated),
                 cancellationToken);
         }
 
