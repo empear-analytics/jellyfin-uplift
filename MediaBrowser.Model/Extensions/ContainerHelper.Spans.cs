@@ -26,18 +26,28 @@ public static partial class ContainerHelper
         var allProfileContainers = profileContainers.SpanSplit(',');
         foreach (var container in allInputContainers)
         {
-            if (!container.IsEmpty)
+            if (MatchesAnyProfile(container, allProfileContainers))
             {
-                foreach (var profile in allProfileContainers)
-                {
-                    if (!profile.IsEmpty && container.Equals(profile, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return !isNegativeList;
-                    }
-                }
+                return !isNegativeList;
             }
         }
 
         return isNegativeList;
+    }
+
+    private static bool MatchesAnyProfile(ReadOnlySpan<char> container, SplitStringExtensions.Enumerator allProfileContainers)
+    {
+        if (!container.IsEmpty)
+        {
+            foreach (var profile in allProfileContainers)
+            {
+                if (!profile.IsEmpty && container.Equals(profile, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }
