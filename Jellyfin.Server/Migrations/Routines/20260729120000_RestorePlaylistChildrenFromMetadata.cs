@@ -15,7 +15,7 @@ namespace Jellyfin.Server.Migrations.Routines;
 /// Restores playlist entries from playlist.xml for playlists that lost all of their children.
 /// </summary>
 [JellyfinMigration("2026-07-29T12:00:00", nameof(RestorePlaylistChildrenFromMetadata))]
-internal class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationRoutine
+internal partial class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationRoutine
 {
     private const string PlaylistTypeName = "MediaBrowser.Controller.Playlists.Playlist";
     private const string PlaylistFileName = "playlist.xml";
@@ -152,57 +152,5 @@ internal class RestorePlaylistChildrenFromMetadata : IDatabaseMigrationRoutine
             .Select(b => new { b.Id, b.Path })
             .GroupBy(b => b.Path!)
             .ToDictionary(g => g.Key, g => g.First().Id);
-    }
-
-    private List<string> ReadEntryPaths(string metadataPath, Guid playlistId)
-    {
-        var paths = new List<string>();
-        var settings = new XmlReaderSettings
-        {
-            IgnoreComments = true,
-            IgnoreWhitespace = true,
-            IgnoreProcessingInstructions = true,
-            DtdProcessing = DtdProcessing.Prohibit
-        };
-
-        try
-        {
-            using var reader = XmlReader.Create(metadataPath, settings);
-            var inEntry = false;
-            while (reader.Read())
-            {
-                inEntry = ReadEntryNode(reader, inEntry, paths);
-            }
-        }
-        catch (Exception ex) when (ex is XmlException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(ex, "Could not read playlist metadata {MetadataPath} of playlist {PlaylistId}.", metadataPath, playlistId);
-        }
-
-        return paths;
-    }
-
-    private static bool ReadEntryNode(XmlReader reader, bool inEntry, List<string> paths)
-    {
-        if (reader.NodeType != XmlNodeType.Element)
-        {
-            return inEntry;
-        }
-
-        if (string.Equals(reader.Name, "PlaylistItem", StringComparison.Ordinal))
-        {
-            inEntry = true;
-        }
-        else if (inEntry && string.Equals(reader.Name, "Path", StringComparison.Ordinal))
-        {
-            inEntry = false;
-            var value = reader.ReadElementContentAsString();
-            if (!string.IsNullOrWhiteSpace(value))
-            {
-                paths.Add(value.Trim());
-            }
-        }
-
-        return inEntry;
     }
 }
