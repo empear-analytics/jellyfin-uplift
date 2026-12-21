@@ -50,7 +50,7 @@ public sealed class StartupUiRenderer
                         var maxLevel = logEntry.LogLevel;
                         var stack = new Stack<StartupLogTopic>(children);
 
-                        while (maxLevel != LogLevel.Error && stack.Count > 0 && (logEntry = stack.Pop()) is not null) // error is the highest inherted error level.
+                        while (CanRaiseLevel(maxLevel, stack) && (logEntry = stack.Pop()) is not null) // error is the highest inherted error level.
                         {
                             maxLevel = maxLevel < logEntry.LogLevel ? logEntry.LogLevel : maxLevel;
                             foreach (var child in logEntry.Children)
@@ -76,6 +76,11 @@ public sealed class StartupUiRenderer
             .CreateCompiledRenderer();
 
         return new StartupUiRenderer(renderer);
+    }
+
+    private static bool CanRaiseLevel(LogLevel maxLevel, Stack<StartupLogTopic> stack)
+    {
+        return maxLevel != LogLevel.Error && stack.Count > 0;
     }
 
     private static string GetLogLevelCssClass(LogLevel logLevel)

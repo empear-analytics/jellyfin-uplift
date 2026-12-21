@@ -73,12 +73,12 @@ namespace Jellyfin.LiveTv.Channels
                 await item.UpdateToRepositoryAsync(ItemUpdateType.None, cancellationToken).ConfigureAwait(false);
             }
 
-            if (IsMediaSourceSaveNeeded(info, isNew, forceUpdate))
+            if (IsMediaSourceSaveNeeded(info, new ItemChangeState(isNew, forceUpdate)))
             {
                 await SaveChannelMediaSources(item, info, enableMediaProbe).ConfigureAwait(false);
             }
 
-            if (IsRefreshNeeded(item, isNew, forceUpdate))
+            if (IsRefreshNeeded(item, new ItemChangeState(isNew, forceUpdate)))
             {
                 _providerManager.QueueRefresh(item.Id, new MetadataRefreshOptions(new DirectoryService(_fileSystem)), RefreshPriority.Normal);
             }
@@ -380,9 +380,9 @@ namespace Jellyfin.LiveTv.Channels
             return channels;
         }
 
-        private static bool IsMediaSourceSaveNeeded(ChannelItemInfo info, bool isNew, bool forceUpdate)
+        private static bool IsMediaSourceSaveNeeded(ChannelItemInfo info, ItemChangeState state)
         {
-            return (isNew || forceUpdate) && info.Type == ChannelItemType.Media;
+            return (state.IsNew || state.ForceUpdate) && info.Type == ChannelItemType.Media;
         }
 
         private static bool IsMediaProbedPathItem(BaseItem item, ChannelItemInfo info, bool enableMediaProbe)
@@ -390,13 +390,15 @@ namespace Jellyfin.LiveTv.Channels
             return enableMediaProbe && !info.IsLiveStream && item.HasPathProtocol;
         }
 
-        private static bool IsRefreshNeeded(BaseItem item, bool isNew, bool forceUpdate)
+        private static bool IsRefreshNeeded(BaseItem item, ItemChangeState state)
         {
-            return isNew || forceUpdate || item.DateLastRefreshed == DateTime.MinValue;
+            return state.IsNew || state.ForceUpdate || item.DateLastRefreshed == DateTime.MinValue;
         }
 
         private readonly record struct ChannelParent(Guid InternalChannelId, BaseItem ParentFolder);
 
         private readonly record struct ChannelItemLookup(BaseItem Item, bool IsNew);
+
+        private readonly record struct ItemChangeState(bool IsNew, bool ForceUpdate);
     }
 }

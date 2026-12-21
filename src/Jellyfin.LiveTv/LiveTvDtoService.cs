@@ -556,24 +556,14 @@ namespace Jellyfin.LiveTv
                 info.Id = timer.ExternalId;
             }
 
-            if (IsExternalSeriesChannelIdMissing(dto, info))
+            if (IsExternalSeriesChannelIdMissing(dto, info) && _libraryManager.GetItemById(dto.ChannelId) is { } channel)
             {
-                var channel = _libraryManager.GetItemById(dto.ChannelId);
-
-                if (channel is not null)
-                {
-                    info.ChannelId = channel.ExternalId;
-                }
+                info.ChannelId = channel.ExternalId;
             }
 
-            if (IsExternalSeriesProgramIdMissing(dto, info))
+            if (IsExternalSeriesProgramIdMissing(dto, info) && _libraryManager.GetItemById(dto.ProgramId) is { } program)
             {
-                var program = _libraryManager.GetItemById(dto.ProgramId);
-
-                if (program is not null)
-                {
-                    info.ProgramId = program.ExternalId;
-                }
+                info.ProgramId = program.ExternalId;
             }
 
             return info;
