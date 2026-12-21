@@ -60,6 +60,11 @@ public static partial class FileSystemHelper
         }
 
         var currentPath = targetInfo.FullName;
+        return FollowLinkChain(linkPath, currentPath, targetInfo);
+    }
+
+    private static FileInfo? FollowLinkChain(string linkPath, string currentPath, FileInfo? targetInfo)
+    {
         var visited = new HashSet<string>(StringComparer.Ordinal) { linkPath, currentPath };
 
         while (true)
