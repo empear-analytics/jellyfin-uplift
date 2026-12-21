@@ -25,10 +25,7 @@ namespace Emby.Naming.TV
                 {
                     if (!hasOpenParenthesis)
                     {
-                        if (numericStart == -1)
-                        {
-                            numericStart = i;
-                        }
+                        numericStart = GetNumericStart(numericStart, i);
 
                         length++;
                     }
@@ -57,6 +54,16 @@ namespace Emby.Naming.TV
             }
 
             return (int.Parse(path.Slice(numericStart, length), provider: CultureInfo.InvariantCulture), isSeasonFolder);
+        }
+
+        private static int GetNumericStart(int numericStart, int i)
+        {
+            if (numericStart == -1)
+            {
+                numericStart = i;
+            }
+
+            return numericStart;
         }
     }
 }
