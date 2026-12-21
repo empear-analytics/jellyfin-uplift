@@ -49,15 +49,7 @@ namespace MediaBrowser.Model.Entities
                 5 => (VideoRange.HDR, VideoRangeType.DOVI),
                 8 => GetProfile8RangeSet(baseVideoRange, dvBlCompatId),
                 7 => (VideoRange.HDR, VideoRangeType.DOVIWithEL),
-                10 => dvBlCompatId switch
-                {
-                    0 => (VideoRange.HDR, VideoRangeType.DOVI),
-                    1 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10),
-                    2 => (VideoRange.SDR, VideoRangeType.DOVIWithSDR),
-                    4 => (VideoRange.HDR, VideoRangeType.DOVIWithHLG),
-                    // Out of Dolby Spec files should be marked as invalid
-                    _ => (baseVideoRange, VideoRangeType.DOVIInvalid)
-                },
+                10 => GetProfile10RangeSet(baseVideoRange, dvBlCompatId),
                 _ => (VideoRange.SDR, VideoRangeType.SDR)
             };
         }
@@ -69,6 +61,19 @@ namespace MediaBrowser.Model.Entities
                 1 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10),
                 4 => (VideoRange.HDR, VideoRangeType.DOVIWithHLG),
                 2 => (VideoRange.SDR, VideoRangeType.DOVIWithSDR),
+                // Out of Dolby Spec files should be marked as invalid
+                _ => (baseVideoRange, VideoRangeType.DOVIInvalid)
+            };
+        }
+
+        private static (VideoRange VideoRange, VideoRangeType VideoRangeType) GetProfile10RangeSet(VideoRange baseVideoRange, int? dvBlCompatId)
+        {
+            return dvBlCompatId switch
+            {
+                0 => (VideoRange.HDR, VideoRangeType.DOVI),
+                1 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10),
+                2 => (VideoRange.SDR, VideoRangeType.DOVIWithSDR),
+                4 => (VideoRange.HDR, VideoRangeType.DOVIWithHLG),
                 // Out of Dolby Spec files should be marked as invalid
                 _ => (baseVideoRange, VideoRangeType.DOVIInvalid)
             };
