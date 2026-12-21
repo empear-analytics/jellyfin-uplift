@@ -28,6 +28,18 @@ namespace MediaBrowser.XbmcMetadata.Parsers
                     }
 
                     break;
+                default:
+                    FetchEpisodeEndOrShowDataFromXmlNode(reader, itemResult);
+                    break;
+            }
+        }
+
+        private void FetchEpisodeEndOrShowDataFromXmlNode(XmlReader reader, MetadataResult<Episode> itemResult)
+        {
+            var item = itemResult.Item;
+
+            switch (reader.Name)
+            {
                 case "episodenumberend":
                     if (reader.TryReadInt(out var episodeNumberEnd))
                     {
