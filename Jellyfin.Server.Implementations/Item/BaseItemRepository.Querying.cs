@@ -403,6 +403,14 @@ public sealed partial class BaseItemRepository
 
         // Step 7: Build final results, preferring Season > Series > Episode.
         // All needed entities are already fetched in step 6 with navigation properties.
+        var results = SelectResultEntities(seriesResults, entities);
+        return OrderAndDeserialize(results, filter, limit);
+    }
+
+    private static List<(BaseItemEntity Entity, DateTime MaxDate)> SelectResultEntities(
+        List<(Guid? SeasonId, Guid? SeriesId, DateTime MaxDate, Guid MostRecentEpisodeId)> seriesResults,
+        Dictionary<Guid, BaseItemEntity> entities)
+    {
         var results = new List<(BaseItemEntity Entity, DateTime MaxDate)>(seriesResults.Count);
         foreach (var (seasonId, seriesId, maxDate, mostRecentEpisodeId) in seriesResults)
         {
@@ -424,7 +432,7 @@ public sealed partial class BaseItemRepository
             }
         }
 
-        return OrderAndDeserialize(results, filter, limit);
+        return results;
     }
 
     private void RestrictContainers(
