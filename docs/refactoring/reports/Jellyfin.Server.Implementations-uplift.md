@@ -185,3 +185,26 @@ applies unchanged. The per-file figures and the "please look at" items for the d
 After the merge: `dotnet build Jellyfin.sln` 0 errors, `Jellyfin.Server.Implementations.Tests` 1102 passed, 17 skipped;
 nothing under `tests/` differs from master.
 
+
+## Finishing pass: BaseItemRepository.Querying.cs
+
+Score before 7.06, after 10.00 (`BaseItemRepository.Querying.cs`); new file `BaseItemRepository.Querying.LatestTv.cs` 9.38.
+
+Commits (all with build, `Jellyfin.Server.Implementations.Tests` 1102 passed, guard PASS, CodeScene verdict):
+`LoadLatestByIds` dedupe (D, FLAT, kept as the step that clears the duplication flag); `RestrictContainers` /
+`RestrictContainer` (E, 7.06 -> 7.24 only with the per-container helper; the first form scored DOWN on cc 10);
+`SelectResultEntities` (E, 7.27); guard clause in the recent-episode loop paired with `RestrictToTopSeries` (G + E,
+the guard alone was WORSE on cc, 7.27 -> 8.23); `TrackLookupIds` (E, 8.79); `TryPickEntity` (E, 9.02; the five-argument
+form scored DOWN, a tuple parameter fixed it); `GetLatestMusicAlbums` (ET, 9.28); `SkipsTotalRecordCount` in `GetItems`
+(P, 9.58); `LoadTopSeries` (E, 9.68); split of the TV-latest helpers into `BaseItemRepository.Querying.LatestTv.cs`
+(S, 9.68 -> 10.00) together with `FetchEntities`, which scored DOWN in place on Low Cohesion.
+
+Remaining smells: `BaseItemRepository.Querying.LatestTv.cs` still has Code Duplication between `GetSeriesSeasonCounts`
+and `GetSeasonEpisodeCounts` (they differ in a member selector, an entity-type string and two anonymous-type names; no
+recipe covers a differing member access in an EF expression). `GetLatestTvShowItems` still holds the anonymous-typed
+episode analysis loop inline; extracting it would need a named type, which no recipe covers.
+
+Recipes used: D, E, G, ET, P, S.
+
+Checks: the 22 query acceptance classes were run once at the end of the pass (all 22 passed, 88 tests in ItemQuery, 3 in ItemFilter and UserView, 1 in each other class, 0 failures); the full
+integration suite and Stryker were not run, as instructed.
