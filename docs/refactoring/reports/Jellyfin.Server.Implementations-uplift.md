@@ -208,3 +208,38 @@ Recipes used: D, E, G, ET, P, S.
 
 Checks: the 22 query acceptance classes were run once at the end of the pass (all 22 passed, 88 tests in ItemQuery, 3 in ItemFilter and UserView, 1 in each other class, 0 failures); the full
 integration suite and Stryker were not run, as instructed.
+## Finishing pass: OrderMapper.Fields.cs and OrderMapper.cs
+
+Score before: `OrderMapper.Fields.cs` 8.16, `OrderMapper.cs` 9.13. After: `OrderMapper.Fields.cs` 10.00,
+`OrderMapper.cs` 10.00. The code of both moved into new parts of the partial class, each measured on its own:
+
+| File | Score | Holds |
+| --- | --- | --- |
+| `OrderMapper.cs` | 10.00 | `MapOrderByField` (the `DatePlayed` block, then a call to `MapOrderByBasicField`) |
+| `OrderMapper.Fields.cs` | 10.00 | `MapOrderByItemField` chain: IsPlayed, IsUnplayed, DateLastContentAdded, Artist, AlbumArtist, Studio |
+| `OrderMapper.Metadata.cs` | 10.00 | OfficialRating, SeriesSortName, Album, DateCreated, PremiereDate, StartDate |
+| `OrderMapper.Index.cs` | 10.00 | Name, CommunityRating, ProductionYear, CriticRating, VideoBitRate, ParentIndexNumber, IndexNumber |
+| `OrderMapper.Series.cs` | 10.00 | SeriesDatePlayed with and without a user |
+| `OrderMapper.Basic.cs` | 10.00 | AirTime, Runtime, Random, PlayCount, IsFavoriteOrLiked, IsFolder |
+| `OrderMapper.Relevance.cs` | 9.68 | `MapSearchRelevanceOrder`, `GetCleanValue` (moved from `OrderMapper.cs`) |
+
+Commits (recipe): Index/Series, Metadata, Series split out of `Fields.cs` (S, three commits); `MapOrderByIndexField`,
+`MapOrderByMetadataField`, `MapOrderBySeriesField`, `MapOrderByItemField` (SS, one commit each); `MapOrderByField`
+(ET); Basic and Relevance split out of `OrderMapper.cs` (S); `MapOrderByBasicField` (SS).
+
+Why files had to be split first: each arm of these switch expressions costs about two cyclomatic points, so a helper holds at
+most two arms (three arms or one arm with an EF lambda chain reaches cc 9 and is still flagged). A chain of such helpers
+in one file brings *Overall Code Complexity* and *Code Duplication* (the repeated helper shells): a measured SS split of
+`MapOrderByItemField` inside the 4-method `Fields.cs` went from 8.16 to 7.23 (DOWN). With each chain in a file of its own
+the same splits score 10.00. The arms keep their order and their discard arm leads to the next helper, so the first
+matching arm is the same as before; no lambda, pattern or tuple was touched.
+
+Remaining smell: `OrderMapper.Relevance.cs` `MapSearchRelevanceOrder` cc 10 (9.68). The complexity is one expression-bodied
+EF lambda (three nested `?:`, four `||`, two `&&`). Recipe P cannot call a predicate from inside an EF-translated lambda, and
+splitting the lambda would change the expression tree, so no recipe applies; not tried.
+
+Not tried on purpose: Recipe D over Artist/AlbumArtist/Studio (a helper taking `ItemValueType` would turn a constant
+in the SQL into a parameter). Checks I could not complete: the golden SQL harness of the main report is kept outside the
+repository and was not available here, so SQL equality of the ordering expressions rests on build, the unit tests, the
+guard and the acceptance classes. All 22 query acceptance classes passed on the Windows recordings (run after the last
+code commit, one invocation per class, no failure). Stryker not run (per instruction). Full integration suite not run.
