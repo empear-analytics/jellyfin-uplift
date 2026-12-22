@@ -46,22 +46,24 @@ public sealed partial class BaseItemRepository
 
     private static Expression<Func<BaseItemEntity, bool>> BuildNoInternalSubtitleTrackPredicate(string lang, bool undetermined, IQueryable<Guid> versionsWithSubtitles, IQueryable<Guid> foldersWithSubtitles)
     {
-        return e =>
-                (!e.IsFolder
+        Expression<Func<BaseItemEntity, bool>> itemWithoutTrack = e =>
+                !e.IsFolder
                     && !e.MediaStreams!.Any(ms => ms.StreamType == MediaStreamTypeEntity.Subtitle && !ms.IsExternal
                         && (ms.Language == lang || (undetermined && string.IsNullOrEmpty(ms.Language))))
-                    && !versionsWithSubtitles.Contains(e.Id))
-                || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id));
+                    && !versionsWithSubtitles.Contains(e.Id);
+
+        return itemWithoutTrack.Or(BuildFolderWithoutTrackPredicate(foldersWithSubtitles));
     }
 
     private static Expression<Func<BaseItemEntity, bool>> BuildNoExternalSubtitleTrackPredicate(string lang, bool undetermined, IQueryable<Guid> versionsWithSubtitles, IQueryable<Guid> foldersWithSubtitles)
     {
-        return e =>
-                (!e.IsFolder
+        Expression<Func<BaseItemEntity, bool>> itemWithoutTrack = e =>
+                !e.IsFolder
                     && !e.MediaStreams!.Any(ms => ms.StreamType == MediaStreamTypeEntity.Subtitle && ms.IsExternal
                         && (ms.Language == lang || (undetermined && string.IsNullOrEmpty(ms.Language))))
-                    && !versionsWithSubtitles.Contains(e.Id))
-                || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id));
+                    && !versionsWithSubtitles.Contains(e.Id);
+
+        return itemWithoutTrack.Or(BuildFolderWithoutTrackPredicate(foldersWithSubtitles));
     }
 
     private static Expression<Func<BaseItemEntity, bool>> BuildNoSubtitleTrackPredicate(string lang, bool undetermined, IQueryable<Guid> versionsWithSubtitles, IQueryable<Guid> foldersWithSubtitles)
@@ -72,5 +74,10 @@ public sealed partial class BaseItemRepository
                         && (ms.Language == lang || (undetermined && string.IsNullOrEmpty(ms.Language))))
                     && !versionsWithSubtitles.Contains(e.Id))
                 || (e.IsFolder && !foldersWithSubtitles.Contains(e.Id));
+    }
+
+    private static Expression<Func<BaseItemEntity, bool>> BuildFolderWithoutTrackPredicate(IQueryable<Guid> foldersWithTrack)
+    {
+        return e => e.IsFolder && !foldersWithTrack.Contains(e.Id);
     }
 }
