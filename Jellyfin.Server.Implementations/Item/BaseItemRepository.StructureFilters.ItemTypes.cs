@@ -52,18 +52,24 @@ public sealed partial class BaseItemRepository
         }
         else if (excludeTypes.Length > 1)
         {
-            var excludeTypeName = new List<string>();
-            foreach (var excludeType in excludeTypes)
-            {
-                if (_itemTypeLookup.BaseItemKindNames.TryGetValue(excludeType, out var baseItemKindName))
-                {
-                    excludeTypeName.Add(baseItemKindName!);
-                }
-            }
-
+            var excludeTypeName = CollectExcludedTypeNames(excludeTypes);
             baseQuery = baseQuery.Where(e => !excludeTypeName.Contains(e.Type));
         }
 
         return baseQuery;
+    }
+
+    private List<string> CollectExcludedTypeNames(BaseItemKind[] excludeTypes)
+    {
+        var excludeTypeName = new List<string>();
+        foreach (var excludeType in excludeTypes)
+        {
+            if (_itemTypeLookup.BaseItemKindNames.TryGetValue(excludeType, out var baseItemKindName))
+            {
+                excludeTypeName.Add(baseItemKindName!);
+            }
+        }
+
+        return excludeTypeName;
     }
 }
