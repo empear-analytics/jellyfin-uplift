@@ -480,7 +480,7 @@ public sealed partial class BaseItemRepository
         baseQuery = baseQuery.Where(e => exemptedItemByNameTypes.Contains(e.Type) || queryTopParentIds.Any(w => w == e.TopParentId!.Value));
         if (filter.UserHasContentRestrictions)
         {
-            baseQuery = ApplyItemByNameAccessFiltering(baseQuery, context, filter, exemptedItemByNameTypes, queryTopParentIds);
+            baseQuery = ApplyItemByNameAccessFiltering(baseQuery, context, filter, new ByNameAccessScope(exemptedItemByNameTypes, queryTopParentIds));
         }
 
         return baseQuery;
@@ -508,25 +508,23 @@ public sealed partial class BaseItemRepository
     /// <param name="baseQuery">The query to filter.</param>
     /// <param name="context">The database context.</param>
     /// <param name="filter">The query filter.</param>
-    /// <param name="itemByNameTypes">The exempted by-name type names.</param>
-    /// <param name="topParentIds">The libraries the user may open.</param>
+    /// <param name="scope">The exempted by-name type names and the libraries the user may open.</param>
     /// <returns>The filtered query.</returns>
     private IQueryable<BaseItemEntity> ApplyItemByNameAccessFiltering(
         IQueryable<BaseItemEntity> baseQuery,
         JellyfinDbContext context,
         InternalItemsQuery filter,
-        IReadOnlyList<string> itemByNameTypes,
-        Guid[] topParentIds)
+        ByNameAccessScope scope)
     {
         // IncludeOwnedItems: a credit on an alternate version of a reachable movie still counts.
         var accessibleItems = ApplyAccessFiltering(
             context,
             context.BaseItems.AsNoTracking(),
-            new InternalItemsQuery(filter.User) { TopParentIds = topParentIds, IncludeOwnedItems = true });
+            new InternalItemsQuery(filter.User) { TopParentIds = scope.TopParentIds, IncludeOwnedItems = true });
 
-        baseQuery = ApplyPersonByNameFilter(baseQuery, context, itemByNameTypes, accessibleItems);
+        baseQuery = ApplyPersonByNameFilter(baseQuery, context, scope.ItemByNameTypes, accessibleItems);
 
-        baseQuery = ApplyItemValueByNameFilters(baseQuery, context, itemByNameTypes, accessibleItems);
+        baseQuery = ApplyItemValueByNameFilters(baseQuery, context, scope.ItemByNameTypes, accessibleItems);
 
         return baseQuery;
     }
@@ -642,4 +640,6 @@ public sealed partial class BaseItemRepository
                 && (descendants.Any(d => d.Id == lc.ChildId)
                     || context.AncestorIds.Any(a => a.ParentItemId == lc.ChildId && descendants.Any(d => d.Id == a.ItemId))));
     }
+
+    private readonly record struct ByNameAccessScope(IReadOnlyList<string> ItemByNameTypes, Guid[] TopParentIds);
 }
