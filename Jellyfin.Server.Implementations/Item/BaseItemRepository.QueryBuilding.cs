@@ -310,21 +310,10 @@ public sealed partial class BaseItemRepository
             orderedQuery = query.OrderBy(relevanceExpression);
         }
 
-        // Folders carry no played flag of their own, so these two keys go through the same predicate
-        // the isPlayed filter uses rather than through the stored-column lookup in OrderMapper.
-        Expression<Func<BaseItemEntity, object?>> MapOrderByField(ItemSortBy sortBy) => sortBy switch
-        {
-            ItemSortBy.IsPlayed when filter.User is not null
-                => AsOrderKey(BuildIsPlayedFilter(context, filter.User)),
-            ItemSortBy.IsUnplayed when filter.User is not null
-                => AsOrderKey(BuildIsPlayedFilter(context, filter.User).Not()),
-            _ => OrderMapper.MapOrderByField(sortBy, filter, context)
-        };
-
         if (orderBy.Length > 0)
         {
             var firstOrdering = orderBy[0];
-            var expression = MapOrderByField(firstOrdering.OrderBy);
+            var expression = MapOrderKey(firstOrdering.OrderBy, filter, context);
 
             orderedQuery = ApplyFirstOrdering(query, orderedQuery, firstOrdering, expression);
 
@@ -332,7 +321,7 @@ public sealed partial class BaseItemRepository
 
             foreach (var item in orderBy.Skip(1))
             {
-                expression = MapOrderByField(item.OrderBy);
+                expression = MapOrderKey(item.OrderBy, filter, context);
                 orderedQuery = item.SortOrder == SortOrder.Ascending
                     ? orderedQuery.ThenBy(expression)
                     : orderedQuery.ThenByDescending(expression);
@@ -352,6 +341,18 @@ public sealed partial class BaseItemRepository
 
         return orderedQuery;
     }
+
+    // Folders carry no played flag of their own, so these two keys go through the same predicate
+    // the isPlayed filter uses rather than through the stored-column lookup in OrderMapper.
+    private Expression<Func<BaseItemEntity, object?>> MapOrderKey(ItemSortBy sortBy, InternalItemsQuery filter, JellyfinDbContext context)
+        => sortBy switch
+        {
+            ItemSortBy.IsPlayed when filter.User is not null
+                => AsOrderKey(BuildIsPlayedFilter(context, filter.User)),
+            ItemSortBy.IsUnplayed when filter.User is not null
+                => AsOrderKey(BuildIsPlayedFilter(context, filter.User).Not()),
+            _ => OrderMapper.MapOrderByField(sortBy, filter, context)
+        };
 
     private IQueryable<BaseItemEntity> ApplySeriesDatePlayedOrder(
         IQueryable<BaseItemEntity> query,
