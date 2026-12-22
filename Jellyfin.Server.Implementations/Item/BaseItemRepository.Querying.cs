@@ -402,23 +402,11 @@ public sealed partial class BaseItemRepository
         Dictionary<Guid, BaseItemEntity> entities)
     {
         var results = new List<(BaseItemEntity Entity, DateTime MaxDate)>(seriesResults.Count);
-        foreach (var (seasonId, seriesId, maxDate, mostRecentEpisodeId) in seriesResults)
+        foreach (var seriesResult in seriesResults)
         {
-            if (seasonId.HasValue && entities.TryGetValue(seasonId.Value, out var seasonEntity))
+            if (TryPickEntity(seriesResult, entities, out var entity))
             {
-                results.Add((seasonEntity, maxDate));
-                continue;
-            }
-
-            if (seriesId.HasValue && entities.TryGetValue(seriesId.Value, out var seriesEntity))
-            {
-                results.Add((seriesEntity, maxDate));
-                continue;
-            }
-
-            if (entities.TryGetValue(mostRecentEpisodeId, out var episodeEntity))
-            {
-                results.Add((episodeEntity, maxDate));
+                results.Add((entity, seriesResult.MaxDate));
             }
         }
 
@@ -447,6 +435,34 @@ public sealed partial class BaseItemRepository
         {
             allSeriesIds.Add(firstRecentSeriesId.Value);
         }
+    }
+
+    private static bool TryPickEntity(
+        (Guid? SeasonId, Guid? SeriesId, DateTime MaxDate, Guid MostRecentEpisodeId) seriesResult,
+        Dictionary<Guid, BaseItemEntity> entities,
+        out BaseItemEntity entity)
+    {
+        var (seasonId, seriesId, _, mostRecentEpisodeId) = seriesResult;
+        if (seasonId.HasValue && entities.TryGetValue(seasonId.Value, out var seasonEntity))
+        {
+            entity = seasonEntity;
+            return true;
+        }
+
+        if (seriesId.HasValue && entities.TryGetValue(seriesId.Value, out var seriesEntity))
+        {
+            entity = seriesEntity;
+            return true;
+        }
+
+        if (entities.TryGetValue(mostRecentEpisodeId, out var episodeEntity))
+        {
+            entity = episodeEntity;
+            return true;
+        }
+
+        entity = null!;
+        return false;
     }
 
     private void RestrictContainers(
