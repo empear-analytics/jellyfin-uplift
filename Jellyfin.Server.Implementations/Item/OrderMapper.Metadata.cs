@@ -23,8 +23,24 @@ public static partial class OrderMapper
         {
             (ItemSortBy.OfficialRating, _) => e => e.InheritedParentalRatingValue,
             (ItemSortBy.SeriesSortName, _) => e => e.SeriesName,
+            _ => MapOrderByAlbumField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByAlbumField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.Album, _) => e => e.Album,
             (ItemSortBy.DateCreated, _) => e => e.DateCreated,
+            _ => MapOrderByPremiereDateField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByPremiereDateField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.PremiereDate, _) => e => e.PremiereDate ?? (e.ProductionYear.HasValue ? DateTime.MinValue.AddYears(e.ProductionYear.Value - 1) : null),
             (ItemSortBy.StartDate, _) => e => e.StartDate,
             _ => MapOrderByIndexField(sortBy, query, jellyfinDbContext)
