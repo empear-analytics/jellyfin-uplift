@@ -208,4 +208,4 @@ expression tree that EF translates, and the item's own rating test and the linke
 parameters. Splitting them needs `Expression.Invoke` or an expression visitor, which can change the generated SQL, and the method is also
 called from `BaseItemRepository.MetadataFilters.cs` as an expression. No recipe keeps the tree identical, so it stays at cc 13.
 
-Checks: see the acceptance run recorded in the final report of the agent; the integration acceptance classes were run once after commit 7.
+Checks: the 22 query acceptance classes were run one invocation per class after commit 7, all with 0 failures. Not run: the full integration suite, Stryker, `dotnet build Jellyfin.sln` (only `Jellyfin.Server.Implementations` and the two test projects were built).
