@@ -48,6 +48,11 @@ public static partial class OrderMapper
                 .Max();
         }
 
+        return MapOrderByBasicField(sortBy, query, jellyfinDbContext);
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByBasicField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
         return (sortBy, query.User) switch
         {
             (ItemSortBy.AirTime, _) => e => e.SortName,
