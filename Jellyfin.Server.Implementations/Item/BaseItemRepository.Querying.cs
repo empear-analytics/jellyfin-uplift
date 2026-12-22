@@ -144,6 +144,15 @@ public sealed partial class BaseItemRepository
                 .ToList();
         }
 
+        return GetLatestMusicAlbums(context, baseQuery, filter, limit);
+    }
+
+    private IReadOnlyList<BaseItemDto> GetLatestMusicAlbums(
+        JellyfinDbContext context,
+        IQueryable<BaseItemEntity> baseQuery,
+        InternalItemsQuery filter,
+        int? limit)
+    {
         var musicAlbumTypeName = _itemTypeLookup.BaseItemKindNames[BaseItemKind.MusicAlbum]!;
         IQueryable<BaseItemEntity> topAlbumsQuery;
 
