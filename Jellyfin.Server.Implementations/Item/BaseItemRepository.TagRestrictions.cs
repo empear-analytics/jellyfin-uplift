@@ -35,14 +35,7 @@ public sealed partial class BaseItemRepository
 
             var allowedByAncestor = ItemsBelowTaggedAncestor(context, allowedTagItemIds);
 
-            baseQuery = baseQuery.Where(e =>
-                allowedTagItemIds.Contains(e.Id)
-                || (e.SeriesId.HasValue && allowedTagItemIds.Contains(e.SeriesId.Value))
-                || allowedByAncestor.Contains(e.Id)
-                || (e.TopParentId.HasValue && allowedTagItemIds.Contains(e.TopParentId.Value))
-
-                // People don't carry the tags of the media they appear in and would never match
-                || e.Type == personTypeName);
+            baseQuery = baseQuery.Where(BuildIncludedInheritedTagPredicate(allowedTagItemIds, allowedByAncestor, personTypeName));
         }
 
         return baseQuery;

@@ -39,18 +39,7 @@ public sealed partial class BaseItemRepository
         // which is never greater and never ties. Restricting the sibling scan to the in-progress set keeps this bounded by
         // the user's Continue Watching count instead of forcing a full BaseItems scan (COALESCE keys are non-indexable) per row.
         // Items in no version group at all have no sibling that could eliminate them, so short-circuit the scan for those.
-        baseQuery = baseQuery.Where(e => e.IsFolder
-            || (e.PrimaryVersionId == null && !context.BaseItems.Any(a => a.PrimaryVersionId == e.Id))
-            || !context.BaseItems
-                .Where(s => s.Id != e.Id
-                    && inProgressIds.Contains(s.Id)
-                    && (s.PrimaryVersionId ?? s.Id) == (e.PrimaryVersionId ?? e.Id))
-                .Any(s =>
-                    inProgress.Where(su => su.ItemId == s.Id).Max(su => su.LastPlayedDate)
-                        > inProgress.Where(eu => eu.ItemId == e.Id).Max(eu => eu.LastPlayedDate)
-                    || (inProgress.Where(su => su.ItemId == s.Id).Max(su => su.LastPlayedDate)
-                            == inProgress.Where(eu => eu.ItemId == e.Id).Max(eu => eu.LastPlayedDate)
-                        && s.Id.CompareTo(e.Id) < 0)));
+        baseQuery = baseQuery.Where(BuildLatestPlayedVersionPredicate(context, inProgress, inProgressIds));
 
         return baseQuery;
     }
