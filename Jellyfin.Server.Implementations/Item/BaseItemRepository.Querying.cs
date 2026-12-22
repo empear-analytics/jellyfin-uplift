@@ -186,17 +186,7 @@ public sealed partial class BaseItemRepository
         IQueryable<Guid> idsQuery,
         InternalItemsQuery filter)
     {
-        var itemsQuery = ApplyNavigations(
-            context.BaseItems.AsNoTracking().Where(e => idsQuery.Contains(e.Id)),
-            filter);
-
-        return itemsQuery
-            .OrderByDescending(e => e.DateCreated)
-            .ThenByDescending(e => e.Id)
-            .AsEnumerable()
-            .Select(w => DeserializeBaseItem(w, filter.SkipDeserialization))
-            .Where(dto => dto != null)
-            .ToArray()!;
+        return LoadLatestOrdered(context.BaseItems.AsNoTracking().Where(e => idsQuery.Contains(e.Id)), filter);
     }
 
     private IReadOnlyList<BaseItemDto> LoadLatestByIds(
@@ -209,9 +199,12 @@ public sealed partial class BaseItemRepository
             return [];
         }
 
-        var itemsQuery = ApplyNavigations(
-            context.BaseItems.AsNoTracking().WhereOneOrMany(ids, e => e.Id),
-            filter);
+        return LoadLatestOrdered(context.BaseItems.AsNoTracking().WhereOneOrMany(ids, e => e.Id), filter);
+    }
+
+    private IReadOnlyList<BaseItemDto> LoadLatestOrdered(IQueryable<BaseItemEntity> source, InternalItemsQuery filter)
+    {
+        var itemsQuery = ApplyNavigations(source, filter);
 
         return itemsQuery
             .OrderByDescending(e => e.DateCreated)
