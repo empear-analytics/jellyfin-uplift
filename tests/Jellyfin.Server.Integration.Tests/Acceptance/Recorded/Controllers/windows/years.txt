@@ -1,0 +1,327 @@
+GET /Years -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "2025",
+      "ServerId": "<id1>",
+      "Id": "<id2>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2025",
+        "ItemId": "<id2>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2024",
+      "ServerId": "<id1>",
+      "Id": "<id3>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2024",
+        "ItemId": "<id3>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2023",
+      "ServerId": "<id1>",
+      "Id": "<id4>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2023",
+        "ItemId": "<id4>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2022",
+      "ServerId": "<id1>",
+      "Id": "<id5>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2022",
+        "ItemId": "<id5>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2021",
+      "ServerId": "<id1>",
+      "Id": "<id6>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2021",
+        "ItemId": "<id6>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2005",
+      "ServerId": "<id1>",
+      "Id": "<id7>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2005",
+        "ItemId": "<id7>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2006",
+      "ServerId": "<id1>",
+      "Id": "<id8>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2006",
+        "ItemId": "<id8>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2004",
+      "ServerId": "<id1>",
+      "Id": "<id9>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2004",
+        "ItemId": "<id9>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2003",
+      "ServerId": "<id1>",
+      "Id": "<id10>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2003",
+        "ItemId": "<id10>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2002",
+      "ServerId": "<id1>",
+      "Id": "<id11>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2002",
+        "ItemId": "<id11>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2001",
+      "ServerId": "<id1>",
+      "Id": "<id12>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2001",
+        "ItemId": "<id12>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2016",
+      "ServerId": "<id1>",
+      "Id": "<id13>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2016",
+        "ItemId": "<id13>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2015",
+      "ServerId": "<id1>",
+      "Id": "<id14>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2015",
+        "ItemId": "<id14>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2014",
+      "ServerId": "<id1>",
+      "Id": "<id15>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2014",
+        "ItemId": "<id15>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2013",
+      "ServerId": "<id1>",
+      "Id": "<id16>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2013",
+        "ItemId": "<id16>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "2012",
+      "ServerId": "<id1>",
+      "Id": "<id17>",
+      "ChannelId": null,
+      "Type": "Year",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Year-2012",
+        "ItemId": "<id17>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 25,
+  "StartIndex": 0
+}

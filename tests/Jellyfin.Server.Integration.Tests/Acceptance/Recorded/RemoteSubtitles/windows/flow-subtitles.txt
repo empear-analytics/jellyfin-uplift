@@ -1,0 +1,150 @@
+GET /Items/<id1>/RemoteSearch/Subtitles/eng -> 200 OK [application/json]
+[
+  {
+    "ThreeLetterISOLanguageName": "eng",
+    "Id": "d0cbb9e3be3f9b1ba5e29adf066f89b0_good",
+    "ProviderName": "Acceptance Subtitles",
+    "Name": "Good English",
+    "Format": "srt",
+    "Author": "Acceptance",
+    "Comment": "A test subtitle",
+    "CommunityRating": 4.5,
+    "FrameRate": 23.976,
+    "DownloadCount": 12,
+    "IsHashMatch": true
+  },
+  {
+    "ThreeLetterISOLanguageName": "eng",
+    "Id": "d0cbb9e3be3f9b1ba5e29adf066f89b0_forced",
+    "ProviderName": "Acceptance Subtitles",
+    "Name": "Forced English",
+    "Format": "srt",
+    "Author": "Acceptance",
+    "Comment": "A test subtitle",
+    "CommunityRating": 4.5,
+    "FrameRate": 23.976,
+    "DownloadCount": 12,
+    "IsHashMatch": false
+  },
+  {
+    "ThreeLetterISOLanguageName": "eng",
+    "Id": "d0cbb9e3be3f9b1ba5e29adf066f89b0_broken",
+    "ProviderName": "Acceptance Subtitles",
+    "Name": "Broken English",
+    "Format": "srt",
+    "Author": "Acceptance",
+    "Comment": "A test subtitle",
+    "CommunityRating": 4.5,
+    "FrameRate": 23.976,
+    "DownloadCount": 12,
+    "IsHashMatch": false
+  }
+]
+GET /Items/<id1>/RemoteSearch/Subtitles/eng?isPerfectMatch=true -> 200 OK [application/json]
+[
+  {
+    "ThreeLetterISOLanguageName": "eng",
+    "Id": "d0cbb9e3be3f9b1ba5e29adf066f89b0_good",
+    "ProviderName": "Acceptance Subtitles",
+    "Name": "Good English",
+    "Format": "srt",
+    "Author": "Acceptance",
+    "Comment": "A test subtitle",
+    "CommunityRating": 4.5,
+    "FrameRate": 23.976,
+    "DownloadCount": 12,
+    "IsHashMatch": true
+  },
+  {
+    "ThreeLetterISOLanguageName": "eng",
+    "Id": "d0cbb9e3be3f9b1ba5e29adf066f89b0_forced",
+    "ProviderName": "Acceptance Subtitles",
+    "Name": "Forced English",
+    "Format": "srt",
+    "Author": "Acceptance",
+    "Comment": "A test subtitle",
+    "CommunityRating": 4.5,
+    "FrameRate": 23.976,
+    "DownloadCount": 12,
+    "IsHashMatch": false
+  },
+  {
+    "ThreeLetterISOLanguageName": "eng",
+    "Id": "d0cbb9e3be3f9b1ba5e29adf066f89b0_broken",
+    "ProviderName": "Acceptance Subtitles",
+    "Name": "Broken English",
+    "Format": "srt",
+    "Author": "Acceptance",
+    "Comment": "A test subtitle",
+    "CommunityRating": 4.5,
+    "FrameRate": 23.976,
+    "DownloadCount": 12,
+    "IsHashMatch": false
+  }
+]
+GET /Items/<id1>/RemoteSearch/Subtitles/fre -> 200 OK [application/json]
+[]
+GET /Items/<id1>/RemoteSearch/Subtitles/ger -> 200 OK [application/json]
+[]
+GET /Items/<id1>/RemoteSearch/Subtitles/xx -> 200 OK [application/json]
+[]
+GET /Items/<id2>/RemoteSearch/Subtitles/eng -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Providers/Subtitles/Subtitles/d0cbb9e3be3f9b1ba5e29adf066f89b0_good -> 200 OK [application/x-subrip]
+1
+00:00:01,000 --> 00:00:02,000
+Hello
+
+GET /Providers/Subtitles/Subtitles/d0cbb9e3be3f9b1ba5e29adf066f89b0_broken -> 500 InternalServerError [text/plain]
+Error processing request.
+GET /Providers/Subtitles/Subtitles/no-such-provider_x -> 500 InternalServerError [text/plain]
+Error processing request.
+POST /Items/<id1>/RemoteSearch/Subtitles/d0cbb9e3be3f9b1ba5e29adf066f89b0_good -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/RemoteSearch/Subtitles/d0cbb9e3be3f9b1ba5e29adf066f89b0_forced -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/RemoteSearch/Subtitles/d0cbb9e3be3f9b1ba5e29adf066f89b0_broken -> 204 NoContent [-]
+(empty)
+POST /Items/<id3>/RemoteSearch/Subtitles/d0cbb9e3be3f9b1ba5e29adf066f89b0_good -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Videos/<id1>/Subtitles -> 204 NoContent [-]
+(empty)
+POST /Videos/<id1>/Subtitles -> 204 NoContent [-]
+(empty)
+POST /Videos/<id1>/Subtitles -> 400 BadRequest [text/plain]
+Error processing request.
+POST /Videos/<id1>/Subtitles -> 400 BadRequest [text/plain]
+Error processing request.
+POST /Videos/<id4>/Subtitles -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+subtitle files beside the film: Film (2020).eng.forced.srt, Film (2020).eng.srt, Film (2020).ita.forced.vtt, Film (2020).spa.sdh.srt
+DELETE /Videos/<id1>/Subtitles/0 -> 400 BadRequest [text/plain]
+Error processing request.
+DELETE /Videos/<id5>/Subtitles/0 -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+Remote Movies options: 204
+DownloadSubtitles: Completed
+DownloadSubtitles: Completed
+subtitle files beside the films after the task: Film (2020).eng.0.srt, Film (2020).eng.1.srt, Film (2020).eng.forced.srt, Film (2020).eng.srt, Film (2020).ita.forced.vtt, Film (2020).spa.sdh.srt, Other Film (2020).eng.0.srt, Other Film (2020).eng.srt
+subtitle searches: Failing Film (2020)/eng, Failing Film (2020)/eng, Failing Film (2020)/fre, Failing Film (2020)/fre, Failing Film (2020)/ger, Failing Film (2020)/ger, Film (2020)/eng, Film (2020)/eng, Film (2020)/eng, Film (2020)/eng, Film (2020)/eng/perfect, Film (2020)/fre, Film (2020)/fre, Film (2020)/fre, Film (2020)/ger, Film (2020)/ger, Film (2020)/ger, Film (2020)/xx, Other Film (2020)/eng, Other Film (2020)/eng, Other Film (2020)/fre, Other Film (2020)/fre, Other Film (2020)/ger, Other Film (2020)/ger
+activity log SubtitleDownloadFailure:

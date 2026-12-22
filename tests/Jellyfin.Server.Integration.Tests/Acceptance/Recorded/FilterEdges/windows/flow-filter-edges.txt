@@ -1,0 +1,125 @@
+-- the old filters
+GET /Items/Filters?userId=<id1>&parentId=<id2> -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "OfficialRatings": [],
+  "Years": []
+}
+GET /Items/Filters?userId=<id1>&includeItemTypes=Trailer -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "OfficialRatings": [],
+  "Years": []
+}
+GET /Items/Filters?userId=<id1>&parentId=<id3>&includeItemTypes=Movie -> 200 OK [application/json]
+{
+  "Genres": [
+    "Action",
+    "Comedy",
+    "Drama"
+  ],
+  "Tags": [
+    "tag1",
+    "tag2",
+    "tag3",
+    "tag4",
+    "tag5"
+  ],
+  "OfficialRatings": [
+    "PG",
+    "R"
+  ],
+  "Years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ]
+}
+-- the new filters
+GET /Items/Filters2?userId=<id1>&includeItemTypes=Trailer -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}
+GET /Items/Filters2?userId=<id1>&parentId=<id3>&includeItemTypes=Movie -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [
+    "tag1",
+    "tag2",
+    "tag3",
+    "tag4",
+    "tag5"
+  ],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}
+GET /Items/Filters2?userId=<id1>&includeItemTypes=Series -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}
+GET /Items/Filters2?userId=<id1>&parentId=<id4>&recursive=false&includeItemTypes=Season -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}
+GET /Items/Filters2?userId=<id1>&includeItemTypes=Season&includeItemTypes=Episode -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}
+GET /Items/Filters2?userId=<id1>&parentId=<id4>&includeItemTypes=Episode -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}
+GET /Items/Filters2?userId=<id1>&parentId=<id5>&includeItemTypes=MusicAlbum -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}
+GET /Items/Filters2?userId=<id1>&includeItemTypes=Audio -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}
+GET /Items/Filters2?userId=<id1>&includeItemTypes=MusicArtist -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}
+GET /Items/Filters2?userId=<id1>&includeItemTypes=MusicVideo -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}
+GET /Items/Filters2?userId=<id1>&parentId=<id2>&recursive=false -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "AudioLanguages": [],
+  "SubtitleLanguages": []
+}

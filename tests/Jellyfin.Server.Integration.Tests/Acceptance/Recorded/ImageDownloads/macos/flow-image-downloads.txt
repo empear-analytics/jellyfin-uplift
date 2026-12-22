@@ -1,0 +1,127 @@
+-- after the scan
+Plain: Backdrop[0] 1920x1080 .png, Backdrop[1] 1280x720 .png, Backdrop[2] 1600x900 .png, Logo[0] 40x10 .png, Primary[0] 60x90 .png, Thumb[0] 64x36 .png
+  asked: images, ok-60x90, ok-40x10, ok-64x36, ok-1920x1080, ok-1280x720, ok-1600x900
+Gone: Backdrop[0] 1921x1080 .png, Primary[0] 61x90 .png
+  asked: images, 404-60x90, ok-61x90, 403-1920x1080, ok-1921x1080
+Broken: 
+  asked: images, 500-60x90, 500-1920x1080
+Offline: 
+  asked: images, throw-60x90, throw-1920x1080
+Octet: Backdrop[0] 1920x1080 .png, Primary[0] 60x90 .png
+  asked: images, octet-60x90, untyped-1920x1080
+Twins: Backdrop[0] 16x9 .png
+  asked: images, twin-1920x1080, twin-1920x1081
+Failing: 
+  asked: images
+Bare: 
+  asked: images
+GET /Items/<id1>/RemoteImages/Providers -> 200 OK [application/json]
+[
+  {
+    "Name": "Acceptance Images",
+    "SupportedImages": [
+      "Primary",
+      "Logo",
+      "Thumb",
+      "Banner",
+      "Backdrop"
+    ]
+  },
+  {
+    "Name": "TheMovieDb",
+    "SupportedImages": [
+      "Primary",
+      "Backdrop",
+      "Logo",
+      "Thumb"
+    ]
+  },
+  {
+    "Name": "The Open Movie Database",
+    "SupportedImages": [
+      "Primary"
+    ]
+  }
+]
+GET /Items/<id1>/RemoteImages?type=Backdrop&includeAllLanguages=true -> 200 OK [application/json]
+{
+  "Images": [
+    {
+      "ProviderName": "Acceptance Images",
+      "Url": "https://images.acceptance.invalid/Plain/ok-1920x1080.png",
+      "Height": 1080,
+      "Width": 1920,
+      "Type": "Backdrop",
+      "RatingType": "Score"
+    },
+    {
+      "ProviderName": "Acceptance Images",
+      "Url": "https://images.acceptance.invalid/Plain/ok-800x450.png",
+      "Height": 450,
+      "Width": 800,
+      "Type": "Backdrop",
+      "RatingType": "Score"
+    },
+    {
+      "ProviderName": "Acceptance Images",
+      "Url": "https://images.acceptance.invalid/Plain/ok-1280x720.png",
+      "Height": 720,
+      "Width": 1280,
+      "Type": "Backdrop",
+      "RatingType": "Score"
+    },
+    {
+      "ProviderName": "Acceptance Images",
+      "Url": "https://images.acceptance.invalid/Plain/ok-1600x900.png",
+      "Height": 900,
+      "Width": 1600,
+      "Type": "Backdrop",
+      "RatingType": "Score"
+    },
+    {
+      "ProviderName": "Acceptance Images",
+      "Url": "https://images.acceptance.invalid/Plain/ok-2560x1440.png",
+      "Height": 1440,
+      "Width": 2560,
+      "Type": "Backdrop",
+      "RatingType": "Score"
+    }
+  ],
+  "TotalRecordCount": 5,
+  "Providers": [
+    "Acceptance Images",
+    "TheMovieDb"
+  ]
+}
+GET /Items/<id1>/RemoteImages?type=Primary&startIndex=1&limit=1 -> 200 OK [application/json]
+{
+  "Images": [],
+  "TotalRecordCount": 1,
+  "Providers": [
+    "Acceptance Images",
+    "TheMovieDb",
+    "The Open Movie Database"
+  ]
+}
+POST /Items/<id1>/Refresh?imageRefreshMode=Default -> 204 NoContent [-]
+(empty)
+-- after a default refresh
+Plain: Backdrop[0] 1920x1080 .png, Backdrop[1] 1280x720 .png, Backdrop[2] 1600x900 .png, Logo[0] 40x10 .png, Primary[0] 60x90 .png, Thumb[0] 64x36 .png
+  asked: none
+POST /Items/<id1>/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=FullRefresh&replaceAllMetadata=true&replaceAllImages=true -> 204 NoContent [-]
+(empty)
+POST /Items/<id2>/Refresh?imageRefreshMode=FullRefresh&replaceAllImages=true -> 204 NoContent [-]
+(empty)
+POST /Items/<id3>/Refresh?imageRefreshMode=FullRefresh&replaceAllImages=true -> 204 NoContent [-]
+(empty)
+POST /Items/<id4>/Refresh?imageRefreshMode=FullRefresh&replaceAllImages=true -> 204 NoContent [-]
+(empty)
+-- after replacing images
+Plain: Backdrop[0] 1440x810 .png, Primary[0] 30x45 .png
+  asked: images, ok-30x45, ok-1440x810
+Gone: Backdrop[0] 1300x731 .png, Backdrop[1] 1400x787 .png, Primary[0] 61x90 .png
+  asked: images, ok-1300x731, ok-1400x787
+Twins: Backdrop[0] 16x9 .png, Backdrop[1] 1500x844 .png
+  asked: images, twin-1920x1082, ok-1500x844
+Bare: Backdrop[0] 1290x726 .png
+  asked: images, ok-1290x726

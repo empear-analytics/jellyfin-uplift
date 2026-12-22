@@ -352,7 +352,20 @@ namespace MediaBrowser.Controller.Entities.TV
             var totalItems = items.Count;
             var numComplete = 0;
 
+            var refreshContext = new ChildRefreshContext(refreshOptions, progress, totalItems);
+
             // Refresh seasons
+            numComplete = await RefreshSeasonChildren(items, refreshContext, numComplete, cancellationToken).ConfigureAwait(false);
+
+            // Refresh episodes and other children
+            numComplete = await RefreshNonSeasonChildren(items, refreshContext, numComplete, cancellationToken).ConfigureAwait(false);
+
+            refreshOptions = new MetadataRefreshOptions(refreshOptions);
+            await ProviderManager.RefreshSingleItem(this, refreshOptions, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static async Task<int> RefreshSeasonChildren(IReadOnlyList<BaseItem> items, ChildRefreshContext context, int numComplete, CancellationToken cancellationToken)
+        {
             foreach (var item in items)
             {
                 if (item is not Season)
@@ -362,18 +375,19 @@ namespace MediaBrowser.Controller.Entities.TV
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (refreshOptions.RefreshItem(item))
-                {
-                    await item.RefreshMetadata(refreshOptions, cancellationToken).ConfigureAwait(false);
-                }
+                await RefreshItemIfNeeded(item, context.RefreshOptions, cancellationToken).ConfigureAwait(false);
 
                 numComplete++;
                 double percent = numComplete;
-                percent /= totalItems;
-                progress.Report(percent * 100);
+                percent /= context.TotalItems;
+                context.Progress.Report(percent * 100);
             }
 
-            // Refresh episodes and other children
+            return numComplete;
+        }
+
+        private static async Task<int> RefreshNonSeasonChildren(IReadOnlyList<BaseItem> items, ChildRefreshContext context, int numComplete, CancellationToken cancellationToken)
+        {
             foreach (var item in items)
             {
                 if (item is Season)
@@ -383,30 +397,39 @@ namespace MediaBrowser.Controller.Entities.TV
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                bool skipItem = item is Episode episode
-                    && refreshOptions.MetadataRefreshMode != MetadataRefreshMode.FullRefresh
-                    && !refreshOptions.ReplaceAllMetadata
-                    && episode.IsMissingEpisode
-                    && episode.LocationType == LocationType.Virtual
-                    && episode.PremiereDate.HasValue
-                    && (DateTime.UtcNow - episode.PremiereDate.Value).TotalDays > 30;
+                bool skipItem = IsStaleMissingEpisode(item, context.RefreshOptions);
 
                 if (!skipItem)
                 {
-                    if (refreshOptions.RefreshItem(item))
-                    {
-                        await item.RefreshMetadata(refreshOptions, cancellationToken).ConfigureAwait(false);
-                    }
+                    await RefreshItemIfNeeded(item, context.RefreshOptions, cancellationToken).ConfigureAwait(false);
                 }
 
                 numComplete++;
                 double percent = numComplete;
-                percent /= totalItems;
-                progress.Report(percent * 100);
+                percent /= context.TotalItems;
+                context.Progress.Report(percent * 100);
             }
 
-            refreshOptions = new MetadataRefreshOptions(refreshOptions);
-            await ProviderManager.RefreshSingleItem(this, refreshOptions, cancellationToken).ConfigureAwait(false);
+            return numComplete;
+        }
+
+        private static async Task RefreshItemIfNeeded(BaseItem item, MetadataRefreshOptions refreshOptions, CancellationToken cancellationToken)
+        {
+            if (refreshOptions.RefreshItem(item))
+            {
+                await item.RefreshMetadata(refreshOptions, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        private static bool IsStaleMissingEpisode(BaseItem item, MetadataRefreshOptions refreshOptions)
+        {
+            return item is Episode episode
+                && refreshOptions.MetadataRefreshMode != MetadataRefreshMode.FullRefresh
+                && !refreshOptions.ReplaceAllMetadata
+                && episode.IsMissingEpisode
+                && episode.LocationType == LocationType.Virtual
+                && episode.PremiereDate.HasValue
+                && (DateTime.UtcNow - episode.PremiereDate.Value).TotalDays > 30;
         }
 
         public List<BaseItem> GetSeasonEpisodes(Season parentSeason, User user, DtoOptions options, bool shouldIncludeMissingEpisodes)
@@ -469,6 +492,16 @@ namespace MediaBrowser.Controller.Entities.TV
             return LibraryManager.Sort(episodes, user, new[] { sortBy }, SortOrder.Ascending).ToList();
         }
 
+        private static bool IsSameSeasonNumber(int? currentSeasonNumber, int? seasonNumber)
+        {
+            return currentSeasonNumber.HasValue && seasonNumber.HasValue && currentSeasonNumber.Value == seasonNumber.Value;
+        }
+
+        private static bool IsUnnumberedVirtualSeason(int? currentSeasonNumber, int? seasonNumber, Season parentSeason)
+        {
+            return !currentSeasonNumber.HasValue && !seasonNumber.HasValue && parentSeason.LocationType == LocationType.Virtual;
+        }
+
         /// <summary>
         /// Filters the episodes by season.
         /// </summary>
@@ -488,12 +521,12 @@ namespace MediaBrowser.Controller.Entities.TV
                 var episodeItem = (Episode)episode;
 
                 var currentSeasonNumber = supportSpecialsInSeason ? episodeItem.AiredSeasonNumber : episode.ParentIndexNumber;
-                if (currentSeasonNumber.HasValue && seasonNumber.HasValue && currentSeasonNumber.Value == seasonNumber.Value)
+                if (IsSameSeasonNumber(currentSeasonNumber, seasonNumber))
                 {
                     return true;
                 }
 
-                if (!currentSeasonNumber.HasValue && !seasonNumber.HasValue && parentSeason.LocationType == LocationType.Virtual)
+                if (IsUnnumberedVirtualSeason(currentSeasonNumber, seasonNumber, parentSeason))
                 {
                     return episodeItem.Season is null or { LocationType: LocationType.Virtual };
                 }
@@ -570,5 +603,7 @@ namespace MediaBrowser.Controller.Entities.TV
 
             return hasChanges;
         }
+
+        private readonly record struct ChildRefreshContext(MetadataRefreshOptions RefreshOptions, IProgress<double> Progress, int TotalItems);
     }
 }

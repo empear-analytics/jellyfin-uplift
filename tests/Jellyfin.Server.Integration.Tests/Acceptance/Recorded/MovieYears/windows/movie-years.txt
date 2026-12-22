@@ -1,0 +1,40 @@
+== after the scan
+Kept (2001).mkv: name "Kept (2001)", year 2001, listing by year: found
+Loose Dated (2005).mkv: name "Loose Dated", year 2005, listing by year: found
+Loose.mkv: name "Loose", year -, listing by year: -
+Plain.mkv: name "Plain", year -, listing by year: -
+Renamed (2003).mkv: name "Renamed (2003)", year 2003, listing by year: found
+clear the year of Kept (2001).mkv: 204
+clear the year of Loose Dated (2005).mkv: 204
+clear the year of Loose.mkv: 204
+clear the year of Plain.mkv: 204
+clear the year of Renamed (2003).mkv: 204
+== after clearing the years (Default)
+Kept (2001).mkv: name "Kept", year -, listing by year: -
+Loose Dated (2005).mkv: name "Loose Dated", year -, listing by year: -
+Loose.mkv: name "Loose", year -, listing by year: -
+Plain.mkv: name "Plain", year -, listing by year: -
+Renamed (2003).mkv: name "Other Title (1987)", year -, listing by year: -
+== after a Default refresh
+Kept (2001).mkv: name "Kept", year 2001, listing by year: found
+Loose Dated (2005).mkv: name "Loose Dated", year -, listing by year: -
+Loose.mkv: name "Loose", year -, listing by year: -
+Plain.mkv: name "Plain", year -, listing by year: -
+Renamed (2003).mkv: name "Other Title (1987)", year 1987, listing by year: found
+clear the year of Kept (2001).mkv: 204
+clear the year of Loose Dated (2005).mkv: 204
+clear the year of Loose.mkv: 204
+clear the year of Plain.mkv: 204
+clear the year of Renamed (2003).mkv: 204
+== after clearing the years (FullRefresh)
+Kept (2001).mkv: name "Kept", year -, listing by year: -
+Loose Dated (2005).mkv: name "Loose Dated", year -, listing by year: -
+Loose.mkv: name "Loose", year -, listing by year: -
+Plain.mkv: name "Plain", year -, listing by year: -
+Renamed (2003).mkv: name "Other Title (1987)", year -, listing by year: -
+== after a FullRefresh refresh
+Kept (2001).mkv: name "Kept", year 2001, listing by year: found
+Loose Dated (2005).mkv: name "Loose Dated", year -, listing by year: -
+Loose.mkv: name "Loose", year -, listing by year: -
+Plain.mkv: name "Plain", year -, listing by year: -
+Renamed (2003).mkv: name "Other Title (1987)", year 1987, listing by year: found

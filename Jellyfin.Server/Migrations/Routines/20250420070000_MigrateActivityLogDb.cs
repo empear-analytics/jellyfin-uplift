@@ -65,14 +65,9 @@ namespace Jellyfin.Server.Migrations.Routines
             using (var connection = new SqliteConnection($"Filename={activityLogPath}"))
             {
                 connection.Open();
-                var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='ActivityLog';");
-                foreach (var row in tableQuery)
+                if (IsActivityLogTableMissing(connection, activityLogPath))
                 {
-                    if (row.GetInt32(0) == 0)
-                    {
-                        _logger.LogWarning("Table 'ActivityLog' doesn't exist in {ActivityLogPath}, nothing to migrate", activityLogPath);
-                        return;
-                    }
+                    return;
                 }
 
                 using var userDbConnection = new SqliteConnection($"Filename={Path.Combine(dataPath, "users.db")}");
@@ -98,22 +93,11 @@ namespace Jellyfin.Server.Migrations.Routines
                         severity = LogLevel.Trace;
                     }
 
-                    var guid = Guid.Empty;
-                    if (!entry.IsDBNull(6) && !entry.TryGetGuid(6, out guid))
+                    var lookup = ResolveUserGuid(entry, userDbConnection);
+                    var guid = lookup.Guid;
+                    if (lookup.Stopped)
                     {
-                        var id = entry.GetString(6);
-                        // This is not a valid Guid, see if it is an internal ID from an old Emby schema
-                        _logger.LogWarning("Invalid Guid in UserId column: {Guid}", id);
-
-                        using var statement = userDbConnection.PrepareStatement("SELECT guid FROM LocalUsersv2 WHERE Id=@Id");
-                        statement.TryBind("@Id", id);
-
-                        using var reader = statement.ExecuteReader();
-                        if (reader.HasRows && reader.Read() && reader.TryGetGuid(0, out guid))
-                        {
-                            // Successfully parsed a Guid from the user table.
-                            break;
-                        }
+                        break;
                     }
 
                     var newEntry = new ActivityLog(entry.GetString(1), entry.GetString(4), guid)
@@ -122,20 +106,7 @@ namespace Jellyfin.Server.Migrations.Routines
                         LogSeverity = severity
                     };
 
-                    if (entry.TryGetString(2, out var result))
-                    {
-                        newEntry.Overview = result;
-                    }
-
-                    if (entry.TryGetString(3, out result))
-                    {
-                        newEntry.ShortOverview = result;
-                    }
-
-                    if (entry.TryGetString(5, out result))
-                    {
-                        newEntry.ItemId = result;
-                    }
+                    ApplyOverviews(newEntry, entry);
 
                     newEntries.Add(newEntry);
                 }
@@ -144,6 +115,72 @@ namespace Jellyfin.Server.Migrations.Routines
                 dbContext.SaveChanges();
             }
 
+            RenameLegacyDatabase(dataPath);
+        }
+
+        private UserGuidLookup ResolveUserGuid(SqliteDataReader entry, SqliteConnection userDbConnection)
+        {
+            var guid = Guid.Empty;
+            if (!entry.IsDBNull(6) && !entry.TryGetGuid(6, out guid))
+            {
+                var id = entry.GetString(6);
+                // This is not a valid Guid, see if it is an internal ID from an old Emby schema
+                _logger.LogWarning("Invalid Guid in UserId column: {Guid}", id);
+
+                using var statement = userDbConnection.PrepareStatement("SELECT guid FROM LocalUsersv2 WHERE Id=@Id");
+                statement.TryBind("@Id", id);
+
+                using var reader = statement.ExecuteReader();
+                if (HasReadRow(reader) && reader.TryGetGuid(0, out guid))
+                {
+                    // Successfully parsed a Guid from the user table.
+                    return new UserGuidLookup(guid, true);
+                }
+            }
+
+            return new UserGuidLookup(guid, false);
+        }
+
+        private static bool HasReadRow(SqliteDataReader reader)
+        {
+            return reader.HasRows && reader.Read();
+        }
+
+        private bool IsActivityLogTableMissing(SqliteConnection connection, string activityLogPath)
+        {
+            var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='ActivityLog';");
+            foreach (var row in tableQuery)
+            {
+                if (row.GetInt32(0) == 0)
+                {
+                    _logger.LogWarning("Table 'ActivityLog' doesn't exist in {ActivityLogPath}, nothing to migrate", activityLogPath);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void ApplyOverviews(ActivityLog newEntry, SqliteDataReader entry)
+        {
+            if (entry.TryGetString(2, out var result))
+            {
+                newEntry.Overview = result;
+            }
+
+            if (entry.TryGetString(3, out result))
+            {
+                newEntry.ShortOverview = result;
+            }
+
+            if (entry.TryGetString(5, out result))
+            {
+                newEntry.ItemId = result;
+            }
+        }
+
+        private void RenameLegacyDatabase(string dataPath)
+        {
             try
             {
                 File.Move(Path.Combine(dataPath, DbFilename), Path.Combine(dataPath, DbFilename + ".old"));
@@ -159,5 +196,7 @@ namespace Jellyfin.Server.Migrations.Routines
                 _logger.LogError(e, "Error renaming legacy activity log database to 'activitylog.db.old'");
             }
         }
+
+        private readonly record struct UserGuidLookup(Guid Guid, bool Stopped);
     }
 }

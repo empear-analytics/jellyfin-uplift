@@ -1,0 +1,30 @@
+channels: 41 Stream One, 42 Stream Unknown, 43 Stream Busy, 44 Stream Missing
+playback info: 200 OK
+before opening: container ts, protocol Http, opening true, closing true, open token yes, live stream id no, direct stream true, transcoding true, streams Video#0:h264+Audio#1:aac, default audio 1
+open: 200 OK
+opened: container ts, protocol Http, opening true, closing true, open token no, live stream id yes, direct stream true, transcoding true, streams Video#0:h264+Audio#1:aac, default audio 1
+open again: 200 OK
+the second consumer shares the stream: True
+playback info that opens: 200 OK
+playback info shares it too: True; container ts, protocol Http, opening true, closing true, open token no, live stream id yes, direct stream true, transcoding true, streams Video#0:h264+Audio#1:aac, default audio 1
+streams opened by the tuner: 1
+live stream file: 200 video/mp2t, starts "G live bytes from the stream tuner"
+unknown live stream file: 404 NotFound
+close (1): 204 NoContent
+streams closed by the tuner: 0
+close (2): 204 NoContent
+streams closed by the tuner: 0
+close (3): 204 NoContent
+streams closed by the tuner: 1
+close it once more: 204 NoContent
+close an unknown stream: 204 NoContent
+playback info of a stream with unknown streams: 200 OK
+opened: container ts, protocol Http, opening true, closing true, open token no, live stream id yes, direct stream true, transcoding true, streams Video#-1:?+Audio#-1:?, default audio -1
+close it: 204 NoContent
+playback info of Stream Busy: 200 OK
+open Stream Busy: 500 InternalServerError
+playback info of Stream Missing: 200 OK
+open Stream Missing: 404 NotFound
+open with a bad token: 500 InternalServerError
+open with no token: 400 BadRequest
+streams opened by the tuner: 2, closed: 2, asked for: busy, missing, one, unknown

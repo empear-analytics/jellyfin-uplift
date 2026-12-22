@@ -89,40 +89,73 @@ public partial class NextUpService : INextUpService
 
         var userId = filter.User.Id;
         var episodeTypeName = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Episode];
+        var query = new NextUpQuery(context, filter, seriesKeys, episodeTypeName, userId);
 
-        var scope = new NextUpScope(context, episodeTypeName, seriesKeys, userId, filter, includeSpecials, includeWatchedForRewatching);
-        var lastWatchedInfo = GetLastWatchedInfo(scope);
+        var lastWatchedBase = context.BaseItems
+            .AsNoTracking()
+            .Where(e => e.Type == episodeTypeName)
+            .Where(e => e.SeriesPresentationUniqueKey != null && seriesKeys.Contains(e.SeriesPresentationUniqueKey))
+            .Where(e => e.ParentIndexNumber != 0)
+            .Where(DescendantQueryHelper.IsPlayedBy(userId));
+        lastWatchedBase = _queryHelpers.ApplyAccessFiltering(context, lastWatchedBase, filter);
 
-        var lastWatchedByDateInfo = GetLastWatchedByDateInfo(scope, includeWatchedForRewatching);
+        // Use lightweight projection + client-side dedup to avoid the correlated scalar subquery
+        // per group that EF generates for GroupBy+OrderByDescending+FirstOrDefault.
+        var allPlayedLite = lastWatchedBase
+            .Select(e => new
+            {
+                e.Id,
+                e.SeriesPresentationUniqueKey,
+                e.ParentIndexNumber,
+                e.IndexNumber
+            })
+            .ToList();
 
-        var lastWatchedEpisodes = GetLastWatchedEpisodes(scope, lastWatchedInfo, lastWatchedByDateInfo);
+        var lastWatchedInfo = allPlayedLite
+            .OrderByDescending(e => e.ParentIndexNumber)
+            .ThenByDescending(e => e.IndexNumber)
+            .DistinctBy(e => e.SeriesPresentationUniqueKey)
+            .ToDictionary(e => e.SeriesPresentationUniqueKey!, e => e.Id);
 
-        var specialsBySeriesKey = GetSpecialsBySeriesKey(scope, includeSpecials);
+        Dictionary<string, Guid> lastWatchedByDateInfo = new();
+        if (includeWatchedForRewatching)
+        {
+            lastWatchedByDateInfo = LoadLastWatchedByDateInfo(query);
+        }
+
+        var lastWatchedEpisodes = LoadLastWatchedEpisodes(query, lastWatchedInfo, lastWatchedByDateInfo);
+
+        Dictionary<string, List<BaseItemEntity>> specialsBySeriesKey = new();
+        if (includeSpecials)
+        {
+            FillSpecials(query, specialsBySeriesKey);
+        }
 
         var positionLookup = BuildPositionLookup(lastWatchedInfo, lastWatchedEpisodes);
 
         var nextEpisodeIds = new HashSet<Guid>();
         var seriesNextIdMap = new Dictionary<string, Guid>();
 
-        FindNextUnplayedEpisodes(scope, positionLookup, nextEpisodeIds, seriesNextIdMap);
+        CollectNextUnplayed(query, positionLookup, nextEpisodeIds, seriesNextIdMap);
 
-        var seriesNextPlayedIdMap = FindNextPlayedEpisodes(scope, lastWatchedByDateInfo, lastWatchedEpisodes, nextEpisodeIds);
+        var seriesNextPlayedIdMap = new Dictionary<string, Guid>();
+        if (includeWatchedForRewatching)
+        {
+            seriesNextPlayedIdMap = CollectNextPlayed(query, lastWatchedByDateInfo, lastWatchedEpisodes, nextEpisodeIds);
+        }
 
-        var nextEpisodes = GetNextEpisodes(scope, nextEpisodeIds);
+        var nextEpisodes = LoadNextEpisodes(query, nextEpisodeIds);
 
+        var lookups = new NextUpLookups(lastWatchedInfo, lastWatchedEpisodes, seriesNextIdMap, nextEpisodes, specialsBySeriesKey, lastWatchedByDateInfo, seriesNextPlayedIdMap, includeSpecials, includeWatchedForRewatching);
         var result = new Dictionary<string, NextUpEpisodeBatchResult>();
-        var matches = new NextUpMatches(lastWatchedInfo, lastWatchedByDateInfo, lastWatchedEpisodes, seriesNextIdMap, seriesNextPlayedIdMap, nextEpisodes, specialsBySeriesKey);
         foreach (var seriesKey in seriesKeys)
         {
-            var batchResult = BuildBatchResult(scope, matches, seriesKey);
-
+            var batchResult = BuildBatchResult(query, lookups, seriesKey);
             result[seriesKey] = batchResult;
         }
 
         return result;
     }
 
-    private readonly record struct NextUpScope(JellyfinDbContext Context, string EpisodeTypeName, IReadOnlyList<string> SeriesKeys, Guid UserId, InternalItemsQuery Filter, bool IncludeSpecials, bool IncludeWatchedForRewatching);
-
-    private readonly record struct NextUpMatches(Dictionary<string, Guid> LastWatchedInfo, Dictionary<string, Guid> LastWatchedByDateInfo, Dictionary<Guid, BaseItemEntity> LastWatchedEpisodes, Dictionary<string, Guid> SeriesNextIdMap, Dictionary<string, Guid> SeriesNextPlayedIdMap, Dictionary<Guid, BaseItemEntity> NextEpisodes, Dictionary<string, List<BaseItemEntity>> SpecialsBySeriesKey);
+    private readonly record struct NextUpQuery(JellyfinDbContext Context, InternalItemsQuery Filter, IReadOnlyList<string> SeriesKeys, string EpisodeTypeName, Guid UserId);
 }

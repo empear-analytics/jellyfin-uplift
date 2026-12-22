@@ -27,7 +27,7 @@ namespace MediaBrowser.Controller.Entities
     /// <summary>
     /// Class Video.
     /// </summary>
-    public class Video : BaseItem,
+    public partial class Video : BaseItem,
         IHasAspectRatio,
         ISupportsPlaceHolders,
         IHasMediaSources
@@ -298,35 +298,45 @@ namespace MediaBrowser.Controller.Entities
             {
                 if (ExtraType.HasValue)
                 {
-                    var key = this.GetProviderId(MetadataProvider.Tmdb);
-                    if (!string.IsNullOrEmpty(key))
-                    {
-                        list.Insert(0, GetUserDataKey(key));
-                    }
-
-                    key = this.GetProviderId(MetadataProvider.Imdb);
-                    if (!string.IsNullOrEmpty(key))
-                    {
-                        list.Insert(0, GetUserDataKey(key));
-                    }
+                    AddExtraUserDataKeys(list);
                 }
                 else
                 {
-                    var key = this.GetProviderId(MetadataProvider.Imdb);
-                    if (!string.IsNullOrEmpty(key))
-                    {
-                        list.Insert(0, key);
-                    }
-
-                    key = this.GetProviderId(MetadataProvider.Tmdb);
-                    if (!string.IsNullOrEmpty(key))
-                    {
-                        list.Insert(0, key);
-                    }
+                    AddProviderUserDataKeys(list);
                 }
             }
 
             return list;
+        }
+
+        private void AddExtraUserDataKeys(List<string> list)
+        {
+            var key = this.GetProviderId(MetadataProvider.Tmdb);
+            if (!string.IsNullOrEmpty(key))
+            {
+                list.Insert(0, GetUserDataKey(key));
+            }
+
+            key = this.GetProviderId(MetadataProvider.Imdb);
+            if (!string.IsNullOrEmpty(key))
+            {
+                list.Insert(0, GetUserDataKey(key));
+            }
+        }
+
+        private void AddProviderUserDataKeys(List<string> list)
+        {
+            var key = this.GetProviderId(MetadataProvider.Imdb);
+            if (!string.IsNullOrEmpty(key))
+            {
+                list.Insert(0, key);
+            }
+
+            key = this.GetProviderId(MetadataProvider.Tmdb);
+            if (!string.IsNullOrEmpty(key))
+            {
+                list.Insert(0, key);
+            }
         }
 
         public void SetPrimaryVersionId(Guid? id)
@@ -371,7 +381,7 @@ namespace MediaBrowser.Controller.Entities
         {
             ArgumentNullException.ThrowIfNull(user);
 
-            if (!PrimaryVersionId.HasValue && LinkedAlternateVersions.Length == 0 && !HasLocalAlternateVersions)
+            if (HasNoAlternateVersions())
             {
                 return;
             }
@@ -383,29 +393,49 @@ namespace MediaBrowser.Controller.Entities
                     continue;
                 }
 
-                if (played)
+                if (ApplyPlayedStateToVersion(user, item, played, resetPosition))
                 {
-                    var dto = new UpdateUserItemDataDto { Played = true };
-                    if (resetPosition)
-                    {
-                        dto.PlaybackPositionTicks = 0;
-                    }
-
-                    // SaveUserData only writes the fields set on the DTO, so play count and other state are preserved.
-                    UserDataManager.SaveUserData(user, item, dto, UserDataSaveReason.TogglePlayed);
-                }
-                else
-                {
-                    var data = UserDataManager.GetUserData(user, item);
-                    if (data is null)
-                    {
-                        continue;
-                    }
-
-                    ResetPlayedState(data);
-                    UserDataManager.SaveUserData(user, item, data, UserDataSaveReason.TogglePlayed, CancellationToken.None);
+                    continue;
                 }
             }
+        }
+
+        private bool ApplyPlayedStateToVersion(User user, BaseItem item, bool played, bool resetPosition)
+        {
+            if (played)
+            {
+                MarkVersionPlayed(user, item, resetPosition);
+            }
+            else
+            {
+                var data = UserDataManager.GetUserData(user, item);
+                if (data is null)
+                {
+                    return true;
+                }
+
+                ResetPlayedState(data);
+                UserDataManager.SaveUserData(user, item, data, UserDataSaveReason.TogglePlayed, CancellationToken.None);
+            }
+
+            return false;
+        }
+
+        private void MarkVersionPlayed(User user, BaseItem item, bool resetPosition)
+        {
+            var dto = new UpdateUserItemDataDto { Played = true };
+            if (resetPosition)
+            {
+                dto.PlaybackPositionTicks = 0;
+            }
+
+            // SaveUserData only writes the fields set on the DTO, so play count and other state are preserved.
+            UserDataManager.SaveUserData(user, item, dto, UserDataSaveReason.TogglePlayed);
+        }
+
+        private bool HasNoAlternateVersions()
+        {
+            return !PrimaryVersionId.HasValue && LinkedAlternateVersions.Length == 0 && !HasLocalAlternateVersions;
         }
 
         /// <summary>
@@ -525,71 +555,20 @@ namespace MediaBrowser.Controller.Entities
             return updateType;
         }
 
-        protected override async Task<bool> RefreshedOwnedItems(MetadataRefreshOptions options, IReadOnlyList<FileSystemMetadata> fileSystemChildren, CancellationToken cancellationToken)
-        {
-            var hasChanges = false;
-
-            // The extras of a version group are maintained by its primary.
-            if (!PrimaryVersionId.HasValue)
-            {
-                hasChanges = await base.RefreshedOwnedItems(options, fileSystemChildren, cancellationToken).ConfigureAwait(false);
-            }
-
-            // Clean up LocalAlternateVersions - remove paths that no longer exist
-            if (LocalAlternateVersions.Length > 0)
-            {
-                var validPaths = LocalAlternateVersions.Where(FileSystem.FileExists).ToArray();
-                if (validPaths.Length != LocalAlternateVersions.Length)
-                {
-                    LocalAlternateVersions = validPaths;
-                    hasChanges = true;
-                }
-            }
-
-            if (IsStacked)
-            {
-                var tasks = AdditionalParts
-                    .Select(i => RefreshMetadataForOwnedVideo(options, true, i, typeof(Video), cancellationToken));
-
-                await Task.WhenAll(tasks).ConfigureAwait(false);
-            }
-
-            // Must have a parent to have additional parts or alternate versions
-            // In other words, it must be part of the Parent/Child tree
-            // The additional parts won't have additional parts themselves
-            if (IsFileProtocol && SupportsOwnedItems)
-            {
-                // Check if LinkedChildren are in sync before processing
-                var existingVersionCount = LibraryManager.GetLocalAlternateVersionIds(this).Count();
-                var tasks = LocalAlternateVersions
-                    .Select(i => RefreshMetadataForVersions(options, false, i, cancellationToken));
-
-                await Task.WhenAll(tasks).ConfigureAwait(false);
-
-                if (existingVersionCount != LocalAlternateVersions.Length)
-                {
-                    hasChanges = true;
-                }
-            }
-
-            return hasChanges;
-        }
-
         private async Task RefreshMetadataForVersions(
             MetadataRefreshOptions options,
-            bool copyTitleMetadata,
-            string path,
+            OwnedVideoSource parts,
             CancellationToken cancellationToken)
         {
             // Ensure the alternate version exists with the correct type (e.g. Movie, not Video)
             // before refreshing. This must happen here rather than in RefreshMetadataForOwnedVideo
             // because that method is also used for stacked parts which should keep their resolved type.
-            var id = LibraryManager.GetNewItemId(path, GetType());
-            if (LibraryManager.GetItemById(id) is not Video && FileSystem.FileExists(path))
+            var id = LibraryManager.GetNewItemId(parts.Path, GetType());
+            if (LibraryManager.GetItemById(id) is not Video && FileSystem.FileExists(parts.Path))
             {
                 var parentFolder = GetParent() as Folder;
                 var collectionType = LibraryManager.GetContentType(this);
-                var altVideo = LibraryManager.ResolveAlternateVersion(path, GetType(), parentFolder, collectionType);
+                var altVideo = LibraryManager.ResolveAlternateVersion(parts.Path, GetType(), parentFolder, collectionType);
                 if (altVideo is not null)
                 {
                     altVideo.OwnerId = Id;
@@ -608,11 +587,16 @@ namespace MediaBrowser.Controller.Entities
                 await resolvedVersion.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
             }
 
-            await RefreshMetadataForOwnedVideo(options, copyTitleMetadata, path, cancellationToken).ConfigureAwait(false);
+            await RefreshMetadataForOwnedVideo(options, parts.CopyTitleMetadata, parts.Path, cancellationToken).ConfigureAwait(false);
 
             // Create LinkedChild entry for this local alternate version
             // This ensures the relationship exists in the database even if the alternate version
             // was created after the primary video was first saved
+            await LinkLocalAlternateVersion(id, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task LinkLocalAlternateVersion(Guid id, CancellationToken cancellationToken)
+        {
             if (LibraryManager.GetItemById(id) is Video video)
             {
                 LibraryManager.UpsertLinkedChild(Id, video.Id, LinkedChildType.LocalAlternateVersion);
@@ -631,12 +615,11 @@ namespace MediaBrowser.Controller.Entities
             bool copyTitleMetadata,
             string path,
             CancellationToken cancellationToken)
-            => RefreshMetadataForOwnedVideo(options, copyTitleMetadata, path, GetType(), cancellationToken);
+            => RefreshMetadataForOwnedVideo(options, new OwnedVideoSource(copyTitleMetadata, path), GetType(), cancellationToken);
 
         private async Task RefreshMetadataForOwnedVideo(
             MetadataRefreshOptions options,
-            bool copyTitleMetadata,
-            string path,
+            OwnedVideoSource parts,
             Type itemType,
             CancellationToken cancellationToken)
         {
@@ -645,17 +628,13 @@ namespace MediaBrowser.Controller.Entities
                 SearchResult = null
             };
 
-            var id = LibraryManager.GetNewItemId(path, itemType);
+            var id = LibraryManager.GetNewItemId(parts.Path, itemType);
 
             // Check if the file still exists
-            if (!FileSystem.FileExists(path))
+            if (!FileSystem.FileExists(parts.Path))
             {
                 // File was removed - clean up any orphaned database entry
-                if (LibraryManager.GetItemById(id) is Video orphanedVideo && orphanedVideo.OwnerId.Equals(Id))
-                {
-                    Logger.LogInformation("Owned video file no longer exists, removing orphaned item: {Path}", path);
-                    LibraryManager.DeleteItem(orphanedVideo, new DeleteOptions { DeleteFileLocation = false });
-                }
+                RemoveOrphanedOwnedVideo(new OwnedVideoKey(id, parts.Path));
 
                 return;
             }
@@ -665,7 +644,7 @@ namespace MediaBrowser.Controller.Entities
                 var parentFolder = GetParent() as Folder;
                 var collectionType = LibraryManager.GetContentType(this);
                 video = LibraryManager.ResolvePath(
-                    FileSystem.GetFileSystemInfo(path),
+                    FileSystem.GetFileSystemInfo(parts.Path),
                     parentFolder,
                     collectionType: collectionType) as Video;
 
@@ -674,16 +653,7 @@ namespace MediaBrowser.Controller.Entities
                     return;
                 }
 
-                // Ensure parts use the expected base type (e.g. Video, not Movie)
-                if (video.GetType() != itemType && Activator.CreateInstance(itemType) is Video correctVideo)
-                {
-                    correctVideo.Path = video.Path;
-                    correctVideo.Name = video.Name;
-                    correctVideo.VideoType = video.VideoType;
-                    correctVideo.ProductionYear = video.ProductionYear;
-                    correctVideo.ExtraType = video.ExtraType;
-                    video = correctVideo;
-                }
+                video = EnsureExpectedVideoType(video, itemType);
 
                 video.Id = id;
                 video.OwnerId = Id;
@@ -697,7 +667,32 @@ namespace MediaBrowser.Controller.Entities
                 video.OwnerId = Id;
             }
 
-            await RefreshMetadataForOwnedItem(video, copyTitleMetadata, newOptions, cancellationToken).ConfigureAwait(false);
+            await RefreshMetadataForOwnedItem(video, parts.CopyTitleMetadata, newOptions, cancellationToken).ConfigureAwait(false);
+        }
+
+        private void RemoveOrphanedOwnedVideo(OwnedVideoKey parts)
+        {
+            if (LibraryManager.GetItemById(parts.Id) is Video orphanedVideo && orphanedVideo.OwnerId.Equals(Id))
+            {
+                Logger.LogInformation("Owned video file no longer exists, removing orphaned item: {Path}", parts.Path);
+                LibraryManager.DeleteItem(orphanedVideo, new DeleteOptions { DeleteFileLocation = false });
+            }
+        }
+
+        private static Video EnsureExpectedVideoType(Video video, Type itemType)
+        {
+            // Ensure parts use the expected base type (e.g. Video, not Movie)
+            if (video.GetType() != itemType && Activator.CreateInstance(itemType) is Video correctVideo)
+            {
+                correctVideo.Path = video.Path;
+                correctVideo.Name = video.Name;
+                correctVideo.VideoType = video.VideoType;
+                correctVideo.ProductionYear = video.ProductionYear;
+                correctVideo.ExtraType = video.ExtraType;
+                video = correctVideo;
+            }
+
+            return video;
         }
 
         /// <inheritdoc />
@@ -882,5 +877,9 @@ namespace MediaBrowser.Controller.Entities
                 .DistinctBy(i => i.Item1.Id)
                 .ToList();
         }
+
+        private readonly record struct OwnedVideoSource(bool CopyTitleMetadata, string Path);
+
+        private readonly record struct OwnedVideoKey(Guid Id, string Path);
     }
 }

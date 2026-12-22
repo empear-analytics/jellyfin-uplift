@@ -1,0 +1,10 @@
+first check: True
+avconv: taken False, version 7.0.1, pause key True, cuda scale format True, tonemap opencl bt2390 True, overlay vaapi eof True, strip bsf True
+release 4.3.2, older than the minimum: taken False, version 7.0.1, pause key True, cuda scale format True, tonemap opencl bt2390 True, overlay vaapi eof True, strip bsf True
+release 4.4: taken True, version 4.4, pause key True, cuda scale format True, tonemap opencl bt2390 True, overlay vaapi eof True, strip bsf True
+git build, libraries new enough: taken True, version 4.4, pause key True, cuda scale format True, tonemap opencl bt2390 True, overlay vaapi eof True, strip bsf True
+git build, an old libavcodec: taken False, version 4.4, pause key True, cuda scale format True, tonemap opencl bt2390 True, overlay vaapi eof True, strip bsf True
+git build, no libswresample: taken False, version 4.4, pause key True, cuda scale format True, tonemap opencl bt2390 True, overlay vaapi eof True, strip bsf True
+no output: taken False, version 4.4, pause key True, cuda scale format True, tonemap opencl bt2390 True, overlay vaapi eof True, strip bsf True
+release 7.0.1, filters without options: taken True, version 7.0.1, pause key True, cuda scale format False, tonemap opencl bt2390 False, overlay vaapi eof False, strip bsf False
+release 7.0.1 again: taken True, version 7.0.1, pause key True, cuda scale format True, tonemap opencl bt2390 True, overlay vaapi eof True, strip bsf True

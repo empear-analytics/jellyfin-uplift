@@ -90,37 +90,45 @@ public class ItemCountService : IItemCountService
             {
                 result.MovieCount = count.Count;
             }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.MusicVideo], StringComparison.Ordinal))
+            else
             {
-                result.MusicVideoCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.LiveTvProgram], StringComparison.Ordinal))
-            {
-                result.ProgramCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.Series], StringComparison.Ordinal))
-            {
-                result.SeriesCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.Audio], StringComparison.Ordinal))
-            {
-                result.SongCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.Trailer], StringComparison.Ordinal))
-            {
-                result.TrailerCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.BoxSet], StringComparison.Ordinal))
-            {
-                result.BoxSetCount = count.Count;
-            }
-            else if (string.Equals(count.Key, lookup[BaseItemKind.Book], StringComparison.Ordinal))
-            {
-                result.BookCount = count.Count;
+                SetRemainingTypeCount(result, lookup, count.Key, count.Count);
             }
         }
 
         return result;
+    }
+
+    private static void SetRemainingTypeCount(ItemCounts result, IReadOnlyDictionary<BaseItemKind, string> lookup, string key, int count)
+    {
+        if (string.Equals(key, lookup[BaseItemKind.MusicVideo], StringComparison.Ordinal))
+        {
+            result.MusicVideoCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.LiveTvProgram], StringComparison.Ordinal))
+        {
+            result.ProgramCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.Series], StringComparison.Ordinal))
+        {
+            result.SeriesCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.Audio], StringComparison.Ordinal))
+        {
+            result.SongCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.Trailer], StringComparison.Ordinal))
+        {
+            result.TrailerCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.BoxSet], StringComparison.Ordinal))
+        {
+            result.BoxSetCount = count;
+        }
+        else if (string.Equals(key, lookup[BaseItemKind.Book], StringComparison.Ordinal))
+        {
+            result.BookCount = count;
+        }
     }
 
     /// <inheritdoc />
@@ -178,7 +186,7 @@ public class ItemCountService : IItemCountService
         var valueTypes = GetItemValueTypes(kind);
         if (valueTypes.Length > 0)
         {
-            CountByItemValue(context, related, kind, relatedItemKinds, valueTypes, nameItems, result);
+            CountByItemValue(context, new ItemValueCountScope(related, kind, relatedItemKinds, valueTypes), nameItems, result);
         }
         else if (kind == BaseItemKind.Person)
         {
@@ -194,10 +202,7 @@ public class ItemCountService : IItemCountService
 
     private void CountByItemValue(
         JellyfinDbContext context,
-        IQueryable<BaseItemEntity> related,
-        BaseItemKind kind,
-        BaseItemKind[] relatedItemKinds,
-        ItemValueType[] valueTypes,
+        ItemValueCountScope scope,
         NameItem[] nameItems,
         Dictionary<Guid, ItemCounts> result)
     {
@@ -213,9 +218,9 @@ public class ItemCountService : IItemCountService
         }
 
         var grouped = context.ItemValuesMap.AsNoTracking()
-            .Where(ivm => valueTypes.Contains(ivm.ItemValue.Type))
+            .Where(ivm => scope.ValueTypes.Contains(ivm.ItemValue.Type))
             .WhereOneOrMany(cleanNames, ivm => ivm.ItemValue.CleanValue)
-            .Join(related, ivm => ivm.ItemId, e => e.Id, (ivm, e) => new { ivm.ItemValue.CleanValue, e.Type, e.Id })
+            .Join(scope.Related, ivm => ivm.ItemId, e => e.Id, (ivm, e) => new { ivm.ItemValue.CleanValue, e.Type, e.Id })
             .GroupBy(x => new { x.CleanValue, x.Type })
             .Select(g => new { g.Key.CleanValue, g.Key.Type, Count = g.Select(x => x.Id).Distinct().Count() })
             .ToArray();
@@ -225,32 +230,12 @@ public class ItemCountService : IItemCountService
             .ToDictionary(g => g.Key, g => g.Select(x => (x.Type, x.Count)).ToArray(), StringComparer.Ordinal);
 
         var seriesTypeName = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Series];
-        var episodeRollUp = RollsUpEpisodes(kind, relatedItemKinds)
+        var episodeRollUp = RollsUpEpisodes(scope.Kind, scope.RelatedItemKinds)
                 && Array.Exists(grouped, g => string.Equals(g.Type, seriesTypeName, StringComparison.Ordinal))
-            ? CountEpisodesOfTaggedSeriesByCleanName(context, related, valueTypes, cleanNames)
+            ? CountEpisodesOfTaggedSeriesByCleanName(context, scope.Related, scope.ValueTypes, cleanNames)
             : null;
 
-        foreach (var nameItem in nameItems)
-        {
-            if (nameItem.CleanName is null || !byCleanName.TryGetValue(nameItem.CleanName, out var counts))
-            {
-                continue;
-            }
-
-            var itemCounts = ItemCountBuilder.Build(_itemTypeLookup, counts);
-
-            if (episodeRollUp is not null)
-            {
-                var rollUp = episodeRollUp.GetValueOrDefault(nameItem.CleanName);
-
-                // Episodes of a tagged series count towards it even when untagged themselves, and
-                // a tagged episode of a tagged series must not be counted a second time.
-                var directEpisodeCount = itemCounts.EpisodeCount - rollUp.TaggedEpisodesOfTaggedSeries;
-                ItemCountBuilder.SetEpisodeCount(itemCounts, rollUp.EpisodesOfTaggedSeries + directEpisodeCount);
-            }
-
-            result[nameItem.Id] = itemCounts;
-        }
+        ApplyItemValueCounts(nameItems, byCleanName, episodeRollUp, result);
     }
 
     private void CountByPersonName(
@@ -286,15 +271,7 @@ public class ItemCountService : IItemCountService
         NameItem[] nameItems,
         Dictionary<Guid, ItemCounts> result)
     {
-        var years = new List<int>();
-        foreach (var nameItem in nameItems)
-        {
-            if (int.TryParse(nameItem.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var year)
-                && !years.Contains(year))
-            {
-                years.Add(year);
-            }
-        }
+        var years = ParseProductionYears(nameItems);
 
         if (years.Count == 0)
         {
@@ -316,6 +293,21 @@ public class ItemCountService : IItemCountService
         ApplyYearCounts(nameItems, byYear, result);
     }
 
+    private static List<int> ParseProductionYears(NameItem[] nameItems)
+    {
+        var years = new List<int>();
+        foreach (var nameItem in nameItems)
+        {
+            if (int.TryParse(nameItem.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var year)
+                && !years.Contains(year))
+            {
+                years.Add(year);
+            }
+        }
+
+        return years;
+    }
+
     private void ApplyYearCounts(NameItem[] nameItems, Dictionary<int, (string Type, int Count)[]> byYear, Dictionary<Guid, ItemCounts> result)
     {
         foreach (var nameItem in nameItems)
@@ -325,6 +317,31 @@ public class ItemCountService : IItemCountService
             {
                 result[nameItem.Id] = ItemCountBuilder.Build(_itemTypeLookup, counts);
             }
+        }
+    }
+
+    private void ApplyItemValueCounts(NameItem[] nameItems, Dictionary<string, (string Type, int Count)[]> byCleanName, Dictionary<string, (int EpisodesOfTaggedSeries, int TaggedEpisodesOfTaggedSeries)>? episodeRollUp, Dictionary<Guid, ItemCounts> result)
+    {
+        foreach (var nameItem in nameItems)
+        {
+            if (nameItem.CleanName is null || !byCleanName.TryGetValue(nameItem.CleanName, out var counts))
+            {
+                continue;
+            }
+
+            var itemCounts = ItemCountBuilder.Build(_itemTypeLookup, counts);
+
+            if (episodeRollUp is not null)
+            {
+                var rollUp = episodeRollUp.GetValueOrDefault(nameItem.CleanName);
+
+                // Episodes of a tagged series count towards it even when untagged themselves, and
+                // a tagged episode of a tagged series must not be counted a second time.
+                var directEpisodeCount = itemCounts.EpisodeCount - rollUp.TaggedEpisodesOfTaggedSeries;
+                ItemCountBuilder.SetEpisodeCount(itemCounts, rollUp.EpisodesOfTaggedSeries + directEpisodeCount);
+            }
+
+            result[nameItem.Id] = itemCounts;
         }
     }
 
@@ -488,17 +505,7 @@ public class ItemCountService : IItemCountService
 
         var includeVirtual = user is null || user.DisplayMissingEpisodes;
 
-        var accessibleItems = dbContext.BaseItems.AsNoTracking();
-        if (user is null)
-        {
-            // Access filtering is what would otherwise drop an alternate version, and a child count
-            // must not report a title twice just because no user was passed in.
-            accessibleItems = accessibleItems.Where(DescendantQueryHelper.IsDistinctLibraryItem);
-        }
-        else
-        {
-            accessibleItems = _queryHelpers.ApplyAccessFiltering(dbContext, accessibleItems, new InternalItemsQuery(user));
-        }
+        var accessibleItems = GetAccessibleItems(dbContext, user);
 
         var hierarchicalCounts = accessibleItems
             .Where(b => b.ParentId.HasValue && !b.SeasonId.HasValue && (includeVirtual || !b.IsVirtualItem))
@@ -527,18 +534,41 @@ public class ItemCountService : IItemCountService
 
         var mergedChildCounts = GetMergedChildCounts(dbContext, accessibleItems, parentIdsArray, includeVirtual);
 
+        var sources = new ChildCountSources(mergedChildCounts, hierarchicalCounts, seasonCounts, linkedCounts);
+        return CombineChildCounts(parentIds, sources);
+    }
+
+    private IQueryable<BaseItemEntity> GetAccessibleItems(JellyfinDbContext dbContext, User? user)
+    {
+        var accessibleItems = dbContext.BaseItems.AsNoTracking();
+        if (user is null)
+        {
+            // Access filtering is what would otherwise drop an alternate version, and a child count
+            // must not report a title twice just because no user was passed in.
+            accessibleItems = accessibleItems.Where(DescendantQueryHelper.IsDistinctLibraryItem);
+        }
+        else
+        {
+            accessibleItems = _queryHelpers.ApplyAccessFiltering(dbContext, accessibleItems, new InternalItemsQuery(user));
+        }
+
+        return accessibleItems;
+    }
+
+    private static Dictionary<Guid, int> CombineChildCounts(IReadOnlyList<Guid> parentIds, ChildCountSources sources)
+    {
         var result = new Dictionary<Guid, int>();
         foreach (var parentId in parentIds)
         {
-            if (mergedChildCounts.TryGetValue(parentId, out var mergedCount))
+            if (sources.MergedChildCounts.TryGetValue(parentId, out var mergedCount))
             {
                 result[parentId] = mergedCount;
                 continue;
             }
 
-            var hierarchicalCount = hierarchicalCounts.GetValueOrDefault(parentId, 0)
-                + seasonCounts.GetValueOrDefault(parentId, 0);
-            var linkedCount = linkedCounts.GetValueOrDefault(parentId, 0);
+            var hierarchicalCount = sources.HierarchicalCounts.GetValueOrDefault(parentId, 0)
+                + sources.SeasonCounts.GetValueOrDefault(parentId, 0);
+            var linkedCount = sources.LinkedCounts.GetValueOrDefault(parentId, 0);
 
             result[parentId] = linkedCount > 0 ? linkedCount : hierarchicalCount;
         }
@@ -580,22 +610,7 @@ public class ItemCountService : IItemCountService
                     ? b.Id.ToString("N", CultureInfo.InvariantCulture)
                     : b.PresentationUniqueKey).ToArray());
 
-        var result = new Dictionary<Guid, int>();
-        foreach (var (parentId, members) in mergedGroups)
-        {
-            var childKeys = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var member in members)
-            {
-                if (children.TryGetValue(member, out var keys))
-                {
-                    childKeys.UnionWith(keys);
-                }
-            }
-
-            result[parentId] = childKeys.Count;
-        }
-
-        return result;
+        return CountMergedChildKeys(mergedGroups, children);
     }
 
     /// <inheritdoc/>
@@ -617,6 +632,33 @@ public class ItemCountService : IItemCountService
         var groups = GetPresentationKeyGroups(dbContext, folderIds);
         var folderIdsArray = groups.Values.SelectMany(members => members).Distinct().ToArray();
 
+        var countsByFolder = CountLeavesByFolder(dbContext, filter, userId, folderIdsArray);
+
+        return SumCountsByGroup(groups, countsByFolder);
+    }
+
+    private static Dictionary<Guid, int> CountMergedChildKeys(KeyValuePair<Guid, List<Guid>>[] mergedGroups, Dictionary<Guid, string[]> children)
+    {
+        var result = new Dictionary<Guid, int>();
+        foreach (var (parentId, members) in mergedGroups)
+        {
+            var childKeys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var member in members)
+            {
+                if (children.TryGetValue(member, out var keys))
+                {
+                    childKeys.UnionWith(keys);
+                }
+            }
+
+            result[parentId] = childKeys.Count;
+        }
+
+        return result;
+    }
+
+    private Dictionary<Guid, (int Played, int Total)> CountLeavesByFolder(JellyfinDbContext dbContext, InternalItemsQuery filter, Guid userId, Guid[] folderIdsArray)
+    {
         var leafItems = dbContext.BaseItems
             .Where(DescendantQueryHelper.IsCountableLeaf);
         leafItems = _queryHelpers.ApplyAccessFiltering(dbContext, leafItems, filter);
@@ -670,6 +712,11 @@ public class ItemCountService : IItemCountService
             })
             .ToDictionary(x => x.FolderId, x => (x.Played, x.Total));
 
+        return countsByFolder;
+    }
+
+    private static Dictionary<Guid, (int Played, int Total)> SumCountsByGroup(Dictionary<Guid, List<Guid>> groups, Dictionary<Guid, (int Played, int Total)> countsByFolder)
+    {
         var results = new Dictionary<Guid, (int Played, int Total)>();
         foreach (var (folderId, members) in groups)
         {
@@ -752,6 +799,10 @@ public class ItemCountService : IItemCountService
 
         return result is null ? (0, 0) : (result.Played, result.Total);
     }
+
+    private readonly record struct ItemValueCountScope(IQueryable<BaseItemEntity> Related, BaseItemKind Kind, BaseItemKind[] RelatedItemKinds, ItemValueType[] ValueTypes);
+
+    private readonly record struct ChildCountSources(Dictionary<Guid, int> MergedChildCounts, Dictionary<Guid, int> HierarchicalCounts, Dictionary<Guid, int> SeasonCounts, Dictionary<Guid, int> LinkedCounts);
 
     /// <summary>
     /// A by-name item, reduced to the three columns the counting keys off.

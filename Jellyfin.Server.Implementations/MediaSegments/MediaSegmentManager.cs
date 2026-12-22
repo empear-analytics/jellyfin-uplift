@@ -25,7 +25,7 @@ namespace Jellyfin.Server.Implementations.MediaSegments;
 /// <summary>
 /// Manages media segments retrieval and storage.
 /// </summary>
-public partial class MediaSegmentManager : IMediaSegmentManager
+public class MediaSegmentManager : IMediaSegmentManager
 {
     private readonly ILogger<MediaSegmentManager> _logger;
     private readonly IDbContextFactory<JellyfinDbContext> _dbProvider;
@@ -82,7 +82,7 @@ public partial class MediaSegmentManager : IMediaSegmentManager
                     continue;
                 }
 
-                var existingSegments = GetExistingSegments(db, baseItem, provider, forceOverwrite);
+                var existingSegments = GetExistingSegments(db, baseItem, provider.Name, forceOverwrite);
 
                 var requestItem = new MediaSegmentGenerationRequest()
                 {
@@ -95,43 +95,18 @@ public partial class MediaSegmentManager : IMediaSegmentManager
                     var segments = await provider.GetMediaSegments(requestItem, cancellationToken)
                         .ConfigureAwait(false);
 
-                    if (!forceOverwrite)
+                    var run = new ProviderRun(baseItem, provider, requestItem, existingSegments, forceOverwrite, segments);
+                    if (await SkipUnmodifiedSegmentsAsync(run, cancellationToken).ConfigureAwait(false))
                     {
-                        var existingSegmentsList = existingSegments.ToArray(); // Cannot use requestItem's list, as the provider might tamper with its items.
-                        if (segments.Count == requestItem.ExistingSegments.Count && segments.All(e => existingSegmentsList.Any(f =>
-                        {
-                            return
-                                e.StartTicks == f.StartTicks &&
-                                e.EndTicks == f.EndTicks &&
-                                e.Type == f.Type;
-                        })))
-                        {
-                            _logger.LogDebug("Media Segment provider {ProviderName} did not modify any segments for {MediaPath}", provider.Name, baseItem.Path);
-                            continue;
-                        }
-
-                        // delete existing media segments that were re-generated.
-                        await existingSegments.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-                    }
-
-                    if (segments.Count == 0 && !requestItem.ExistingSegments.Any())
-                    {
-                        _logger.LogDebug("Media Segment provider {ProviderName} did not find any segments for {MediaPath}", provider.Name, baseItem.Path);
-                        continue;
-                    }
-                    else if (segments.Count == 0 && requestItem.ExistingSegments.Any())
-                    {
-                        _logger.LogDebug("Media Segment provider {ProviderName} deleted all segments for {MediaPath}", provider.Name, baseItem.Path);
                         continue;
                     }
 
-                    _logger.LogInformation("Media Segment provider {ProviderName} found {CountSegments} for {MediaPath}", provider.Name, segments.Count, baseItem.Path);
-                    var providerId = GetProviderId(provider.Name);
-                    foreach (var segment in segments)
+                    if (IsEmptySegmentResult(segments, requestItem, provider, baseItem))
                     {
-                        segment.ItemId = baseItem.Id;
-                        await CreateSegmentAsync(segment, providerId).ConfigureAwait(false);
+                        continue;
                     }
+
+                    await CreateProviderSegmentsAsync(segments, provider, baseItem).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -148,6 +123,84 @@ public partial class MediaSegmentManager : IMediaSegmentManager
                 }
             }
         }
+    }
+
+    private async Task CreateProviderSegmentsAsync(IReadOnlyList<MediaSegmentDto> segments, IMediaSegmentProvider provider, BaseItem baseItem)
+    {
+        _logger.LogInformation("Media Segment provider {ProviderName} found {CountSegments} for {MediaPath}", provider.Name, segments.Count, baseItem.Path);
+        var providerId = GetProviderId(provider.Name);
+        foreach (var segment in segments)
+        {
+            segment.ItemId = baseItem.Id;
+            await CreateSegmentAsync(segment, providerId).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<bool> SkipUnmodifiedSegmentsAsync(ProviderRun run, CancellationToken cancellationToken)
+    {
+        if (!run.ForceOverwrite)
+        {
+            var existingSegmentsList = run.ExistingSegments.ToArray(); // Cannot use requestItem's list, as the provider might tamper with its items.
+            if (run.Segments.Count == run.RequestItem.ExistingSegments.Count && run.Segments.All(e => existingSegmentsList.Any(f =>
+            {
+                return
+                    e.StartTicks == f.StartTicks &&
+                    e.EndTicks == f.EndTicks &&
+                    e.Type == f.Type;
+            })))
+            {
+                _logger.LogDebug("Media Segment provider {ProviderName} did not modify any segments for {MediaPath}", run.Provider.Name, run.BaseItem.Path);
+                return true;
+            }
+
+            // delete existing media segments that were re-generated.
+            await run.ExistingSegments.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return false;
+    }
+
+    private bool IsEmptySegmentResult(IReadOnlyList<MediaSegmentDto> segments, MediaSegmentGenerationRequest requestItem, IMediaSegmentProvider provider, BaseItem baseItem)
+    {
+        if (segments.Count == 0 && !requestItem.ExistingSegments.Any())
+        {
+            _logger.LogDebug("Media Segment provider {ProviderName} did not find any segments for {MediaPath}", provider.Name, baseItem.Path);
+            return true;
+        }
+        else if (segments.Count == 0 && requestItem.ExistingSegments.Any())
+        {
+            _logger.LogDebug("Media Segment provider {ProviderName} deleted all segments for {MediaPath}", provider.Name, baseItem.Path);
+            return true;
+        }
+
+        return false;
+    }
+
+    private List<IMediaSegmentProvider> GetEnabledProviders(LibraryOptions libraryOptions)
+    {
+        return _segmentProviders
+            .Where(e => !libraryOptions.DisabledMediaSegmentProviders.Contains(e.Name, StringComparer.OrdinalIgnoreCase))
+            .OrderBy(i =>
+                {
+                    var index = libraryOptions.MediaSegmentProviderOrder.IndexOf(i.Name);
+                    return index == -1 ? int.MaxValue : index;
+                })
+            .ToList();
+    }
+
+    private IQueryable<MediaSegment> GetExistingSegments(JellyfinDbContext db, BaseItem baseItem, string providerName, bool forceOverwrite)
+    {
+        IQueryable<MediaSegment> existingSegments;
+        if (forceOverwrite)
+        {
+            existingSegments = Array.Empty<MediaSegment>().AsQueryable();
+        }
+        else
+        {
+            existingSegments = db.MediaSegments.Where(e => e.ItemId.Equals(baseItem.Id) && e.SegmentProviderId == GetProviderId(providerName));
+        }
+
+        return existingSegments;
     }
 
     /// <inheritdoc />
@@ -294,4 +347,6 @@ public partial class MediaSegmentManager : IMediaSegmentManager
         => name.ToLowerInvariant()
             .GetMD5()
             .ToString("N", CultureInfo.InvariantCulture);
+
+    private readonly record struct ProviderRun(BaseItem BaseItem, IMediaSegmentProvider Provider, MediaSegmentGenerationRequest RequestItem, IQueryable<MediaSegment> ExistingSegments, bool ForceOverwrite, IReadOnlyList<MediaSegmentDto> Segments);
 }

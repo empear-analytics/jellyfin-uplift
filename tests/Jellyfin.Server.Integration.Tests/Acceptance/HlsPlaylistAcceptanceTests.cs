@@ -19,6 +19,7 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// and <see cref="RecordingTranscodeManager"/> records it instead of starting ffmpeg; the server's
 /// root folder is masked in it. Set JELLYFIN_ACCEPTANCE_RECORD=1 to (re)record.
 /// </remarks>
+[TestCaseOrderer(typeof(OrdinalTestCaseOrderer))]
 public sealed class HlsPlaylistAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {
     private readonly AcceptanceApplicationFactory _factory;

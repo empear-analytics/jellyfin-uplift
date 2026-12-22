@@ -1,0 +1,11 @@
+-- the stream ends
+needs closing, live stream on the source only: CloseLiveStream(live-1)
+needs closing, live stream on the source, blank on the request: CloseLiveStream(live-2)
+needs closing, live stream on the source and on the request: nothing
+needs closing, no live stream on the source: nothing
+needs closing, blank live stream on the source: nothing
+needs no closing, live stream on the source only: nothing
+needs closing, ended twice: CloseLiveStream(live-5)
+-- a transcode's progress
+progress: ReportTranscodingProgress(null, the stream state, 00:00:42, 23.976, 12.5, 1048576, 4000000)
+progress without values: ReportTranscodingProgress(null, the stream state, null, null, null, null, null)

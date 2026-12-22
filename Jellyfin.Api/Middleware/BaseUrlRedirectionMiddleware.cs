@@ -45,15 +45,10 @@ public class BaseUrlRedirectionMiddleware
         var localPath = httpContext.Request.Path.ToString();
         var baseUrlPrefix = serverConfigurationManager.GetNetworkConfiguration().BaseUrl;
 
-        if (string.IsNullOrEmpty(localPath)
-            || string.Equals(localPath, baseUrlPrefix, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(localPath, baseUrlPrefix + "/", StringComparison.OrdinalIgnoreCase)
-            || !localPath.StartsWith(baseUrlPrefix, StringComparison.OrdinalIgnoreCase)
-           )
+        if (IsOutsideBaseUrl(localPath, baseUrlPrefix))
         {
             // Redirect health endpoint
-            if (string.Equals(localPath, "/health", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(localPath, "/health/", StringComparison.OrdinalIgnoreCase))
+            if (IsHealthPath(localPath))
             {
                 _logger.LogDebug("Redirecting /health check");
                 httpContext.Response.Redirect(baseUrlPrefix + "/health");
@@ -74,5 +69,19 @@ public class BaseUrlRedirectionMiddleware
         }
 
         await _next(httpContext).ConfigureAwait(false);
+    }
+
+    private static bool IsOutsideBaseUrl(string localPath, string baseUrlPrefix)
+    {
+        return string.IsNullOrEmpty(localPath)
+            || string.Equals(localPath, baseUrlPrefix, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(localPath, baseUrlPrefix + "/", StringComparison.OrdinalIgnoreCase)
+            || !localPath.StartsWith(baseUrlPrefix, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsHealthPath(string localPath)
+    {
+        return string.Equals(localPath, "/health", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(localPath, "/health/", StringComparison.OrdinalIgnoreCase);
     }
 }

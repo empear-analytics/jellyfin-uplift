@@ -1,0 +1,26 @@
+books: Folder "books", year -, in the library
+books/Chapters Book: Folder "Chapters Book", year -, in books
+books/Chapters Book/Chapter 1.mp3: AudioBook "Chapter 1", year -, in books/Chapters Book
+books/Chapters Book/Chapter 2.mp3: AudioBook "Chapter 2", year -, in books/Chapters Book
+books/Dated Folder Book (1999)/Dated Folder Book (1999).mp3: AudioBook "Dated Folder Book (1999)", year 1999, in books
+books/Extras Book: Folder "Extras Book", year -, in books
+books/Extras Book/Extras Book.mp3: AudioBook "Extras Book", year -, in books/Extras Book
+books/Extras Book/interview.mp3: AudioBook "interview", year -, in books/Extras Book
+books/Folder Book/Folder Book.mp3: AudioBook "Folder Book", year -, in books
+books/Loose Book (2001).mp3: AudioBook "Loose Book (2001)", year -, in books
+books/Loose Two.m4b: AudioBook "Loose Two", year -, in books
+books/Nested: Folder "Nested", year -, in books
+books/Nested/Inner Book/Inner Book.mp3: AudioBook "Inner Book", year -, in books/Nested
+books/Shelf: Folder "Shelf", year -, in books
+books/Shelf/Book A.mp3: AudioBook "Book A", year -, in books/Shelf
+books/Shelf/Book B.mp3: AudioBook "Book B", year -, in books/Shelf
+books/Two Part Book part1.mp3: AudioBook "Two Part Book part1", year -, in books
+books/Two Part Book part2.mp3: AudioBook "Two Part Book part2", year -, in books
+books/Versions Book: Folder "Versions Book", year -, in books
+books/Versions Book/Versions Book.m4b: AudioBook "Versions Book", year -, in books/Versions Book
+books/Versions Book/Versions Book.mp3: AudioBook "Versions Book", year -, in books/Versions Book
+mixed: Folder "mixed", year -, in the library
+mixed/Album Folder: Folder "Album Folder", year -, in mixed
+mixed/Album Folder/track.flac: Audio "track", year -, in mixed/Album Folder
+mixed/film.mkv: Movie "film", year -, in mixed
+mixed/song.mp3: Audio "song", year -, in mixed

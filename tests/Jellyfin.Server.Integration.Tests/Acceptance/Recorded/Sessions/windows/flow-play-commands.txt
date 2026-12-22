@@ -1,0 +1,393 @@
+-- as administrator
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Pat",
+  "ServerId": "<id1>",
+  "Id": "<id2>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+-- as Pat
+POST /Sessions/Capabilities?playableMediaTypes=Audio,Video&supportedCommands=DisplayMessage,SetVolume,SetAudioStreamIndex,ToggleMute&supportsMediaControl=true -> 204 NoContent [-]
+(empty)
+-- as administrator
+POST /Playlists -> 200 OK [application/json]
+{
+  "Id": "<id3>"
+}
+-- play a movie
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id5> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id5>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- play two movies
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id5>,<id7> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id5>",
+    "<id7>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- play the series
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id8> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- play an episode
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id9> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id9>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- play the album
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id10> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id11>",
+    "<id12>",
+    "<id13>",
+    "<id14>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- play the artist
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id15> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id11>",
+    "<id12>",
+    "<id13>",
+    "<id14>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- play a track
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id11> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id11>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- play the movie library
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id16> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id5>",
+    "<id7>",
+    "<id17>",
+    "<id18>",
+    "<id19>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- play the music library
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id20> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id11>",
+    "<id12>",
+    "<id13>",
+    "<id14>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- play a playlist
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id3> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id5>",
+    "<id11>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- play an unknown item
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id21> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+-- the other play commands, and the options of a command
+POST /Sessions/<id4>/Playing?playCommand=PlayNext&itemIds=<id10> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id11>",
+    "<id12>",
+    "<id13>",
+    "<id14>"
+  ],
+  "PlayCommand": "PlayNext",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing?playCommand=PlayLast&itemIds=<id10> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id11>",
+    "<id12>",
+    "<id13>",
+    "<id14>"
+  ],
+  "PlayCommand": "PlayLast",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing?playCommand=PlayInstantMix&itemIds=<id10> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id13>",
+    "<id12>",
+    "<id11>",
+    "<id14>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing?playCommand=PlayShuffle&itemIds=<id10> -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id13>",
+    "<id12>",
+    "<id11>",
+    "<id14>"
+  ],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id5>&startPositionTicks=50000000&mediaSourceId=<id5>&audioStreamIndex=1&subtitleStreamIndex=2&startIndex=0 -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [
+    "<id5>"
+  ],
+  "StartPositionTicks": 50000000,
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>",
+  "SubtitleStreamIndex": 2,
+  "AudioStreamIndex": 1,
+  "MediaSourceId": "<id5>",
+  "StartIndex": 0
+}
+POST /Sessions/<id4>/Playing?playCommand=PlayNow&itemIds=<id8>&startIndex=1 -> 204 NoContent [-]
+(empty)
+  => Pat: Play
+{
+  "ItemIds": [],
+  "PlayCommand": "PlayNow",
+  "ControllingUserId": "<id6>",
+  "StartIndex": 1
+}
+-- playstate and general commands
+POST /Sessions/<id4>/Playing/Stop -> 204 NoContent [-]
+(empty)
+  => Pat: Playstate
+{
+  "Command": "Stop",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing/Pause -> 204 NoContent [-]
+(empty)
+  => Pat: Playstate
+{
+  "Command": "Pause",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing/Unpause -> 204 NoContent [-]
+(empty)
+  => Pat: Playstate
+{
+  "Command": "Unpause",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing/NextTrack -> 204 NoContent [-]
+(empty)
+  => Pat: Playstate
+{
+  "Command": "NextTrack",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing/PreviousTrack -> 204 NoContent [-]
+(empty)
+  => Pat: Playstate
+{
+  "Command": "PreviousTrack",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing/Rewind -> 204 NoContent [-]
+(empty)
+  => Pat: Playstate
+{
+  "Command": "Rewind",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing/FastForward -> 204 NoContent [-]
+(empty)
+  => Pat: Playstate
+{
+  "Command": "FastForward",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing/PlayPause -> 204 NoContent [-]
+(empty)
+  => Pat: Playstate
+{
+  "Command": "PlayPause",
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Playing/Seek?seekPositionTicks=120000000 -> 204 NoContent [-]
+(empty)
+  => Pat: Playstate
+{
+  "Command": "Seek",
+  "SeekPositionTicks": 120000000,
+  "ControllingUserId": "<id6>"
+}
+POST /Sessions/<id4>/Message -> 204 NoContent [-]
+(empty)
+  => Pat: GeneralCommand
+{
+  "Name": "DisplayMessage",
+  "ControllingUserId": "<id22>",
+  "Arguments": {
+    "Header": "Hello",
+    "Text": "From the admin",
+    "TimeoutMs": "5000"
+  }
+}
+POST /Sessions/<id4>/Command -> 204 NoContent [-]
+(empty)
+  => Pat: GeneralCommand
+{
+  "Name": "SetVolume",
+  "ControllingUserId": "<id6>",
+  "Arguments": {
+    "Volume": "40"
+  }
+}
+POST /Sessions/<id4>/Command/ToggleMute -> 204 NoContent [-]
+(empty)
+  => Pat: GeneralCommand
+{
+  "Name": "ToggleMute",
+  "ControllingUserId": "<id6>",
+  "Arguments": {}
+}
+POST /Sessions/<id4>/System/GoHome -> 204 NoContent [-]
+(empty)
+  => Pat: GeneralCommand
+{
+  "Name": "GoHome",
+  "ControllingUserId": "<id6>",
+  "Arguments": {}
+}

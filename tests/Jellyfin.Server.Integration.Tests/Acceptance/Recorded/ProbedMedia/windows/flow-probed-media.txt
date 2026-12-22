@@ -1,0 +1,43 @@
+-- movies/Hdr Movie (2020)/Hdr Movie (2020).mp4
+name "Hdr Movie (2020)", type Movie, run time 1200000000, year 2020, premiere -, size 3840x2160
+overview "-", genres [], people []
+artists [], album artist -, album -, track -, disc -, normalization -
+provider ids 
+source: container mp4, size 14, bitrate 40000000, video type VideoFile
+  stream 0: Type=Video, Codec=hevc, Profile=Main 10, DisplayTitle=4K HEVC Dolby Vision Profile 8.1 (HDR10), Width=3840, Height=2160, BitDepth=10, VideoRange=HDR, VideoRangeType=DOVIWithHDR10, ColorSpace=bt2020nc, BitRate=34400000, IsDefault=true, IsForced=false, IsHearingImpaired=false, IsInterlaced=true, Level=153, AspectRatio=16:9, RealFrameRate=25, DvProfile=8, Rotation=-90, IsExternal=false
+  stream 1: Type=Audio, Codec=truehd, Language=und, DisplayTitle=TRUEHD - 7.1 - Default, BitDepth=24, VideoRange=Unknown, VideoRangeType=Unknown, Channels=8, ChannelLayout=7.1, SampleRate=48000, BitRate=5600000, IsDefault=true, IsForced=false, IsHearingImpaired=false, IsInterlaced=false, IsExternal=false
+-- movies/Probed Movie (2011)/Probed Movie (2011).mkv
+name "Probed Movie (2011)", type Movie, run time 54002500000, year 2011, premiere <time>, size 1920x1080
+overview "An overview from the container", genres [Drama, Thriller], people []
+artists [], album artist -, album -, track -, disc -, normalization -
+provider ids 
+source: container mkv, size 14, bitrate 8600000, video type VideoFile
+  stream 0: Type=Video, Codec=h264, Profile=High, Language=eng, Title=Main video, DisplayTitle=Main video - 1080p - H264 - SDR, Width=1920, Height=1080, BitDepth=8, VideoRange=SDR, VideoRangeType=SDR, ColorSpace=bt709, BitRate=8000000, IsDefault=true, IsForced=false, IsHearingImpaired=false, IsInterlaced=false, IsAVC=true, RefFrames=4, Level=41, AspectRatio=16:9, RealFrameRate=23.976025, IsExternal=false
+  stream 1: Type=Audio, Codec=aac, Profile=LC, Language=eng, Title=Surround, DisplayTitle=Surround - English - AAC - 5.1 - Default, VideoRange=Unknown, VideoRangeType=Unknown, Channels=6, ChannelLayout=5.1, SampleRate=48000, BitRate=384000, IsDefault=true, IsForced=false, IsHearingImpaired=false, IsInterlaced=false, IsExternal=false
+  stream 2: Type=Audio, Codec=ac3, Language=swe, Title=Commentary, DisplayTitle=Commentary - Swedish - Dolby Digital - Stereo, VideoRange=Unknown, VideoRangeType=Unknown, Channels=2, ChannelLayout=stereo, SampleRate=48000, BitRate=192000, IsDefault=false, IsForced=false, IsHearingImpaired=false, IsInterlaced=false, IsExternal=false
+  stream 3: Type=Subtitle, Codec=subrip, Language=eng, Title=Forced, DisplayTitle=Forced - English - SUBRIP, VideoRange=Unknown, VideoRangeType=Unknown, IsDefault=false, IsForced=true, IsHearingImpaired=false, IsInterlaced=false, IsExternal=false
+  stream 4: Type=Subtitle, Codec=PGSSUB, Language=deu, DisplayTitle=German - Hearing Impaired - PGSSUB, VideoRange=Unknown, VideoRangeType=Unknown, IsDefault=false, IsForced=false, IsHearingImpaired=true, IsInterlaced=false, IsExternal=false
+  stream 5: Type=EmbeddedImage, Codec=mjpeg, Width=600, Height=900, VideoRange=Unknown, VideoRangeType=Unknown, IsDefault=false, IsForced=false, IsHearingImpaired=false, IsInterlaced=false, IsExternal=false
+  chapter Opening at 0
+  chapter Chapter 2 at 300000000
+-- movies/Unreadable (2001)/Unreadable (2001).mkv
+name "Unreadable (2001)", type Movie, run time -, year 2001, premiere -, size -x-
+overview "-", genres [], people []
+artists [], album artist -, album -, track -, disc -, normalization -
+provider ids 
+source: container mkv, size 14, bitrate -, video type VideoFile
+-- music/Probe Artist/Probe Album/03 - song.flac
+name "Probed Song", type Audio, run time 2455000000, year 2019, premiere <time>, size -x-
+overview "-", genres [], people []
+artists [], album artist -, album Probe Album, track 3, disc 1, normalization -
+provider ids 
+source: container flac, size 14, bitrate 1300000, video type -
+  stream 0: Type=Audio, Codec=flac, DisplayTitle=FLAC - Stereo, BitDepth=24, VideoRange=Unknown, VideoRangeType=Unknown, Channels=2, ChannelLayout=stereo, SampleRate=96000, BitRate=1300000, IsDefault=false, IsForced=false, IsHearingImpaired=false, IsInterlaced=false, IsExternal=false
+  stream 1: Type=EmbeddedImage, Codec=png, Width=500, Height=500, VideoRange=Unknown, VideoRangeType=Unknown, IsDefault=false, IsForced=false, IsHearingImpaired=false, IsInterlaced=false, IsExternal=false
+-- music/Speaker/Talks/07 - talk.mp3
+name "Probed Talk", type Audio, run time 610000000, year 2001, premiere <time>, size -x-
+overview "-", genres [], people []
+artists [], album artist -, album Talks, track 7, disc -, normalization -
+provider ids 
+source: container mp3, size 14, bitrate 128000, video type -
+  stream 0: Type=Audio, Codec=mp3, DisplayTitle=MP3 - Mono, VideoRange=Unknown, VideoRangeType=Unknown, Channels=1, ChannelLayout=mono, SampleRate=44100, BitRate=128000, IsDefault=false, IsForced=false, IsHearingImpaired=false, IsInterlaced=false, IsExternal=false

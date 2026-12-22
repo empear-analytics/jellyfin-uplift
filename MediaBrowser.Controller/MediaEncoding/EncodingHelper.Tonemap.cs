@@ -135,7 +135,7 @@ namespace MediaBrowser.Controller.MediaEncoding
                 parts.RequestedMaxHeight);
 
             var isFormatFixed = !string.IsNullOrEmpty(parts.VideoFormat);
-            var isSizeFixed = IsOutputSizeChanged(parts.VideoWidth, parts.VideoHeight, outWidth, outHeight);
+            var isSizeFixed = IsOutputSizeChanged(new Dimensions(parts.VideoWidth, parts.VideoHeight), new Dimensions(outWidth, outHeight));
 
             var sizeArg = isSizeFixed ? (":w=" + outWidth.Value + ":h=" + outHeight.Value) : string.Empty;
             var formatArg = isFormatFixed ? (":format=" + parts.VideoFormat) : string.Empty;

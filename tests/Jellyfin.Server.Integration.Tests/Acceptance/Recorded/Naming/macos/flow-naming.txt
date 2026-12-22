@@ -1,0 +1,133 @@
+Show A seasons: 14
+  Season | 2 (1999) 3 | season - | index - | Show A/2 (1999) 3
+  Season | Disc 1 | season - | index - | Show A/Disc 1
+  Season | Season 1 | season - | index 1 | Show A/1
+  Season | Season 10 | season - | index 10 | Show A/Series 10
+  Season | Season 2 | season - | index 2 | Show A/02
+  Season | Season 2020 | season - | index 2020 | Show A/Season 2020
+  Season | Season 3 | season - | index 3 | Show A/Season 3 (2010)
+  Season | Season 4 | season - | index 4 | Show A/Season 4 [Remastered]
+  Season | Season 5 | season - | index 5 | Show A/S05
+  Season | Season 6 | season - | index 6 | Show A/Staffel 6
+  Season | Season 7 | season - | index 7 | Show A/Saison 7
+  Season | Season 8 | season - | index 8 | Show A/Show A 08
+  Season | Season 9 | season - | index 9 | Show A/Season 09 Part 2
+  Season | Specials | season - | index 0 | Show A/Specials
+Show A episodes: 14
+  Episode | Show A - Episode | season - | index - | Show A/02/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/1/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/2 (1999) 3/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/Disc 1/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/S05/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/Saison 7/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/Season 09 Part 2/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/Season 2020/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/Season 3 (2010)/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/Season 4 [Remastered]/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/Series 10/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/Show A 08/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/Specials/Show A - Episode.mkv
+  Episode | Show A - Episode | season - | index - | Show A/Staffel 6/Show A - Episode.mkv
+Show B in aired order: 9
+  Episode | Before Two Two | season 0 | index 1 | Show B/Specials/Show B S00E01.mkv
+  Episode | After One | season 0 | index 2 | Show B/Specials/Show B S00E02.mkv
+  Episode | Before Season Two | season 0 | index 3 | Show B/Specials/Show B S00E03.mkv
+  Episode | Unplaced | season 0 | index 4 | Show B/Specials/Show B S00E04.mkv
+  Episode | Before One One | season 0 | index 5 | Show B/Specials/Show B S00E05.mkv
+  Episode | One One | season 1 | index 1 | Show B/Season 1/Show B S01E01.mkv
+  Episode | One Two | season 1 | index 2 | Show B/Season 1/Show B S01E02.mkv
+  Episode | Two One | season 2 | index 1 | Show B/Season 2/Show B S02E01.mkv
+  Episode | Two Two | season 2 | index 2 | Show B/Season 2/Show B S02E02.mkv
+Show B in aired order, descending: 9
+  Episode | Two Two | season 2 | index 2 | Show B/Season 2/Show B S02E02.mkv
+  Episode | Two One | season 2 | index 1 | Show B/Season 2/Show B S02E01.mkv
+  Episode | One Two | season 1 | index 2 | Show B/Season 1/Show B S01E02.mkv
+  Episode | One One | season 1 | index 1 | Show B/Season 1/Show B S01E01.mkv
+  Episode | Before One One | season 0 | index 5 | Show B/Specials/Show B S00E05.mkv
+  Episode | Unplaced | season 0 | index 4 | Show B/Specials/Show B S00E04.mkv
+  Episode | Before Season Two | season 0 | index 3 | Show B/Specials/Show B S00E03.mkv
+  Episode | After One | season 0 | index 2 | Show B/Specials/Show B S00E02.mkv
+  Episode | Before Two Two | season 0 | index 1 | Show B/Specials/Show B S00E01.mkv
+Mixed Show seasons: 4
+  Season | Bonus | season - | index - | Mixed Show/Bonus
+  Season | Season 1 | season - | index 1 | Mixed Show/Season 1
+  Season | Season 2 | season - | index 2 | Mixed Show/Season 2 (2002)
+  Season | Season 3 | season - | index 3 | Mixed Show/3
+Mixed library: 10
+  Episode | Mixed Show S01E01 | season 1 | index 1 | Mixed Show/3/Mixed Show S01E01.mkv
+  Episode | Mixed Show S01E01 | season 1 | index 1 | Mixed Show/Bonus/Mixed Show S01E01.mkv
+  Episode | Mixed Show S01E01 | season 1 | index 1 | Mixed Show/Season 1/Mixed Show S01E01.mkv
+  Episode | Mixed Show S01E01 | season 1 | index 1 | Mixed Show/Season 2 (2002)/Mixed Show S01E01.mkv
+  Folder | naming-mixed-acceptance-host | season - | index - | .
+  Season | Bonus | season - | index - | Mixed Show/Bonus
+  Season | Season 1 | season - | index 1 | Mixed Show/Season 1
+  Season | Season 2 | season - | index 2 | Mixed Show/Season 2 (2002)
+  Season | Season 3 | season - | index 3 | Mixed Show/3
+  Series | Mixed Show | season - | index - | Mixed Show
+Audiobooks: 16
+  AudioBook | 01 Opening | season - | index - | Author/Mixed Book/01 Opening.mp3
+  AudioBook | 02 Middle | season - | index - | Author/Mixed Book/02 Middle.mp3
+  AudioBook | Bonus Interview | season - | index - | Author/Chapter Book/Bonus Interview.mp3
+  AudioBook | Chapter 1 | season - | index - | Author/Chapter Book/Chapter 1.mp3
+  AudioBook | Chapter 2 | season - | index - | Author/Chapter Book/Chapter 2.mp3
+  AudioBook | Notes | season - | index - | Author/Mixed Book/Notes.mp3
+  AudioBook | Other Notes | season - | index - | Author/Mixed Book/Other Notes.mp3
+  AudioBook | Part Book Part 1 | season - | index - | Author/Part Book/Part Book Part 1.mp3
+  AudioBook | Part Book Part 2 | season - | index - | Author/Part Book/Part Book Part 2.mp3
+  AudioBook | Part Book pt3 | season - | index - | Author/Part Book/Part Book pt3.mp3
+  AudioBook | Single Book | season - | index - | Author/Single Book/Single Book.mp3
+  AudioBook | Versions Book (2001) | season - | index - | Author/Versions Book (2001)/Versions Book (2001).m4b
+  AudioBook | Versions Book (2001) | season - | index - | Author/Versions Book (2001)/Versions Book (2001).mp3
+  AudioBook | Versions.Book | season - | index - | Author/Versions Book (2001)/Versions.Book.flac
+  AudioBook | audiobook | season - | index - | Author/Chapter Book/audiobook.mp3
+  AudioBook | ch03 | season - | index - | Author/Chapter Book/ch03.mp3
+Show B episodes: 9
+  Unplaced | season 0 | index 4
+  Before One One | season 0 | index 5
+  One One | season 1 | index 1
+  One Two | season 1 | index 2
+  After One | season 0 | index 2
+  Before Season Two | season 0 | index 3
+  Two One | season 2 | index 1
+  Before Two Two | season 0 | index 1
+  Two Two | season 2 | index 2
+Show B episodes in aired order: 9
+  Unplaced | season 0 | index 4
+  Before One One | season 0 | index 5
+  One One | season 1 | index 1
+  One Two | season 1 | index 2
+  After One | season 0 | index 2
+  Before Season Two | season 0 | index 3
+  Two One | season 2 | index 1
+  Before Two Two | season 0 | index 1
+  Two Two | season 2 | index 2
+Show B season 2: 4
+  Before Season Two | season 0 | index 3
+  Two One | season 2 | index 1
+  Before Two Two | season 0 | index 1
+  Two Two | season 2 | index 2
+Show B season 2 by number: 4
+  Before Season Two | season 0 | index 3
+  Two One | season 2 | index 1
+  Before Two Two | season 0 | index 1
+  Two Two | season 2 | index 2
+Show B from Two One: 3
+  Two One | season 2 | index 1
+  Before Two Two | season 0 | index 1
+  Two Two | season 2 | index 2
+specials shown within seasons: 204
+Show B season 2, specials within: 4
+  Before Season Two | season 0 | index 3
+  Two One | season 2 | index 1
+  Before Two Two | season 0 | index 1
+  Two Two | season 2 | index 2
+Show B season 2, specials within, aired order: 4
+  Before Season Two | season 0 | index 3
+  Two One | season 2 | index 1
+  Before Two Two | season 0 | index 1
+  Two Two | season 2 | index 2
+Show B season 2 children, specials within: 4
+  Episode | Before Season Two | season 0 | index 3 | Show B/Specials/Show B S00E03.mkv
+  Episode | Two One | season 2 | index 1 | Show B/Season 2/Show B S02E01.mkv
+  Episode | Before Two Two | season 0 | index 1 | Show B/Specials/Show B S00E01.mkv
+  Episode | Two Two | season 2 | index 2 | Show B/Season 2/Show B S02E02.mkv

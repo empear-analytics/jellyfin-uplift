@@ -63,34 +63,12 @@ namespace MediaBrowser.Controller.Providers
 
         public List<FileSystemMetadata> GetDirectories(string path)
         {
-            var list = new List<FileSystemMetadata>();
-            var items = GetFileSystemEntries(path);
-            for (var i = 0; i < items.Length; i++)
-            {
-                var item = items[i];
-                if (item.IsDirectory)
-                {
-                    list.Add(item);
-                }
-            }
-
-            return list;
+            return GetEntriesOfKind(path, true);
         }
 
         public List<FileSystemMetadata> GetFiles(string path)
         {
-            var list = new List<FileSystemMetadata>();
-            var items = GetFileSystemEntries(path);
-            for (var i = 0; i < items.Length; i++)
-            {
-                var item = items[i];
-                if (!item.IsDirectory)
-                {
-                    list.Add(item);
-                }
-            }
-
-            return list;
+            return GetEntriesOfKind(path, false);
         }
 
         public FileSystemMetadata? GetFile(string path)
@@ -181,6 +159,22 @@ namespace MediaBrowser.Controller.Providers
         public bool IsAccessible(string path)
         {
             return _fileSystem.GetFileSystemEntryPaths(path).Any();
+        }
+
+        private List<FileSystemMetadata> GetEntriesOfKind(string path, bool isDirectory)
+        {
+            var list = new List<FileSystemMetadata>();
+            var items = GetFileSystemEntries(path);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                if (item.IsDirectory == isDirectory)
+                {
+                    list.Add(item);
+                }
+            }
+
+            return list;
         }
 
         private void DropCacheIfIdleOrFull()

@@ -1,0 +1,37 @@
+chapter image extraction on: 204
+-- before the task
+Chaptered (2001): Chapter 1@0s, Chapter 2@300s, Chapter 3@600s; image files: 0
+Close Chapters (2002): Chapter 1@0s, Chapter 2@0s, Chapter 3@0s; image files: 0
+Pre Imaged (2003): Chapter 1@0s, Chapter 2@1200s; image files: 3
+No Chapters (2004): ; image files: 0
+No Video (2005): Chapter 1@0s, Chapter 2@1800s; image files: 0
+chapter image task: Completed
+-- after the task
+Chaptered (2001): Chapter 1@0s, Chapter 2@300s, Chapter 3@600s; image files: 0
+Close Chapters (2002): Chapter 1@0s, Chapter 2@0s, Chapter 3@0s; image files: 0
+Pre Imaged (2003): Chapter 1@0s +image, Chapter 2@1200s +image; image files: 2
+No Chapters (2004): ; image files: 0
+No Video (2005): Chapter 1@0s, Chapter 2@1800s; image files: 0
+chapter image task: Completed
+-- after the task again (failed extractions are not tried again)
+Chaptered (2001): Chapter 1@0s, Chapter 2@300s, Chapter 3@600s; image files: 0
+Close Chapters (2002): Chapter 1@0s, Chapter 2@0s, Chapter 3@0s; image files: 0
+Pre Imaged (2003): Chapter 1@0s +image, Chapter 2@1200s +image; image files: 2
+No Chapters (2004): ; image files: 0
+No Video (2005): Chapter 1@0s, Chapter 2@1800s; image files: 0
+GET /Items/<id1>/Images/Chapter/0 -> 200 OK [image/jpeg]
+(binary)
+GET /Items/<id1>/Images/Chapter/1 -> 200 OK [image/jpeg]
+(binary)
+GET /Items/<id1>/Images/Chapter/5 -> 404 NotFound [application/json]
+"Pre Imaged (2003) does not have an image of type Chapter"
+GET /Items/<id2>/Images/Chapter/0 -> 404 NotFound [application/json]
+"Chaptered (2001) does not have an image of type Chapter"
+chapter image extraction off: 204
+chapter image task: Completed
+-- after the task with extraction off
+Chaptered (2001): Chapter 1@0s, Chapter 2@300s, Chapter 3@600s; image files: 0
+Close Chapters (2002): Chapter 1@0s, Chapter 2@0s, Chapter 3@0s; image files: 0
+Pre Imaged (2003): Chapter 1@0s, Chapter 2@1200s; image files: 0
+No Chapters (2004): ; image files: 0
+No Video (2005): Chapter 1@0s, Chapter 2@1800s; image files: 0

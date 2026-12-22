@@ -1,0 +1,34 @@
+GET /Artists?fields=Genres,DateCreated&enableUserData=true&limit=5 -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Zzyzx Acceptance Quartet",
+      "ServerId": "<id1>",
+      "Id": "<id2>",
+      "DateCreated": "<time>",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "Genres": [],
+      "RunTimeTicks": 0,
+      "ProductionYear": 2006,
+      "IsFolder": true,
+      "Type": "MusicArtist",
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Artist-Zzyzx Acceptance Quartet",
+        "ItemId": "<id2>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

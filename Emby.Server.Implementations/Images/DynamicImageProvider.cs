@@ -47,41 +47,7 @@ namespace Emby.Server.Implementations.Images
                 DtoOptions = new DtoOptions(false)
             });
 
-            var items = result.Select(i =>
-            {
-                if (i is Episode episode)
-                {
-                    var series = episode.Series;
-                    if (series is not null)
-                    {
-                        return series;
-                    }
-
-                    return episode;
-                }
-
-                if (i is Season season)
-                {
-                    var series = season.Series;
-                    if (series is not null)
-                    {
-                        return series;
-                    }
-
-                    return season;
-                }
-
-                if (i is Audio audio)
-                {
-                    var album = audio.AlbumEntity;
-                    if (album is not null && album.HasImage(ImageType.Primary))
-                    {
-                        return album;
-                    }
-                }
-
-                return i;
-            }).DistinctBy(x => x.Id);
+            var items = result.Select(i => GetImageSourceItem(i)).DistinctBy(x => x.Id);
 
             List<BaseItem> returnItems;
             if (isUsingCollectionStrip)
@@ -98,6 +64,40 @@ namespace Emby.Server.Implementations.Images
                 .ToList();
             returnItems.Shuffle();
             return returnItems;
+        }
+
+        private static BaseItem GetImageSourceItem(BaseItem i)
+        {
+            if (i is Episode episode)
+            {
+                return GetSeriesOrItself(episode, episode.Series);
+            }
+
+            if (i is Season season)
+            {
+                return GetSeriesOrItself(season, season.Series);
+            }
+
+            if (i is Audio audio)
+            {
+                var album = audio.AlbumEntity;
+                if (album is not null && album.HasImage(ImageType.Primary))
+                {
+                    return album;
+                }
+            }
+
+            return i;
+        }
+
+        private static BaseItem GetSeriesOrItself(BaseItem item, BaseItem series)
+        {
+            if (series is not null)
+            {
+                return series;
+            }
+
+            return item;
         }
 
         protected override bool Supports(BaseItem item)

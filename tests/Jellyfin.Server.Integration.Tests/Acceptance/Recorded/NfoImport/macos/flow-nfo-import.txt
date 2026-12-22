@@ -1,0 +1,30 @@
+-- Full Movie
+user data: played false, play count 0, last played -
+locked fields none, lock data false, aspect ratio -, countries Norway | Sweden
+trailers https://www.youtube.com/watch?v=newform | https://www.youtube.com/watch?v=oldform
+community rating 7.5, year 1999, premiere <time>, runtime ticks -
+-- Ghost User Movie
+user data: played false, play count 0, last played -
+locked fields none, lock data false, aspect ratio -, countries Norway | Sweden
+trailers https://www.youtube.com/watch?v=newform | https://www.youtube.com/watch?v=oldform
+community rating 7.5, year 1999, premiere <time>, runtime ticks -
+-- Locked Movie
+user data: played false, play count 0, last played -
+locked fields Genres | Name, lock data true, aspect ratio -, countries none
+trailers none
+community rating -, year -, premiere -, runtime ticks -
+-- Unreadable Movie
+user data: played false, play count 0, last played -
+locked fields none, lock data false, aspect ratio -, countries none
+trailers none
+community rating 8.5, year -, premiere -, runtime ticks -
+-- Year Movie
+user data: played false, play count 0, last played -
+locked fields none, lock data false, aspect ratio -, countries none
+trailers none
+community rating -, year 1988, premiere <time>, runtime ticks -
+after a refresh, Full Movie: played false, play count 0, last played -
+after a refresh, Ghost User Movie: played false, play count 0, last played -
+after a refresh, Locked Movie: played false, play count 0, last played -
+after a refresh, Unreadable Movie: played false, play count 0, last played -
+after a refresh, Year Movie: played false, play count 0, last played -

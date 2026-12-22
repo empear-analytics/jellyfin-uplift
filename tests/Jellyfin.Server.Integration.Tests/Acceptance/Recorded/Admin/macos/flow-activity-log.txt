@@ -1,0 +1,41 @@
+sign-in with wrong: 401
+sign-in with logged-secret: 200
+?type=UserCreated -> total 1, page 1: UserCreated/Information
+?type=UserCreated&name=Logged -> total 1, page 1: UserCreated/Information
+?type=UserDeleted&hasUserId=false -> total 1, page 1: UserDeleted/Information
+?type=AuthenticationFailed -> total 1, page 1: AuthenticationFailed/Error
+?type=AuthenticationFailed&severity=Error -> total 1, page 1: AuthenticationFailed/Error
+?type=AuthenticationFailed&severity=Information -> total 0, page 0: 
+?type=AuthenticationSucceeded -> total 2, page 2: AuthenticationSucceeded/Information, AuthenticationSucceeded/Information
+?type=AuthenticationSucceeded&username=Logged%20User -> total 0, page 0: 
+?type=AuthenticationSucceeded&hasUserId=true&overview=activity -> total 0, page 0: 
+?type=AuthenticationSucceeded&shortOverview=Logger -> total 0, page 0: 
+?type=UserCreated&minDate=<yesterday>&maxDate=<tomorrow> -> total 1, page 1: UserCreated/Information
+?type=UserCreated&maxDate=<yesterday> -> total 0, page 0: 
+?itemId=<id1> -> total 0, page 0: 
+?type=UserCreated&sortBy=Name&sortOrder=Descending -> total 1, page 1: UserCreated/Information
+?type=UserCreated&sortBy=DateCreated&sortBy=Type&sortBy=Username&sortBy=ShortOverview&sortBy=Overiew&sortBy=Item&sortBy=LogSeverity&sortOrder=Ascending -> 400
+?sortBy=Item&sortOrder=Descending&limit=3 -> 400
+?type=UserCreated&sortBy=Name -> total 1, page 1: UserCreated/Information
+?type=UserCreated&sortBy=Overiew -> total 1, page 1: UserCreated/Information
+?type=UserCreated&sortBy=ShortOverview -> total 1, page 1: UserCreated/Information
+?type=UserCreated&sortBy=Type -> total 1, page 1: UserCreated/Information
+?type=UserCreated&sortBy=Item -> 400
+?type=UserCreated&sortBy=DateCreated -> total 1, page 1: UserCreated/Information
+?type=UserCreated&sortBy=Username -> total 1, page 1: UserCreated/Information
+?type=UserCreated&sortBy=LogSeverity -> total 1, page 1: UserCreated/Information
+GET /System/ActivityLog/Entries?sortBy=Overview&limit=1 -> 400 BadRequest [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "sortBy": [
+      "The value 'Overview' is not valid."
+    ]
+  },
+  "traceId": "<trace>"
+}
+?type=UserCreated&startIndex=0&limit=1 -> total 1, page 1: UserCreated/Information
+?type=UserDeleted&limit=1&sortBy=DateCreated&sortOrder=Descending -> total 1, page 1: UserDeleted/Information
+?type=UserCreated&severity=NoSuchLevel -> total 1, page 1: UserCreated/Information

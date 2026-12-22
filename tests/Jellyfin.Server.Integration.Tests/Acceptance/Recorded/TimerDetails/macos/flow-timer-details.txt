@@ -1,0 +1,51 @@
+library series: Kept Show, images Primary, Thumb, backdrops 1
+listings: 200
+-- programmes
+Guide Show / First at +30h: primary from none, thumb from none, backdrop from none
+Guide Show / Second at +54h: primary from none, thumb from none, backdrop from none
+Kept Show / First at +24h: primary from none, thumb from none, backdrop from none
+Kept Show / Second at +48h: primary from none, thumb from none, backdrop from none
+Lone Film /  at +36h: primary from none, thumb from none, backdrop from none
+series timer for Kept Show: 204
+series timer for Guide Show: 204
+-- after the series timers
+timer Guide Show at +30h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Guide Show at +54h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Kept Show at +24h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Kept Show at +48h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+series timer Guide Show: padding 0/0, priority 0, keep up to 0, primary from a programme, thumb from none, backdrop from none
+series timer Kept Show: padding 0/0, priority 0, keep up to 0, primary from the library series, thumb from the library series, backdrop from the library series
+timer from the channel and programme alone: 500
+timer from the channel, programme and service name: 204
+-- after the bare timer
+timer Guide Show at +30h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Guide Show at +54h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Kept Show at +24h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Kept Show at +48h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Lone Film at +36h: padding 0/0, priority 0, single, primary from none, thumb from none, backdrop from none
+series timer Guide Show: padding 0/0, priority 0, keep up to 0, primary from a programme, thumb from none, backdrop from none
+series timer Kept Show: padding 0/0, priority 0, keep up to 0, primary from the library series, thumb from the library series, backdrop from the library series
+Kept Show timer updated with server ids: 500
+Lone Film timer updated with server ids: 500
+Kept Show series timer updated with server ids: 204
+-- after the updates
+timer Guide Show at +30h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Guide Show at +54h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Kept Show at +24h: padding 60/0, priority 7, of a series timer, primary from none, thumb from none, backdrop from none
+timer Kept Show at +48h: padding 60/0, priority 7, of a series timer, primary from none, thumb from none, backdrop from none
+timer Lone Film at +36h: padding 0/0, priority 0, single, primary from none, thumb from none, backdrop from none
+series timer Guide Show: padding 0/0, priority 0, keep up to 0, primary from a programme, thumb from none, backdrop from none
+series timer Kept Show: padding 60/0, priority 7, keep up to 2, primary from the library series, thumb from the library series, backdrop from the library series
+-- things that are not there
+timer for an unknown programme: 500
+unknown timer updated: 500
+unknown series timer updated: 204
+defaults for an unknown programme: 500
+-- at the end
+timer Guide Show at +30h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Guide Show at +54h: padding 0/0, priority 0, of a series timer, primary from none, thumb from none, backdrop from none
+timer Kept Show at +24h: padding 60/0, priority 7, of a series timer, primary from none, thumb from none, backdrop from none
+timer Kept Show at +48h: padding 60/0, priority 7, of a series timer, primary from none, thumb from none, backdrop from none
+timer Lone Film at +36h: padding 0/0, priority 0, single, primary from none, thumb from none, backdrop from none
+series timer Guide Show: padding 0/0, priority 0, keep up to 0, primary from a programme, thumb from none, backdrop from none
+series timer Kept Show: padding 60/0, priority 7, keep up to 2, primary from the library series, thumb from the library series, backdrop from the library series

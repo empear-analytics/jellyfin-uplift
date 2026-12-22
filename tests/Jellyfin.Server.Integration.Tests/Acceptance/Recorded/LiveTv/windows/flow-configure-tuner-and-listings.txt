@@ -1,0 +1,408 @@
+GET /LiveTv/Channels -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+POST /LiveTv/TunerHosts -> 200 OK [application/json]
+{
+  "Id": "<id1>",
+  "Url": "<media>\\livetv-acceptance-host\\channels.m3u",
+  "Type": "m3u",
+  "FriendlyName": "Configured tuner",
+  "ImportFavoritesOnly": false,
+  "AllowHWTranscoding": false,
+  "AllowFmp4TranscodingContainer": false,
+  "AllowStreamSharing": true,
+  "FallbackMaxStreamingBitrate": 30000000,
+  "EnableStreamLooping": false,
+  "TunerCount": 2,
+  "IgnoreDts": true,
+  "ReadAtNativeFramerate": false
+}
+GET /LiveTv/Channels?sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Acceptance News",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "ChannelId": null,
+      "Number": "1",
+      "ChannelNumber": "1",
+      "IsFolder": false,
+      "Type": "TvChannel",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id4>",
+        "ItemId": "<id3>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Remote",
+      "MediaType": "Video",
+      "ChannelType": "TV"
+    },
+    {
+      "Name": "Acceptance Movies",
+      "ServerId": "<id2>",
+      "Id": "<id5>",
+      "ChannelId": null,
+      "Number": "2",
+      "ChannelNumber": "2",
+      "IsFolder": false,
+      "Type": "TvChannel",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id6>",
+        "ItemId": "<id5>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Remote",
+      "MediaType": "Video",
+      "ChannelType": "TV"
+    },
+    {
+      "Name": "Acceptance Kids",
+      "ServerId": "<id2>",
+      "Id": "<id7>",
+      "ChannelId": null,
+      "Number": "3",
+      "ChannelNumber": "3",
+      "IsFolder": false,
+      "Type": "TvChannel",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id8>",
+        "ItemId": "<id7>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Remote",
+      "MediaType": "Video",
+      "ChannelType": "TV"
+    },
+    {
+      "Name": "Acceptance Radio",
+      "ServerId": "<id2>",
+      "Id": "<id9>",
+      "ChannelId": null,
+      "Number": "4",
+      "ChannelNumber": "4",
+      "IsFolder": false,
+      "Type": "TvChannel",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id10>",
+        "ItemId": "<id9>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Remote",
+      "MediaType": "Video",
+      "ChannelType": "TV"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /LiveTv/Programs -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+POST /LiveTv/ListingProviders?validateListings=true -> 404 NotFound [text/plain]
+Error processing request.
+POST /LiveTv/ListingProviders?validateListings=true -> 200 OK [application/json]
+{
+  "Id": "<id11>",
+  "Type": "xmltv",
+  "Path": "<media>\\livetv-acceptance-host\\guide.xml",
+  "EnabledTuners": [],
+  "EnableAllTuners": true,
+  "NewsCategories": [
+    "News"
+  ],
+  "SportsCategories": [
+    "Sports"
+  ],
+  "KidsCategories": [
+    "Kids"
+  ],
+  "MovieCategories": [
+    "Movie"
+  ],
+  "ChannelMappings": []
+}
+GET /LiveTv/Programs?sortBy=StartDate,SortName&limit=4 -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "The Acceptance Movie",
+      "ServerId": "<id2>",
+      "Id": "<id12>",
+      "OfficialRating": "PG-13",
+      "ChannelId": "<id5>",
+      "RunTimeTicks": 72000000000,
+      "ProductionYear": 1999,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id13>",
+        "ItemId": "<id12>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "IsMovie": true
+    },
+    {
+      "Name": "Cartoon Time",
+      "ServerId": "<id2>",
+      "Id": "<id14>",
+      "ChannelId": "<id7>",
+      "RunTimeTicks": 18000000000,
+      "IndexNumber": 2,
+      "ParentIndexNumber": 2,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Program-Cartoon TimeThe Start",
+        "ItemId": "<id14>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "EpisodeTitle": "The Start",
+      "IsSeries": true,
+      "IsKids": true
+    },
+    {
+      "Name": "Morning News",
+      "ServerId": "<id2>",
+      "Id": "<id15>",
+      "ChannelId": "<id3>",
+      "RunTimeTicks": 36000000000,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id16>",
+        "ItemId": "<id15>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "IsNews": true
+    },
+    {
+      "Name": "Radio Show",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "ChannelId": "<id9>",
+      "RunTimeTicks": 108000000000,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id18>",
+        "ItemId": "<id17>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>"
+    }
+  ],
+  "TotalRecordCount": 10,
+  "StartIndex": 0
+}
+GET /LiveTv/ListingProviders/Lineups?id=<id11> -> 200 OK [application/json]
+[
+  {
+    "Name": "Acceptance News",
+    "Id": "news.acc"
+  },
+  {
+    "Name": "Acceptance Movies",
+    "Id": "movies.acc"
+  },
+  {
+    "Name": "Acceptance Kids",
+    "Id": "kids.acc"
+  },
+  {
+    "Name": "Acceptance Radio",
+    "Id": "radio.acc"
+  }
+]
+GET /LiveTv/ChannelMappingOptions?providerId=<id11> -> 200 OK [application/json]
+{
+  "TunerChannels": [
+    {
+      "Name": "1 Acceptance News",
+      "ProviderChannelName": "Acceptance News",
+      "ProviderChannelId": "news.acc",
+      "Id": "<id19>"
+    },
+    {
+      "Name": "2 Acceptance Movies",
+      "ProviderChannelName": "Acceptance Movies",
+      "ProviderChannelId": "movies.acc",
+      "Id": "<id20>"
+    },
+    {
+      "Name": "3 Acceptance Kids",
+      "ProviderChannelName": "Acceptance Kids",
+      "ProviderChannelId": "kids.acc",
+      "Id": "<id21>"
+    },
+    {
+      "Name": "4 Acceptance Radio",
+      "ProviderChannelName": "Acceptance Radio",
+      "ProviderChannelId": "radio.acc",
+      "Id": "<id22>"
+    }
+  ],
+  "ProviderChannels": [
+    {
+      "Name": "Acceptance News",
+      "Id": "news.acc"
+    },
+    {
+      "Name": "Acceptance Movies",
+      "Id": "movies.acc"
+    },
+    {
+      "Name": "Acceptance Kids",
+      "Id": "kids.acc"
+    },
+    {
+      "Name": "Acceptance Radio",
+      "Id": "radio.acc"
+    }
+  ],
+  "Mappings": [],
+  "ProviderName": "XmlTV"
+}
+POST /LiveTv/ChannelMappings -> 500 InternalServerError [text/plain]
+Error processing request.
+GET /LiveTv/ChannelMappingOptions?providerId=<id11> -> 200 OK [application/json]
+{
+  "TunerChannels": [
+    {
+      "Name": "1 Acceptance News",
+      "ProviderChannelName": "Acceptance Kids",
+      "ProviderChannelId": "kids.acc",
+      "Id": "<id19>"
+    },
+    {
+      "Name": "2 Acceptance Movies",
+      "ProviderChannelName": "Acceptance Movies",
+      "ProviderChannelId": "movies.acc",
+      "Id": "<id20>"
+    },
+    {
+      "Name": "3 Acceptance Kids",
+      "ProviderChannelName": "Acceptance Kids",
+      "ProviderChannelId": "kids.acc",
+      "Id": "<id21>"
+    },
+    {
+      "Name": "4 Acceptance Radio",
+      "ProviderChannelName": "Acceptance Radio",
+      "ProviderChannelId": "radio.acc",
+      "Id": "<id22>"
+    }
+  ],
+  "ProviderChannels": [
+    {
+      "Name": "Acceptance News",
+      "Id": "news.acc"
+    },
+    {
+      "Name": "Acceptance Movies",
+      "Id": "movies.acc"
+    },
+    {
+      "Name": "Acceptance Kids",
+      "Id": "kids.acc"
+    },
+    {
+      "Name": "Acceptance Radio",
+      "Id": "radio.acc"
+    }
+  ],
+  "Mappings": [
+    {
+      "Name": "news.acc",
+      "Value": "kids.acc"
+    }
+  ],
+  "ProviderName": "XmlTV"
+}
+POST /LiveTv/ChannelMappings -> 500 InternalServerError [text/plain]
+Error processing request.
+DELETE /LiveTv/ListingProviders?id=<id11> -> 204 NoContent [-]
+(empty)
+DELETE /LiveTv/TunerHosts?id=<id1> -> 204 NoContent [-]
+(empty)
+GET /LiveTv/Channels -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /LiveTv/Info -> 200 OK [application/json]
+{
+  "Services": [
+    {
+      "Name": "Emby",
+      "Status": "Ok",
+      "HasUpdateAvailable": false,
+      "IsVisible": false,
+      "Tuners": []
+    }
+  ],
+  "IsEnabled": true,
+  "EnabledUsers": []
+}

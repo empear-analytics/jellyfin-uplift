@@ -1,0 +1,15 @@
+-- after the migration with no old database
+no preferences of the user
+old files: none
+-- after the migration with an old database without a preferences table
+no preferences of the user
+old files: displaypreferences.db
+-- after the migration with an old database
+display preferences of the user for Other Client: index by none, backdrop True, sidebar False, scroll Horizontal, chromecast Stable, skip forward 30000, skip back 10000, next video overlay True, theme '', tv home '', home sections [SmallLibraryTiles, Resume, ResumeAudio, LiveTv, NextUp, LatestMedia, None]
+display preferences of the user for Web Client: index by ProductionYear, backdrop False, sidebar True, scroll Vertical, chromecast Unstable, skip forward 15000, skip back 10000, next video overlay False, theme 'dark', tv home 'horizontal', home sections [LatestMedia, Resume, ResumeAudio, LiveTv, NextUp, LatestMedia, None]
+item display preferences of every library for Other Client: sort by SortName, order Ascending, remember indexing False, remember sorting False, view Albums
+item display preferences of a library for Web Client: sort by DateCreated, order Descending, remember indexing True, remember sorting True, view Albums
+item display preferences of every library for Web Client: sort by DateCreated, order Descending, remember indexing True, remember sorting True, view Albums
+custom preference of the user for Web Client: favoriteTheme = blue
+custom preference of the user for Web Client: landing-not-an-id = favorites
+old files: displaypreferences.db.old

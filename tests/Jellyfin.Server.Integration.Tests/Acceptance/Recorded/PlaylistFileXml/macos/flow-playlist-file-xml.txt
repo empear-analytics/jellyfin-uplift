@@ -1,0 +1,31 @@
+metadata saved hidden: 204
+XML saver turned on: 204
+-- files after the scan: Artist/Album/01 - Song.flac, Artist/Album/02 - Other.flac, Road Trip.m3u, Road Trip.xml
+Road Trip, Renamed saved: 204
+-- files after the rename: Artist/Album/01 - Song.flac, Artist/Album/02 - Other.flac, Road Trip.m3u, Road Trip.xml
+-- Road Trip.xml:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Item>
+  <Added>(date)</Added>
+  <LockData>false</LockData>
+  <LocalTitle>Road Trip, Renamed</LocalTitle>
+  <RunningTime>0</RunningTime>
+  <Shares />
+  <PlaylistMediaType>Audio</PlaylistMediaType>
+</Item>
+Road Trip.xml hidden: not checked on this system
+Road Trip, Renamed saved: 204
+-- Road Trip.xml:
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Item>
+  <Added>(date)</Added>
+  <LockData>false</LockData>
+  <LocalTitle>Road Trip, Renamed</LocalTitle>
+  <RunningTime>0</RunningTime>
+  <Genres>
+    <Genre>Driving</Genre>
+  </Genres>
+  <Shares />
+  <PlaylistMediaType>Audio</PlaylistMediaType>
+</Item>
+Road Trip.xml hidden: not checked on this system

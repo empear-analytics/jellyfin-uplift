@@ -28,7 +28,7 @@ using Microsoft.Extensions.Logging;
 
 namespace MediaBrowser.Providers.MediaInfo
 {
-    public class FFProbeVideoInfo
+    public partial class FFProbeVideoInfo
     {
         private readonly ILogger<FFProbeVideoInfo> _logger;
         private readonly IMediaSourceManager _mediaSourceManager;
@@ -80,76 +80,102 @@ namespace MediaBrowser.Providers.MediaInfo
             CancellationToken cancellationToken)
             where T : Video
         {
-            BlurayDiscInfo? blurayDiscInfo = null;
-
-            Model.MediaInfo.MediaInfo? mediaInfoResult = null;
+            var probed = new ProbedSource(null, null, false);
 
             if (!item.IsShortcut || options.EnableRemoteContentProbe)
             {
-                if (item.VideoType == VideoType.Dvd)
+                probed = await ProbeSourceAsync(item, cancellationToken).ConfigureAwait(false);
+
+                if (probed.Skipped)
                 {
-                    // Get list of playable .vob files
-                    var vobs = _mediaEncoder.GetPrimaryPlaylistVobFiles(item.Path, null);
-
-                    // Return if no playable .vob files are found
-                    if (vobs.Count == 0)
-                    {
-                        _logger.LogError("No playable .vob files found in DVD structure, skipping FFprobe.");
-                        return ItemUpdateType.MetadataImport;
-                    }
-
-                    // Fetch metadata of first .vob file
-                    mediaInfoResult = await GetMediaInfo(
-                        new Video
-                        {
-                            Path = vobs[0]
-                        },
-                        cancellationToken).ConfigureAwait(false);
-
-                    // Sum up the runtime of all .vob files skipping the first .vob
-                    for (var i = 1; i < vobs.Count; i++)
-                    {
-                        var tmpMediaInfo = await GetMediaInfo(
-                            new Video
-                            {
-                                Path = vobs[i]
-                            },
-                            cancellationToken).ConfigureAwait(false);
-
-                        mediaInfoResult.RunTimeTicks += tmpMediaInfo.RunTimeTicks;
-                    }
-                }
-                else if (item.VideoType == VideoType.BluRay)
-                {
-                    // Get BD disc information
-                    blurayDiscInfo = GetBDInfo(item.Path);
-
-                    // Return if no playable .m2ts files are found
-                    if (blurayDiscInfo is null || blurayDiscInfo.Files.Length == 0)
-                    {
-                        _logger.LogError("No playable .m2ts files found in Blu-ray structure, skipping FFprobe.");
-                        return ItemUpdateType.MetadataImport;
-                    }
-
-                    // Fetch metadata of first .m2ts file
-                    mediaInfoResult = await GetMediaInfo(
-                        new Video
-                        {
-                            Path = blurayDiscInfo.Files[0]
-                        },
-                        cancellationToken).ConfigureAwait(false);
-                }
-                else
-                {
-                    mediaInfoResult = await GetMediaInfo(item, cancellationToken).ConfigureAwait(false);
+                    return ItemUpdateType.MetadataImport;
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
             }
 
-            await Fetch(item, cancellationToken, mediaInfoResult, blurayDiscInfo, options).ConfigureAwait(false);
+            await Fetch(item, cancellationToken, probed.MediaInfo, probed.BlurayDiscInfo, options).ConfigureAwait(false);
 
             return ItemUpdateType.MetadataImport;
+        }
+
+        private async Task<ProbedSource> ProbeSourceAsync(Video item, CancellationToken cancellationToken)
+        {
+            if (item.VideoType == VideoType.Dvd)
+            {
+                return await ProbeDvdAsync(item, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (item.VideoType == VideoType.BluRay)
+            {
+                return await ProbeBluRayAsync(item, cancellationToken).ConfigureAwait(false);
+            }
+
+            return new ProbedSource(await GetMediaInfo(item, cancellationToken).ConfigureAwait(false), null, false);
+        }
+
+        private async Task<ProbedSource> ProbeDvdAsync(Video item, CancellationToken cancellationToken)
+        {
+            // Get list of playable .vob files
+            var vobs = _mediaEncoder.GetPrimaryPlaylistVobFiles(item.Path, null);
+
+            // Return if no playable .vob files are found
+            if (vobs.Count == 0)
+            {
+                _logger.LogError("No playable .vob files found in DVD structure, skipping FFprobe.");
+                return new ProbedSource(null, null, true);
+            }
+
+            // Fetch metadata of first .vob file
+            var mediaInfoResult = await GetMediaInfo(
+                new Video
+                {
+                    Path = vobs[0]
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            await AddRemainingVobRuntimesAsync(vobs, mediaInfoResult, cancellationToken).ConfigureAwait(false);
+
+            return new ProbedSource(mediaInfoResult, null, false);
+        }
+
+        private async Task<ProbedSource> ProbeBluRayAsync(Video item, CancellationToken cancellationToken)
+        {
+            // Get BD disc information
+            var blurayDiscInfo = GetBDInfo(item.Path);
+
+            // Return if no playable .m2ts files are found
+            if (blurayDiscInfo is null || blurayDiscInfo.Files.Length == 0)
+            {
+                _logger.LogError("No playable .m2ts files found in Blu-ray structure, skipping FFprobe.");
+                return new ProbedSource(null, blurayDiscInfo, true);
+            }
+
+            // Fetch metadata of first .m2ts file
+            var mediaInfoResult = await GetMediaInfo(
+                new Video
+                {
+                    Path = blurayDiscInfo.Files[0]
+                },
+                cancellationToken).ConfigureAwait(false);
+
+            return new ProbedSource(mediaInfoResult, blurayDiscInfo, false);
+        }
+
+        private async Task AddRemainingVobRuntimesAsync(IReadOnlyList<string> vobs, Model.MediaInfo.MediaInfo mediaInfoResult, CancellationToken cancellationToken)
+        {
+            // Sum up the runtime of all .vob files skipping the first .vob
+            for (var i = 1; i < vobs.Count; i++)
+            {
+                var tmpMediaInfo = await GetMediaInfo(
+                    new Video
+                    {
+                        Path = vobs[i]
+                    },
+                    cancellationToken).ConfigureAwait(false);
+
+                mediaInfoResult.RunTimeTicks += tmpMediaInfo.RunTimeTicks;
+            }
         }
 
         private Task<Model.MediaInfo.MediaInfo> GetMediaInfo(
@@ -204,11 +230,7 @@ namespace MediaBrowser.Providers.MediaInfo
                 video.TotalBitrate = mediaInfo.Bitrate;
                 video.RunTimeTicks = mediaInfo.RunTimeTicks;
                 video.Container = mediaInfo.Container;
-                var videoType = video.VideoType;
-                if (videoType == VideoType.BluRay || videoType == VideoType.Dvd)
-                {
-                    video.Size = mediaInfo.Size;
-                }
+                ApplyDiscSize(video, mediaInfo);
 
                 chapters = mediaInfo.Chapters ?? [];
                 if (blurayInfo is not null)
@@ -218,13 +240,7 @@ namespace MediaBrowser.Providers.MediaInfo
             }
             else
             {
-                foreach (var mediaStream in video.GetMediaStreams())
-                {
-                    if (!mediaStream.IsExternal)
-                    {
-                        mediaStreams.Add(mediaStream);
-                    }
-                }
+                AddNonExternalStreams(video, mediaStreams);
 
                 mediaAttachments = [];
                 chapters = [];
@@ -233,13 +249,98 @@ namespace MediaBrowser.Providers.MediaInfo
             // Download and insert external streams before the streams from the file to preserve stream IDs on remote videos
             await AddExternalSubtitlesAsync(video, mediaStreams, options, cancellationToken).ConfigureAwait(false);
 
+            NumberMediaStreams(mediaStreams);
+
+            var libraryOptions = _libraryManager.GetLibraryOptions(video);
+
+            FetchMediaInfoMetadata(video, mediaInfo, options, libraryOptions);
+
+            RemoveDisabledEmbeddedSubtitles(video, mediaStreams, libraryOptions);
+
+            ApplyVideoStreamProperties(video, mediaStreams);
+
+            _mediaStreamRepository.SaveMediaStreams(video.Id, mediaStreams, cancellationToken);
+
+            _mediaAttachmentRepository.SaveMediaAttachments(video.Id, mediaAttachments, cancellationToken);
+
+            var chapterContext = new ChapterRefreshContext(video, options, libraryOptions, mediaStreams);
+            await RefreshChaptersAsync(chapterContext, chapters, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task RefreshChaptersAsync(ChapterRefreshContext context, ChapterInfo[] chapters, CancellationToken cancellationToken)
+        {
+            if (IsFullOrDefaultRefresh(context.Options))
+            {
+                if (NeedsDummyChapters(chapters, context.MediaStreams))
+                {
+                    chapters = CreateDummyChapters(context.Video);
+                }
+
+                NormalizeChapterNames(chapters);
+
+                var extractDuringScan = false;
+                if (context.LibraryOptions is not null)
+                {
+                    extractDuringScan = context.LibraryOptions.ExtractChapterImagesDuringLibraryScan;
+                }
+
+                await _chapterManager.RefreshChapterImages(context.Video, context.Options.DirectoryService, chapters, extractDuringScan, false, cancellationToken).ConfigureAwait(false);
+
+                _chapterManager.SaveChapters(context.Video, chapters);
+            }
+        }
+
+        private static void ApplyDiscSize(Video video, Model.MediaInfo.MediaInfo mediaInfo)
+        {
+            var videoType = video.VideoType;
+            if (videoType == VideoType.BluRay || videoType == VideoType.Dvd)
+            {
+                video.Size = mediaInfo.Size;
+            }
+        }
+
+        private static void AddNonExternalStreams(Video video, List<MediaStream> mediaStreams)
+        {
+            foreach (var mediaStream in video.GetMediaStreams())
+            {
+                if (!mediaStream.IsExternal)
+                {
+                    mediaStreams.Add(mediaStream);
+                }
+            }
+        }
+
+        private static bool IsEmbeddedImageSubtitleRemovalEnabled(LibraryOptions libraryOptions)
+        {
+            return libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowText || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone;
+        }
+
+        private static bool IsEmbeddedTextSubtitleRemovalEnabled(LibraryOptions libraryOptions)
+        {
+            return libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowImage || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone;
+        }
+
+        private static bool IsFullOrDefaultRefresh(MetadataRefreshOptions options)
+        {
+            return options.MetadataRefreshMode == MetadataRefreshMode.FullRefresh
+                || options.MetadataRefreshMode == MetadataRefreshMode.Default;
+        }
+
+        private bool NeedsDummyChapters(ChapterInfo[] chapters, List<MediaStream> mediaStreams)
+        {
+            return _config.Configuration.DummyChapterDuration > 0 && chapters.Length <= 1 && mediaStreams.Any(i => i.Type == MediaStreamType.Video);
+        }
+
+        private static void NumberMediaStreams(List<MediaStream> mediaStreams)
+        {
             for (var i = 0; i < mediaStreams.Count; i++)
             {
                 mediaStreams[i].Index = i;
             }
+        }
 
-            var libraryOptions = _libraryManager.GetLibraryOptions(video);
-
+        private void FetchMediaInfoMetadata(Video video, Model.MediaInfo.MediaInfo? mediaInfo, MetadataRefreshOptions options, LibraryOptions libraryOptions)
+        {
             if (mediaInfo is not null)
             {
                 FetchEmbeddedInfo(video, mediaInfo, options, libraryOptions);
@@ -247,19 +348,25 @@ namespace MediaBrowser.Providers.MediaInfo
                 video.Timestamp = mediaInfo.Timestamp;
                 video.Video3DFormat ??= mediaInfo.Video3DFormat;
             }
+        }
 
-            if (libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowText || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone)
+        private void RemoveDisabledEmbeddedSubtitles(Video video, List<MediaStream> mediaStreams, LibraryOptions libraryOptions)
+        {
+            if (IsEmbeddedImageSubtitleRemovalEnabled(libraryOptions))
             {
                 _logger.LogDebug("Disabling embedded image subtitles for {Path} due to DisableEmbeddedImageSubtitles setting", video.Path);
                 mediaStreams.RemoveAll(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && !i.IsTextSubtitleStream);
             }
 
-            if (libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowImage || libraryOptions.AllowEmbeddedSubtitles == EmbeddedSubtitleOptions.AllowNone)
+            if (IsEmbeddedTextSubtitleRemovalEnabled(libraryOptions))
             {
                 _logger.LogDebug("Disabling embedded text subtitles for {Path} due to DisableEmbeddedTextSubtitles setting", video.Path);
                 mediaStreams.RemoveAll(i => i.Type == MediaStreamType.Subtitle && !i.IsExternal && i.IsTextSubtitleStream);
             }
+        }
 
+        private static void ApplyVideoStreamProperties(Video video, List<MediaStream> mediaStreams)
+        {
             var videoStream = mediaStreams.FirstOrDefault(i => i.Type == MediaStreamType.Video);
 
             video.Height = videoStream?.Height ?? 0;
@@ -268,31 +375,6 @@ namespace MediaBrowser.Providers.MediaInfo
             video.DefaultVideoStreamIndex = videoStream?.Index;
 
             video.HasSubtitles = mediaStreams.Any(i => i.Type == MediaStreamType.Subtitle);
-
-            _mediaStreamRepository.SaveMediaStreams(video.Id, mediaStreams, cancellationToken);
-
-            _mediaAttachmentRepository.SaveMediaAttachments(video.Id, mediaAttachments, cancellationToken);
-
-            if (options.MetadataRefreshMode == MetadataRefreshMode.FullRefresh
-                || options.MetadataRefreshMode == MetadataRefreshMode.Default)
-            {
-                if (_config.Configuration.DummyChapterDuration > 0 && chapters.Length <= 1 && mediaStreams.Any(i => i.Type == MediaStreamType.Video))
-                {
-                    chapters = CreateDummyChapters(video);
-                }
-
-                NormalizeChapterNames(chapters);
-
-                var extractDuringScan = false;
-                if (libraryOptions is not null)
-                {
-                    extractDuringScan = libraryOptions.ExtractChapterImagesDuringLibraryScan;
-                }
-
-                await _chapterManager.RefreshChapterImages(video, options.DirectoryService, chapters, extractDuringScan, false, cancellationToken).ConfigureAwait(false);
-
-                _chapterManager.SaveChapters(video, chapters);
-            }
         }
 
         private void NormalizeChapterNames(ChapterInfo[] chapters)
@@ -334,6 +416,15 @@ namespace MediaBrowser.Providers.MediaInfo
                 video.RunTimeTicks = blurayInfo.RunTimeTicks;
             }
 
+            chapters = ReadBlurayChapters(blurayInfo, chapters);
+
+            var blurayVideoStream = mediaStreams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
+
+            ApplyFfmpegVideoStreamValues(blurayVideoStream, ffmpegVideoStream);
+        }
+
+        private static ChapterInfo[] ReadBlurayChapters(BlurayDiscInfo blurayInfo, ChapterInfo[] chapters)
+        {
             if (blurayInfo.Chapters is not null)
             {
                 double[] brChapter = blurayInfo.Chapters;
@@ -347,8 +438,11 @@ namespace MediaBrowser.Providers.MediaInfo
                 }
             }
 
-            var blurayVideoStream = mediaStreams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
+            return chapters;
+        }
 
+        private static void ApplyFfmpegVideoStreamValues(MediaStream? blurayVideoStream, MediaStream? ffmpegVideoStream)
+        {
             // Use the ffprobe values if these are empty
             if (blurayVideoStream is not null && ffmpegVideoStream is not null)
             {
@@ -383,148 +477,6 @@ namespace MediaBrowser.Providers.MediaInfo
             {
                 _logger.LogError(ex, "Error getting BDInfo");
                 return null;
-            }
-        }
-
-        internal void FetchEmbeddedInfo(Video video, Model.MediaInfo.MediaInfo data, MetadataRefreshOptions refreshOptions, LibraryOptions libraryOptions)
-        {
-            var replaceData = refreshOptions.ReplaceAllMetadata;
-
-            if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.OfficialRating))
-            {
-                if (string.IsNullOrWhiteSpace(video.OfficialRating) || replaceData)
-                {
-                    video.OfficialRating = data.OfficialRating;
-                }
-            }
-
-            if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.Genres))
-            {
-                if (video.Genres.Length == 0 || replaceData)
-                {
-                    video.Genres = [];
-
-                    foreach (var genre in data.Genres.Trimmed())
-                    {
-                        video.AddGenre(genre);
-                    }
-                }
-            }
-
-            if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.Studios))
-            {
-                if (video.Studios.Length == 0 || replaceData)
-                {
-                    video.SetStudios(data.Studios);
-                }
-            }
-
-            if (!video.IsLocked && video is MusicVideo musicVideo)
-            {
-                if (string.IsNullOrEmpty(musicVideo.Album) || replaceData)
-                {
-                    musicVideo.Album = data.Album;
-                }
-
-                if (musicVideo.Artists.Count == 0 || replaceData)
-                {
-                    musicVideo.Artists = data.Artists;
-                }
-            }
-
-            // Extras have no release date of their own, they inherit it from the item they belong to.
-            var useContainerDates = video.ExtraType is null;
-            if (useContainerDates && data.ProductionYear is not null)
-            {
-                if (video.ProductionYear is null || replaceData)
-                {
-                    video.ProductionYear = data.ProductionYear;
-                }
-            }
-
-            if (useContainerDates && data.PremiereDate is not null)
-            {
-                if (video.PremiereDate is null || replaceData)
-                {
-                    video.PremiereDate = data.PremiereDate;
-                }
-            }
-
-            if (data.IndexNumber.HasValue)
-            {
-                if (!video.IndexNumber.HasValue || replaceData)
-                {
-                    video.IndexNumber = data.IndexNumber;
-                }
-            }
-
-            if (data.ParentIndexNumber.HasValue)
-            {
-                if (!video.ParentIndexNumber.HasValue || replaceData)
-                {
-                    video.ParentIndexNumber = data.ParentIndexNumber;
-                }
-            }
-
-            if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.Name))
-            {
-                if (!string.IsNullOrWhiteSpace(data.Name) && libraryOptions.EnableEmbeddedTitles)
-                {
-                    // Separate option to use the embedded name for extras because it will often be the same name as the movie
-                    if (!video.ExtraType.HasValue || libraryOptions.EnableEmbeddedExtrasTitles)
-                    {
-                        video.Name = data.Name;
-                    }
-                }
-
-                if (!string.IsNullOrWhiteSpace(data.ForcedSortName))
-                {
-                    video.ForcedSortName = data.ForcedSortName;
-                }
-            }
-
-            // If we don't have a ProductionYear try and get it from PremiereDate
-            if (useContainerDates && video.PremiereDate is not null && video.ProductionYear is null)
-            {
-                video.ProductionYear = video.PremiereDate.Value.ToLocalTime().Year;
-            }
-
-            if (!video.IsLocked && !video.LockedFields.Contains(MetadataField.Overview))
-            {
-                if (string.IsNullOrWhiteSpace(video.Overview) || replaceData)
-                {
-                    video.Overview = data.Overview;
-                }
-            }
-        }
-
-        private void FetchPeople(Video video, Model.MediaInfo.MediaInfo data, MetadataRefreshOptions options)
-        {
-            if (video.IsLocked
-                || video.LockedFields.Contains(MetadataField.Cast)
-                || data.People.Length == 0)
-            {
-                return;
-            }
-
-            if (options.ReplaceAllMetadata || _libraryManager.GetPeople(video).Count == 0)
-            {
-                var people = new List<PersonInfo>();
-
-                foreach (var person in data.People)
-                {
-                    if (!string.IsNullOrWhiteSpace(person.Name))
-                    {
-                        PeopleHelper.AddPerson(people, new PersonInfo
-                        {
-                            Name = person.Name,
-                            Type = person.Type,
-                            Role = person.Role?.Trim()
-                        });
-                    }
-                }
-
-                _libraryManager.UpdatePeople(video, people);
             }
         }
 
@@ -640,5 +592,9 @@ namespace MediaBrowser.Providers.MediaInfo
 
             return chapters;
         }
+
+        private readonly record struct ProbedSource(Model.MediaInfo.MediaInfo? MediaInfo, BlurayDiscInfo? BlurayDiscInfo, bool Skipped);
+
+        private readonly record struct ChapterRefreshContext(Video Video, MetadataRefreshOptions Options, LibraryOptions LibraryOptions, List<MediaStream> MediaStreams);
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations.Entities;
@@ -51,6 +52,37 @@ namespace Jellyfin.Server.Implementations.Events.Consumers.Library
         private static string GetItemName(BaseItem item)
         {
             var name = item.Name;
+            name = PrependEpisodeNumbers(item, name);
+
+            if (item is IHasSeries hasSeries)
+            {
+                name = hasSeries.SeriesName + " - " + name;
+            }
+
+            if (item is IHasAlbumArtist hasAlbumArtist)
+            {
+                name = PrependFirstArtist(name, hasAlbumArtist.AlbumArtists);
+            }
+            else if (item is IHasArtist hasArtist)
+            {
+                name = PrependFirstArtist(name, hasArtist.Artists);
+            }
+
+            return name;
+        }
+
+        private static string PrependFirstArtist(string name, IReadOnlyList<string> artists)
+        {
+            if (artists.Count > 0)
+            {
+                name = artists[0] + " - " + name;
+            }
+
+            return name;
+        }
+
+        private static string PrependEpisodeNumbers(BaseItem item, string name)
+        {
             if (item is Episode episode)
             {
                 if (episode.IndexNumber.HasValue)
@@ -69,37 +101,6 @@ namespace Jellyfin.Server.Implementations.Events.Consumers.Library
                         "S{0}, {1}",
                         episode.ParentIndexNumber.Value,
                         name);
-                }
-            }
-
-            if (item is IHasSeries hasSeries)
-            {
-                name = hasSeries.SeriesName + " - " + name;
-            }
-
-            name = AddArtistName(item, name);
-
-            return name;
-        }
-
-        private static string AddArtistName(BaseItem item, string name)
-        {
-            if (item is IHasAlbumArtist hasAlbumArtist)
-            {
-                var artists = hasAlbumArtist.AlbumArtists;
-
-                if (artists.Count > 0)
-                {
-                    name = artists[0] + " - " + name;
-                }
-            }
-            else if (item is IHasArtist hasArtist)
-            {
-                var artists = hasArtist.Artists;
-
-                if (artists.Count > 0)
-                {
-                    name = artists[0] + " - " + name;
                 }
             }
 

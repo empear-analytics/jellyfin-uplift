@@ -1,0 +1,16 @@
+stand-in ffmpeg taken: True
+== after the scan
+Audio Song: primary image 200, 500x500
+Movie Blank (2026): primary image 404, none
+Movie Bright (2021): primary image 200, 400x225
+Movie Broadcast (2022): primary image 200, 480x270
+Movie Covered (2024): primary image 200, 600x337
+Movie Grabbed (2020): primary image 200, 320x180
+Movie Stubborn (2023): primary image 200, 560x315
+Movie Unreadable (2025): primary image 404, none
+MusicAlbum Album: primary image 200, 500x500
+replace the images of Grabbed (2020) with the key-frame grab on: 204
+replace the images of Stubborn (2023) with the key-frame grab on: 204
+== after replacing them
+Movie Grabbed (2020): primary image 200, 320x180
+Movie Stubborn (2023): primary image 200, 560x315

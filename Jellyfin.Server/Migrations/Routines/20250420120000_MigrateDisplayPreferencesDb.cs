@@ -22,7 +22,7 @@ namespace Jellyfin.Server.Migrations.Routines
     /// </summary>
 #pragma warning disable CS0618 // Type or member is obsolete
     [JellyfinMigration("2025-04-20T12:00:00", nameof(MigrateDisplayPreferencesDb), "06387815-C3CC-421F-A888-FB5F9992BEA8")]
-    public class MigrateDisplayPreferencesDb : IMigrationRoutine
+    public partial class MigrateDisplayPreferencesDb : IMigrationRoutine
 #pragma warning restore CS0618 // Type or member is obsolete
     {
         private const string DbFilename = "displaypreferences.db";
@@ -89,154 +89,130 @@ namespace Jellyfin.Server.Migrations.Routines
             {
                 connection.Open();
 
-                var tableQuery = connection.Query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='userdisplaypreferences';");
-                foreach (var row in tableQuery)
+                if (IsUserDisplayPreferencesTableMissing(connection, dbFilePath))
                 {
-                    if (row.GetInt32(0) == 0)
-                    {
-                        _logger.LogWarning("Table 'userdisplaypreferences' doesn't exist in {Path}, nothing to migrate", dbFilePath);
-                        return;
-                    }
+                    return;
                 }
 
                 using var dbContext = _provider.CreateDbContext();
 
                 var results = connection.Query("SELECT * FROM userdisplaypreferences");
+                var state = new MigrationState(defaults, chromecastDict, displayPrefs, customDisplayPrefs);
                 foreach (var result in results)
                 {
-                    var dto = JsonSerializer.Deserialize<DisplayPreferencesDto>(result.GetStream(3), _jsonOptions);
-                    if (dto is null)
-                    {
-                        continue;
-                    }
-
-                    var itemId = result.GetGuid(1);
-                    var dtoUserId = itemId;
-                    var client = result.GetString(2);
-                    var displayPreferencesKey = $"{dtoUserId}|{itemId}|{client}";
-                    if (displayPrefs.Contains(displayPreferencesKey))
-                    {
-                        // Duplicate display preference.
-                        continue;
-                    }
-
-                    displayPrefs.Add(displayPreferencesKey);
-                    var existingUser = _userManager.GetUserById(dtoUserId);
-                    if (existingUser is null)
-                    {
-                        _logger.LogWarning("User with ID {UserId} does not exist in the database, skipping migration.", dtoUserId);
-                        continue;
-                    }
-
-                    var chromecastVersion = dto.CustomPrefs.TryGetValue("chromecastVersion", out var version)
-                                            && !string.IsNullOrEmpty(version)
-                        ? chromecastDict[version]
-                        : ChromecastVersion.Stable;
-                    dto.CustomPrefs.Remove("chromecastVersion");
-
-                    var displayPreferences = new DisplayPreferences(dtoUserId, itemId, client)
-                    {
-                        IndexBy = Enum.TryParse<IndexingKind>(dto.IndexBy, true, out var indexBy) ? indexBy : null,
-                        ShowBackdrop = dto.ShowBackdrop,
-                        ShowSidebar = dto.ShowSidebar,
-                        ScrollDirection = dto.ScrollDirection,
-                        ChromecastVersion = chromecastVersion,
-                        SkipForwardLength = dto.CustomPrefs.TryGetValue("skipForwardLength", out var length) && int.TryParse(length, out var skipForwardLength)
-                            ? skipForwardLength
-                            : 30000,
-                        SkipBackwardLength = dto.CustomPrefs.TryGetValue("skipBackLength", out length) && int.TryParse(length, out var skipBackwardLength)
-                            ? skipBackwardLength
-                            : 10000,
-                        EnableNextVideoInfoOverlay = !dto.CustomPrefs.TryGetValue("enableNextVideoInfoOverlay", out var enabled) || string.IsNullOrEmpty(enabled) || bool.Parse(enabled),
-                        DashboardTheme = dto.CustomPrefs.TryGetValue("dashboardtheme", out var theme) ? theme : string.Empty,
-                        TvHome = dto.CustomPrefs.TryGetValue("tvhome", out var home) ? home : string.Empty
-                    };
-
-                    dto.CustomPrefs.Remove("skipForwardLength");
-                    dto.CustomPrefs.Remove("skipBackLength");
-                    dto.CustomPrefs.Remove("enableNextVideoInfoOverlay");
-                    dto.CustomPrefs.Remove("dashboardtheme");
-                    dto.CustomPrefs.Remove("tvhome");
-
-                    for (int i = 0; i < 7; i++)
-                    {
-                        var key = "homesection" + i;
-                        dto.CustomPrefs.TryGetValue(key, out var homeSection);
-
-                        displayPreferences.HomeSections.Add(new HomeSection
-                        {
-                            Order = i,
-                            Type = Enum.TryParse<HomeSectionType>(homeSection, true, out var type) ? type : defaults[i]
-                        });
-
-                        dto.CustomPrefs.Remove(key);
-                    }
-
-                    var defaultLibraryPrefs = new ItemDisplayPreferences(displayPreferences.UserId, Guid.Empty, displayPreferences.Client)
-                    {
-                        SortBy = dto.SortBy ?? "SortName",
-                        SortOrder = dto.SortOrder,
-                        RememberIndexing = dto.RememberIndexing,
-                        RememberSorting = dto.RememberSorting,
-                    };
-
-                    dbContext.Add(defaultLibraryPrefs);
-
-                    foreach (var key in dto.CustomPrefs.Keys.Where(key => key.StartsWith("landing-", StringComparison.Ordinal)))
-                    {
-                        if (!Guid.TryParse(key.AsSpan().Slice("landing-".Length), out var landingItemId))
-                        {
-                            continue;
-                        }
-
-                        var libraryDisplayPreferences = new ItemDisplayPreferences(displayPreferences.UserId, landingItemId, displayPreferences.Client)
-                        {
-                            SortBy = dto.SortBy ?? "SortName",
-                            SortOrder = dto.SortOrder,
-                            RememberIndexing = dto.RememberIndexing,
-                            RememberSorting = dto.RememberSorting,
-                        };
-
-                        if (Enum.TryParse<ViewType>(dto.ViewType, true, out var viewType))
-                        {
-                            libraryDisplayPreferences.ViewType = viewType;
-                        }
-
-                        dto.CustomPrefs.Remove(key);
-                        dbContext.ItemDisplayPreferences.Add(libraryDisplayPreferences);
-                    }
-
-                    foreach (var (key, value) in dto.CustomPrefs)
-                    {
-                        // Custom display preferences can have a key collision.
-                        var indexKey = $"{displayPreferences.UserId}|{itemId}|{displayPreferences.Client}|{key}";
-                        if (!customDisplayPrefs.Contains(indexKey))
-                        {
-                            dbContext.Add(new CustomItemDisplayPreferences(displayPreferences.UserId, itemId, displayPreferences.Client, key, value));
-                            customDisplayPrefs.Add(indexKey);
-                        }
-                    }
-
-                    dbContext.Add(displayPreferences);
+                    MigrateDisplayPreference(result, dbContext, state);
                 }
 
                 dbContext.SaveChanges();
             }
 
-            try
-            {
-                File.Move(dbFilePath, dbFilePath + ".old");
+            RenameLegacyDatabase(dbFilePath);
+        }
 
-                var journalPath = dbFilePath + "-journal";
-                if (File.Exists(journalPath))
+        private void MigrateDisplayPreference(SqliteDataReader result, JellyfinDbContext dbContext, MigrationState state)
+        {
+            var dto = JsonSerializer.Deserialize<DisplayPreferencesDto>(result.GetStream(3), _jsonOptions);
+            if (dto is null)
+            {
+                return;
+            }
+
+            var itemId = result.GetGuid(1);
+            var dtoUserId = itemId;
+            var client = result.GetString(2);
+            var displayPreferencesKey = $"{dtoUserId}|{itemId}|{client}";
+            if (state.DisplayPrefs.Contains(displayPreferencesKey))
+            {
+                // Duplicate display preference.
+                return;
+            }
+
+            state.DisplayPrefs.Add(displayPreferencesKey);
+            var existingUser = _userManager.GetUserById(dtoUserId);
+            if (existingUser is null)
+            {
+                _logger.LogWarning("User with ID {UserId} does not exist in the database, skipping migration.", dtoUserId);
+                return;
+            }
+
+            var chromecastVersion = TakeChromecastVersion(dto, state);
+
+            var displayPreferences = CreateDisplayPreferences(new DisplayPreferencesContext(dto, dtoUserId, itemId, client, chromecastVersion));
+
+            dto.CustomPrefs.Remove("skipForwardLength");
+            dto.CustomPrefs.Remove("skipBackLength");
+            dto.CustomPrefs.Remove("enableNextVideoInfoOverlay");
+            dto.CustomPrefs.Remove("dashboardtheme");
+            dto.CustomPrefs.Remove("tvhome");
+
+            AddHomeSections(displayPreferences, dto, state.Defaults);
+
+            var defaultLibraryPrefs = new ItemDisplayPreferences(displayPreferences.UserId, Guid.Empty, displayPreferences.Client)
+            {
+                SortBy = dto.SortBy ?? "SortName",
+                SortOrder = dto.SortOrder,
+                RememberIndexing = dto.RememberIndexing,
+                RememberSorting = dto.RememberSorting,
+            };
+
+            dbContext.Add(defaultLibraryPrefs);
+
+            AddLandingPreferences(dbContext, displayPreferences, dto);
+
+            foreach (var (key, value) in dto.CustomPrefs)
+            {
+                // Custom display preferences can have a key collision.
+                var indexKey = $"{displayPreferences.UserId}|{itemId}|{displayPreferences.Client}|{key}";
+                if (!state.CustomDisplayPrefs.Contains(indexKey))
                 {
-                    File.Move(journalPath, dbFilePath + ".old-journal");
+                    dbContext.Add(new CustomItemDisplayPreferences(displayPreferences.UserId, itemId, displayPreferences.Client, key, value));
+                    state.CustomDisplayPrefs.Add(indexKey);
                 }
             }
-            catch (IOException e)
-            {
-                _logger.LogError(e, "Error renaming legacy display preferences database to 'displaypreferences.db.old'");
-            }
+
+            dbContext.Add(displayPreferences);
         }
+
+        private static ChromecastVersion TakeChromecastVersion(DisplayPreferencesDto dto, MigrationState state)
+        {
+            var chromecastVersion = dto.CustomPrefs.TryGetValue("chromecastVersion", out var version)
+                                    && !string.IsNullOrEmpty(version)
+                ? state.ChromecastDict[version]
+                : ChromecastVersion.Stable;
+            dto.CustomPrefs.Remove("chromecastVersion");
+            return chromecastVersion;
+        }
+
+        private static DisplayPreferences CreateDisplayPreferences(DisplayPreferencesContext context)
+        {
+            var displayPreferences = new DisplayPreferences(context.DtoUserId, context.ItemId, context.Client)
+            {
+                IndexBy = Enum.TryParse<IndexingKind>(context.Dto.IndexBy, true, out var indexBy) ? indexBy : null,
+                ShowBackdrop = context.Dto.ShowBackdrop,
+                ShowSidebar = context.Dto.ShowSidebar,
+                ScrollDirection = context.Dto.ScrollDirection,
+                ChromecastVersion = context.ChromecastVersion,
+                SkipForwardLength = context.Dto.CustomPrefs.TryGetValue("skipForwardLength", out var length) && int.TryParse(length, out var skipForwardLength)
+                    ? skipForwardLength
+                    : 30000,
+                SkipBackwardLength = context.Dto.CustomPrefs.TryGetValue("skipBackLength", out length) && int.TryParse(length, out var skipBackwardLength)
+                    ? skipBackwardLength
+                    : 10000,
+                EnableNextVideoInfoOverlay = IsNextVideoInfoOverlayEnabled(context.Dto.CustomPrefs),
+                DashboardTheme = context.Dto.CustomPrefs.TryGetValue("dashboardtheme", out var theme) ? theme : string.Empty,
+                TvHome = context.Dto.CustomPrefs.TryGetValue("tvhome", out var home) ? home : string.Empty
+            };
+
+            return displayPreferences;
+        }
+
+        private static bool IsNextVideoInfoOverlayEnabled(Dictionary<string, string?> customPrefs)
+        {
+            return !customPrefs.TryGetValue("enableNextVideoInfoOverlay", out var enabled) || string.IsNullOrEmpty(enabled) || bool.Parse(enabled);
+        }
+
+        private readonly record struct MigrationState(HomeSectionType[] Defaults, Dictionary<string, ChromecastVersion> ChromecastDict, HashSet<string> DisplayPrefs, HashSet<string> CustomDisplayPrefs);
+
+        private readonly record struct DisplayPreferencesContext(DisplayPreferencesDto Dto, Guid DtoUserId, Guid ItemId, string Client, ChromecastVersion ChromecastVersion);
     }
 }

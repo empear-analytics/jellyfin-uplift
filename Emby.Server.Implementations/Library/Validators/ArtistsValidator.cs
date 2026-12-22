@@ -69,14 +69,7 @@ public class ArtistsValidator
         {
             try
             {
-                MusicArtist? item = null;
-                if (existingArtists.TryGetValue(name, out var artists) && artists.Length > 0)
-                {
-                    item = artists.OrderBy(i => i.IsAccessedByName ? 1 : 0).First();
-                }
-
-                // Fall back to GetArtist if not found (creates new item if needed)
-                item ??= _libraryManager.GetArtist(name);
+                var item = ResolveArtist(name, existingArtists);
 
                 // A name with no item is nothing to refresh, and nothing to keep alive either.
                 if (item is not null)
@@ -127,6 +120,27 @@ public class ArtistsValidator
             return;
         }
 
+        DeleteDeadArtists(liveIds);
+
+        progress.Report(100);
+    }
+
+    private MusicArtist? ResolveArtist(string name, IReadOnlyDictionary<string, MusicArtist[]> existingArtists)
+    {
+        MusicArtist? item = null;
+        if (existingArtists.TryGetValue(name, out var artists) && artists.Length > 0)
+        {
+            item = artists.OrderBy(i => i.IsAccessedByName ? 1 : 0).First();
+        }
+
+        // Fall back to GetArtist if not found (creates new item if needed)
+        item ??= _libraryManager.GetArtist(name);
+
+        return item;
+    }
+
+    private void DeleteDeadArtists(HashSet<Guid> liveIds)
+    {
         var deadEntities = _libraryManager.GetItemList(new InternalItemsQuery
         {
             IncludeItemTypes = [BaseItemKind.MusicArtist],
@@ -141,7 +155,5 @@ public class ArtistsValidator
         }
 
         _libraryManager.DeleteItemsUnsafeFast(deadEntities, deleteSourceFiles: true);
-
-        progress.Report(100);
     }
 }

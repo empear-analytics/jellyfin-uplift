@@ -1,0 +1,31 @@
+movies: Adult Film, Elsewhere Film, Family Film, Gentle Show Film, Loose One, Loose Two, Odd Film, Teen Film, Two Part, Violent Show Film
+Kid may open: Elsewhere Film, Family Film, Gentle Show Film, Loose One, Loose Two, Two Part
+Tagged may open: Elsewhere Film, Family Film, Gentle Show Film, Loose One, Loose Two, Odd Film, Violent Show Film
+Deleter may open: Adult Film (may delete), Elsewhere Film, Family Film (may delete), Gentle Show Film (may delete), Loose One (may delete), Loose Two (may delete), Odd Film (may delete), Teen Film (may delete), Two Part (may delete), Violent Show Film (may delete)
+Keeper may open: Adult Film, Elsewhere Film, Family Film, Gentle Show Film, Loose One, Loose Two, Odd Film, Teen Film, Two Part, Violent Show Film
+-- deleting
+Keeper deletes Loose Two: 401
+Deleter deletes the movie in the other library: 401
+Deleter deletes Loose One: 204
+files left in the shared folder: Loose Two (2001).mkv, Loose Two (2001).nfo
+-- what extras and parts take from the movie
+- after the first scan
+movie: Family Film: genres Drama, studios Owner Studio, countries Sweden, rating PG/Owner Custom, community 7.5, critic 80, year 2001, premiere <time>, overview The owner's plot.
+LocalTrailers: Teaser: genres , studios , countries , rating -/-, community -, critic -, year 2001, premiere -, overview -
+SpecialFeatures: Making Of: genres , studios , countries , rating -/-, community -, critic -, year 2001, premiere -, overview -
+movie: Two Part: genres Drama, studios Owner Studio, countries Sweden, rating PG/Owner Custom, community 7.5, critic 80, year 2001, premiere <time>, overview The owner's plot.
+part: Two Part: genres , studios , countries , rating -/-, community -, critic -, year 2001, premiere -, overview -
+- after the movies' details change
+movie: Family Film: genres Comedy+Family, studios New Studio+Owner Studio, countries Norway+Sweden, rating TV-PG/Owner Custom, community 6, critic 55, year 2002, premiere <time>, overview The changed plot.
+LocalTrailers: Teaser: genres , studios , countries , rating -/-, community -, critic -, year 2001, premiere <time>, overview -
+SpecialFeatures: Making Of: genres , studios , countries , rating -/-, community -, critic -, year 2001, premiere <time>, overview -
+movie: Two Part: genres Comedy+Family, studios New Studio+Owner Studio, countries Norway+Sweden, rating TV-PG/Owner Custom, community 6, critic 55, year 2002, premiere <time>, overview The changed plot.
+part: Two Part: genres Drama, studios Owner Studio, countries Sweden, rating PG/Owner Custom, community 7.5, critic 80, year 2001, premiere <time>, overview The owner's plot.
+full refresh of Family: 204
+full refresh of Two Part: 204
+- after a full refresh of the movies
+movie: Family Film: genres Comedy+Family, studios New Studio+Owner Studio, countries Norway+Sweden, rating TV-PG/Owner Custom, community 6, critic 55, year 2002, premiere <time>, overview The changed plot.
+LocalTrailers: Teaser: genres Comedy+Family, studios New Studio+Owner Studio, countries Norway+Sweden, rating TV-PG/Owner Custom, community 6, critic 55, year 2002, premiere <time>, overview The changed plot.
+SpecialFeatures: Making Of: genres Comedy+Family, studios New Studio+Owner Studio, countries Norway+Sweden, rating TV-PG/Owner Custom, community 6, critic 55, year 2002, premiere <time>, overview The changed plot.
+movie: Two Part: genres Comedy+Family, studios New Studio+Owner Studio, countries Norway+Sweden, rating TV-PG/Owner Custom, community 6, critic 55, year 2002, premiere <time>, overview The changed plot.
+part: Two Part: genres Comedy+Family, studios New Studio+Owner Studio, countries Norway+Sweden, rating TV-PG/Owner Custom, community 6, critic 55, year 2002, premiere <time>, overview The changed plot.

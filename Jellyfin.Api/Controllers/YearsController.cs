@@ -90,7 +90,7 @@ public class YearsController : BaseJellyfinApiController
     {
         userId = RequestHelpers.GetUserId(User, userId);
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, enableUserData, imageTypeLimit), enableImageTypes);
 
         User? user = userId.IsNullOrEmpty()
             ? null
@@ -135,18 +135,7 @@ public class YearsController : BaseJellyfinApiController
 
         IEnumerable<BaseItem> ibnItems = ibnItemsArray;
 
-        if (startIndex.HasValue || limit.HasValue)
-        {
-            if (startIndex.HasValue)
-            {
-                ibnItems = ibnItems.Skip(startIndex.Value);
-            }
-
-            if (limit.HasValue)
-            {
-                ibnItems = ibnItems.Take(limit.Value);
-            }
-        }
+        ibnItems = SkipAndTake(ibnItems, startIndex, limit);
 
         var tuples = ibnItems.Select(i => new Tuple<BaseItem, List<BaseItem>>(i, new List<BaseItem>()));
 
@@ -224,5 +213,23 @@ public class YearsController : BaseJellyfinApiController
             .Where(i => i > 0)
             .Distinct()
             .Select(_libraryManager.GetYear);
+    }
+
+    private static IEnumerable<BaseItem> SkipAndTake(IEnumerable<BaseItem> ibnItems, int? startIndex, int? limit)
+    {
+        if (startIndex.HasValue || limit.HasValue)
+        {
+            if (startIndex.HasValue)
+            {
+                ibnItems = ibnItems.Skip(startIndex.Value);
+            }
+
+            if (limit.HasValue)
+            {
+                ibnItems = ibnItems.Take(limit.Value);
+            }
+        }
+
+        return ibnItems;
     }
 }

@@ -26,6 +26,7 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// masked; for transcodes, the ffmpeg command line the server builds is recorded too.
 /// Set JELLYFIN_ACCEPTANCE_RECORD=1 to (re)record.
 /// </remarks>
+[TestCaseOrderer(typeof(OrdinalTestCaseOrderer))]
 public sealed partial class PlaybackAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {
     private static readonly string[] _profiles =

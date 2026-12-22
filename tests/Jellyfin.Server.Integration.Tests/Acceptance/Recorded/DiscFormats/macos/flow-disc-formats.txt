@@ -1,0 +1,49 @@
+home/Birthday bluray.iso: Video "Birthday bluray" - VideoType Iso, IsoType BluRay
+home/Garden.iso: Video "Garden" - VideoType Iso
+home/Holiday: Video "Holiday" - VideoType Dvd
+home/Lake.dvd.disc: Video "Lake.dvd" - VideoType Dvd, placeholder
+home/Party: Video "Party" - VideoType Dvd
+home/Picnic.fsbs.mkv: Video "Picnic.fsbs" - VideoType VideoFile, Video3DFormat FullSideBySide
+home/Trip.3d.htab.mkv: Video "Trip.3d.htab" - VideoType VideoFile, Video3DFormat HalfTopAndBottom
+home/Wedding: Video "Wedding" - VideoType BluRay
+home: Folder "home"
+movies/Bluray Image (2002)/Bluray Image (2002).iso: Movie "Bluray Image (2002)" - VideoType Iso, IsoType BluRay
+movies/Dvd Image (2001)/Dvd Image (2001).iso: Movie "Dvd Image (2001)" - VideoType Iso, IsoType Dvd
+movies/Full Side (2011)/Full Side (2011).fsbs.mkv: Movie "Full Side (2011)" - VideoType VideoFile, Video3DFormat FullSideBySide
+movies/Full Top (2012)/Full Top (2012).ftab.mkv: Movie "Full Top (2012)" - VideoType VideoFile, Video3DFormat FullTopAndBottom
+movies/Kodi Half Top (2015)/Kodi Half Top (2015).3d.htab.mkv: Movie "Kodi Half Top (2015)" - VideoType VideoFile, Video3DFormat HalfTopAndBottom
+movies/Kodi Side (2013)/Kodi Side (2013).3d.sbs.mkv: Movie "Kodi Side (2013)" - VideoType VideoFile, Video3DFormat HalfSideBySide
+movies/Kodi Top (2014)/Kodi Top (2014).3d.tab.mkv: Movie "Kodi Top (2014)" - VideoType VideoFile, Video3DFormat HalfTopAndBottom
+movies/Multi View (2019)/Multi View (2019).mvc.mkv: Movie "Multi View (2019)" - VideoType VideoFile, Video3DFormat MVC
+movies/Not Three (2020)/Not Three (2020).3d.mkv: Movie "Not Three (2020)" - VideoType VideoFile
+movies/Old Image (2004)/Old Image (2004).img: Movie "Old Image (2004)" - VideoType Iso
+movies/Plain Image (2003)/Plain Image (2003).iso: Movie "Plain Image (2003)" - VideoType Iso
+movies/Plain Side (2017)/Plain Side (2017).sbs.mkv: Movie "Plain Side (2017)" - VideoType VideoFile, Video3DFormat HalfSideBySide
+movies/Plain Top (2018)/Plain Top (2018).tab.mkv: Movie "Plain Top (2018)" - VideoType VideoFile, Video3DFormat HalfTopAndBottom
+movies/Side Three (2016)/Side Three (2016).sbs3d.mkv: Movie "Side Three (2016)" - VideoType VideoFile, Video3DFormat HalfSideBySide
+movies/Stub Five (2009)/Stub Five (2009).HDTV.disc: Movie "Stub Five (2009)" - VideoType VideoFile, placeholder
+movies/Stub Four (2008)/Stub Four (2008).vhs.disc: Movie "Stub Four (2008)" - VideoType VideoFile, placeholder
+movies/Stub One (2005)/Stub One (2005).dvd.disc: Movie "Stub One (2005)" - VideoType Dvd, placeholder
+movies/Stub Six (2010)/Stub Six (2010).disc: Movie "Stub Six (2010)" - VideoType VideoFile, placeholder
+movies/Stub Three (2007)/Stub Three (2007).hddvd.disc: Movie "Stub Three (2007)" - VideoType VideoFile, placeholder
+movies/Stub Two (2006)/Stub Two (2006).bd50.disc: Movie "Stub Two (2006)" - VideoType BluRay, placeholder
+movies: Folder "movies"
+shows/Disc Show/Season 01/Disc Show S01E01: Episode "Disc Show S01E01" - VideoType Dvd
+shows/Disc Show/Season 01/Disc Show S01E02: Episode "Disc Show S01E02" - VideoType BluRay
+shows/Disc Show/Season 01/Disc Show S01E03/VIDEO_TS.IFO: Episode "VIDEO" - VideoType VideoFile
+shows/Disc Show/Season 01/Disc Show S01E03/VTS_01_1.VOB: Episode "VTS_01_1" - VideoType VideoFile
+shows/Disc Show/Season 01/Disc Show S01E03: Folder "Disc Show S01E03"
+shows/Disc Show/Season 01/Disc Show S01E04/VIDEO_TS/VIDEO_TS.IFO: Episode "VIDEO" - VideoType VideoFile
+shows/Disc Show/Season 01/Disc Show S01E04/VIDEO_TS: Folder "VIDEO_TS"
+shows/Disc Show/Season 01/Disc Show S01E04: Folder "Disc Show S01E04"
+shows/Disc Show/Season 01/Disc Show S01E05.iso: Episode "Disc Show S01E05" - VideoType Iso
+shows/Disc Show/Season 01/Disc Show S01E06.3d.hsbs.mkv: Episode "Disc Show S01E06" - VideoType VideoFile, Video3DFormat HalfSideBySide
+shows/Disc Show/Season 01/Disc Show S01E07.dvd.disc: Episode "Disc Show S01E07" - VideoType Dvd, placeholder
+shows/Disc Show/Season 01: Season "Season 1"
+shows/Disc Show: Series "Disc Show"
+shows: Folder "shows"
+-- 3D: Disc Show S01E06, Full Side (2011), Full Top (2012), Kodi Half Top (2015), Kodi Side (2013), Kodi Top (2014), Multi View (2019), Picnic.fsbs, Plain Side (2017), Plain Top (2018), Side Three (2016), Trip.3d.htab
+-- not 3D: Birthday bluray, Bluray Image (2002), Disc Show S01E01, Disc Show S01E02, Disc Show S01E05, Disc Show S01E07, Dvd Image (2001), Garden, Holiday, Lake.dvd, Not Three (2020), Old Image (2004), Party, Plain Image (2003), Stub Five (2009), Stub Four (2008), Stub One (2005), Stub Six (2010), Stub Three (2007), Stub Two (2006), VIDEO, VIDEO, VTS_01_1, Wedding
+-- placeholders: Disc Show S01E07, Lake.dvd, Stub Five (2009), Stub Four (2008), Stub One (2005), Stub Six (2010), Stub Three (2007), Stub Two (2006)
+-- disc folders: Birthday bluray, Bluray Image (2002), Disc Show S01E01, Disc Show S01E02, Disc Show S01E07, Dvd Image (2001), Holiday, Lake.dvd, Party, Stub One (2005), Stub Two (2006), Wedding
+-- images: Birthday bluray, Bluray Image (2002), Disc Show S01E05, Dvd Image (2001), Garden, Old Image (2004), Plain Image (2003)

@@ -390,14 +390,7 @@ namespace MediaBrowser.Controller.SyncPlay.Queue
         /// <param name="mode">The new mode.</param>
         public void SetShuffleMode(GroupShuffleMode mode)
         {
-            if (mode.Equals(GroupShuffleMode.Shuffle))
-            {
-                ShufflePlaylist();
-            }
-            else
-            {
-                RestoreSortedPlaylist();
-            }
+            ShuffleOrRestorePlaylist(mode.Equals(GroupShuffleMode.Shuffle));
         }
 
         /// <summary>
@@ -405,7 +398,12 @@ namespace MediaBrowser.Controller.SyncPlay.Queue
         /// </summary>
         public void ToggleShuffleMode()
         {
-            if (ShuffleMode.Equals(GroupShuffleMode.Sorted))
+            ShuffleOrRestorePlaylist(ShuffleMode.Equals(GroupShuffleMode.Sorted));
+        }
+
+        private void ShuffleOrRestorePlaylist(bool shuffle)
+        {
+            if (shuffle)
             {
                 ShufflePlaylist();
             }

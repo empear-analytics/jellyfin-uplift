@@ -95,7 +95,7 @@ public class GenresController : BaseJellyfinApiController
     {
         userId = RequestHelpers.GetUserId(User, userId);
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, false, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, false, imageTypeLimit), enableImageTypes);
 
         // Asking for a type filter has always implied wanting that type's counts back.
         if (includeItemTypes.Length != 0 && !dtoOptions.ContainsField(ItemFields.ItemCounts))
@@ -138,9 +138,7 @@ public class GenresController : BaseJellyfinApiController
         }
 
         QueryResult<(BaseItem, ItemCounts)> result;
-        if (parentItem is ICollectionFolder parentCollectionFolder
-            && (parentCollectionFolder.CollectionType == CollectionType.music
-                || parentCollectionFolder.CollectionType == CollectionType.musicvideos))
+        if (IsMusicCollectionFolder(parentItem))
         {
             result = _libraryManager.GetMusicGenres(query);
         }
@@ -210,5 +208,12 @@ public class GenresController : BaseJellyfinApiController
         }).OfType<T>().FirstOrDefault();
 
         return result;
+    }
+
+    private static bool IsMusicCollectionFolder(BaseItem? parentItem)
+    {
+        return parentItem is ICollectionFolder parentCollectionFolder
+            && (parentCollectionFolder.CollectionType == CollectionType.music
+                || parentCollectionFolder.CollectionType == CollectionType.musicvideos);
     }
 }

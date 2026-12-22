@@ -1,0 +1,37 @@
+-- one session at a time
+Uno on the first device: 200
+Uno on a second device: 403
+Uno on the first device again: 403
+Uno's sessions: 1
+Uno signs out: 204
+Uno on the second device after signing out: 200
+-- only some devices
+Dev on the allowed device: 200
+Dev on another device: 403
+-- not allowed to play media
+Mute signs in: 200
+the administrator sends Mute a movie to play: 400
+-- playback reported without a position, and on a live stream
+Pat signs in: 200
+start: 204
+progress: 204
+the movie while playing: played false, play count 1, position 0
+stop with no position: 204
+the movie after stopping: played true, play count 2, position 0
+stop with no position again: 204
+the movie after stopping again: played true, play count 3, position 0
+start on a live stream: 204
+progress on the live stream, another play session: 204
+progress on the live stream, no play session: 204
+stop on the live stream: 204
+the live stream's item after stopping: played false, play count 1, position 0
+stop with a negative position: 400
+-- a device's custom name set and cleared
+Pat signs in again: 200
+reported name: Pat's phone
+custom name: Pat's tablet
+custom name cleared: Pat's tablet
+-- who sees which sessions
+sessions an API key sees, of those the administrator sees: 5 of 5
+sessions an API key may control for the administrator: 0
+sessions controllable for an unknown user: 0

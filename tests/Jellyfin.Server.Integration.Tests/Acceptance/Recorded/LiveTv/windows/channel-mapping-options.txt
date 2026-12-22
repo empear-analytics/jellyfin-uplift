@@ -1,0 +1,49 @@
+GET /LiveTv/ChannelMappingOptions?providerId=<id1> -> 200 OK [application/json]
+{
+  "TunerChannels": [
+    {
+      "Name": "1 Acceptance News",
+      "ProviderChannelName": "Acceptance News",
+      "ProviderChannelId": "news.acc",
+      "Id": "<id2>"
+    },
+    {
+      "Name": "2 Acceptance Movies",
+      "ProviderChannelName": "Acceptance Movies",
+      "ProviderChannelId": "movies.acc",
+      "Id": "<id3>"
+    },
+    {
+      "Name": "3 Acceptance Kids",
+      "ProviderChannelName": "Acceptance Kids",
+      "ProviderChannelId": "kids.acc",
+      "Id": "<id4>"
+    },
+    {
+      "Name": "4 Acceptance Radio",
+      "ProviderChannelName": "Acceptance Radio",
+      "ProviderChannelId": "radio.acc",
+      "Id": "<id5>"
+    }
+  ],
+  "ProviderChannels": [
+    {
+      "Name": "Acceptance News",
+      "Id": "news.acc"
+    },
+    {
+      "Name": "Acceptance Movies",
+      "Id": "movies.acc"
+    },
+    {
+      "Name": "Acceptance Kids",
+      "Id": "kids.acc"
+    },
+    {
+      "Name": "Acceptance Radio",
+      "Id": "radio.acc"
+    }
+  ],
+  "Mappings": [],
+  "ProviderName": "XmlTV"
+}

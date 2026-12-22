@@ -1,0 +1,29 @@
+-- after the migration with no old database
+the administrator with its own name: internal id kept, authentication DefaultAuthenticationProvider, password reset DefaultPasswordResetProvider, password none, last login during this test, last activity during this test
+  administrator True, hidden True, disabled False, remote access True, all folders True, deletion True, max parental rating none, lockout after never, bitrate limit none
+  subtitles Default, audio language none, subtitle language none, hide played in latest True, next episode auto play True, ordered views [], blocked tags [], latest excludes []
+  access schedules [], profile image none
+old files: none
+-- after the migration with an old database without a user table
+the administrator with its own name: internal id kept, authentication DefaultAuthenticationProvider, password reset DefaultPasswordResetProvider, password none, last login during this test, last activity during this test
+  administrator True, hidden True, disabled False, remote access True, all folders True, deletion True, max parental rating none, lockout after never, bitrate limit none
+  subtitles Default, audio language none, subtitle language none, hide played in latest True, next episode auto play True, ordered views [], blocked tags [], latest excludes []
+  access schedules [], profile image none
+old files: users.db
+the migration with policy files throws InvalidOperationException: There was an error reflecting type 'MediaBrowser.Model.Users.UserPolicy'.
+-- after the migration with an old database and policy files
+old files: users.db
+-- after the migration with an old database and no policy files
+the administrator with its own name: internal id kept, authentication DefaultAuthenticationProvider, password reset DefaultPasswordResetProvider, password none, last login 2020-02-03, last activity never
+  administrator False, hidden True, disabled False, remote access True, all folders True, deletion False, max parental rating none, lockout after never, bitrate limit 0
+  subtitles Always, audio language swe, subtitle language eng, hide played in latest False, next episode auto play False, ordered views [<id1>, <id2>], blocked tags [], latest excludes [<id3>]
+  access schedules [], profile image none
+the viewer Old Viewer: internal id 101, authentication DefaultAuthenticationProvider, password reset DefaultPasswordResetProvider, password none, last login never, last activity 2020-03-04
+  administrator False, hidden True, disabled False, remote access True, all folders True, deletion False, max parental rating none, lockout after never, bitrate limit 0
+  subtitles Default, audio language none, subtitle language none, hide played in latest True, next episode auto play True, ordered views [], blocked tags [], latest excludes []
+  access schedules [], profile image viewer.png modified 2020-01-01
+the kid Old Kid: internal id 102, authentication DefaultAuthenticationProvider, password reset DefaultPasswordResetProvider, password none, last login never, last activity never
+  administrator False, hidden True, disabled False, remote access True, all folders True, deletion False, max parental rating none, lockout after never, bitrate limit 0
+  subtitles Default, audio language none, subtitle language none, hide played in latest True, next episode auto play True, ordered views [], blocked tags [], latest excludes []
+  access schedules [], profile image none
+old files: users.db

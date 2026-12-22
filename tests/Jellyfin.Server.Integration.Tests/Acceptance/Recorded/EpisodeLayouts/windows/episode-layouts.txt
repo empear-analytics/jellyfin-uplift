@@ -1,0 +1,16 @@
+-- shows
+Plain Show/Season 1/Plain Show S01E01.mkv: Episode, series Plain Show, season Season 1, numbers 1/1, date -, ids []
+Plain Show/Season 1/Plain Show S01E02 [tvdbid-4242] [imdbid-tt0004242].mkv: Episode, series Plain Show, season Season 1, numbers 1/2, date -, ids []
+Plain Show/Season 1/Bonus Part/Plain Show S01E03.mkv: Episode, series Plain Show, season Season 1, numbers 1/3, date -, ids []
+Flat Show/Flat Show S02E03.mkv: Episode, series Flat Show, season Season 2, numbers 2/3, date -, ids []
+Flat Show/Flat Show E05.mkv: Episode, series Flat Show, season Season Unknown, numbers -/5, date -, ids []
+Flat Show/Flat Show 2020-05-01.mkv: Episode, series Flat Show, season Season Unknown, numbers -/-, date 2020-05-01, ids []
+Flat Show/Flat Show Pilot [tmdbid-77] [tvmazeid-88].mkv: Episode, series Flat Show, season Season Unknown, numbers -/88, date -, ids []
+-- mixed
+Plain Show/Season 1/Plain Show S01E01.mkv: Episode, series Plain Show, season Season 1, numbers 1/1, date -, ids []
+Plain Show/Season 1/Plain Show S01E02 [tvdbid-4242] [imdbid-tt0004242].mkv: Episode, series Plain Show, season Season 1, numbers 1/2, date -, ids [Imdb=tt0004242, Tvdb=4242]
+Plain Show/Season 1/Bonus Part/Plain Show S01E03.mkv: Episode, series Plain Show, season Season 1, numbers 1/3, date -, ids []
+Flat Show/Flat Show S02E03.mkv: Movie, series -, season -, numbers -/-, date -, ids []
+Flat Show/Flat Show E05.mkv: Movie, series -, season -, numbers -/-, date -, ids []
+Flat Show/Flat Show 2020-05-01.mkv: Movie, series -, season -, numbers -/-, date -, ids []
+Flat Show/Flat Show Pilot [tmdbid-77] [tvmazeid-88].mkv: Movie, series -, season -, numbers -/-, date -, ids [Tmdb=77]

@@ -1,0 +1,20 @@
+Twin's primary version: 1080p
+-- Remy remembers audio and subtitles
+Remy, tracks 2 and 3, at the start: 204; at 0 min, played false, last played set, stored audio 2, subtitles 3
+Remy, the same tracks, no position: 204; at 0 min, played false, last played set, stored audio 2, subtitles 3
+Remy, audio 1 only, no position: 204; at 0 min, played false, last played set, stored audio 1, subtitles 3
+Remy, subtitles 4 only, no position: 204; at 0 min, played false, last played set, stored audio 1, subtitles 4
+Remy, at 10 minutes: 204; at 10 min, played false, last played set, stored audio 1, subtitles 4
+-- the start of a movie, and further in, reported without a playback start
+Remy, at the start, no tracks: 204; at 0 min, played false, last played not set, stored audio -, subtitles -
+Remy, at 20 minutes, no tracks: 204; at 20 min, played false, last played set, stored audio -, subtitles -
+-- Nora remembers both, then neither
+Nora, tracks 2 and 3: 204; at 0 min, played false, last played set, stored audio 2, subtitles 3
+Nora, no tracks, no position: 204; at 0 min, played false, last played set, stored audio -, subtitles -
+Nora, tracks 1 and 2 again: 204; at 0 min, played false, last played set, stored audio -, subtitles -
+-- Sami remembers subtitles only
+Sami, subtitles 3 only: 204; at 0 min, played false, last played set, stored audio -, subtitles 3
+Sami, audio 2 and subtitles 5: 204; at 0 min, played false, last played set, stored audio -, subtitles -
+-- one version of Twin played to the end
+Remy, the primary version at 58 minutes: 204; at 0 min, played true, last played set, stored audio -, subtitles -
+Remy, the other version: at 0 min, played true, last played not set, stored audio -, subtitles -

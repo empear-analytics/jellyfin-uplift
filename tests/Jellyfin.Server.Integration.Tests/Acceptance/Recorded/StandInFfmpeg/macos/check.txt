@@ -1,0 +1,40 @@
+before the check: version , h264_nvenc False
+check: True, version 7.0.1, pause key True, VideoToolbox AV1 decode False, probe path ffprobe
+  encoder libx264 True
+  encoder h264_qsv True
+  encoder h264_videotoolbox True
+  encoder av1_amf True
+  encoder not_an_encoder False
+  decoder hevc True
+  decoder av1_cuvid True
+  decoder vp9_rkmpp True
+  decoder not_a_decoder False
+  hwaccel cuda True
+  hwaccel qsv True
+  hwaccel vaapi True
+  hwaccel videotoolbox True
+  hwaccel d3d11va True
+  hwaccel rkmpp True
+  hwaccel vulkan True
+  hwaccel opencl True
+  hwaccel drm True
+  hwaccel not_an_accelerator False
+  filter scale_cuda True
+  filter tonemap_opencl True
+  filter scale_vt True
+  filter libplacebo True
+  filter not_a_filter False
+  filter option ScaleCudaFormat True
+  filter option TonemapCudaName True
+  filter option TonemapOpenclBt2390 True
+  filter option OverlayOpenclFrameSync True
+  filter option OverlayVaapiFrameSync True
+  filter option OverlayVulkanFrameSync True
+  filter option TransposeOpenclReversal True
+  filter option OverlayOpenclAlphaFormat True
+  filter option OverlayCudaAlphaFormat True
+  bitstream filter option HevcMetadataRemoveDovi True
+  bitstream filter option HevcMetadataRemoveHdr10Plus True
+  bitstream filter option Av1MetadataRemoveDovi True
+  bitstream filter option Av1MetadataRemoveHdr10Plus True
+  bitstream filter option DoviRpuStrip True

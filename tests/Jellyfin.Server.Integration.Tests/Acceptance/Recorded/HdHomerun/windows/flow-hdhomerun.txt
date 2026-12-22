@@ -1,0 +1,39 @@
+add Transcoding tuner: 200, device id 1A2B3C4D, type hdhomerun
+add Plain tuner: 200, device id 5E6F7A8B, type hdhomerun
+add Older tuner: 200, device id -, type hdhomerun
+add Broken tuner: 500 InternalServerError
+GET /LiveTv/TunerHosts/Types -> 200 OK [application/json]
+[
+  {
+    "Name": "HD Homerun",
+    "Id": "hdhomerun"
+  },
+  {
+    "Name": "M3U Tuner",
+    "Id": "m3u"
+  }
+]
+channels: 10.1 Favourite One, 2.1 Alpha HD, 4.1 Beta, 7.1 Legacy
+-- sources of 10.1 Favourite One
+native: Udp ts, opening true, video HEVC 1920x1080 at 15000000, interlaced true, audio AAC at 448000, bitrate 15448000
+-- sources of 2.1 Alpha HD
+heavy: Udp ts, opening true, video h264 1920x1080 at 15000000, interlaced false, audio AC3 at 448000, bitrate 15448000
+native: Udp ts, opening true, video H264 1920x1080 at 15000000, interlaced true, audio AC3 at 448000, bitrate 15448000
+mobile: Udp ts, opening true, video h264 1280x720 at 2000000, interlaced false, audio AC3 at 448000, bitrate 2448000
+internet540: Udp ts, opening true, video h264 960x540 at 2500000, interlaced false, audio AC3 at 448000, bitrate 2948000
+internet480: Udp ts, opening true, video h264 848x480 at 2000000, interlaced false, audio AC3 at 448000, bitrate 2448000
+internet360: Udp ts, opening true, video h264 640x360 at 1500000, interlaced false, audio AC3 at 448000, bitrate 1948000
+internet240: Udp ts, opening true, video h264 432x240 at 1000000, interlaced false, audio AC3 at 448000, bitrate 1448000
+-- sources of 4.1 Beta
+heavy: Udp ts, opening true, video h264 1920x1080 at 15000000, interlaced false, audio AC3 at 192000, bitrate 15192000
+mobile: Udp ts, opening true, video h264 1280x720 at 2000000, interlaced false, audio AC3 at 192000, bitrate 2192000
+internet540: Udp ts, opening true, video h264 960x540 at 2500000, interlaced false, audio AC3 at 192000, bitrate 2692000
+internet480: Udp ts, opening true, video h264 848x480 at 2000000, interlaced false, audio AC3 at 192000, bitrate 2192000
+internet360: Udp ts, opening true, video h264 640x360 at 1500000, interlaced false, audio AC3 at 192000, bitrate 1692000
+internet240: Udp ts, opening true, video h264 432x240 at 1000000, interlaced false, audio AC3 at 192000, bitrate 1192000
+native: Udp ts, opening true, video mpeg2video -x- at 2000000, interlaced true, audio AC3 at 192000, bitrate 2192000
+-- sources of 7.1 Legacy
+native: Udp ts, opening true, video mpeg2video -x- at 2000000, interlaced true, audio - at 192000, bitrate 2192000
+device requests: broken/discover.json, older/discover.json, plain/discover.json, plain/lineup.json, transcoding/discover.json, transcoding/lineup.json
+remove the older tuner: 204 NoContent
+tuners configured: Plain tuner (hdhomerun, favourites only true, transcoding true), Transcoding tuner (hdhomerun, favourites only false, transcoding true)

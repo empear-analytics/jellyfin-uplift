@@ -1,0 +1,10 @@
+stand-in ffmpeg taken: True
+playlist: 200 segments, first #EXTINF:3.000000, nodesc, last #EXTINF:3.000000, nodesc, target #EXT-X-TARGETDURATION:3
+segment 0, starting ffmpeg: 200, segment 0 of Seek (2023).mkv
+segment 2, already made: 200, segment 2 of Seek (2023).mkv
+segment 20, far ahead: 200, segment 20 of Seek (2023).mkv
+segment 10, behind: 200, segment 10 of Seek (2023).mkv
+stop the encoding: 204
+segment 15, a little ahead: 404, 25 bytes
+segment 11, after the stop: 200, segment 11 of Seek (2023).mkv
+stop the encoding again: 204

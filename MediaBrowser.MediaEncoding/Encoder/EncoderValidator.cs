@@ -218,24 +218,11 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
         public bool ValidateVersion()
         {
-            string output;
-            try
+            var output = GetVersionOutput();
+            if (output is null)
             {
-                output = GetProcessOutput(_encoderPath, "-version", false, null);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error validating encoder");
                 return false;
             }
-
-            if (string.IsNullOrWhiteSpace(output))
-            {
-                _logger.LogError("FFmpeg validation: The process returned no result");
-                return false;
-            }
-
-            _logger.LogDebug("ffmpeg output: {Output}", output);
 
             return ValidateVersionInternal(output);
         }
@@ -255,21 +242,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
             if (version is null)
             {
-                if (MaxVersion is not null) // Version is unknown
-                {
-                    if (MinVersion == MaxVersion)
-                    {
-                        _logger.LogWarning("FFmpeg validation: We recommend version {MinVersion}", MinVersion);
-                    }
-                    else
-                    {
-                        _logger.LogWarning("FFmpeg validation: We recommend a minimum of {MinVersion} and maximum of {MaxVersion}", MinVersion, MaxVersion);
-                    }
-                }
-                else
-                {
-                    _logger.LogWarning("FFmpeg validation: We recommend minimum version {MinVersion}", MinVersion);
-                }
+                LogUnknownVersionRecommendation();
 
                 return false;
             }
@@ -289,6 +262,25 @@ namespace MediaBrowser.MediaEncoding.Encoder
             return true;
         }
 
+        private void LogUnknownVersionRecommendation()
+        {
+            if (MaxVersion is not null) // Version is unknown
+            {
+                if (MinVersion == MaxVersion)
+                {
+                    _logger.LogWarning("FFmpeg validation: We recommend version {MinVersion}", MinVersion);
+                }
+                else
+                {
+                    _logger.LogWarning("FFmpeg validation: We recommend a minimum of {MinVersion} and maximum of {MaxVersion}", MinVersion, MaxVersion);
+                }
+            }
+            else
+            {
+                _logger.LogWarning("FFmpeg validation: We recommend minimum version {MinVersion}", MinVersion);
+            }
+        }
+
         public IEnumerable<string> GetDecoders() => GetCodecs(Codec.Decoder);
 
         public IEnumerable<string> GetEncoders() => GetCodecs(Codec.Encoder);
@@ -304,6 +296,17 @@ namespace MediaBrowser.MediaEncoding.Encoder
             .ToDictionary(item => item.Key, item => CheckBitStreamFilterWithOption(item.Value.Item1, item.Value.Item2));
 
         public Version? GetFFmpegVersion()
+        {
+            var output = GetVersionOutput();
+            if (output is null)
+            {
+                return null;
+            }
+
+            return GetFFmpegVersionInternal(output);
+        }
+
+        private string? GetVersionOutput()
         {
             string output;
             try
@@ -324,7 +327,7 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
             _logger.LogDebug("ffmpeg output: {Output}", output);
 
-            return GetFFmpegVersionInternal(output);
+            return output;
         }
 
         /// <summary>
@@ -354,26 +357,33 @@ namespace MediaBrowser.MediaEncoding.Encoder
 
             foreach (var minimumVersion in _ffmpegMinimumLibraryVersions)
             {
-                if (versionMap.TryGetValue(minimumVersion.Key, out var foundVersion))
-                {
-                    if (foundVersion >= minimumVersion.Value)
-                    {
-                        _logger.LogInformation("Found {Library} version {FoundVersion} ({MinimumVersion})", minimumVersion.Key, foundVersion, minimumVersion.Value);
-                    }
-                    else
-                    {
-                        _logger.LogWarning("Found {Library} version {FoundVersion} lower than recommended version {MinimumVersion}", minimumVersion.Key, foundVersion, minimumVersion.Value);
-                        allVersionsValidated = false;
-                    }
-                }
-                else
-                {
-                    _logger.LogError("{Library} version not found", minimumVersion.Key);
-                    allVersionsValidated = false;
-                }
+                allVersionsValidated = ValidateLibraryVersion(versionMap, minimumVersion, allVersionsValidated);
             }
 
             return allVersionsValidated ? MinVersion : null;
+        }
+
+        private bool ValidateLibraryVersion(Dictionary<string, Version> versionMap, KeyValuePair<string, Version> minimumVersion, bool allVersionsValidated)
+        {
+            if (versionMap.TryGetValue(minimumVersion.Key, out var foundVersion))
+            {
+                if (foundVersion >= minimumVersion.Value)
+                {
+                    _logger.LogInformation("Found {Library} version {FoundVersion} ({MinimumVersion})", minimumVersion.Key, foundVersion, minimumVersion.Value);
+                }
+                else
+                {
+                    _logger.LogWarning("Found {Library} version {FoundVersion} lower than recommended version {MinimumVersion}", minimumVersion.Key, foundVersion, minimumVersion.Value);
+                    allVersionsValidated = false;
+                }
+            }
+            else
+            {
+                _logger.LogError("{Library} version not found", minimumVersion.Key);
+                allVersionsValidated = false;
+            }
+
+            return allVersionsValidated;
         }
 
         /// <summary>

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -37,7 +38,7 @@ using Series = MediaBrowser.Controller.Entities.TV.Series;
 
 namespace Emby.Server.Implementations.Dto
 {
-    public class DtoService : IDtoService
+    public partial class DtoService : IDtoService
     {
         private static readonly FrozenDictionary<BaseItemKind, BaseItemKind[]> _relatedItemKinds = new Dictionary<BaseItemKind, BaseItemKind[]>
         {
@@ -163,7 +164,7 @@ namespace Emby.Server.Implementations.Dto
             BaseItem? owner = null,
             bool skipVisibilityCheck = false)
         {
-            var accessibleItems = skipVisibilityCheck || user is null ? items : items.Where(x => x.IsVisible(user)).ToList();
+            var accessibleItems = GetAccessibleItems(items, user, skipVisibilityCheck);
             var returnItems = new BaseItemDto[accessibleItems.Count];
             List<(BaseItem, BaseItemDto)>? programTuples = null;
             List<(BaseItemDto, LiveTvChannel)>? channelTuples = null;
@@ -180,94 +181,26 @@ namespace Emby.Server.Implementations.Dto
             }
 
             // Pre-compute collection folders once to avoid N+1 queries in CanDelete
-            List<Folder>? allCollectionFolders = null;
-            if (user is not null && options.ContainsField(ItemFields.CanDelete))
-            {
-                allCollectionFolders = _libraryManager.GetUserRootFolder().Children.OfType<Folder>().ToList();
-            }
+            List<Folder>? allCollectionFolders = GetCollectionFoldersForCanDelete(user, options);
 
             // Batch-fetch by-name item counts to avoid N+1 queries
-            Dictionary<Guid, ItemCounts>? itemCountsBatch = null;
-            if (options.ContainsField(ItemFields.ItemCounts))
-            {
-                itemCountsBatch = GetItemCountsBatch(accessibleItems, user);
-            }
+            Dictionary<Guid, ItemCounts>? itemCountsBatch = GetRequestedItemCountsBatch(accessibleItems, user, options);
 
             // Batch-fetch child counts for all folders to avoid N+1 queries.
-            Dictionary<Guid, int>? childCountBatch = null;
-            if (user is not null && options.ContainsField(ItemFields.ChildCount))
-            {
-                childCountBatch = GetChildCountBatch(accessibleItems, user);
-            }
+            Dictionary<Guid, int>? childCountBatch = GetRequestedChildCountBatch(accessibleItems, user, options);
 
             // Batch-fetch played/total counts for all folders to avoid N+1 queries
-            Dictionary<Guid, (int Played, int Total)>? playedCountBatch = null;
-            if (user is not null && options.EnableUserData)
-            {
-                var folderIds = accessibleItems.OfType<Folder>()
-                    .Where(f => f.SupportsUserDataFromChildren && (f.SupportsPlayedStatus || options.ContainsField(ItemFields.RecursiveItemCount)))
-                    .Select(f => f.Id).ToList();
-                if (folderIds.Count > 0)
-                {
-                    playedCountBatch = _libraryManager.GetPlayedAndTotalCountBatch(folderIds, user);
-                }
-            }
+            Dictionary<Guid, (int Played, int Total)>? playedCountBatch = GetPlayedCountBatch(accessibleItems, user, options);
 
             // Batch-fetch MusicArtist lookups across all items to avoid N+1 queries.
-            IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch = null;
-            var artistNames = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var item in accessibleItems)
-            {
-                if (item is IHasArtist hasArtist)
-                {
-                    foreach (var name in hasArtist.Artists)
-                    {
-                        if (!string.IsNullOrWhiteSpace(name))
-                        {
-                            artistNames.Add(name);
-                        }
-                    }
-                }
-
-                if (item is IHasAlbumArtist hasAlbumArtist)
-                {
-                    foreach (var name in hasAlbumArtist.AlbumArtists)
-                    {
-                        if (!string.IsNullOrWhiteSpace(name))
-                        {
-                            artistNames.Add(name);
-                        }
-                    }
-                }
-            }
-
-            if (artistNames.Count > 0)
-            {
-                artistsBatch = _libraryManager.GetArtists(artistNames.ToArray());
-            }
+            IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch = GetArtistsBatch(accessibleItems);
 
             // Batch-fetch people across all items to avoid one GetPeople query per item.
-            IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>>? peopleBatch = null;
-            if (options.ContainsField(ItemFields.People))
-            {
-                var peopleItemIds = accessibleItems.Where(i => i.SupportsPeople).Select(i => i.Id).ToList();
-                if (peopleItemIds.Count > 0)
-                {
-                    peopleBatch = _libraryManager.GetPeopleByItems(peopleItemIds);
-                }
-            }
+            IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>>? peopleBatch = GetPeopleBatch(accessibleItems, options);
 
             // Batch-detect which videos own alternate versions to avoid the per-item alternate-version
             // queries in MediaSourceCount. Videos absent from this set have a single media source.
-            IReadOnlySet<Guid>? alternateVersionItemIds = null;
-            if (options.ContainsField(ItemFields.MediaSourceCount))
-            {
-                var versionItemIds = accessibleItems.OfType<Video>().Select(i => i.Id).ToList();
-                if (versionItemIds.Count > 0)
-                {
-                    alternateVersionItemIds = _libraryManager.GetItemIdsWithAlternateVersions(versionItemIds);
-                }
-            }
+            IReadOnlySet<Guid>? alternateVersionItemIds = GetAlternateVersionItemIds(accessibleItems, options);
 
             for (int index = 0; index < accessibleItems.Count; index++)
             {
@@ -295,14 +228,32 @@ namespace Emby.Server.Implementations.Dto
                     (programTuples ??= []).Add((item, dto));
                 }
 
-                if (options.ContainsField(ItemFields.ItemCounts))
-                {
-                    SetItemByNameInfo(dto, user, itemCountsBatch);
-                }
+                SetRequestedItemByNameInfo(dto, user, options, itemCountsBatch);
 
                 returnItems[index] = dto;
             }
 
+            AddLiveTvInfo(programTuples, channelTuples, options, user);
+
+            return returnItems;
+        }
+
+        private static IReadOnlyList<BaseItem> GetAccessibleItems(IReadOnlyList<BaseItem> items, User? user, bool skipVisibilityCheck)
+        {
+            var accessibleItems = skipVisibilityCheck || user is null ? items : items.Where(x => x.IsVisible(user)).ToList();
+            return accessibleItems;
+        }
+
+        private void SetRequestedItemByNameInfo(BaseItemDto dto, User? user, DtoOptions options, Dictionary<Guid, ItemCounts>? itemCountsBatch)
+        {
+            if (options.ContainsField(ItemFields.ItemCounts))
+            {
+                SetItemByNameInfo(dto, user, itemCountsBatch);
+            }
+        }
+
+        private void AddLiveTvInfo(List<(BaseItem, BaseItemDto)>? programTuples, List<(BaseItemDto, LiveTvChannel)>? channelTuples, DtoOptions options, User? user)
+        {
             if (programTuples is not null)
             {
                 LivetvManager.AddInfoToProgramDto(programTuples, options.Fields, user).GetAwaiter().GetResult();
@@ -312,8 +263,6 @@ namespace Emby.Server.Implementations.Dto
             {
                 LivetvManager.AddChannelInfo(channelTuples, options, user);
             }
-
-            return returnItems;
         }
 
         public BaseItemDto GetBaseItemDto(BaseItem item, DtoOptions options, User? user = null, BaseItem? owner = null)
@@ -334,6 +283,122 @@ namespace Emby.Server.Implementations.Dto
             }
 
             return dto;
+        }
+
+        private List<Folder>? GetCollectionFoldersForCanDelete(User? user, DtoOptions options)
+        {
+            List<Folder>? allCollectionFolders = null;
+            if (user is not null && options.ContainsField(ItemFields.CanDelete))
+            {
+                allCollectionFolders = _libraryManager.GetUserRootFolder().Children.OfType<Folder>().ToList();
+            }
+
+            return allCollectionFolders;
+        }
+
+        private Dictionary<Guid, ItemCounts>? GetRequestedItemCountsBatch(IReadOnlyList<BaseItem> accessibleItems, User? user, DtoOptions options)
+        {
+            Dictionary<Guid, ItemCounts>? itemCountsBatch = null;
+            if (options.ContainsField(ItemFields.ItemCounts))
+            {
+                itemCountsBatch = GetItemCountsBatch(accessibleItems, user);
+            }
+
+            return itemCountsBatch;
+        }
+
+        private Dictionary<Guid, int>? GetRequestedChildCountBatch(IReadOnlyList<BaseItem> accessibleItems, User? user, DtoOptions options)
+        {
+            Dictionary<Guid, int>? childCountBatch = null;
+            if (user is not null && options.ContainsField(ItemFields.ChildCount))
+            {
+                childCountBatch = GetChildCountBatch(accessibleItems, user);
+            }
+
+            return childCountBatch;
+        }
+
+        private Dictionary<Guid, (int Played, int Total)>? GetPlayedCountBatch(IReadOnlyList<BaseItem> accessibleItems, User? user, DtoOptions options)
+        {
+            Dictionary<Guid, (int Played, int Total)>? playedCountBatch = null;
+            if (user is not null && options.EnableUserData)
+            {
+                var folderIds = accessibleItems.OfType<Folder>()
+                    .Where(f => f.SupportsUserDataFromChildren && (f.SupportsPlayedStatus || options.ContainsField(ItemFields.RecursiveItemCount)))
+                    .Select(f => f.Id).ToList();
+                if (folderIds.Count > 0)
+                {
+                    playedCountBatch = _libraryManager.GetPlayedAndTotalCountBatch(folderIds, user);
+                }
+            }
+
+            return playedCountBatch;
+        }
+
+        private IReadOnlyDictionary<string, MusicArtist[]>? GetArtistsBatch(IReadOnlyList<BaseItem> accessibleItems)
+        {
+            IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch = null;
+            var artistNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var item in accessibleItems)
+            {
+                if (item is IHasArtist hasArtist)
+                {
+                    AddNonBlankArtistNames(hasArtist.Artists, artistNames);
+                }
+
+                if (item is IHasAlbumArtist hasAlbumArtist)
+                {
+                    AddNonBlankArtistNames(hasAlbumArtist.AlbumArtists, artistNames);
+                }
+            }
+
+            if (artistNames.Count > 0)
+            {
+                artistsBatch = _libraryManager.GetArtists(artistNames.ToArray());
+            }
+
+            return artistsBatch;
+        }
+
+        private IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>>? GetPeopleBatch(IReadOnlyList<BaseItem> accessibleItems, DtoOptions options)
+        {
+            IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>>? peopleBatch = null;
+            if (options.ContainsField(ItemFields.People))
+            {
+                var peopleItemIds = accessibleItems.Where(i => i.SupportsPeople).Select(i => i.Id).ToList();
+                if (peopleItemIds.Count > 0)
+                {
+                    peopleBatch = _libraryManager.GetPeopleByItems(peopleItemIds);
+                }
+            }
+
+            return peopleBatch;
+        }
+
+        private IReadOnlySet<Guid>? GetAlternateVersionItemIds(IReadOnlyList<BaseItem> accessibleItems, DtoOptions options)
+        {
+            IReadOnlySet<Guid>? alternateVersionItemIds = null;
+            if (options.ContainsField(ItemFields.MediaSourceCount))
+            {
+                var versionItemIds = accessibleItems.OfType<Video>().Select(i => i.Id).ToList();
+                if (versionItemIds.Count > 0)
+                {
+                    alternateVersionItemIds = _libraryManager.GetItemIdsWithAlternateVersions(versionItemIds);
+                }
+            }
+
+            return alternateVersionItemIds;
+        }
+
+        private static void AddNonBlankArtistNames(IReadOnlyList<string> names, HashSet<string> artistNames)
+        {
+            foreach (var name in names)
+            {
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    artistNames.Add(name);
+                }
+            }
         }
 
         private BaseItemDto GetBaseItemDtoInternal(
@@ -362,29 +427,12 @@ namespace Emby.Server.Implementations.Dto
 
             if (options.ContainsField(ItemFields.People))
             {
-                IReadOnlyList<PersonInfo>? prefetchedPeople = null;
-                if (peopleBatch is not null)
-                {
-                    // The batch omits items with no people, so a miss means "no people",
-                    // not "not fetched". Use an empty list to skip the per-item query.
-                    prefetchedPeople = peopleBatch.GetValueOrDefault(item.Id) ?? [];
-                }
+                IReadOnlyList<PersonInfo>? prefetchedPeople = GetPrefetchedPeople(peopleBatch, item);
 
                 AttachPeople(dto, item, user, prefetchedPeople);
             }
 
-            if (options.ContainsField(ItemFields.PrimaryImageAspectRatio))
-            {
-                try
-                {
-                    AttachPrimaryImageAspectRatio(dto, item);
-                }
-                catch (Exception ex)
-                {
-                    // Have to use a catch-all unfortunately because some .net image methods throw plain Exceptions
-                    _logger.LogError(ex, "Error generating PrimaryImageAspectRatio for {ItemName}", item.Name);
-                }
-            }
+            AttachRequestedPrimaryImageAspectRatio(dto, item, options);
 
             if (options.ContainsField(ItemFields.DisplayPreferencesId))
             {
@@ -404,6 +452,65 @@ namespace Emby.Server.Implementations.Dto
                     resumeData);
             }
 
+            AttachMediaSources(dto, item, options, user);
+
+            if (options.ContainsField(ItemFields.Studios))
+            {
+                AttachStudios(dto, item);
+            }
+
+            AttachBasicFields(new BasicFieldsTarget(dto, item, owner, options), artistsBatch, user, alternateVersionItemIds);
+
+            if (options.ContainsField(ItemFields.CanDelete))
+            {
+                AttachCanDelete(dto, item, user, allCollectionFolders);
+            }
+
+            AttachCanDownload(dto, item, options, user);
+
+            if (options.ContainsField(ItemFields.Etag))
+            {
+                dto.Etag = item.GetEtag(user);
+            }
+
+            AttachActiveRecordingInfo(dto, item, user);
+
+            AttachHasLyrics(dto, item);
+
+            return dto;
+        }
+
+        private static IReadOnlyList<PersonInfo>? GetPrefetchedPeople(IReadOnlyDictionary<Guid, IReadOnlyList<PersonInfo>>? peopleBatch, BaseItem item)
+        {
+            IReadOnlyList<PersonInfo>? prefetchedPeople = null;
+            if (peopleBatch is not null)
+            {
+                // The batch omits items with no people, so a miss means "no people",
+                // not "not fetched". Use an empty list to skip the per-item query.
+                prefetchedPeople = peopleBatch.GetValueOrDefault(item.Id) ?? [];
+            }
+
+            return prefetchedPeople;
+        }
+
+        private void AttachRequestedPrimaryImageAspectRatio(BaseItemDto dto, BaseItem item, DtoOptions options)
+        {
+            if (options.ContainsField(ItemFields.PrimaryImageAspectRatio))
+            {
+                try
+                {
+                    AttachPrimaryImageAspectRatio(dto, item);
+                }
+                catch (Exception ex)
+                {
+                    // Have to use a catch-all unfortunately because some .net image methods throw plain Exceptions
+                    _logger.LogError(ex, "Error generating PrimaryImageAspectRatio for {ItemName}", item.Name);
+                }
+            }
+        }
+
+        private void AttachMediaSources(BaseItemDto dto, BaseItem item, DtoOptions options, User? user)
+        {
             if (item is IHasMediaSources
                 && options.ContainsField(ItemFields.MediaSources))
             {
@@ -411,35 +518,29 @@ namespace Emby.Server.Implementations.Dto
 
                 NormalizeMediaSourceContainers(dto);
             }
+        }
 
-            if (options.ContainsField(ItemFields.Studios))
-            {
-                AttachStudios(dto, item);
-            }
+        private static void AttachCanDelete(BaseItemDto dto, BaseItem item, User? user, List<Folder>? allCollectionFolders)
+        {
+            dto.CanDelete = user is null
+                ? item.CanDelete()
+                : allCollectionFolders is not null
+                    ? item.CanDelete(user, allCollectionFolders)
+                    : item.CanDelete(user);
+        }
 
-            AttachBasicFields(dto, item, owner, options, artistsBatch, user, alternateVersionItemIds);
-
-            if (options.ContainsField(ItemFields.CanDelete))
-            {
-                dto.CanDelete = user is null
-                    ? item.CanDelete()
-                    : allCollectionFolders is not null
-                        ? item.CanDelete(user, allCollectionFolders)
-                        : item.CanDelete(user);
-            }
-
+        private static void AttachCanDownload(BaseItemDto dto, BaseItem item, DtoOptions options, User? user)
+        {
             if (options.ContainsField(ItemFields.CanDownload))
             {
                 dto.CanDownload = user is null
                     ? item.CanDownload()
                     : item.CanDownload(user);
             }
+        }
 
-            if (options.ContainsField(ItemFields.Etag))
-            {
-                dto.Etag = item.GetEtag(user);
-            }
-
+        private void AttachActiveRecordingInfo(BaseItemDto dto, BaseItem item, User? user)
+        {
             var activeRecording = _recordingsManager.GetActiveRecordingInfo(item.Path);
             if (activeRecording is not null)
             {
@@ -455,13 +556,14 @@ namespace Emby.Server.Implementations.Dto
 
                 LivetvManager.AddInfoToRecordingDto(item, dto, activeRecording, user);
             }
+        }
 
+        private static void AttachHasLyrics(BaseItemDto dto, BaseItem item)
+        {
             if (item is Audio audio)
             {
                 dto.HasLyrics = audio.GetMediaStreams().Any(s => s.Type == MediaStreamType.Lyric);
             }
-
-            return dto;
         }
 
         private static void NormalizeMediaSourceContainers(BaseItemDto dto)
@@ -480,29 +582,36 @@ namespace Emby.Server.Implementations.Dto
                     continue;
                 }
 
-                var path = mediaSource.Path;
-                string? fileExtensionContainer = null;
+                string? fileExtensionContainer = GetFileExtensionContainer(mediaSource, containers);
 
+                mediaSource.Container = fileExtensionContainer ?? containers[0];
+            }
+        }
+
+        private static string? GetFileExtensionContainer(MediaSourceInfo mediaSource, string[] containers)
+        {
+            var path = mediaSource.Path;
+            string? fileExtensionContainer = null;
+
+            if (!string.IsNullOrEmpty(path))
+            {
+                path = Path.GetExtension(path);
                 if (!string.IsNullOrEmpty(path))
                 {
                     path = Path.GetExtension(path);
                     if (!string.IsNullOrEmpty(path))
                     {
-                        path = Path.GetExtension(path);
-                        if (!string.IsNullOrEmpty(path))
-                        {
-                            path = path.TrimStart('.');
-                        }
+                        path = path.TrimStart('.');
+                    }
 
-                        if (!string.IsNullOrEmpty(path) && containers.Contains(path, StringComparison.OrdinalIgnoreCase))
-                        {
-                            fileExtensionContainer = path;
-                        }
+                    if (!string.IsNullOrEmpty(path) && containers.Contains(path, StringComparison.OrdinalIgnoreCase))
+                    {
+                        fileExtensionContainer = path;
                     }
                 }
-
-                mediaSource.Container = fileExtensionContainer ?? containers[0];
             }
+
+            return fileExtensionContainer;
         }
 
         /// <inheritdoc />
@@ -512,14 +621,19 @@ namespace Emby.Server.Implementations.Dto
         {
             var dto = GetBaseItemDtoInternal(item, options, user);
 
-            if (options.ContainsField(ItemFields.ItemCounts)
-                && taggedItems is not null
-                && taggedItems.Count != 0)
+            if (HasTaggedItemCounts(options, taggedItems))
             {
                 SetItemByNameInfo(item, dto, taggedItems);
             }
 
             return dto;
+        }
+
+        private static bool HasTaggedItemCounts(DtoOptions options, [NotNullWhen(true)] List<BaseItem>? taggedItems)
+        {
+            return options.ContainsField(ItemFields.ItemCounts)
+                && taggedItems is not null
+                && taggedItems.Count != 0;
         }
 
         private Dictionary<Guid, ItemCounts> GetItemCountsBatch(IReadOnlyList<BaseItem> items, User? user)
@@ -611,50 +725,14 @@ namespace Emby.Server.Implementations.Dto
             Dictionary<Guid, (int Played, int Total)>? playedCountBatch = null,
             VersionResumeData? resumeData = null)
         {
+            var userDataContext = new UserDataContext(dto, item, user, options);
             if (item.IsFolder)
             {
                 var folder = (Folder)item;
 
-                if (options.EnableUserData)
-                {
-                    if (userData is not null)
-                    {
-                        // Use pre-fetched user data
-                        dto.UserData = GetUserItemDataDto(userData, item.Id);
-                        (int Played, int Total)? precomputed = playedCountBatch is not null
-                            && playedCountBatch.TryGetValue(item.Id, out var counts) ? counts : null;
-                        item.FillUserDataDtoValues(dto.UserData, userData, dto, user, options, precomputed);
-                    }
-                    else
-                    {
-                        // Fall back to individual fetch
-                        dto.UserData = _userDataRepository.GetUserDataDto(item, dto, user, options);
-                    }
-                }
+                AttachFolderUserData(userDataContext, userData, playedCountBatch);
 
-                if (!dto.ChildCount.HasValue && item.SourceType == SourceType.Library)
-                {
-                    // For these types we can try to optimize and assume these values will be equal
-                    if (item is MusicAlbum || item is Season || item is Playlist)
-                    {
-                        if (dto.RecursiveItemCount > 0)
-                        {
-                            dto.ChildCount = dto.RecursiveItemCount;
-                        }
-
-                        var folderChildCount = folder.LinkedChildren.Length;
-                        // The default is an empty array, so we can't reliably use the count when it's empty
-                        if (folderChildCount > 0)
-                        {
-                            dto.ChildCount ??= folderChildCount;
-                        }
-                    }
-
-                    if (options.ContainsField(ItemFields.ChildCount))
-                    {
-                        dto.ChildCount ??= GetChildCount(folder, user, childCountBatch);
-                    }
-                }
+                AttachFolderChildCount(userDataContext, folder, childCountBatch);
 
                 if (options.ContainsField(ItemFields.CumulativeRunTimeTicks))
                 {
@@ -668,28 +746,90 @@ namespace Emby.Server.Implementations.Dto
             }
             else
             {
-                if (options.EnableUserData)
-                {
-                    if (userData is not null)
-                    {
-                        // Use pre-fetched user data
-                        dto.UserData = GetUserItemDataDto(userData, item.Id);
-                        item.FillUserDataDtoValues(dto.UserData, userData, dto, user, options);
-
-                        // For items with alternate versions, the most recently played version drives resume.
-                        resumeData?.ApplyTo(dto.UserData);
-                    }
-                    else
-                    {
-                        // Fall back to individual fetch
-                        dto.UserData = _userDataRepository.GetUserDataDto(item, user);
-                    }
-                }
+                AttachItemUserData(userDataContext, userData, resumeData);
             }
 
             if (options.ContainsField(ItemFields.PlayAccess))
             {
                 dto.PlayAccess = item.GetPlayAccess(user);
+            }
+        }
+
+        private void AttachFolderUserData(UserDataContext context, UserItemData? userData, Dictionary<Guid, (int Played, int Total)>? playedCountBatch)
+        {
+            if (context.Options.EnableUserData)
+            {
+                if (userData is not null)
+                {
+                    // Use pre-fetched user data
+                    context.Dto.UserData = GetUserItemDataDto(userData, context.Item.Id);
+                    (int Played, int Total)? precomputed = playedCountBatch is not null
+                        && playedCountBatch.TryGetValue(context.Item.Id, out var counts) ? counts : null;
+                    context.Item.FillUserDataDtoValues(context.Dto.UserData, userData, context.Dto, context.User, context.Options, precomputed);
+                }
+                else
+                {
+                    // Fall back to individual fetch
+                    context.Dto.UserData = _userDataRepository.GetUserDataDto(context.Item, context.Dto, context.User, context.Options);
+                }
+            }
+        }
+
+        private void AttachFolderChildCount(UserDataContext context, Folder folder, Dictionary<Guid, int>? childCountBatch)
+        {
+            if (!context.Dto.ChildCount.HasValue && context.Item.SourceType == SourceType.Library)
+            {
+                AttachAssumedChildCount(context.Dto, context.Item, folder);
+
+                if (context.Options.ContainsField(ItemFields.ChildCount))
+                {
+                    context.Dto.ChildCount ??= GetChildCount(folder, context.User, childCountBatch);
+                }
+            }
+        }
+
+        private static bool IsChildCountAssumedType(BaseItem item)
+        {
+            return item is MusicAlbum || item is Season || item is Playlist;
+        }
+
+        private void AttachItemUserData(UserDataContext context, UserItemData? userData, VersionResumeData? resumeData)
+        {
+            if (context.Options.EnableUserData)
+            {
+                if (userData is not null)
+                {
+                    // Use pre-fetched user data
+                    context.Dto.UserData = GetUserItemDataDto(userData, context.Item.Id);
+                    context.Item.FillUserDataDtoValues(context.Dto.UserData, userData, context.Dto, context.User, context.Options);
+
+                    // For items with alternate versions, the most recently played version drives resume.
+                    resumeData?.ApplyTo(context.Dto.UserData);
+                }
+                else
+                {
+                    // Fall back to individual fetch
+                    context.Dto.UserData = _userDataRepository.GetUserDataDto(context.Item, context.User);
+                }
+            }
+        }
+
+        private static void AttachAssumedChildCount(BaseItemDto dto, BaseItem item, Folder folder)
+        {
+            // For these types we can try to optimize and assume these values will be equal
+            if (IsChildCountAssumedType(item))
+            {
+                if (dto.RecursiveItemCount > 0)
+                {
+                    dto.ChildCount = dto.RecursiveItemCount;
+                }
+
+                var folderChildCount = folder.LinkedChildren.Length;
+                // The default is an empty array, so we can't reliably use the count when it's empty
+                if (folderChildCount > 0)
+                {
+                    dto.ChildCount ??= folderChildCount;
+                }
             }
         }
 
@@ -713,15 +853,7 @@ namespace Emby.Server.Implementations.Dto
 
         private Dictionary<Guid, int>? GetChildCountBatch(IReadOnlyList<BaseItem> items, User user)
         {
-            Dictionary<Guid, IReadOnlyList<Guid>>? sources = null;
-            foreach (var folder in items.OfType<Folder>())
-            {
-                var sourceIds = GetChildCountSourceIds(folder, user);
-                if (sourceIds.Count > 0)
-                {
-                    (sources ??= new Dictionary<Guid, IReadOnlyList<Guid>>())[folder.Id] = sourceIds;
-                }
-            }
+            Dictionary<Guid, IReadOnlyList<Guid>>? sources = GetChildCountSources(items, user);
 
             if (sources is null)
             {
@@ -735,16 +867,38 @@ namespace Emby.Server.Implementations.Dto
             var result = new Dictionary<Guid, int>(sources.Count);
             foreach (var (folderId, sourceIds) in sources)
             {
-                var total = 0;
-                foreach (var sourceId in sourceIds)
-                {
-                    total += counts.GetValueOrDefault(sourceId);
-                }
+                var total = SumChildCounts(sourceIds, counts);
 
                 result[folderId] = total;
             }
 
             return result;
+        }
+
+        private Dictionary<Guid, IReadOnlyList<Guid>>? GetChildCountSources(IReadOnlyList<BaseItem> items, User user)
+        {
+            Dictionary<Guid, IReadOnlyList<Guid>>? sources = null;
+            foreach (var folder in items.OfType<Folder>())
+            {
+                var sourceIds = GetChildCountSourceIds(folder, user);
+                if (sourceIds.Count > 0)
+                {
+                    (sources ??= new Dictionary<Guid, IReadOnlyList<Guid>>())[folder.Id] = sourceIds;
+                }
+            }
+
+            return sources;
+        }
+
+        private static int SumChildCounts(IReadOnlyList<Guid> sourceIds, Dictionary<Guid, int> counts)
+        {
+            var total = 0;
+            foreach (var sourceId in sourceIds)
+            {
+                total += counts.GetValueOrDefault(sourceId);
+            }
+
+            return total;
         }
 
         private IReadOnlyList<Guid> GetChildCountSourceIds(Folder folder, User user)
@@ -769,14 +923,17 @@ namespace Emby.Server.Implementations.Dto
 
             // A view over a single library proxies that library, whatever the view type.
             var parentId = view.DisplayParentId.IsEmpty() ? view.ParentId : view.DisplayParentId;
-            if (!parentId.IsEmpty()
-                && !parentId.Equals(view.Id)
-                && _libraryManager.GetItemById(parentId) is Folder parent
-                && parent is not UserView)
+            if (IsDistinctParentId(parentId, view)
+                && IsNonViewFolder(_libraryManager.GetItemById(parentId), out var parent))
             {
                 return GetChildCountSourceIds(parent, user);
             }
 
+            return GetGroupedViewSourceIds(view, user);
+        }
+
+        private IReadOnlyList<Guid> GetGroupedViewSourceIds(UserView view, User user)
+        {
             // A grouped view has no single parent: it stands for every library the user grouped
             // into it, the same set UserViewManager builds the view from.
             if (view.ViewType is CollectionType.movies or CollectionType.tvshows)
@@ -794,6 +951,17 @@ namespace Emby.Server.Implementations.Dto
             return [];
         }
 
+        private static bool IsDistinctParentId(Guid parentId, UserView view)
+        {
+            return !parentId.IsEmpty() && !parentId.Equals(view.Id);
+        }
+
+        private static bool IsNonViewFolder(BaseItem? item, [NotNullWhen(true)] out Folder? parent)
+        {
+            parent = item as Folder;
+            return parent is not null && parent is not UserView;
+        }
+
         private int GetChildCount(Folder folder, User user, Dictionary<Guid, int>? childCountBatch)
         {
             // Use pre-fetched batch data if available
@@ -807,77 +975,6 @@ namespace Emby.Server.Implementations.Dto
             return single is not null && single.TryGetValue(folder.Id, out var singleCount)
                 ? singleCount
                 : folder.GetChildCount(user);
-        }
-
-        private static void SetBookProperties(BaseItemDto dto, Book item)
-        {
-            dto.SeriesName = item.SeriesName;
-        }
-
-        private static void SetPhotoProperties(BaseItemDto dto, Photo item)
-        {
-            dto.CameraMake = item.CameraMake;
-            dto.CameraModel = item.CameraModel;
-            dto.Software = item.Software;
-            dto.ExposureTime = item.ExposureTime;
-            dto.FocalLength = item.FocalLength;
-            dto.ImageOrientation = item.Orientation;
-            dto.Aperture = item.Aperture;
-            dto.ShutterSpeed = item.ShutterSpeed;
-
-            dto.Latitude = item.Latitude;
-            dto.Longitude = item.Longitude;
-            dto.Altitude = item.Altitude;
-            dto.IsoSpeedRating = item.IsoSpeedRating;
-
-            var album = item.AlbumEntity;
-
-            if (album is not null)
-            {
-                dto.Album = album.Name;
-                dto.AlbumId = album.Id;
-            }
-        }
-
-        private void SetMusicVideoProperties(BaseItemDto dto, MusicVideo item)
-        {
-            if (!string.IsNullOrEmpty(item.Album))
-            {
-                var parentAlbumIds = _libraryManager.GetItemIds(new InternalItemsQuery
-                {
-                    IncludeItemTypes = new[] { BaseItemKind.MusicAlbum },
-                    Name = item.Album,
-                    Limit = 1
-                });
-
-                if (parentAlbumIds.Count > 0)
-                {
-                    dto.AlbumId = parentAlbumIds[0];
-                }
-            }
-
-            dto.Album = item.Album;
-        }
-
-        private string[] GetImageTags(BaseItem item, List<ItemImageInfo> images)
-        {
-            return images
-                .Select(p => GetImageCacheTag(item, p))
-                .Where(i => i is not null)
-                .ToArray()!; // null values got filtered out
-        }
-
-        private string? GetImageCacheTag(BaseItem item, ItemImageInfo image)
-        {
-            try
-            {
-                return _imageProcessor.GetImageCacheTag(item, image);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting {ImageType} image info for {Path}", image.Type, image.Path);
-                return null;
-            }
         }
 
         /// <summary>
@@ -894,6 +991,38 @@ namespace Emby.Server.Implementations.Dto
             // per-item query for the single item path where no batch is available.
             var source = prefetchedPeople ?? _libraryManager.GetPeople(item);
 
+            var people = SortPeople(source);
+
+            var list = new List<BaseItemPerson>();
+
+            Dictionary<string, Person> dictionary = GetVisiblePersonsByName(people, user);
+
+            for (var i = 0; i < people.Count; i++)
+            {
+                var person = people[i];
+
+                var baseItemPerson = new BaseItemPerson
+                {
+                    Name = person.Name,
+                    Role = person.Role,
+                    Type = person.Type
+                };
+
+                if (dictionary.TryGetValue(person.Name, out Person? entity))
+                {
+                    baseItemPerson.PrimaryImageTag = GetTagAndFillBlurhash(dto, entity, ImageType.Primary);
+                    baseItemPerson.Id = entity.Id;
+                    AttachPersonBlurHashes(dto, baseItemPerson);
+
+                    list.Add(baseItemPerson);
+                }
+            }
+
+            dto.People = list.ToArray();
+        }
+
+        private static List<PersonInfo> SortPeople(IReadOnlyList<PersonInfo> source)
+        {
             // Ordering by person type to ensure actors and artists are at the front.
             // This is taking advantage of the fact that they both begin with A
             // This should be improved in the future
@@ -934,8 +1063,11 @@ namespace Emby.Server.Implementations.Dto
                 })
                 .ToList();
 
-            var list = new List<BaseItemPerson>();
+            return people;
+        }
 
+        private Dictionary<string, Person> GetVisiblePersonsByName(List<PersonInfo> people, User? user)
+        {
             Dictionary<string, Person> dictionary = people.Select(p => p.Name)
                 .Distinct(StringComparer.OrdinalIgnoreCase).Select(c =>
                 {
@@ -953,46 +1085,35 @@ namespace Emby.Server.Implementations.Dto
                 .DistinctBy(x => x!.Name, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(i => i!.Name, StringComparer.OrdinalIgnoreCase)!; // null values got filtered out
 
-            for (var i = 0; i < people.Count; i++)
+            return dictionary;
+        }
+
+        private static void AttachPersonBlurHashes(BaseItemDto dto, BaseItemPerson baseItemPerson)
+        {
+            if (dto.ImageBlurHashes is not null)
             {
-                var person = people[i];
-
-                var baseItemPerson = new BaseItemPerson
+                // Only add BlurHash for the person's image.
+                baseItemPerson.ImageBlurHashes = [];
+                foreach (var (imageType, blurHash) in dto.ImageBlurHashes)
                 {
-                    Name = person.Name,
-                    Role = person.Role,
-                    Type = person.Type
-                };
-
-                if (dictionary.TryGetValue(person.Name, out Person? entity))
-                {
-                    baseItemPerson.PrimaryImageTag = GetTagAndFillBlurhash(dto, entity, ImageType.Primary);
-                    baseItemPerson.Id = entity.Id;
-                    if (dto.ImageBlurHashes is not null)
+                    if (blurHash is not null)
                     {
-                        // Only add BlurHash for the person's image.
-                        baseItemPerson.ImageBlurHashes = [];
-                        foreach (var (imageType, blurHash) in dto.ImageBlurHashes)
-                        {
-                            if (blurHash is not null)
-                            {
-                                baseItemPerson.ImageBlurHashes[imageType] = [];
-                                foreach (var (imageId, blurHashValue) in blurHash)
-                                {
-                                    if (string.Equals(baseItemPerson.PrimaryImageTag, imageId, StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        baseItemPerson.ImageBlurHashes[imageType][imageId] = blurHashValue;
-                                    }
-                                }
-                            }
-                        }
+                        AddPersonImageBlurHashes(baseItemPerson, imageType, blurHash);
                     }
-
-                    list.Add(baseItemPerson);
                 }
             }
+        }
 
-            dto.People = list.ToArray();
+        private static void AddPersonImageBlurHashes(BaseItemPerson baseItemPerson, ImageType imageType, Dictionary<string, string> blurHash)
+        {
+            baseItemPerson.ImageBlurHashes[imageType] = [];
+            foreach (var (imageId, blurHashValue) in blurHash)
+            {
+                if (string.Equals(baseItemPerson.PrimaryImageTag, imageId, StringComparison.OrdinalIgnoreCase))
+                {
+                    baseItemPerson.ImageBlurHashes[imageType][imageId] = blurHashValue;
+                }
+            }
         }
 
         /// <summary>
@@ -1034,796 +1155,6 @@ namespace Emby.Server.Implementations.Dto
             return _libraryManager.GetGenreId(name);
         }
 
-        private string? GetTagAndFillBlurhash(BaseItemDto dto, BaseItem item, ImageType imageType, int imageIndex = 0)
-        {
-            var image = item.GetImageInfo(imageType, imageIndex);
-            if (image is not null)
-            {
-                return GetTagAndFillBlurhash(dto, item, image);
-            }
-
-            return null;
-        }
-
-        private string? GetTagAndFillBlurhash(BaseItemDto dto, BaseItem item, ItemImageInfo image)
-        {
-            var tag = GetImageCacheTag(item, image);
-            if (tag is null)
-            {
-                return null;
-            }
-
-            if (!string.IsNullOrEmpty(image.BlurHash))
-            {
-                dto.ImageBlurHashes ??= [];
-
-                if (!dto.ImageBlurHashes.TryGetValue(image.Type, out var value))
-                {
-                    value = [];
-                    dto.ImageBlurHashes[image.Type] = value;
-                }
-
-                value[tag] = image.BlurHash;
-            }
-
-            return tag;
-        }
-
-        private string[] GetTagsAndFillBlurhashes(BaseItemDto dto, BaseItem item, ImageType imageType, int limit)
-        {
-            return GetTagsAndFillBlurhashes(dto, item, imageType, item.GetImages(imageType).Take(limit).ToList());
-        }
-
-        private string[] GetTagsAndFillBlurhashes(BaseItemDto dto, BaseItem item, ImageType imageType, List<ItemImageInfo> images)
-        {
-            var tags = GetImageTags(item, images);
-            var hashes = new Dictionary<string, string>();
-            for (int i = 0; i < images.Count; i++)
-            {
-                var img = images[i];
-                if (!string.IsNullOrEmpty(img.BlurHash))
-                {
-                    var tag = tags[i];
-                    hashes[tag] = img.BlurHash;
-                }
-            }
-
-            if (hashes.Count > 0)
-            {
-                dto.ImageBlurHashes ??= [];
-
-                dto.ImageBlurHashes[imageType] = hashes;
-            }
-
-            return tags;
-        }
-
-        /// <summary>
-        /// Sets simple property values on a DTOBaseItem.
-        /// </summary>
-        /// <param name="dto">The dto.</param>
-        /// <param name="item">The item.</param>
-        /// <param name="owner">The owner.</param>
-        /// <param name="options">The options.</param>
-        /// <param name="artistsBatch">Optional pre-fetched artist lookup shared across a batch of items.</param>
-        /// <param name="user">The user, for per-user values such as the accessible media source count.</param>
-        /// <param name="alternateVersionItemIds">Optional pre-fetched set of item IDs that own alternate versions, shared across a batch of items.</param>
-        private void AttachBasicFields(BaseItemDto dto, BaseItem item, BaseItem? owner, DtoOptions options, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch = null, User? user = null, IReadOnlySet<Guid>? alternateVersionItemIds = null)
-        {
-            if (options.ContainsField(ItemFields.DateCreated))
-            {
-                dto.DateCreated = item.DateCreated;
-            }
-
-            if (options.ContainsField(ItemFields.Settings))
-            {
-                dto.LockedFields = item.LockedFields;
-                dto.LockData = item.IsLocked;
-                dto.ForcedSortName = item.ForcedSortName;
-            }
-
-            dto.Container = item.Container;
-            dto.EndDate = item.EndDate;
-
-            if (options.ContainsField(ItemFields.ExternalUrls))
-            {
-                dto.ExternalUrls = _providerManager.GetExternalUrls(item).ToArray();
-            }
-
-            if (options.ContainsField(ItemFields.Tags))
-            {
-                dto.Tags = item.Tags;
-            }
-
-            if (item is IHasAspectRatio hasAspectRatio)
-            {
-                dto.AspectRatio = hasAspectRatio.AspectRatio;
-            }
-
-            dto.ImageBlurHashes = [];
-
-            var backdropLimit = options.GetImageLimit(ImageType.Backdrop);
-            if (backdropLimit > 0)
-            {
-                dto.BackdropImageTags = GetTagsAndFillBlurhashes(dto, item, ImageType.Backdrop, backdropLimit);
-            }
-
-            if (options.ContainsField(ItemFields.Genres))
-            {
-                dto.Genres = item.Genres;
-                AttachGenreItems(dto, item);
-            }
-
-            if (options.EnableImages)
-            {
-                dto.ImageTags = [];
-
-                // Prevent implicitly captured closure
-                var currentItem = item;
-                foreach (var image in currentItem.ImageInfos.Where(i => !currentItem.AllowsMultipleImages(i.Type)))
-                {
-                    if (options.GetImageLimit(image.Type) > 0)
-                    {
-                        var tag = GetTagAndFillBlurhash(dto, item, image);
-
-                        if (tag is not null)
-                        {
-                            dto.ImageTags[image.Type] = tag;
-                        }
-                    }
-                }
-            }
-
-            dto.Id = item.Id;
-            dto.IndexNumber = item.IndexNumber;
-            dto.ParentIndexNumber = item.ParentIndexNumber;
-
-            if (item.IsFolder)
-            {
-                dto.IsFolder = true;
-            }
-            else if (item is IHasMediaSources)
-            {
-                dto.IsFolder = false;
-            }
-
-            dto.MediaType = item.MediaType;
-
-            if (item is not LiveTvProgram)
-            {
-                dto.LocationType = item.LocationType;
-            }
-
-            dto.Audio = item.Audio;
-
-            if (options.ContainsField(ItemFields.Settings))
-            {
-                dto.PreferredMetadataCountryCode = item.PreferredMetadataCountryCode;
-                dto.PreferredMetadataLanguage = item.PreferredMetadataLanguage;
-            }
-
-            dto.CriticRating = item.CriticRating;
-
-            if (item is IHasDisplayOrder hasDisplayOrder)
-            {
-                dto.DisplayOrder = hasDisplayOrder.DisplayOrder;
-            }
-
-            if (item is IHasCollectionType hasCollectionType)
-            {
-                dto.CollectionType = hasCollectionType.CollectionType;
-            }
-
-            if (options.ContainsField(ItemFields.RemoteTrailers))
-            {
-                dto.RemoteTrailers = item.RemoteTrailers;
-            }
-
-            dto.Name = item.Name;
-            dto.OfficialRating = item.OfficialRating;
-
-            if (options.ContainsField(ItemFields.Overview))
-            {
-                dto.Overview = item.Overview;
-            }
-
-            if (options.ContainsField(ItemFields.OriginalTitle))
-            {
-                dto.OriginalTitle = item.OriginalTitle;
-            }
-
-            dto.OriginalLanguage = item.OriginalLanguage;
-
-            if (options.ContainsField(ItemFields.ParentId))
-            {
-                dto.ParentId = item.DisplayParentId;
-            }
-
-            AddInheritedImages(dto, item, options, owner, artistsBatch);
-
-            if (options.ContainsField(ItemFields.Path))
-            {
-                dto.Path = GetMappedPath(item, owner);
-            }
-
-            if (options.ContainsField(ItemFields.EnableMediaSourceDisplay))
-            {
-                dto.EnableMediaSourceDisplay = item.EnableMediaSourceDisplay;
-            }
-
-            dto.PremiereDate = item.PremiereDate;
-            dto.ProductionYear = item.ProductionYear;
-
-            if (options.ContainsField(ItemFields.ProviderIds))
-            {
-                dto.ProviderIds = item.ProviderIds;
-            }
-
-            dto.RunTimeTicks = item.RunTimeTicks;
-
-            if (options.ContainsField(ItemFields.SortName))
-            {
-                dto.SortName = item.SortName;
-            }
-
-            if (options.ContainsField(ItemFields.CustomRating))
-            {
-                dto.CustomRating = item.CustomRating;
-            }
-
-            if (options.ContainsField(ItemFields.Taglines))
-            {
-                if (!string.IsNullOrEmpty(item.Tagline))
-                {
-                    dto.Taglines = new string[] { item.Tagline };
-                }
-
-                dto.Taglines ??= Array.Empty<string>();
-            }
-
-            dto.Type = item.GetBaseItemKind();
-            if ((item.CommunityRating ?? 0) > 0)
-            {
-                dto.CommunityRating = item.CommunityRating;
-            }
-
-            if (item is ISupportsPlaceHolders supportsPlaceHolders && supportsPlaceHolders.IsPlaceHolder)
-            {
-                dto.IsPlaceHolder = supportsPlaceHolders.IsPlaceHolder;
-            }
-
-            if (item.LUFS.HasValue)
-            {
-                // -18 LUFS reference, same as ReplayGain 2.0, compatible with ReplayGain 1.0
-                dto.NormalizationGain = -18f - item.LUFS;
-            }
-            else if (item.NormalizationGain.HasValue)
-            {
-                dto.NormalizationGain = item.NormalizationGain;
-            }
-
-            // Add audio info
-            if (item is Audio audio)
-            {
-                dto.Album = audio.Album;
-                dto.ExtraType = audio.ExtraType;
-
-                var albumParent = audio.AlbumEntity;
-
-                if (albumParent is not null)
-                {
-                    dto.AlbumId = albumParent.Id;
-                    dto.AlbumPrimaryImageTag = GetTagAndFillBlurhash(dto, albumParent, ImageType.Primary);
-                    if (albumParent.LUFS.HasValue)
-                    {
-                        // -18 LUFS reference, same as ReplayGain 2.0, compatible with ReplayGain 1.0
-                        dto.AlbumNormalizationGain = -18f - albumParent.LUFS;
-                    }
-                    else if (albumParent.NormalizationGain.HasValue)
-                    {
-                        dto.AlbumNormalizationGain = albumParent.NormalizationGain;
-                    }
-                }
-
-                // if (options.ContainsField(ItemFields.MediaSourceCount))
-                // {
-                // Songs always have one
-                // }
-            }
-
-            if (item is IHasArtist hasArtist)
-            {
-                dto.Artists = hasArtist.Artists;
-
-                // var artistItems = _libraryManager.GetArtists(new InternalItemsQuery
-                // {
-                //    EnableTotalRecordCount = false,
-                //    ItemIds = new[] { item.Id.ToString("N", CultureInfo.InvariantCulture) }
-                // });
-
-                // dto.ArtistItems = artistItems.Items
-                //    .Select(i =>
-                //    {
-                //        var artist = i.Item1;
-                //        return new NameIdPair
-                //        {
-                //            Name = artist.Name,
-                //            Id = artist.Id.ToString("N", CultureInfo.InvariantCulture)
-                //        };
-                //    })
-                //    .ToList();
-
-                // Include artists that are not in the database yet, e.g., just added via metadata editor
-                // var foundArtists = artistItems.Items.Select(i => i.Item1.Name).ToList();
-                var artistsLookup = artistsBatch
-                    ?? _libraryManager.GetArtists([.. hasArtist.Artists.Where(e => !string.IsNullOrWhiteSpace(e))]);
-
-                dto.ArtistItems = hasArtist.Artists
-                    .Where(name => !string.IsNullOrWhiteSpace(name))
-                    .Distinct()
-                    .Select(name => artistsLookup.TryGetValue(name, out var artists) && artists.Length > 0
-                        ? new NameGuidPair { Name = name, Id = artists[0].Id }
-                        : null)
-                    .Where(item => item is not null)
-                    .ToArray();
-            }
-
-            if (item is IHasAlbumArtist hasAlbumArtist)
-            {
-                dto.AlbumArtist = hasAlbumArtist.AlbumArtists.FirstOrDefault();
-
-                // var artistItems = _libraryManager.GetAlbumArtists(new InternalItemsQuery
-                // {
-                //    EnableTotalRecordCount = false,
-                //    ItemIds = new[] { item.Id.ToString("N", CultureInfo.InvariantCulture) }
-                // });
-
-                // dto.AlbumArtists = artistItems.Items
-                //    .Select(i =>
-                //    {
-                //        var artist = i.Item1;
-                //        return new NameIdPair
-                //        {
-                //            Name = artist.Name,
-                //            Id = artist.Id.ToString("N", CultureInfo.InvariantCulture)
-                //        };
-                //    })
-                //    .ToList();
-
-                var albumArtistsLookup = artistsBatch
-                    ?? _libraryManager.GetArtists([.. hasAlbumArtist.AlbumArtists.Where(e => !string.IsNullOrWhiteSpace(e))]);
-
-                dto.AlbumArtists = hasAlbumArtist.AlbumArtists
-                    .Where(name => !string.IsNullOrWhiteSpace(name))
-                    .Distinct()
-                    .Select(name => albumArtistsLookup.TryGetValue(name, out var albumArtists) && albumArtists.Length > 0
-                        ? new NameGuidPair { Name = name, Id = albumArtists[0].Id }
-                        : null)
-                    .Where(item => item is not null)
-                    .ToArray();
-            }
-
-            // Add video info
-            if (item is Video video)
-            {
-                dto.VideoType = video.VideoType;
-                dto.Video3DFormat = video.Video3DFormat;
-                dto.IsoType = video.IsoType;
-
-                if (video.HasSubtitles)
-                {
-                    dto.HasSubtitles = video.HasSubtitles;
-                }
-
-                if (video.AdditionalParts.Length != 0)
-                {
-                    dto.PartCount = video.AdditionalParts.Length + 1;
-                }
-
-                if (options.ContainsField(ItemFields.MediaSourceCount))
-                {
-                    // A video with no primary version and no alternate versions always has a single
-                    // media source. Only compute the count for videos that might have more: a primary
-                    // version, or membership in the batch's set of items that own alternate versions.
-                    // Without the batch we can't rule it out, so fall back to computing (the single-item
-                    // path). Everything else is the common case and keeps the default count of one.
-                    var mayHaveAlternateVersions = alternateVersionItemIds is null
-                        || video.PrimaryVersionId.HasValue
-                        || alternateVersionItemIds.Contains(video.Id);
-
-                    if (mayHaveAlternateVersions)
-                    {
-                        // Match the per-user filtering of the media sources: versions the user cannot
-                        // access are not selectable, so they must not count towards the badge either.
-                        var mediaSourceCount = user is null
-                            || (!video.PrimaryVersionId.HasValue && video.LinkedAlternateVersions.Length == 0 && !video.HasLocalAlternateVersions)
-                                ? video.MediaSourceCount
-                                : video.GetAllVersions().Count(v => v.Id.Equals(video.Id) || v.IsVisibleStandalone(user));
-                        if (mediaSourceCount != 1)
-                        {
-                            dto.MediaSourceCount = mediaSourceCount;
-                        }
-                    }
-                }
-
-                if (options.ContainsField(ItemFields.Trickplay))
-                {
-                    var trickplay = _trickplayManager.GetTrickplayManifest(item).GetAwaiter().GetResult();
-                    dto.Trickplay = trickplay.ToDictionary(
-                        mediaStream => mediaStream.Key,
-                        mediaStream => mediaStream.Value.ToDictionary(
-                            width => width.Key,
-                            width => new TrickplayInfoDto(width.Value)));
-                }
-
-                dto.ExtraType = video.ExtraType;
-            }
-
-            if (options.ContainsField(ItemFields.Chapters))
-            {
-                dto.Chapters = _chapterManager.GetChapters(item.Id).ToList();
-            }
-
-            if (options.ContainsField(ItemFields.MediaStreams))
-            {
-                // Add VideoInfo
-                if (item is IHasMediaSources)
-                {
-                    MediaStream[] mediaStreams;
-
-                    if (dto.MediaSources is not null && dto.MediaSources.Length > 0)
-                    {
-                        if (item.SourceType == SourceType.Channel)
-                        {
-                            mediaStreams = dto.MediaSources[0].MediaStreams.ToArray();
-                        }
-                        else
-                        {
-                            string id = item.Id.ToString("N", CultureInfo.InvariantCulture);
-                            mediaStreams = dto.MediaSources.Where(i => string.Equals(i.Id, id, StringComparison.OrdinalIgnoreCase))
-                                .SelectMany(i => i.MediaStreams)
-                                .ToArray();
-                        }
-                    }
-                    else
-                    {
-                        mediaStreams = _mediaSourceManager.GetStaticMediaSources(item, true)[0].MediaStreams.ToArray();
-                    }
-
-                    dto.MediaStreams = mediaStreams;
-                }
-            }
-
-            BaseItem[]? allExtras = null;
-
-            if (options.ContainsField(ItemFields.SpecialFeatureCount))
-            {
-                allExtras = item.GetExtras().ToArray();
-                dto.SpecialFeatureCount = allExtras.Count(i => i.ExtraType.HasValue && BaseItem.DisplayExtraTypes.Contains(i.ExtraType.Value));
-            }
-
-            if (options.ContainsField(ItemFields.LocalTrailerCount))
-            {
-                if (item is IHasTrailers hasTrailers)
-                {
-                    dto.LocalTrailerCount = hasTrailers.LocalTrailers.Count;
-                }
-                else
-                {
-                    dto.LocalTrailerCount = (allExtras ?? item.GetExtras()).Count(i => i.ExtraType == ExtraType.Trailer);
-                }
-            }
-
-            // Add EpisodeInfo
-            if (item is Episode episode)
-            {
-                dto.IndexNumberEnd = episode.IndexNumberEnd;
-                dto.SeriesName = episode.SeriesName;
-
-                if (options.ContainsField(ItemFields.SpecialEpisodeNumbers))
-                {
-                    dto.AirsAfterSeasonNumber = episode.AirsAfterSeasonNumber;
-                    dto.AirsBeforeEpisodeNumber = episode.AirsBeforeEpisodeNumber;
-                    dto.AirsBeforeSeasonNumber = episode.AirsBeforeSeasonNumber;
-                }
-
-                dto.SeasonName = episode.SeasonName;
-                dto.SeasonId = episode.SeasonId;
-                dto.SeriesId = episode.SeriesId;
-
-                Series? episodeSeries = null;
-
-                // this block will add the series poster for episodes without a poster
-                // TODO maybe remove the if statement entirely
-                // if (options.ContainsField(ItemFields.SeriesPrimaryImage))
-                {
-                    episodeSeries ??= episode.Series;
-                    if (episodeSeries is not null)
-                    {
-                        dto.SeriesPrimaryImageTag = GetTagAndFillBlurhash(dto, episodeSeries, ImageType.Primary);
-                        if (dto.ImageTags is null || !dto.ImageTags.ContainsKey(ImageType.Primary))
-                        {
-                            AttachPrimaryImageAspectRatio(dto, episodeSeries);
-                        }
-                    }
-                }
-
-                if (options.GetImageLimit(ImageType.Primary) > 0)
-                {
-                    var episodeSeason = episode.Season;
-                    var seasonPrimaryTag = episodeSeason is not null
-                        ? GetTagAndFillBlurhash(dto, episodeSeason, ImageType.Primary)
-                        : null;
-
-                    if (seasonPrimaryTag is not null)
-                    {
-                        dto.ParentPrimaryImageItemId = episodeSeason!.Id;
-                        dto.ParentPrimaryImageTag = seasonPrimaryTag;
-                    }
-                    else if (episodeSeries is not null && dto.SeriesPrimaryImageTag is not null)
-                    {
-                        dto.ParentPrimaryImageItemId = episodeSeries.Id;
-                        dto.ParentPrimaryImageTag = dto.SeriesPrimaryImageTag;
-                    }
-                }
-
-                if (options.ContainsField(ItemFields.SeriesStudio))
-                {
-                    episodeSeries ??= episode.Series;
-                    if (episodeSeries is not null)
-                    {
-                        dto.SeriesStudio = episodeSeries.Studios.FirstOrDefault();
-                    }
-                }
-            }
-
-            // Add SeriesInfo
-            Series? series;
-            if (item is Series tmp)
-            {
-                series = tmp;
-                dto.AirDays = series.AirDays;
-                dto.AirTime = series.AirTime;
-                dto.Status = series.Status?.ToString();
-            }
-
-            // Add SeasonInfo
-            if (item is Season season)
-            {
-                dto.SeriesName = season.SeriesName;
-                dto.SeriesId = season.SeriesId;
-
-                series = null;
-
-                if (options.ContainsField(ItemFields.SeriesStudio))
-                {
-                    series ??= season.Series;
-                    if (series is not null)
-                    {
-                        dto.SeriesStudio = series.Studios.FirstOrDefault();
-                    }
-                }
-
-                // this block will add the series poster for seasons without a poster
-                // TODO maybe remove the if statement entirely
-                // if (options.ContainsField(ItemFields.SeriesPrimaryImage))
-                {
-                    series ??= season.Series;
-                    if (series is not null)
-                    {
-                        dto.SeriesPrimaryImageTag = GetTagAndFillBlurhash(dto, series, ImageType.Primary);
-                        if (dto.ImageTags is null || !dto.ImageTags.ContainsKey(ImageType.Primary))
-                        {
-                            AttachPrimaryImageAspectRatio(dto, series);
-                        }
-                    }
-                }
-            }
-
-            if (item is MusicVideo musicVideo)
-            {
-                SetMusicVideoProperties(dto, musicVideo);
-            }
-
-            if (item is Book book)
-            {
-                SetBookProperties(dto, book);
-            }
-
-            if (options.ContainsField(ItemFields.ProductionLocations))
-            {
-                if (item.ProductionLocations.Length > 0 || item is Movie)
-                {
-                    dto.ProductionLocations = item.ProductionLocations;
-                }
-            }
-
-            if (options.ContainsField(ItemFields.Width))
-            {
-                var width = item.Width;
-                if (width > 0)
-                {
-                    dto.Width = width;
-                }
-            }
-
-            if (options.ContainsField(ItemFields.Height))
-            {
-                var height = item.Height;
-                if (height > 0)
-                {
-                    dto.Height = height;
-                }
-            }
-
-            if (options.ContainsField(ItemFields.IsHD))
-            {
-                // Compatibility
-                if (item.IsHD)
-                {
-                    dto.IsHD = true;
-                }
-            }
-
-            if (item is Photo photo)
-            {
-                SetPhotoProperties(dto, photo);
-            }
-
-            dto.ChannelId = item.ChannelId;
-
-            if (item.SourceType == SourceType.Channel)
-            {
-                var channel = _libraryManager.GetItemById(item.ChannelId);
-                if (channel is not null)
-                {
-                    dto.ChannelName = channel.Name;
-                }
-            }
-        }
-
-        private BaseItem? GetImageDisplayParent(BaseItem currentItem, BaseItem originalItem, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch)
-        {
-            if (currentItem is MusicAlbum musicAlbum)
-            {
-                var artist = GetBatchedAlbumArtist(musicAlbum, artistsBatch) ?? musicAlbum.GetMusicArtist(new DtoOptions(false));
-                if (artist is not null)
-                {
-                    return artist;
-                }
-            }
-
-            var parent = currentItem.DisplayParent ?? currentItem.GetOwner() ?? currentItem.GetParent();
-
-            if (parent is null && originalItem is not UserRootFolder && originalItem is not UserView && originalItem is not AggregateFolder && originalItem is not ICollectionFolder && originalItem is not Channel)
-            {
-                parent = _libraryManager.GetCollectionFolders(originalItem).FirstOrDefault();
-            }
-
-            return parent;
-        }
-
-        private static MusicArtist? GetBatchedAlbumArtist(MusicAlbum album, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch)
-        {
-            if (artistsBatch is null)
-            {
-                return null;
-            }
-
-            var name = album.AlbumArtists.Count > 0 ? album.AlbumArtists[0] : null;
-            return !string.IsNullOrEmpty(name) && artistsBatch.TryGetValue(name, out var artists) && artists.Length > 0
-                ? artists[0]
-                : null;
-        }
-
-        private void AddInheritedImages(BaseItemDto dto, BaseItem item, DtoOptions options, BaseItem? owner, IReadOnlyDictionary<string, MusicArtist[]>? artistsBatch)
-        {
-            if (item is UserView { ViewType: CollectionType.playlists } playlistsView
-                && options.GetImageLimit(ImageType.Primary) > 0
-                && !playlistsView.DisplayParentId.IsEmpty())
-            {
-                var displayParent = _libraryManager.GetItemById(playlistsView.DisplayParentId);
-                var displayParentPrimaryImage = displayParent?.GetImageInfo(ImageType.Primary, 0);
-
-                if (displayParentPrimaryImage is not null)
-                {
-                    dto.ImageTags?.Remove(ImageType.Primary);
-                    dto.ParentPrimaryImageItemId = displayParent!.Id;
-                    dto.ParentPrimaryImageTag = GetTagAndFillBlurhash(dto, displayParent, displayParentPrimaryImage);
-                }
-            }
-
-            if (!item.SupportsInheritedParentImages)
-            {
-                return;
-            }
-
-            var logoLimit = options.GetImageLimit(ImageType.Logo);
-            var artLimit = options.GetImageLimit(ImageType.Art);
-            var thumbLimit = options.GetImageLimit(ImageType.Thumb);
-            var backdropLimit = options.GetImageLimit(ImageType.Backdrop);
-
-            // For now. Emby apps are not using this
-            artLimit = 0;
-
-            if (logoLimit == 0 && artLimit == 0 && thumbLimit == 0 && backdropLimit == 0)
-            {
-                return;
-            }
-
-            BaseItem? parent = null;
-            var isFirst = true;
-
-            var imageTags = dto.ImageTags;
-
-            while ((!(imageTags is not null && imageTags.ContainsKey(ImageType.Logo)) && logoLimit > 0)
-                || (!(imageTags is not null && imageTags.ContainsKey(ImageType.Art)) && artLimit > 0)
-                || (!(imageTags is not null && imageTags.ContainsKey(ImageType.Thumb)) && thumbLimit > 0)
-                || parent is Series)
-            {
-                parent ??= isFirst ? GetImageDisplayParent(item, item, artistsBatch) ?? owner : parent;
-                if (parent is null)
-                {
-                    break;
-                }
-
-                var allImages = parent.ImageInfos;
-
-                if (logoLimit > 0 && !(imageTags is not null && imageTags.ContainsKey(ImageType.Logo)) && dto.ParentLogoItemId is null)
-                {
-                    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Logo);
-
-                    if (image is not null)
-                    {
-                        dto.ParentLogoItemId = parent.Id;
-                        dto.ParentLogoImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                    }
-                }
-
-                if (artLimit > 0 && !(imageTags is not null && imageTags.ContainsKey(ImageType.Art)) && dto.ParentArtItemId is null)
-                {
-                    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Art);
-
-                    if (image is not null)
-                    {
-                        dto.ParentArtItemId = parent.Id;
-                        dto.ParentArtImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                    }
-                }
-
-                if (thumbLimit > 0 && !(imageTags is not null && imageTags.ContainsKey(ImageType.Thumb)) && (dto.ParentThumbItemId is null || parent is Series) && parent is not ICollectionFolder && parent is not UserView)
-                {
-                    var image = allImages.FirstOrDefault(i => i.Type == ImageType.Thumb);
-
-                    if (image is not null)
-                    {
-                        dto.ParentThumbItemId = parent.Id;
-                        dto.ParentThumbImageTag = GetTagAndFillBlurhash(dto, parent, image);
-                    }
-                }
-
-                if (backdropLimit > 0 && !((dto.BackdropImageTags is not null && dto.BackdropImageTags.Length > 0) || (dto.ParentBackdropImageTags is not null && dto.ParentBackdropImageTags.Length > 0)))
-                {
-                    var images = allImages.Where(i => i.Type == ImageType.Backdrop).Take(backdropLimit).ToList();
-
-                    if (images.Count > 0)
-                    {
-                        dto.ParentBackdropItemId = parent.Id;
-                        dto.ParentBackdropImageTags = GetTagsAndFillBlurhashes(dto, parent, ImageType.Backdrop, images);
-                    }
-                }
-
-                isFirst = false;
-
-                if (!parent.SupportsInheritedParentImages)
-                {
-                    break;
-                }
-
-                parent = GetImageDisplayParent(parent, item, artistsBatch);
-            }
-        }
-
         private string GetMappedPath(BaseItem item, BaseItem? ownerItem)
         {
             var path = item.Path;
@@ -1836,46 +1167,6 @@ namespace Emby.Server.Implementations.Dto
             return path;
         }
 
-        /// <summary>
-        /// Attaches the primary image aspect ratio.
-        /// </summary>
-        /// <param name="dto">The dto.</param>
-        /// <param name="item">The item.</param>
-        public void AttachPrimaryImageAspectRatio(IItemDto dto, BaseItem item)
-        {
-            dto.PrimaryImageAspectRatio = GetPrimaryImageAspectRatio(item);
-        }
-
-        public double? GetPrimaryImageAspectRatio(BaseItem item)
-        {
-            var imageInfo = item.GetImageInfo(ImageType.Primary, 0);
-
-            if (imageInfo is null)
-            {
-                return null;
-            }
-
-            if (!imageInfo.IsLocalFile)
-            {
-                return item.GetDefaultPrimaryImageAspectRatio();
-            }
-
-            try
-            {
-                var size = _imageProcessor.GetImageDimensions(item, imageInfo);
-                var width = size.Width;
-                var height = size.Height;
-                if (width > 0 && height > 0)
-                {
-                    return (double)width / height;
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to determine primary image aspect ratio for {ImagePath}", imageInfo.Path);
-            }
-
-            return item.GetDefaultPrimaryImageAspectRatio();
-        }
+        private readonly record struct UserDataContext(BaseItemDto Dto, BaseItem Item, User User, DtoOptions Options);
     }
 }

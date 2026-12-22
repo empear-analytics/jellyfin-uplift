@@ -1,0 +1,18 @@
+Artwork Aspects: Art clearart.png, Backdrop#0 backdrop.png, Banner banner.png, Disc disc.png, Logo logo.png, Primary poster.png, Thumb landscape.png
+Artwork Fanart Aspect: Banner banner.png
+Artwork Local: Primary poster.png
+Artwork Paths: Backdrop#0 wide.png, Primary first.png
+Artwork Sonarr: Primary poster.png
+Ratings Audience: community 75, critic -
+Ratings Audience Average: community 3.9, critic -
+Ratings Before Rating: community 2.2, critic -
+Ratings Comma: community -, critic -
+Ratings Critics: community -, critic 88
+Ratings Critics Average: community -, critic -
+Ratings Critics Upper: community -, critic 77
+Ratings Empty: community -, critic -
+Ratings Imdb: community 6.6, critic -
+Ratings Last Wins: community 7, critic 51
+Ratings Signed: community -, critic -
+Ratings Unnamed: community 5.5, critic -
+Ratings With Rating: community 4.4, critic 92

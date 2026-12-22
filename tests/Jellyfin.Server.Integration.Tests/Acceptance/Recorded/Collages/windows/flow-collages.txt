@@ -1,0 +1,8 @@
+movies: Collage Movie 1 [Primary], Collage Movie 2 [Primary], Collage Movie 3 [Primary], Collage Movie 4 [Primary], Collage Movie 5 [Primary], Plain Movie (2010) []
+the movie library: 200 image/png, 960x540
+the library without images: 404 NotFound
+the music library: 404 NotFound
+the playlist: 200 image/png, 600x600
+the playlist without images: 404 NotFound
+the genre: 200 image/png, 600x600
+the photo album: 200 image/jpeg, 400x300

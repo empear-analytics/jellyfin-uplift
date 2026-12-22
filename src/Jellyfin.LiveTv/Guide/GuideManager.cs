@@ -229,6 +229,7 @@ public class GuideManager : IGuideManager
         _logger.LogInformation("Refreshing guide with {Days} days of guide data", guideDays);
 
         var maxCacheDate = DateTime.UtcNow.AddDays(MaxCacheDays);
+        var context = new ChannelRefreshContext(service, guideDays, programIds, maxCacheDate);
         foreach (var currentChannel in list)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -236,90 +237,7 @@ public class GuideManager : IGuideManager
 
             try
             {
-                var start = DateTime.UtcNow.AddHours(-1);
-                var end = start.AddDays(guideDays);
-
-                var isMovie = false;
-                var isSports = false;
-                var isNews = false;
-                var isKids = false;
-                var isSeries = false;
-
-                var channelPrograms = (await service.GetProgramsAsync(currentChannel.ExternalId, start, end, cancellationToken).ConfigureAwait(false)).ToList();
-
-                var existingPrograms = _libraryManager.GetItemList(new InternalItemsQuery
-                {
-                    IncludeItemTypes = [BaseItemKind.LiveTvProgram],
-                    ChannelIds = [currentChannel.Id],
-                    DtoOptions = new DtoOptions(true)
-                }).Cast<LiveTvProgram>().ToDictionary(i => i.Id);
-
-                var newPrograms = new List<LiveTvProgram>();
-                var updatedPrograms = new List<LiveTvProgram>();
-
-                foreach (var program in channelPrograms)
-                {
-                    var (programItem, isNew, isUpdated) = GetProgram(program, existingPrograms, currentChannel);
-                    var id = programItem.Id;
-                    if (isNew)
-                    {
-                        newPrograms.Add(programItem);
-                    }
-                    else if (isUpdated)
-                    {
-                        updatedPrograms.Add(programItem);
-                    }
-
-                    programIds.Add(programItem.Id);
-
-                    isMovie |= program.IsMovie;
-                    isSeries |= program.IsSeries;
-                    isSports |= program.IsSports;
-                    isNews |= program.IsNews;
-                    isKids |= program.IsKids;
-                }
-
-                _logger.LogDebug(
-                    "Channel {Name} has {NewCount} new programs and {UpdatedCount} updated programs",
-                    currentChannel.Name,
-                    newPrograms.Count,
-                    updatedPrograms.Count);
-
-                if (newPrograms.Count > 0)
-                {
-                    _libraryManager.CreateItems(newPrograms, currentChannel, cancellationToken);
-
-                    await PreCacheImages(newPrograms, maxCacheDate).ConfigureAwait(false);
-                }
-
-                if (updatedPrograms.Count > 0)
-                {
-                    await _libraryManager.UpdateItemsAsync(
-                        updatedPrograms,
-                        currentChannel,
-                        ItemUpdateType.MetadataImport,
-                        cancellationToken).ConfigureAwait(false);
-
-                    await PreCacheImages(updatedPrograms, maxCacheDate).ConfigureAwait(false);
-                }
-
-                currentChannel.IsMovie = isMovie;
-                currentChannel.IsNews = isNews;
-                currentChannel.IsSports = isSports;
-                currentChannel.IsSeries = isSeries;
-
-                if (isKids)
-                {
-                    currentChannel.AddTag("Kids");
-                }
-
-                await currentChannel.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
-                await currentChannel.RefreshMetadata(
-                    new MetadataRefreshOptions(new DirectoryService(_fileSystem))
-                    {
-                        ForceSave = true
-                    },
-                    cancellationToken).ConfigureAwait(false);
+                await RefreshChannelProgramsAsync(context, currentChannel, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -339,6 +257,119 @@ public class GuideManager : IGuideManager
 
         progress.Report(100);
         return (channels, programIds, hasErrors);
+    }
+
+    private async Task RefreshChannelProgramsAsync(ChannelRefreshContext context, LiveTvChannel currentChannel, CancellationToken cancellationToken)
+    {
+        var start = DateTime.UtcNow.AddHours(-1);
+        var end = start.AddDays(context.GuideDays);
+
+        var isMovie = false;
+        var isSports = false;
+        var isNews = false;
+        var isKids = false;
+        var isSeries = false;
+
+        var channelPrograms = (await context.Service.GetProgramsAsync(currentChannel.ExternalId, start, end, cancellationToken).ConfigureAwait(false)).ToList();
+
+        var existingPrograms = _libraryManager.GetItemList(new InternalItemsQuery
+        {
+            IncludeItemTypes = [BaseItemKind.LiveTvProgram],
+            ChannelIds = [currentChannel.Id],
+            DtoOptions = new DtoOptions(true)
+        }).Cast<LiveTvProgram>().ToDictionary(i => i.Id);
+
+        var newPrograms = new List<LiveTvProgram>();
+        var updatedPrograms = new List<LiveTvProgram>();
+
+        foreach (var program in channelPrograms)
+        {
+            var (programItem, isNew, isUpdated) = GetProgram(program, existingPrograms, currentChannel);
+            var id = programItem.Id;
+            if (isNew)
+            {
+                newPrograms.Add(programItem);
+            }
+            else if (isUpdated)
+            {
+                updatedPrograms.Add(programItem);
+            }
+
+            context.ProgramIds.Add(programItem.Id);
+
+            isMovie |= program.IsMovie;
+            isSeries |= program.IsSeries;
+            isSports |= program.IsSports;
+            isNews |= program.IsNews;
+            isKids |= program.IsKids;
+        }
+
+        LogProgramCounts(currentChannel, newPrograms, updatedPrograms);
+
+        await SaveNewProgramsAsync(newPrograms, currentChannel, context.MaxCacheDate, cancellationToken).ConfigureAwait(false);
+
+        await SaveUpdatedProgramsAsync(updatedPrograms, currentChannel, context.MaxCacheDate, cancellationToken).ConfigureAwait(false);
+
+        ApplyChannelFlags(currentChannel, new ChannelFlags(isMovie, isNews, isSports, isSeries, isKids));
+
+        await SaveChannelAndRefreshMetadataAsync(currentChannel, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static void ApplyChannelFlags(LiveTvChannel currentChannel, ChannelFlags flags)
+    {
+        currentChannel.IsMovie = flags.IsMovie;
+        currentChannel.IsNews = flags.IsNews;
+        currentChannel.IsSports = flags.IsSports;
+        currentChannel.IsSeries = flags.IsSeries;
+
+        if (flags.IsKids)
+        {
+            currentChannel.AddTag("Kids");
+        }
+    }
+
+    private async Task SaveChannelAndRefreshMetadataAsync(LiveTvChannel currentChannel, CancellationToken cancellationToken)
+    {
+        await currentChannel.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
+        await currentChannel.RefreshMetadata(
+            new MetadataRefreshOptions(new DirectoryService(_fileSystem))
+            {
+                ForceSave = true
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private void LogProgramCounts(LiveTvChannel currentChannel, List<LiveTvProgram> newPrograms, List<LiveTvProgram> updatedPrograms)
+    {
+        _logger.LogDebug(
+            "Channel {Name} has {NewCount} new programs and {UpdatedCount} updated programs",
+            currentChannel.Name,
+            newPrograms.Count,
+            updatedPrograms.Count);
+    }
+
+    private async Task SaveUpdatedProgramsAsync(List<LiveTvProgram> updatedPrograms, LiveTvChannel currentChannel, DateTime maxCacheDate, CancellationToken cancellationToken)
+    {
+        if (updatedPrograms.Count > 0)
+        {
+            await _libraryManager.UpdateItemsAsync(
+                updatedPrograms,
+                currentChannel,
+                ItemUpdateType.MetadataImport,
+                cancellationToken).ConfigureAwait(false);
+
+            await PreCacheImages(updatedPrograms, maxCacheDate).ConfigureAwait(false);
+        }
+    }
+
+    private async Task SaveNewProgramsAsync(List<LiveTvProgram> newPrograms, LiveTvChannel currentChannel, DateTime maxCacheDate, CancellationToken cancellationToken)
+    {
+        if (newPrograms.Count > 0)
+        {
+            _libraryManager.CreateItems(newPrograms, currentChannel, cancellationToken);
+
+            await PreCacheImages(newPrograms, maxCacheDate).ConfigureAwait(false);
+        }
     }
 
     private void CleanDatabase(Guid[] currentIdList, BaseItemKind[] validTypes, IProgress<double> progress, CancellationToken cancellationToken)
@@ -361,27 +392,32 @@ public class GuideManager : IGuideManager
                 continue;
             }
 
-            if (!currentIdList.Contains(itemId))
-            {
-                var item = _libraryManager.GetItemById(itemId);
-
-                if (item is not null)
-                {
-                    _libraryManager.DeleteItem(
-                        item,
-                        new DeleteOptions
-                        {
-                            DeleteFileLocation = false,
-                            DeleteFromExternalProvider = false
-                        },
-                        false);
-                }
-            }
+            DeleteStaleItem(currentIdList, itemId);
 
             numComplete++;
             double percent = numComplete / (double)list.Count;
 
             progress.Report(100 * percent);
+        }
+    }
+
+    private void DeleteStaleItem(Guid[] currentIdList, Guid itemId)
+    {
+        if (!currentIdList.Contains(itemId))
+        {
+            var item = _libraryManager.GetItemById(itemId);
+
+            if (item is not null)
+            {
+                _libraryManager.DeleteItem(
+                    item,
+                    new DeleteOptions
+                    {
+                        DeleteFileLocation = false,
+                        DeleteFromExternalProvider = false
+                    },
+                    false);
+            }
         }
     }
 
@@ -429,6 +465,30 @@ public class GuideManager : IGuideManager
         item.ChannelType = channelInfo.ChannelType;
         item.ServiceName = serviceName;
 
+        forceUpdate = ApplyChannelFields(item, channelInfo, serviceName, forceUpdate);
+
+        forceUpdate = UpdateChannelPrimaryImage(item, channelInfo, forceUpdate);
+
+        if (isNew)
+        {
+            _libraryManager.CreateItem(item, parentFolder);
+        }
+        else if (forceUpdate)
+        {
+            await _libraryManager.UpdateItemAsync(item, parentFolder, ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
+        }
+
+        return item;
+    }
+
+    private static bool IsChannelImageOutdated(ItemImageInfo? currentPrimary, ChannelInfo channelInfo, bool imageUrlIsNull)
+    {
+        return currentPrimary is null
+            || (!imageUrlIsNull && !string.Equals(currentPrimary.Path, channelInfo.ImageUrl, StringComparison.Ordinal));
+    }
+
+    private static bool ApplyChannelFields(LiveTvChannel item, ChannelInfo channelInfo, string serviceName, bool forceUpdate)
+    {
         if (!string.Equals(item.GetProviderId(ExternalServiceTag), serviceName, StringComparison.OrdinalIgnoreCase))
         {
             forceUpdate = true;
@@ -457,12 +517,16 @@ public class GuideManager : IGuideManager
 
         item.Name = channelInfo.Name;
 
+        return forceUpdate;
+    }
+
+    private static bool UpdateChannelPrimaryImage(LiveTvChannel item, ChannelInfo channelInfo, bool forceUpdate)
+    {
         var currentPrimary = item.GetImageInfo(ImageType.Primary, 0);
         var imageUrlIsNull = string.IsNullOrWhiteSpace(channelInfo.ImageUrl);
 
         // Update channel image if image URL has changed
-        if (currentPrimary is null
-            || (!imageUrlIsNull && !string.Equals(currentPrimary.Path, channelInfo.ImageUrl, StringComparison.Ordinal)))
+        if (IsChannelImageOutdated(currentPrimary, channelInfo, imageUrlIsNull))
         {
             if (!string.IsNullOrWhiteSpace(channelInfo.ImagePath))
             {
@@ -476,16 +540,7 @@ public class GuideManager : IGuideManager
             }
         }
 
-        if (isNew)
-        {
-            _libraryManager.CreateItem(item, parentFolder);
-        }
-        else if (forceUpdate)
-        {
-            await _libraryManager.UpdateItemAsync(item, parentFolder, ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
-        }
-
-        return item;
+        return forceUpdate;
     }
 
     private (LiveTvProgram Item, bool IsNew, bool IsUpdated) GetProgram(
@@ -517,18 +572,10 @@ public class GuideManager : IGuideManager
             return (item, false, false);
         }
 
-        if (!string.Equals(info.ShowId, item.ShowId, StringComparison.OrdinalIgnoreCase))
-        {
-            item.ShowId = info.ShowId;
-            forceUpdate = true;
-        }
+        forceUpdate = ApplyShowId(item, info, forceUpdate);
 
         var channelId = channel.Id;
-        if (!item.ParentId.Equals(channelId))
-        {
-            item.ParentId = channel.Id;
-            forceUpdate = true;
-        }
+        forceUpdate = ApplyParentChannel(item, channel, channelId, forceUpdate);
 
         item.Audio = info.Audio;
         item.ChannelId = channelId;
@@ -536,12 +583,7 @@ public class GuideManager : IGuideManager
         item.EpisodeTitle = info.EpisodeTitle;
         item.ExternalId = info.Id;
 
-        var seriesId = info.SeriesId;
-        if (!string.IsNullOrWhiteSpace(seriesId) && !string.Equals(item.ExternalSeriesId, seriesId, StringComparison.OrdinalIgnoreCase))
-        {
-            item.ExternalSeriesId = seriesId;
-            forceUpdate = true;
-        }
+        forceUpdate = ApplyExternalSeriesId(item, info, forceUpdate);
 
         var isSeries = info.IsSeries || !string.IsNullOrEmpty(info.EpisodeTitle);
         if (isSeries || !string.IsNullOrEmpty(info.EpisodeTitle))
@@ -550,6 +592,72 @@ public class GuideManager : IGuideManager
         }
 
         var tags = new List<string>();
+        AddBroadcastTags(tags, info);
+        AddContentTags(tags, info, isSeries);
+
+        item.Tags = tags.ToArray();
+        item.Genres = info.Genres.ToArray();
+
+        forceUpdate = ApplyDefinitionAndSeriesFlags(item, info, isSeries, forceUpdate);
+
+        item.Name = info.Name;
+        item.OfficialRating = info.OfficialRating;
+        item.Overview = info.Overview;
+        item.RunTimeTicks = (info.EndDate - info.StartDate).Ticks;
+        ApplySeriesProviderIds(item, info);
+        forceUpdate = ApplyProgramDates(item, info, forceUpdate);
+
+        item.ProductionYear = info.ProductionYear;
+        if (!isSeries || info.IsRepeat)
+        {
+            item.PremiereDate = info.OriginalAirDate;
+        }
+
+        item.IndexNumber = info.EpisodeNumber;
+        item.ParentIndexNumber = info.SeasonNumber;
+
+        forceUpdate |= UpdateImages(item, info);
+
+        return FinishProgram(item, info, forceUpdate, isNew);
+    }
+
+    private (LiveTvProgram Item, bool IsNew, bool IsUpdated) FinishProgram(LiveTvProgram item, ProgramInfo info, bool forceUpdate, bool isNew)
+    {
+        // Restore the etag wiped by `item.ProviderIds = info.ProviderIds` above and
+        // persist it on new items so they join the fast path on the next refresh
+        // instead of taking an extra full processing cycle.
+        var isUpdated = RestoreProgramEtag(item, info, forceUpdate);
+
+        if (isNew)
+        {
+            item.OnMetadataChanged();
+
+            return (item, true, false);
+        }
+
+        if (isUpdated)
+        {
+            item.OnMetadataChanged();
+
+            return (item, false, true);
+        }
+
+        return (item, false, false);
+    }
+
+    private static bool ApplyParentChannel(LiveTvProgram item, LiveTvChannel channel, Guid channelId, bool forceUpdate)
+    {
+        if (!item.ParentId.Equals(channelId))
+        {
+            item.ParentId = channel.Id;
+            forceUpdate = true;
+        }
+
+        return forceUpdate;
+    }
+
+    private static void AddBroadcastTags(List<string> tags, ProgramInfo info)
+    {
         if (info.IsLive)
         {
             tags.Add("Live");
@@ -569,7 +677,10 @@ public class GuideManager : IGuideManager
         {
             tags.Add("Sports");
         }
+    }
 
+    private static void AddContentTags(List<string> tags, ProgramInfo info, bool isSeries)
+    {
         if (info.IsKids)
         {
             tags.Add("Kids");
@@ -589,10 +700,27 @@ public class GuideManager : IGuideManager
         {
             tags.Add("Series");
         }
+    }
 
-        item.Tags = tags.ToArray();
-        item.Genres = info.Genres.ToArray();
+    private static bool RestoreProgramEtag(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
+    {
+        var isUpdated = forceUpdate;
+        var etag = info.Etag;
+        if (string.IsNullOrWhiteSpace(etag))
+        {
+            isUpdated = true;
+        }
+        else if (!string.Equals(etag, item.GetProviderId(EtagKey), StringComparison.OrdinalIgnoreCase))
+        {
+            item.SetProviderId(EtagKey, etag);
+            isUpdated = true;
+        }
 
+        return isUpdated;
+    }
+
+    private static bool ApplyDefinitionAndSeriesFlags(LiveTvProgram item, ProgramInfo info, bool isSeries, bool forceUpdate)
+    {
         if (info.IsHD ?? false)
         {
             item.Width = 1280;
@@ -607,16 +735,32 @@ public class GuideManager : IGuideManager
             forceUpdate = true;
         }
 
-        item.Name = info.Name;
-        item.OfficialRating = info.OfficialRating;
-        item.Overview = info.Overview;
-        item.RunTimeTicks = (info.EndDate - info.StartDate).Ticks;
+        return forceUpdate;
+    }
+
+    private static void ApplySeriesProviderIds(LiveTvProgram item, ProgramInfo info)
+    {
         foreach (var providerId in info.SeriesProviderIds)
         {
             info.ProviderIds["Series" + providerId.Key] = providerId.Value;
         }
 
         item.ProviderIds = info.ProviderIds;
+    }
+
+    private static bool ApplyShowId(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
+    {
+        if (!string.Equals(info.ShowId, item.ShowId, StringComparison.OrdinalIgnoreCase))
+        {
+            item.ShowId = info.ShowId;
+            forceUpdate = true;
+        }
+
+        return forceUpdate;
+    }
+
+    private static bool ApplyProgramDates(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
+    {
         if (item.StartDate != info.StartDate)
         {
             item.StartDate = info.StartDate;
@@ -629,47 +773,19 @@ public class GuideManager : IGuideManager
             forceUpdate = true;
         }
 
-        item.ProductionYear = info.ProductionYear;
-        if (!isSeries || info.IsRepeat)
+        return forceUpdate;
+    }
+
+    private static bool ApplyExternalSeriesId(LiveTvProgram item, ProgramInfo info, bool forceUpdate)
+    {
+        var seriesId = info.SeriesId;
+        if (!string.IsNullOrWhiteSpace(seriesId) && !string.Equals(item.ExternalSeriesId, seriesId, StringComparison.OrdinalIgnoreCase))
         {
-            item.PremiereDate = info.OriginalAirDate;
+            item.ExternalSeriesId = seriesId;
+            forceUpdate = true;
         }
 
-        item.IndexNumber = info.EpisodeNumber;
-        item.ParentIndexNumber = info.SeasonNumber;
-
-        forceUpdate |= UpdateImages(item, info);
-
-        // Restore the etag wiped by `item.ProviderIds = info.ProviderIds` above and
-        // persist it on new items so they join the fast path on the next refresh
-        // instead of taking an extra full processing cycle.
-        var isUpdated = forceUpdate;
-        var etag = info.Etag;
-        if (string.IsNullOrWhiteSpace(etag))
-        {
-            isUpdated = true;
-        }
-        else if (!string.Equals(etag, item.GetProviderId(EtagKey), StringComparison.OrdinalIgnoreCase))
-        {
-            item.SetProviderId(EtagKey, etag);
-            isUpdated = true;
-        }
-
-        if (isNew)
-        {
-            item.OnMetadataChanged();
-
-            return (item, true, false);
-        }
-
-        if (isUpdated)
-        {
-            item.OnMetadataChanged();
-
-            return (item, false, true);
-        }
-
-        return (item, false, false);
+        return forceUpdate;
     }
 
     private static bool UpdateImages(BaseItem item, ProgramInfo info)
@@ -700,17 +816,9 @@ public class GuideManager : IGuideManager
             ImageType.Primary => info.ImagePath,
             _ => null
         };
-        var newImageUrl = imageType switch
-        {
-            ImageType.Backdrop => info.BackdropImageUrl,
-            ImageType.Logo => info.LogoImageUrl,
-            ImageType.Primary => info.ImageUrl,
-            ImageType.Thumb => info.ThumbImageUrl,
-            _ => null
-        };
+        var newImageUrl = GetNewImageUrl(imageType, info);
 
-        var sameImage = (currentImagePath?.Equals(newImageUrl, StringComparison.OrdinalIgnoreCase) ?? false)
-                                || (currentImagePath?.Equals(newImagePath, StringComparison.OrdinalIgnoreCase) ?? false);
+        var sameImage = IsSameImage(currentImagePath, newImageUrl, newImagePath);
         if (sameImage)
         {
             return false;
@@ -747,6 +855,24 @@ public class GuideManager : IGuideManager
         return false;
     }
 
+    private static bool IsSameImage(string? currentImagePath, string? newImageUrl, string? newImagePath)
+    {
+        return (currentImagePath?.Equals(newImageUrl, StringComparison.OrdinalIgnoreCase) ?? false)
+                                || (currentImagePath?.Equals(newImagePath, StringComparison.OrdinalIgnoreCase) ?? false);
+    }
+
+    private static string? GetNewImageUrl(ImageType imageType, ProgramInfo info)
+    {
+        return imageType switch
+        {
+            ImageType.Backdrop => info.BackdropImageUrl,
+            ImageType.Logo => info.LogoImageUrl,
+            ImageType.Primary => info.ImageUrl,
+            ImageType.Thumb => info.ThumbImageUrl,
+            _ => null
+        };
+    }
+
     private async Task PreCacheImages(IReadOnlyList<BaseItem> programs, DateTime maxCacheDate)
     {
         var sdLimitActive = _schedulesDirectService.IsImageDailyLimitActive();
@@ -754,16 +880,13 @@ public class GuideManager : IGuideManager
         await Parallel.ForEachAsync(
             programs
                 .Where(p => p.EndDate.HasValue && p.EndDate.Value < maxCacheDate)
-                .Where(p => !sdLimitActive || !p.ImageInfos.All(
-                    img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)))
+                .Where(p => !sdLimitActive || !HasOnlyLocalOrSchedulesDirectImages(p))
                 .DistinctBy(p => p.Id),
             _cacheParallelOptions,
             async (program, cancellationToken) =>
             {
                 // Re-check: limit may have been set by a parallel task since the LINQ filter ran.
-                if (_schedulesDirectService.IsImageDailyLimitActive()
-                    && program.ImageInfos.All(
-                        img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)))
+                if (IsLimitActiveForLocalOrSchedulesDirectImages(program))
                 {
                     return;
                 }
@@ -776,33 +899,69 @@ public class GuideManager : IGuideManager
                     }
 
                     var imageInfo = program.ImageInfos[i];
-                    if (imageInfo.IsLocalFile)
+                    if (IsImageSkippedForPreCache(imageInfo))
                     {
                         continue;
                     }
 
-                    // Skip SD downloads once the daily limit has been hit.
-                    if (imageInfo.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)
-                        && _schedulesDirectService.IsImageDailyLimitActive())
-                    {
-                        continue;
-                    }
-
-                    _logger.LogDebug("Caching image locally: {Url}", imageInfo.Path);
-                    try
-                    {
-                        program.ImageInfos[i] = await _libraryManager.ConvertImageToLocal(
-                                program,
-                                imageInfo,
-                                imageIndex: 0,
-                                removeOnFailure: false)
-                            .ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Unable to pre-cache {Url}", imageInfo.Path);
-                    }
+                    await CacheImageLocallyAsync(program, imageInfo, i).ConfigureAwait(false);
                 }
             }).ConfigureAwait(false);
     }
+
+    private bool IsLimitActiveForLocalOrSchedulesDirectImages(BaseItem program)
+    {
+        return _schedulesDirectService.IsImageDailyLimitActive()
+            && HasOnlyLocalOrSchedulesDirectImages(program);
+    }
+
+    private bool IsSchedulesDirectImageLimited(ItemImageInfo imageInfo)
+    {
+        return imageInfo.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase)
+            && _schedulesDirectService.IsImageDailyLimitActive();
+    }
+
+    private async Task CacheImageLocallyAsync(BaseItem program, ItemImageInfo imageInfo, int i)
+    {
+        _logger.LogDebug("Caching image locally: {Url}", imageInfo.Path);
+        try
+        {
+            program.ImageInfos[i] = await _libraryManager.ConvertImageToLocal(
+                    program,
+                    imageInfo,
+                    imageIndex: 0,
+                    removeOnFailure: false)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Unable to pre-cache {Url}", imageInfo.Path);
+        }
+    }
+
+    private bool IsImageSkippedForPreCache(ItemImageInfo imageInfo)
+    {
+        if (imageInfo.IsLocalFile)
+        {
+            return true;
+        }
+
+        // Skip SD downloads once the daily limit has been hit.
+        if (IsSchedulesDirectImageLimited(imageInfo))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasOnlyLocalOrSchedulesDirectImages(BaseItem program)
+    {
+        return program.ImageInfos.All(
+            img => img.IsLocalFile || img.Path.Contains("schedulesdirect", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private readonly record struct ChannelRefreshContext(ILiveTvService Service, double GuideDays, List<Guid> ProgramIds, DateTime MaxCacheDate);
+
+    private readonly record struct ChannelFlags(bool IsMovie, bool IsNews, bool IsSports, bool IsSeries, bool IsKids);
 }

@@ -51,9 +51,7 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
 
             // If the parent is a Season or Series and the parent is not an extras folder, then this is an Episode if the VideoResolver returns something
             // Also handle flat tv folders
-            if (season is not null
-                || args.GetCollectionType() == CollectionType.tvshows
-                || args.HasParent<Series>())
+            if (IsEpisodeContext(season, args))
             {
                 var episode = ResolveVideo<Episode>(args, false);
 
@@ -65,20 +63,12 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
 
                 var series = parent as Series ?? parent.GetParents().OfType<Series>().FirstOrDefault();
 
-                if (series is not null)
-                {
-                    episode.SeriesId = series.Id;
-                    episode.SeriesName = series.Name;
-                }
+                SetSeriesInfo(episode, series);
 
-                if (season is not null)
-                {
-                    episode.SeasonId = season.Id;
-                    episode.SeasonName = season.Name;
-                }
+                SetSeasonInfo(episode, season);
 
                 // Assume season 1 if there's no season folder and a season number could not be determined
-                if (season is null && !episode.ParentIndexNumber.HasValue && (episode.IndexNumber.HasValue || episode.PremiereDate.HasValue))
+                if (IsSeasonOneAssumed(season, episode))
                 {
                     episode.ParentIndexNumber = 1;
                 }
@@ -89,6 +79,36 @@ namespace Emby.Server.Implementations.Library.Resolvers.TV
             }
 
             return null;
+        }
+
+        private static void SetSeriesInfo(Episode episode, Series series)
+        {
+            if (series is not null)
+            {
+                episode.SeriesId = series.Id;
+                episode.SeriesName = series.Name;
+            }
+        }
+
+        private static void SetSeasonInfo(Episode episode, Season season)
+        {
+            if (season is not null)
+            {
+                episode.SeasonId = season.Id;
+                episode.SeasonName = season.Name;
+            }
+        }
+
+        private static bool IsEpisodeContext(Season season, ItemResolveArgs args)
+        {
+            return season is not null
+                || args.GetCollectionType() == CollectionType.tvshows
+                || args.HasParent<Series>();
+        }
+
+        private static bool IsSeasonOneAssumed(Season season, Episode episode)
+        {
+            return season is null && !episode.ParentIndexNumber.HasValue && (episode.IndexNumber.HasValue || episode.PremiereDate.HasValue);
         }
 
         /// <summary>

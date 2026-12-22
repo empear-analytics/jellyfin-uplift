@@ -216,14 +216,19 @@ namespace Emby.Server.Implementations.IO
                 // this should be a little quicker than examining each actual parent folder...
                 var compare = str.AsSpan().TrimEnd(Path.DirectorySeparatorChar);
 
-                if (path.Equals(compare, StringComparison.OrdinalIgnoreCase)
-                    || (path.StartsWith(compare, StringComparison.OrdinalIgnoreCase) && path[compare.Length] == Path.DirectorySeparatorChar))
+                if (IsSameOrParentPath(path, compare))
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        private static bool IsSameOrParentPath(ReadOnlySpan<char> path, ReadOnlySpan<char> compare)
+        {
+            return path.Equals(compare, StringComparison.OrdinalIgnoreCase)
+                || (path.StartsWith(compare, StringComparison.OrdinalIgnoreCase) && path[compare.Length] == Path.DirectorySeparatorChar);
         }
 
         /// <summary>
@@ -393,6 +398,16 @@ namespace Emby.Server.Implementations.IO
 
             _directoryService.Invalidate(path);
 
+            if (IsTemporarilyIgnored(path))
+            {
+                return;
+            }
+
+            CreateRefresher(path);
+        }
+
+        private bool IsTemporarilyIgnored(string path)
+        {
             // Ignore certain files, If the parent of an ignored path has a change event, ignore that too
             foreach (var i in _tempIgnoredPaths.Keys)
             {
@@ -400,7 +415,7 @@ namespace Emby.Server.Implementations.IO
                     || _fileSystem.ContainsSubPath(i, path))
                 {
                     _logger.LogDebug("Ignoring change to {Path}", path);
-                    return;
+                    return true;
                 }
 
                 // Go up a level
@@ -408,11 +423,11 @@ namespace Emby.Server.Implementations.IO
                 if (!string.IsNullOrEmpty(parent) && _fileSystem.AreEqual(parent, path))
                 {
                     _logger.LogDebug("Ignoring change to {Path}", path);
-                    return;
+                    return true;
                 }
             }
 
-            CreateRefresher(path);
+            return false;
         }
 
         private void CreateRefresher(string path)

@@ -1,0 +1,796 @@
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&fields=Overview,Genres,Studios,Tags,Taglines,People,ProviderIds,OriginalTitle,ProductionLocations,SortName,CustomRating,Path,LockedFields,RemoteTrailers,AirTime,DisplayOrder -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Alpha",
+      "OriginalTitle": "Alfa",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "SortName": "alpha first",
+      "PremiereDate": "<time>",
+      "CriticRating": 81,
+      "ProductionLocations": [
+        "Sweden"
+      ],
+      "Path": "<media>\\nfo-acceptance-host\\movies\\Alpha (2001)\\Alpha (2001).mkv",
+      "OfficialRating": "PG-13",
+      "CustomRating": "Family",
+      "ChannelId": null,
+      "Overview": "The first movie, read from its NFO file.",
+      "Taglines": [
+        "First of all."
+      ],
+      "Genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "CommunityRating": 7.6,
+      "ProductionYear": 2001,
+      "RemoteTrailers": [
+        {
+          "Url": "https://www.youtube.com/watch?v=abc"
+        }
+      ],
+      "ProviderIds": {
+        "Imdb": "tt0100001",
+        "Tmdb": "100001"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "People": [
+        {
+          "Name": "Ann Actor",
+          "Id": "<id4>",
+          "Role": "Hero",
+          "Type": "Actor"
+        },
+        {
+          "Name": "Gus Guest",
+          "Id": "<id5>",
+          "Role": "Sidekick",
+          "Type": "Actor"
+        },
+        {
+          "Name": "Dee Rector",
+          "Id": "<id6>",
+          "Role": "",
+          "Type": "Director"
+        },
+        {
+          "Name": "Wren Writer",
+          "Id": "<id7>",
+          "Role": "",
+          "Type": "Writer"
+        }
+      ],
+      "Studios": [
+        {
+          "Name": "Nfo Studio",
+          "Id": "<id8>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Drama",
+          "Id": "<id9>"
+        },
+        {
+          "Name": "Mystery",
+          "Id": "<id10>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "100001",
+        "ItemId": "<id3>"
+      },
+      "Tags": [
+        "from-nfo"
+      ],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Beta",
+      "ServerId": "<id2>",
+      "Id": "<id11>",
+      "SortName": "beta",
+      "ProductionLocations": [],
+      "Path": "<media>\\nfo-acceptance-host\\movies\\Beta (2002)\\Beta (2002).mkv",
+      "ChannelId": null,
+      "Overview": "Overwritten.",
+      "Taglines": [],
+      "Genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "ProductionYear": 2002,
+      "RemoteTrailers": [],
+      "ProviderIds": {
+        "Imdb": "tt0200002",
+        "Tvdb": "200002"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Comedy",
+          "Id": "<id12>"
+        },
+        {
+          "Name": "Drama",
+          "Id": "<id9>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "tt0200002",
+        "ItemId": "<id11>"
+      },
+      "Tags": [],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Gamma (2003)",
+      "ServerId": "<id2>",
+      "Id": "<id13>",
+      "SortName": "gamma (0000002003)",
+      "ProductionLocations": [],
+      "Path": "<media>\\nfo-acceptance-host\\movies\\Gamma (2003)\\Gamma (2003).mkv",
+      "OfficialRating": "R",
+      "ChannelId": null,
+      "Overview": "Written by the NFO saver.",
+      "Taglines": [
+        "Third time lucky."
+      ],
+      "Genres": [
+        "Thriller"
+      ],
+      "ProductionYear": 2003,
+      "RemoteTrailers": [],
+      "ProviderIds": {
+        "Imdb": "tt0300003",
+        "Tmdb": "300003"
+      },
+      "IsFolder": false,
+      "Type": "Movie",
+      "People": [
+        {
+          "Name": "Ann Actor",
+          "Id": "<id4>",
+          "Role": "Villain",
+          "Type": "Actor"
+        },
+        {
+          "Name": "Dee Rector",
+          "Id": "<id6>",
+          "Role": "",
+          "Type": "Director"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Thriller",
+          "Id": "<id14>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id15>",
+        "ItemId": "<id13>"
+      },
+      "Tags": [
+        "saved"
+      ],
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=BoxSet&sortBy=SortName&fields=Overview,Genres,Studios,Tags,Taglines,People,ProviderIds,OriginalTitle,ProductionLocations,SortName,CustomRating,Path,LockedFields,RemoteTrailers,AirTime,DisplayOrder -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=Series,Season&sortBy=SortName&fields=Overview,Genres,Studios,Tags,Taglines,People,ProviderIds,OriginalTitle,ProductionLocations,SortName,CustomRating,Path,LockedFields,RemoteTrailers,AirTime,DisplayOrder -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Season 1",
+      "ServerId": "<id2>",
+      "Id": "<id16>",
+      "SortName": "0001",
+      "Path": "<media>\\nfo-acceptance-host\\tvshows\\Show N\\Season 01",
+      "ChannelId": null,
+      "Overview": "Season one, edited.",
+      "Taglines": [],
+      "Genres": [],
+      "IndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "Type": "Season",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 2,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "300003001",
+        "ItemId": "<id16>"
+      },
+      "SeriesName": "Show N",
+      "SeriesId": "<id17>",
+      "Tags": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Show N",
+      "ServerId": "<id2>",
+      "Id": "<id17>",
+      "SortName": "show n",
+      "PremiereDate": "<time>",
+      "Path": "<media>\\nfo-acceptance-host\\tvshows\\Show N",
+      "ChannelId": null,
+      "Overview": "A series read from tvshow.nfo.",
+      "Taglines": [],
+      "Genres": [
+        "Science Fiction"
+      ],
+      "ProductionYear": 2010,
+      "RemoteTrailers": [],
+      "ProviderIds": {
+        "Tvdb": "300003"
+      },
+      "IsFolder": true,
+      "Type": "Series",
+      "People": [
+        {
+          "Name": "Ann Actor",
+          "Id": "<id4>",
+          "Role": "Captain",
+          "Type": "Actor"
+        }
+      ],
+      "Studios": [
+        {
+          "Name": "Nfo Network",
+          "Id": "<id18>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Science Fiction",
+          "Id": "<id19>"
+        }
+      ],
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 2,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "300003",
+        "ItemId": "<id17>"
+      },
+      "Status": "Ended",
+      "AirTime": "21:00",
+      "AirDays": [
+        "Wednesday"
+      ],
+      "Tags": [],
+      "DisplayOrder": "aired",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown",
+      "EndDate": "<time>"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=Episode&sortBy=SortName&fields=Overview,Genres,Studios,Tags,Taglines,People,ProviderIds,OriginalTitle,ProductionLocations,SortName,CustomRating,Path,LockedFields,RemoteTrailers,AirTime,DisplayOrder&sortBy=ParentIndexNumber,IndexNumber -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Pilot",
+      "ServerId": "<id2>",
+      "Id": "<id20>",
+      "SortName": "001 - 0001 - Pilot",
+      "PremiereDate": "<time>",
+      "Path": "<media>\\nfo-acceptance-host\\tvshows\\Show N\\Season 01\\Show N - S01E01 - Pilot.mkv",
+      "ChannelId": null,
+      "Overview": "The pilot, edited.",
+      "Taglines": [],
+      "Genres": [],
+      "ProductionYear": 2010,
+      "IndexNumber": 1,
+      "ParentIndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {
+        "Tvdb": "300101"
+      },
+      "IsFolder": false,
+      "Type": "Episode",
+      "People": [
+        {
+          "Name": "Dee Rector",
+          "Id": "<id6>",
+          "Role": "",
+          "Type": "Director"
+        },
+        {
+          "Name": "Wren Writer",
+          "Id": "<id7>",
+          "Role": "",
+          "Type": "Writer"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "300003001001",
+        "ItemId": "<id20>"
+      },
+      "SeriesName": "Show N",
+      "SeriesId": "<id17>",
+      "SeasonId": "<id16>",
+      "Tags": [],
+      "SeasonName": "Season 1",
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Two Parts, Part 1 / Two Parts, Part 2",
+      "ServerId": "<id2>",
+      "Id": "<id21>",
+      "SortName": "001 - 0002 - Two Parts, Part 1 / Two Parts, Part 2",
+      "Path": "<media>\\nfo-acceptance-host\\tvshows\\Show N\\Season 01\\Show N - S01E02-E03.mkv",
+      "ChannelId": null,
+      "Overview": "The first half. / The second half.",
+      "Taglines": [],
+      "Genres": [],
+      "IndexNumber": 2,
+      "IndexNumberEnd": 3,
+      "ParentIndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "Type": "Episode",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "300003001002",
+        "ItemId": "<id21>"
+      },
+      "SeriesName": "Show N",
+      "SeriesId": "<id17>",
+      "SeasonId": "<id16>",
+      "Tags": [],
+      "SeasonName": "Season 1",
+      "VideoType": "VideoFile",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=MusicArtist,MusicAlbum,Audio&sortBy=SortName&fields=Overview,Genres,Studios,Tags,Taglines,People,ProviderIds,OriginalTitle,ProductionLocations,SortName,CustomRating,Path,LockedFields,RemoteTrailers,AirTime,DisplayOrder -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "01 - Song One",
+      "ServerId": "<id2>",
+      "Id": "<id22>",
+      "HasLyrics": false,
+      "SortName": "01 - Song One",
+      "Path": "<media>\\nfo-acceptance-host\\music\\Band B\\Record R\\01 - Song One.flac",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "Type": "Audio",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "01 - Song One",
+        "ItemId": "<id22>"
+      },
+      "Tags": [],
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id23>",
+      "AlbumArtists": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "02 - Song Two",
+      "ServerId": "<id2>",
+      "Id": "<id24>",
+      "HasLyrics": false,
+      "SortName": "02 - Song Two",
+      "Path": "<media>\\nfo-acceptance-host\\music\\Band B\\Record R\\02 - Song Two.flac",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "Type": "Audio",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "02 - Song Two",
+        "ItemId": "<id24>"
+      },
+      "Tags": [],
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumId": "<id23>",
+      "AlbumArtists": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Band B",
+      "ServerId": "<id2>",
+      "Id": "<id25>",
+      "SortName": "band b",
+      "Path": "<media>\\nfo-acceptance-host\\music\\Band B",
+      "ChannelId": null,
+      "Overview": "Edited band.",
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 0,
+      "RemoteTrailers": [],
+      "ProviderIds": {
+        "MusicBrainzArtist": "<id26>"
+      },
+      "IsFolder": true,
+      "Type": "MusicArtist",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "<id27>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Artist-Musicbrainz-<id26>",
+        "ItemId": "<id25>"
+      },
+      "Tags": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Record R",
+      "ServerId": "<id2>",
+      "Id": "<id23>",
+      "SortName": "record r",
+      "PremiereDate": "<time>",
+      "Path": "<media>\\nfo-acceptance-host\\music\\Band B\\Record R",
+      "ChannelId": null,
+      "Overview": "Edited album.",
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 0,
+      "ProductionYear": 2005,
+      "RemoteTrailers": [],
+      "ProviderIds": {
+        "MusicBrainzAlbum": "<id28>"
+      },
+      "IsFolder": true,
+      "Type": "MusicAlbum",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "<id27>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "MusicAlbum-Musicbrainz-<id28>",
+        "ItemId": "<id23>"
+      },
+      "Tags": [],
+      "Artists": [],
+      "ArtistItems": [],
+      "AlbumArtists": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Artists?userId=<id1>&fields=Overview,Genres,ProviderIds -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}
+GET /Persons?userId=<id1>&sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Ann Actor",
+      "ServerId": "<id2>",
+      "Id": "<id4>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Ann Actor",
+        "ItemId": "<id4>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Dee Rector",
+      "ServerId": "<id2>",
+      "Id": "<id6>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Dee Rector",
+        "ItemId": "<id6>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Gus Guest",
+      "ServerId": "<id2>",
+      "Id": "<id5>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Gus Guest",
+        "ItemId": "<id5>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Wren Writer",
+      "ServerId": "<id2>",
+      "Id": "<id7>",
+      "ChannelId": null,
+      "Type": "Person",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Person-Wren Writer",
+        "ItemId": "<id7>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Genres?userId=<id1>&sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Comedy",
+      "ServerId": "<id2>",
+      "Id": "<id12>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Drama",
+      "ServerId": "<id2>",
+      "Id": "<id9>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Mystery",
+      "ServerId": "<id2>",
+      "Id": "<id10>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Science Fiction",
+      "ServerId": "<id2>",
+      "Id": "<id19>",
+      "ChannelId": null,
+      "Type": "Genre",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}
+GET /Studios?userId=<id1>&sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Nfo Network",
+      "ServerId": "<id2>",
+      "Id": "<id18>",
+      "ChannelId": null,
+      "Type": "Studio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Studio-Nfo Network",
+        "ItemId": "<id18>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Nfo Studio",
+      "ServerId": "<id2>",
+      "Id": "<id8>",
+      "ChannelId": null,
+      "Type": "Studio",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Studio-Nfo Studio",
+        "ItemId": "<id8>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}

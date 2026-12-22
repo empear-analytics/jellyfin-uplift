@@ -1,0 +1,100 @@
+GET /Audio/<id1>/RemoteSearch/Lyrics -> 200 OK [application/json]
+[
+  {
+    "Id": "a96727e66dc6aefe5219a2371f5e106a_found",
+    "ProviderName": "Acceptance Lyrics",
+    "Lyrics": {
+      "Metadata": {
+        "Artist": "Band",
+        "Album": "Record",
+        "Title": "Found",
+        "Length": 1800000000
+      },
+      "Lyrics": [
+        {
+          "Text": "Found it",
+          "Start": 10000000,
+          "Cues": []
+        },
+        {
+          "Text": "Found it again",
+          "Start": 35000000,
+          "Cues": []
+        }
+      ]
+    }
+  }
+]
+GET /Audio/<id2>/RemoteSearch/Lyrics -> 200 OK [application/json]
+[]
+GET /Audio/<id3>/RemoteSearch/Lyrics -> 200 OK [application/json]
+[]
+GET /Audio/<id4>/RemoteSearch/Lyrics -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Providers/Lyrics/a96727e66dc6aefe5219a2371f5e106a_found -> 200 OK [application/json]
+{
+  "Metadata": {},
+  "Lyrics": [
+    {
+      "Text": "Found it",
+      "Start": 10000000,
+      "Cues": []
+    },
+    {
+      "Text": "Found it again",
+      "Start": 35000000,
+      "Cues": []
+    }
+  ]
+}
+GET /Providers/Lyrics/a96727e66dc6aefe5219a2371f5e106a_broken -> 500 InternalServerError [text/plain]
+Error processing request.
+GET /Providers/Lyrics/a96727e66dc6aefe5219a2371f5e106a_missing -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Audio/<id1>/RemoteSearch/Lyrics/a96727e66dc6aefe5219a2371f5e106a_found -> 200 OK [application/json]
+{
+  "Metadata": {},
+  "Lyrics": [
+    {
+      "Text": "Found it",
+      "Start": 10000000,
+      "Cues": []
+    },
+    {
+      "Text": "Found it again",
+      "Start": 35000000,
+      "Cues": []
+    }
+  ]
+}
+POST /Audio/<id1>/RemoteSearch/Lyrics/a96727e66dc6aefe5219a2371f5e106a_broken -> 500 InternalServerError [text/plain]
+Error processing request.
+POST /Audio/<id1>/RemoteSearch/Lyrics/a96727e66dc6aefe5219a2371f5e106a_missing -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Audio/<id5>/RemoteSearch/Lyrics/a96727e66dc6aefe5219a2371f5e106a_found -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+Remote Music options: 204
+DownloadLyrics: Completed
+lyric files beside the songs after the task: Found.lrc
+lyric searches: Failing, Failing/automated, Found, Found, Found/automated, Missing, Missing/automated
+activity log LyricDownloadFailure:

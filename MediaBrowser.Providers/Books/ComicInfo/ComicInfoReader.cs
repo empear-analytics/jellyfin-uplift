@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
@@ -39,7 +40,7 @@ public static class ComicInfoReader
         hasFoundMetadata |= ReadIntInto(xml, "ComicInfo/Number", issue => book.IndexNumber = issue);
         hasFoundMetadata |= ReadStringInto(xml, "ComicInfo/Summary", summary => book.Overview = summary);
         hasFoundMetadata |= ReadIntInto(xml, "ComicInfo/Year", year => book.ProductionYear = year);
-        hasFoundMetadata |= ReadThreePartDateInto(xml, "ComicInfo/Year", "ComicInfo/Month", "ComicInfo/Day", dateTime => book.PremiereDate = dateTime);
+        hasFoundMetadata |= ReadThreePartDateInto(xml, new DateXPaths("ComicInfo/Year", "ComicInfo/Month", "ComicInfo/Day"), dateTime => book.PremiereDate = dateTime);
         hasFoundMetadata |= ReadCommaSeparatedStringsInto(xml, "ComicInfo/Genre", genres =>
         {
             foreach (var genre in genres)
@@ -144,11 +145,23 @@ public static class ComicInfoReader
 
     private static bool ReadStringInto(XDocument xml, string xPath, Action<string> commitResult)
     {
+        if (TryReadElementValue(xml, xPath, out var value))
+        {
+            commitResult(value);
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadElementValue(XDocument xml, string xPath, [NotNullWhen(true)] out string? value)
+    {
         var resultElement = xml.XPathSelectElement(xPath);
 
+        value = default;
         if (resultElement is not null && !string.IsNullOrWhiteSpace(resultElement.Value))
         {
-            commitResult(resultElement.Value);
+            value = resultElement.Value;
             return true;
         }
 
@@ -183,26 +196,24 @@ public static class ComicInfoReader
 
     private static bool ReadIntInto(XDocument xml, string xPath, Action<int> commitResult)
     {
-        var resultElement = xml.XPathSelectElement(xPath);
-
-        if (resultElement is not null && !string.IsNullOrWhiteSpace(resultElement.Value))
+        if (TryReadElementValue(xml, xPath, out var value))
         {
-            return ParseInt(resultElement.Value, commitResult);
+            return ParseInt(value, commitResult);
         }
 
         return false;
     }
 
-    private static bool ReadThreePartDateInto(XDocument xml, string yearXPath, string monthXPath, string dayXPath, Action<DateTime> commitResult)
+    private static bool ReadThreePartDateInto(XDocument xml, DateXPaths paths, Action<DateTime> commitResult)
     {
         int year = 0;
         int month = 0;
         int day = 0;
         var parsed = false;
 
-        parsed |= ReadIntInto(xml, yearXPath, num => year = num);
-        parsed |= ReadIntInto(xml, monthXPath, num => month = num);
-        parsed |= ReadIntInto(xml, dayXPath, num => day = num);
+        parsed |= ReadIntInto(xml, paths.YearXPath, num => year = num);
+        parsed |= ReadIntInto(xml, paths.MonthXPath, num => month = num);
+        parsed |= ReadIntInto(xml, paths.DayXPath, num => day = num);
 
         if (!parsed)
         {
@@ -232,4 +243,6 @@ public static class ComicInfoReader
 
         return false;
     }
+
+    private readonly record struct DateXPaths(string YearXPath, string MonthXPath, string DayXPath);
 }

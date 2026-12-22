@@ -1,0 +1,2 @@
+GET /Videos/<id1>/<id2>/Subtitles/6/Stream.sup -> 200 OK [application/octet-stream]
+(binary)

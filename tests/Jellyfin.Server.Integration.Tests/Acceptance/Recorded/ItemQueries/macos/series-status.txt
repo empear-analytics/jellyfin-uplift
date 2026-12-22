@@ -1,0 +1,35 @@
+GET /Items?userId=<id1>&recursive=true&seriesStatus=Continuing&includeItemTypes=Series -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Show S",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "PremiereDate": "<time>",
+      "ChannelId": null,
+      "RunTimeTicks": 54000000000,
+      "ProductionYear": 2016,
+      "IsFolder": true,
+      "Type": "Series",
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 3,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id4>",
+        "ItemId": "<id3>"
+      },
+      "Status": "Continuing",
+      "AirDays": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

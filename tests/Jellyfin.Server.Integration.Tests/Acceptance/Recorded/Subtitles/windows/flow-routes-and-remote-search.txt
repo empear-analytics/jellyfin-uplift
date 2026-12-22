@@ -1,0 +1,96 @@
+GET /Videos/<id1>/<id2>/Subtitles/3/600000000/Stream.vtt -> 200 OK [text/vtt]
+WEBVTT
+
+00:00:10.250 --> 00:00:12.000
+A cue after a minute &amp; more.
+GET /Videos/<id1>/<id2>/Subtitles/3/0/Stream.srt?endPositionTicks=40000000 -> 200 OK [application/x-subrip]
+1
+00:00:01,000 --> 00:00:03,500
+Hello, <i>world</i>.
+
+2
+00:00:05,000 --> 00:00:08,000
+Two lines,
+one cue.
+
+3
+00:01:10,250 --> 00:01:12,000
+A cue after a minute & more.
+
+GET /Videos/<id1>/<id2>/Subtitles/6/Stream.sup (bytes=0-9) -> 206 PartialContent [application/octet-stream]
+  accept-ranges: bytes; content-range: bytes 0-9/50; content-length: 10
+(binary)
+GET /Videos/<id1>/<id2>/Subtitles/6/Stream.sup (bytes=10-) -> 206 PartialContent [application/octet-stream]
+  accept-ranges: bytes; content-range: bytes 10-49/50; content-length: 40
+(binary)
+GET /Videos/<id1>/<id2>/Subtitles/3/subtitles.m3u8?segmentLength=10 -> 200 OK [application/vnd.apple.mpegurl]
+#EXTM3U
+#EXT-X-TARGETDURATION:10
+#EXT-X-VERSION:3
+#EXT-X-MEDIA-SEQUENCE:0
+#EXT-X-PLAYLIST-TYPE:VOD
+#EXTINF:10,
+stream.vtt?CopyTimestamps=true&AddVttTimeMap=true&StartPositionTicks=0&EndPositionTicks=100000000&ApiKey=<token>
+#EXTINF:10,
+stream.vtt?CopyTimestamps=true&AddVttTimeMap=true&StartPositionTicks=100000000&EndPositionTicks=200000000&ApiKey=<token>
+#EXTINF:5,
+stream.vtt?CopyTimestamps=true&AddVttTimeMap=true&StartPositionTicks=200000000&EndPositionTicks=250000000&ApiKey=<token>
+#EXT-X-ENDLIST
+
+GET /Videos/<id1>/<id2>/Subtitles/3/subtitles.m3u8?segmentLength=30 -> 200 OK [application/vnd.apple.mpegurl]
+#EXTM3U
+#EXT-X-TARGETDURATION:30
+#EXT-X-VERSION:3
+#EXT-X-MEDIA-SEQUENCE:0
+#EXT-X-PLAYLIST-TYPE:VOD
+#EXTINF:25,
+stream.vtt?CopyTimestamps=true&AddVttTimeMap=true&StartPositionTicks=0&EndPositionTicks=250000000&ApiKey=<token>
+#EXT-X-ENDLIST
+
+GET /Videos/<id1>/<id2>/Subtitles/3/subtitles.m3u8?segmentLength=0 -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Videos/<id3>/<id4>/Subtitles/3/subtitles.m3u8?segmentLength=10 -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Videos/<id5>/<id6>/Subtitles/3/subtitles.m3u8?segmentLength=10 -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Videos/<id5>/<id6>/Subtitles/3/Stream.vtt -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Videos/<id7>/<id8>/Subtitles/3/subtitles.m3u8?segmentLength=10 -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Videos/<id7>/<id8>/Subtitles/3/Stream.vtt -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Videos/<id7>/<id8>/Subtitles/6/Stream.sup -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Videos/<id1>/nosuchsource/Subtitles/3/Stream.vtt -> 500 InternalServerError [text/plain]
+Error processing request.
+GET /Items/<id1>/RemoteSearch/Subtitles/eng -> 200 OK [application/json]
+[]
+GET /Items/<id1>/RemoteSearch/Subtitles/eng?isPerfectMatch=true -> 200 OK [application/json]
+[]
+GET /Items/<id5>/RemoteSearch/Subtitles/eng -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Items/<id7>/RemoteSearch/Subtitles/eng -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Items/<id7>/RemoteSearch/Subtitles/nosuch -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Items/<id1>/RemoteSearch/Subtitles/nosuch -> 204 NoContent [-]
+(empty)
+POST /Items/<id5>/RemoteSearch/Subtitles/nosuch -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Providers/Subtitles/Subtitles/nosuch -> 500 InternalServerError [text/plain]
+Error processing request.

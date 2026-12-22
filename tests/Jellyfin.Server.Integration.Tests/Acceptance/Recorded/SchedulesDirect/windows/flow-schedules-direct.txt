@@ -1,0 +1,46 @@
+add the tuner: 200 OK
+add the provider: 200 OK
+add a provider whose lineup the account lacks: 200 OK
+remove it: 204 NoContent
+GET /LiveTv/ListingProviders/Lineups?type=SchedulesDirect&location=12345&country=USA -> 500 InternalServerError [text/plain]
+Error processing request.
+GET /LiveTv/ListingProviders/Lineups?id=<id1>&type=SchedulesDirect&location=12345&country=USA -> 200 OK [application/json]
+[
+  {
+    "Name": "Acceptance Cable",
+    "Id": "USA-ACC-X"
+  },
+  {
+    "Id": "USA-OTHER-Y"
+  }
+]
+GET /LiveTv/ListingProviders/SchedulesDirect/Countries -> 200 OK [application/json]
+{
+  "North America": [
+    {
+      "fullName": "United States",
+      "shortName": "USA",
+      "postalCodeExample": "12345"
+    }
+  ]
+}
+GET /LiveTv/ListingProviders/SchedulesDirect/Countries -> 200 OK [application/json]
+{
+  "North America": [
+    {
+      "fullName": "United States",
+      "shortName": "USA",
+      "postalCodeExample": "12345"
+    }
+  ]
+}
+provider channels: 1001=SD One, 1002=SD Seven, 1003=9.1, 1004=11
+mappings: 
+tuner channels: 5 Tuner Five->SD One, 7 Tuner Seven->SD Seven, 9.1 Tuner Nine->9.1, 11 Tuner Eleven->11
+channels: 11 Tuner Eleven, 5 Tuner Five, 7 Tuner Seven, 9.1 Tuner Nine
+Tuner Five: Acceptance Drama | episode The Second One S2E3 | year 2019 | rating TV-14 | genres Drama | IsSeries | hd - | overview A long description of the second episode. | images Primary+Thumb
+Tuner Five: Acceptance Movie | episode - S-E- | year 1998 | rating PG-13 | genres Action | IsMovie+IsRepeat | hd - | overview - | images 
+Tuner Seven: Acceptance Drama | episode The Third One S2E- | year - | rating - | genres Drama+Children | IsSeries+IsKids+IsPremiere+IsRepeat | hd - | overview Only a short description. | images Primary+Thumb
+Tuner Seven: Acceptance Game | episode - S-E- | year - | rating - | genres Sports event+News | IsSports+IsNews+IsLive+IsRepeat | hd - | overview - | images 
+Tuner Seven: Generic Show | episode - S-E- | year - | rating - | genres  | IsKids+IsPremiere+IsRepeat | hd - | overview - | images 
+api calls: GET sd/available/countries, GET sd/headends, GET sd/lineups, GET sd/lineups/USA-ACC-X, POST sd/metadata/programs/, POST sd/programs, POST sd/schedules, POST sd/token, PUT sd/lineups/USA-NEW-Z

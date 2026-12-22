@@ -72,7 +72,7 @@ namespace MediaBrowser.Controller.MediaEncoding
                 var subtitleWidth = state.SubtitleStream?.Width;
                 var subtitleHeight = state.SubtitleStream?.Height;
 
-                if (HasPositiveSize(subtitleWidth, subtitleHeight))
+                if (HasPositiveSize(new Dimensions(subtitleWidth, subtitleHeight)))
                 {
                     return string.Format(
                         CultureInfo.InvariantCulture,

@@ -1,0 +1,121 @@
+-- file, 1280 wide: audio False, cache key -, live False, run time before 123
+container mkv, bitrate 8512000, run time 600000000, size 1000000, analyze - ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate 8000000, avc -, 1280x720
+  Audio aac index 1, language swe, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files none
+-- file, 3840 wide: audio False, cache key -, live False, run time before -
+container mkv, bitrate 30512000, run time 600000000, size 1000000, analyze - ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate 30000000, avc -, 3840x2160
+  Audio aac index 1, language swe, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files none
+-- file, 1920 wide: audio False, cache key -, live False, run time before -
+container mkv, bitrate 20512000, run time 600000000, size 1000000, analyze - ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate 20000000, avc -, 1920x1080
+  Audio aac index 1, language swe, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files none
+-- file, 1899 wide: audio False, cache key -, live False, run time before -
+container mkv, bitrate 8512000, run time 600000000, size 1000000, analyze - ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate 8000000, avc -, 1899x1068
+  Audio aac index 1, language swe, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files none
+-- file, 720 wide: audio False, cache key -, live False, run time before -
+container mkv, bitrate 2512000, run time 600000000, size 1000000, analyze - ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate 2000000, avc -, 720x405
+  Audio aac index 1, language swe, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files none
+-- file, 640 wide: audio False, cache key -, live False, run time before -
+container mkv, bitrate 512000, run time 600000000, size 1000000, analyze - ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate -, avc -, 640x360
+  Audio aac index 1, language swe, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files none
+-- file with a video bitrate: audio False, cache key -, live False, run time before -
+container mkv, bitrate 5512000, run time 600000000, size 1000000, analyze - ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate 5000000, avc -, 1920x1080
+  Audio aac index 1, language swe, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files none
+-- audio file with a cover: audio True, cache key -, live False, run time before -
+container mp3, bitrate 320000, run time 1800000000, size -, analyze - ms, default audio 0, default subtitle -
+  Audio mp3 index 0, language -, bitrate 320000, avc -, -x-
+  EmbeddedImage mjpeg index 1, language -, bitrate -, avc -, 500x500
+cache files none
+-- the same file probed as video: audio False, cache key -, live False, run time before -
+container mp3, bitrate 320000, run time 1800000000, size -, analyze - ms, default audio 0, default subtitle -
+  Audio mp3 index 0, language -, bitrate 320000, avc -, -x-
+  EmbeddedImage mjpeg index 1, language -, bitrate -, avc -, 500x500
+cache files none
+-- live stream, key channel-a, nothing cached: audio False, cache key channel-a, live True, run time before -
+throws DirectoryNotFoundException
+cache files none
+-- live stream, key channel-b, cache file broken: audio False, cache key channel-b, live True, run time before -
+container ts, bitrate 20128000, run time -, size 1000000, analyze 3000 ms, default audio -, default subtitle -
+  Video h264 index -1, language -, bitrate 20000000, avc -, 1920x1080
+  Audio aac index -1, language -, bitrate 128000, avc -, -x-
+cache files 1
+cache file of channel-b replaced: True
+-- other live stream, same key: audio False, cache key channel-b, live True, run time before -
+container ts, bitrate 20128000, run time -, size 1000000, analyze 3000 ms, default audio -, default subtitle -
+  Video h264 index -1, language -, bitrate 20000000, avc -, 1920x1080
+  Audio aac index -1, language -, bitrate 128000, avc -, -x-
+cache files 1
+-- live stream without a key: audio False, cache key -, live True, run time before 600000000
+container ts, bitrate 2512000, run time 600000000, size 1000000, analyze 3000 ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate 2000000, avc -, 720x405
+  Audio aac index 1, language fin, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files 1
+-- file, key file-d, cache file null: audio False, cache key file-d, live False, run time before -
+container mkv, bitrate 8512000, run time 600000000, size 1000000, analyze - ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate 8000000, avc -, 1280x720
+  Audio aac index 1, language swe, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files 2
+-- file changed, key file-d: audio False, cache key file-d, live False, run time before -
+container mkv, bitrate 8512000, run time 600000000, size 1000000, analyze - ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate 8000000, avc -, 1280x720
+  Audio aac index 1, language swe, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files 2
+-- audio probe, key file-d: audio True, cache key file-d, live False, run time before -
+container mkv, bitrate 8512000, run time 600000000, size 1000000, analyze - ms, default audio 1, default subtitle -
+  Video h264 index 0, language -, bitrate 8000000, avc -, 1280x720
+  Audio aac index 1, language swe, bitrate 128000, avc -, -x-
+  Video h264 index 2, language -, bitrate -, avc -, 640x360
+  Audio ac3 index 3, language eng, bitrate 384000, avc -, -x-
+  Subtitle subrip index 4, language swe, bitrate -, avc -, -x-
+cache files 2
+-- item, its own id
+container mkv, bitrate -, run time -, size -, analyze - ms, default audio -, default subtitle -
+id matches: True
+-- item, another id
+no media source
+-- item, an unknown live stream id
+no media source
+-- item, an empty live stream id
+container mkv, bitrate -, run time -, size -, analyze - ms, default audio -, default subtitle -

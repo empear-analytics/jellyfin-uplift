@@ -74,6 +74,56 @@ public static class FfProbeKeyframeExtractor
         }
     }
 
+    private static void AddPacketKeyframe(ReadOnlySpan<char> rest, List<long> keyframes)
+    {
+        // Split time and flags from the packet line. Example line: packet,7169.079000,K_
+        var secondComma = rest.IndexOf(',');
+        var ptsTime = rest[..secondComma];
+        var flags = rest[(secondComma + 1)..];
+        if (flags.StartsWith("K_"))
+        {
+            if (double.TryParse(ptsTime, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var keyframe))
+            {
+                // Have to manually convert to ticks to avoid rounding errors as TimeSpan is only precise down to 1 ms when converting double.
+                keyframes.Add(Convert.ToInt64(keyframe * TimeSpan.TicksPerSecond));
+            }
+        }
+    }
+
+    private static Durations ParseLine(StreamReader reader, List<long> keyframes, Durations current)
+    {
+        var streamDuration = current.Stream;
+        var formatDuration = current.Format;
+        var line = reader.ReadLine().AsSpan();
+        if (line.IsEmpty)
+        {
+            return new Durations(streamDuration, formatDuration);
+        }
+
+        var firstComma = line.IndexOf(',');
+        var lineType = line[..firstComma];
+        var rest = line[(firstComma + 1)..];
+        if (lineType.Equals("packet", StringComparison.OrdinalIgnoreCase))
+        {
+            AddPacketKeyframe(rest, keyframes);
+        }
+        else if (lineType.Equals("stream", StringComparison.OrdinalIgnoreCase))
+        {
+            streamDuration = ParseDurationOrKeep(rest, streamDuration);
+        }
+        else if (lineType.Equals("format", StringComparison.OrdinalIgnoreCase))
+        {
+            formatDuration = ParseDurationOrKeep(rest, formatDuration);
+        }
+
+        return new Durations(streamDuration, formatDuration);
+    }
+
+    private static double ParseDurationOrKeep(ReadOnlySpan<char> text, double current)
+    {
+        return double.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var parsed) ? parsed : current;
+    }
+
     internal static KeyframeData ParseStream(StreamReader reader)
     {
         var keyframes = new List<long>();
@@ -84,44 +134,9 @@ public static class FfProbeKeyframeExtractor
         {
             while (!reader.EndOfStream)
             {
-                var line = reader.ReadLine().AsSpan();
-                if (line.IsEmpty)
-                {
-                    continue;
-                }
-
-                var firstComma = line.IndexOf(',');
-                var lineType = line[..firstComma];
-                var rest = line[(firstComma + 1)..];
-                if (lineType.Equals("packet", StringComparison.OrdinalIgnoreCase))
-                {
-                    // Split time and flags from the packet line. Example line: packet,7169.079000,K_
-                    var secondComma = rest.IndexOf(',');
-                    var ptsTime = rest[..secondComma];
-                    var flags = rest[(secondComma + 1)..];
-                    if (flags.StartsWith("K_"))
-                    {
-                        if (double.TryParse(ptsTime, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var keyframe))
-                        {
-                            // Have to manually convert to ticks to avoid rounding errors as TimeSpan is only precise down to 1 ms when converting double.
-                            keyframes.Add(Convert.ToInt64(keyframe * TimeSpan.TicksPerSecond));
-                        }
-                    }
-                }
-                else if (lineType.Equals("stream", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (double.TryParse(rest, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var streamDurationResult))
-                    {
-                        streamDuration = streamDurationResult;
-                    }
-                }
-                else if (lineType.Equals("format", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (double.TryParse(rest, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var formatDurationResult))
-                    {
-                        formatDuration = formatDurationResult;
-                    }
-                }
+                var durations = ParseLine(reader, keyframes, new Durations(streamDuration, formatDuration));
+                streamDuration = durations.Stream;
+                formatDuration = durations.Format;
             }
 
             // Prefer the stream duration as it should be more accurate
@@ -130,4 +145,6 @@ public static class FfProbeKeyframeExtractor
             return new KeyframeData(TimeSpan.FromSeconds(duration).Ticks, keyframes);
         }
     }
+
+    private readonly record struct Durations(double Stream, double Format);
 }

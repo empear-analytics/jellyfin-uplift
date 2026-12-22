@@ -122,11 +122,7 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
 
         string originalImagePath = originalImage.Path;
         DateTime dateModified = originalImage.DateModified;
-        ImageDimensions? originalImageSize = null;
-        if (originalImage.Width > 0 && originalImage.Height > 0)
-        {
-            originalImageSize = new ImageDimensions(originalImage.Width, originalImage.Height);
-        }
+        ImageDimensions? originalImageSize = GetOriginalImageSize(originalImage);
 
         var mimeType = MimeTypes.GetMimeType(originalImagePath);
         if (!_imageEncoder.SupportsImageEncoding)
@@ -146,27 +142,11 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
         dateModified = supportedImageInfo.DateModified;
         bool requiresTransparency = _transparentImageTypes.Contains(Path.GetExtension(originalImagePath));
 
-        bool autoOrient = false;
-        ImageOrientation? orientation = null;
-        if (item is Photo photo)
-        {
-            if (photo.Orientation.HasValue)
-            {
-                if (photo.Orientation.Value != ImageOrientation.TopLeft)
-                {
-                    autoOrient = true;
-                    orientation = photo.Orientation;
-                }
-            }
-            else
-            {
-                // Orientation unknown, so do it
-                autoOrient = true;
-                orientation = photo.Orientation;
-            }
-        }
+        var autoOrientation = GetAutoOrientation(item);
+        bool autoOrient = autoOrientation.AutoOrient;
+        ImageOrientation? orientation = autoOrientation.Orientation;
 
-        if (options.HasDefaultOptions(originalImagePath, originalImageSize) && (!autoOrient || !options.RequiresAutoOrientation))
+        if (IsOriginalSufficient(options, new OriginalImage(originalImagePath, originalImageSize, autoOrient)))
         {
             // Just spit out the original file if all the options are default
             return (originalImagePath, MimeTypes.GetMimeType(originalImagePath), dateModified);
@@ -176,21 +156,8 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
 
         ImageFormat outputFormat = GetOutputFormat(options.SupportedOutputFormats, requiresTransparency);
         string cacheFilePath = GetCacheFilePath(
-            originalImagePath,
-            options.Width,
-            options.Height,
-            options.MaxWidth,
-            options.MaxHeight,
-            options.FillWidth,
-            options.FillHeight,
-            quality,
-            dateModified,
-            outputFormat,
-            options.PercentPlayed,
-            options.UnplayedCount,
-            options.Blur,
-            options.BackgroundColor,
-            options.ForegroundLayer);
+            new CacheFileKey(originalImagePath, options.Width, options.Height, options.MaxWidth, options.MaxHeight, options.FillWidth, options.FillHeight, quality, dateModified, outputFormat),
+            new CacheFileOverlay(options.PercentPlayed, options.UnplayedCount, options.Blur, options.BackgroundColor, options.ForegroundLayer));
 
         try
         {
@@ -218,6 +185,47 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
             _logger.LogError(ex, "Error encoding image");
             return (originalImagePath, MimeTypes.GetMimeType(originalImagePath), dateModified);
         }
+    }
+
+    private static ImageDimensions? GetOriginalImageSize(ItemImageInfo originalImage)
+    {
+        ImageDimensions? originalImageSize = null;
+        if (originalImage.Width > 0 && originalImage.Height > 0)
+        {
+            originalImageSize = new ImageDimensions(originalImage.Width, originalImage.Height);
+        }
+
+        return originalImageSize;
+    }
+
+    private static bool IsOriginalSufficient(ImageProcessingOptions options, OriginalImage originalImage)
+    {
+        return options.HasDefaultOptions(originalImage.OriginalImagePath, originalImage.OriginalImageSize) && (!originalImage.AutoOrient || !options.RequiresAutoOrientation);
+    }
+
+    private static AutoOrientation GetAutoOrientation(BaseItem item)
+    {
+        bool autoOrient = false;
+        ImageOrientation? orientation = null;
+        if (item is Photo photo)
+        {
+            if (photo.Orientation.HasValue)
+            {
+                if (photo.Orientation.Value != ImageOrientation.TopLeft)
+                {
+                    autoOrient = true;
+                    orientation = photo.Orientation;
+                }
+            }
+            else
+            {
+                // Orientation unknown, so do it
+                autoOrient = true;
+                orientation = photo.Orientation;
+            }
+        }
+
+        return new AutoOrientation(autoOrient, orientation);
     }
 
     private ImageFormat GetOutputFormat(IReadOnlyCollection<ImageFormat> clientSupportedFormats, bool requiresTransparency)
@@ -262,121 +270,71 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
         ImageFormat format,
         ImageProcessingOptions options)
         => GetCacheFilePath(
-            originalPath,
-            options.Width,
-            options.Height,
-            options.MaxWidth,
-            options.MaxHeight,
-            options.FillWidth,
-            options.FillHeight,
-            options.Quality,
-            dateModified,
-            format,
-            options.PercentPlayed,
-            options.UnplayedCount,
-            options.Blur,
-            options.BackgroundColor,
-            options.ForegroundLayer);
+            new CacheFileKey(originalPath, options.Width, options.Height, options.MaxWidth, options.MaxHeight, options.FillWidth, options.FillHeight, options.Quality, dateModified, format),
+            new CacheFileOverlay(options.PercentPlayed, options.UnplayedCount, options.Blur, options.BackgroundColor, options.ForegroundLayer));
 
-    private string GetCacheFilePath(
-        string originalPath,
-        int? width,
-        int? height,
-        int? maxWidth,
-        int? maxHeight,
-        int? fillWidth,
-        int? fillHeight,
-        int quality,
-        DateTime dateModified,
-        ImageFormat format,
-        double percentPlayed,
-        int? unwatchedCount,
-        int? blur,
-        string backgroundColor,
-        string foregroundLayer)
+    private string GetCacheFilePath(CacheFileKey key, CacheFileOverlay overlay)
     {
         var filename = new StringBuilder(256);
-        filename.Append(originalPath);
+        filename.Append(key.OriginalPath);
 
         filename.Append(",quality=");
-        filename.Append(quality);
+        filename.Append(key.Quality);
 
         filename.Append(",datemodified=");
-        filename.Append(dateModified.Ticks);
+        filename.Append(key.DateModified.Ticks);
 
         filename.Append(",f=");
-        filename.Append(format);
+        filename.Append(key.Format);
 
-        if (width.HasValue)
-        {
-            filename.Append(",width=");
-            filename.Append(width.Value);
-        }
+        AppendIfHasValue(filename, ",width=", key.Width);
 
-        if (height.HasValue)
-        {
-            filename.Append(",height=");
-            filename.Append(height.Value);
-        }
+        AppendIfHasValue(filename, ",height=", key.Height);
 
-        if (maxWidth.HasValue)
-        {
-            filename.Append(",maxwidth=");
-            filename.Append(maxWidth.Value);
-        }
+        AppendIfHasValue(filename, ",maxwidth=", key.MaxWidth);
 
-        if (maxHeight.HasValue)
-        {
-            filename.Append(",maxheight=");
-            filename.Append(maxHeight.Value);
-        }
+        AppendIfHasValue(filename, ",maxheight=", key.MaxHeight);
 
-        if (fillWidth.HasValue)
-        {
-            filename.Append(",fillwidth=");
-            filename.Append(fillWidth.Value);
-        }
+        AppendIfHasValue(filename, ",fillwidth=", key.FillWidth);
 
-        if (fillHeight.HasValue)
-        {
-            filename.Append(",fillheight=");
-            filename.Append(fillHeight.Value);
-        }
+        AppendIfHasValue(filename, ",fillheight=", key.FillHeight);
 
-        if (percentPlayed > 0)
+        if (overlay.PercentPlayed > 0)
         {
             filename.Append(",pp=");
-            filename.Append(percentPlayed.ToString(CultureInfo.InvariantCulture));
+            filename.Append(overlay.PercentPlayed.ToString(CultureInfo.InvariantCulture));
         }
 
-        if (unwatchedCount.HasValue)
-        {
-            filename.Append(",uc=");
-            filename.Append(unwatchedCount.Value);
-        }
+        AppendIfHasValue(filename, ",uc=", overlay.UnwatchedCount);
 
-        if (blur.HasValue)
-        {
-            filename.Append(",blur=");
-            filename.Append(blur.Value);
-        }
+        AppendIfHasValue(filename, ",blur=", overlay.Blur);
 
-        if (!string.IsNullOrEmpty(backgroundColor))
-        {
-            filename.Append(",b=");
-            filename.Append(backgroundColor);
-        }
+        AppendIfNotEmpty(filename, ",b=", overlay.BackgroundColor);
 
-        if (!string.IsNullOrEmpty(foregroundLayer))
-        {
-            filename.Append(",fl=");
-            filename.Append(foregroundLayer);
-        }
+        AppendIfNotEmpty(filename, ",fl=", overlay.ForegroundLayer);
 
         filename.Append(",v=");
         filename.Append(Version);
 
-        return GetCachePath(ResizedImageCachePath, filename.ToString(), format.GetExtension());
+        return GetCachePath(ResizedImageCachePath, filename.ToString(), key.Format.GetExtension());
+    }
+
+    private static void AppendIfHasValue(StringBuilder filename, string key, int? value)
+    {
+        if (value.HasValue)
+        {
+            filename.Append(key);
+            filename.Append(value.Value);
+        }
+    }
+
+    private static void AppendIfNotEmpty(StringBuilder filename, string key, string value)
+    {
+        if (!string.IsNullOrEmpty(value))
+        {
+            filename.Append(key);
+            filename.Append(value);
+        }
     }
 
     /// <inheritdoc />
@@ -574,4 +532,12 @@ public sealed class ImageProcessor : IImageProcessor, IDisposable
 
         _disposed = true;
     }
+
+    private readonly record struct CacheFileKey(string OriginalPath, int? Width, int? Height, int? MaxWidth, int? MaxHeight, int? FillWidth, int? FillHeight, int Quality, DateTime DateModified, ImageFormat Format);
+
+    private readonly record struct CacheFileOverlay(double PercentPlayed, int? UnwatchedCount, int? Blur, string BackgroundColor, string ForegroundLayer);
+
+    private readonly record struct AutoOrientation(bool AutoOrient, ImageOrientation? Orientation);
+
+    private readonly record struct OriginalImage(string OriginalImagePath, ImageDimensions? OriginalImageSize, bool AutoOrient);
 }

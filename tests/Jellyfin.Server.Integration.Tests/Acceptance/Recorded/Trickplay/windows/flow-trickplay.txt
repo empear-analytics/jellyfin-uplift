@@ -1,0 +1,228 @@
+stand-in ffmpeg taken: True
+trickplay options (320 wide, 2x2 tiles, every 10 s, key frames only False): 204
+Trickplay Local: extraction True, during scan False, next to the media False: 204
+Trickplay Beside: extraction True, during scan False, next to the media True: 204
+Trickplay Off: extraction False, during scan False, next to the media True: 204
+== after the trickplay task
+-- Beside (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Other Size (2022): 240: 240x120, tiles 3x3, thumbnails 6, interval 10000, bandwidth set; 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 240 - 3x3/0.jpg, 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Prepared (2021): 320: 320x180, tiles 2x2, thumbnails 2, interval 38000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/0.jpg
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:1 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:76, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=38 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Failing (2022): none
+   in the data folder: no folder
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Frames (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Imageless (2023): none
+   in the data folder: no folder
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Key Frames (2025): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Narrow (2021): 160: 160x90, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 160 - 2x2/0.jpg, 160 - 2x2/1.jpg
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=160x90,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=160x90,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/160/1.jpg: 200, 320x180 image
+-- No Frame Rate (2026): none
+   in the data folder: no folder
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Short (2024): none
+   in the data folder: no folder
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Switched Off (2020): 320: 320x180, tiles 2x2, thumbnails 2, interval 38000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/0.jpg
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:1 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:76, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=38 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+== after a second run of the task
+-- Prepared (2021): 320: 320x180, tiles 2x2, thumbnails 2, interval 38000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/0.jpg
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:1 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:76, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=38 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Frames (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Switched Off (2020): 320: 320x180, tiles 2x2, thumbnails 2, interval 38000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/0.jpg
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:1 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:76, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=38 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+trickplay options (320 wide, 2x2 tiles, every 10 s, key frames only True): 204
+Trickplay Local: extraction True, during scan True, next to the media False: 204
+regenerate trickplay of Key Frames (2025): 204
+regenerate trickplay of Frames (2020): 204
+== after regenerating from key frames only
+-- Frames (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Key Frames (2025): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+regenerate trickplay of No Frame Rate (2026) from key frames only: 204
+== after regenerating the one with no frame rate
+-- No Frame Rate (2026): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+Trickplay Local: extraction True, during scan False, next to the media True: 204
+== after moving the images next to the media
+-- Frames (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Narrow (2021): 160: 160x90, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 160 - 2x2/0.jpg, 160 - 2x2/1.jpg
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=160x90,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=160x90,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/160/1.jpg: 200, 320x180 image
+Trickplay Local: extraction True, during scan False, next to the media False: 204
+== after moving them back to the data folder
+-- Frames (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Narrow (2021): 160: 160x90, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: 160 - 2x2/0.jpg, 160 - 2x2/1.jpg
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=160x90,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=160x90,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/160/1.jpg: 200, 320x180 image
+Trickplay Local: extraction False, during scan False, next to the media False: 204
+Trickplay Beside: extraction False, during scan False, next to the media True: 204
+== after the task with extraction off
+-- Beside (2020): 320: 320x180, tiles 2x2, thumbnails 5, interval 10000, bandwidth set
+   in the data folder: no folder
+   next to the media: 320 - 2x2/0.jpg, 320 - 2x2/1.jpg
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 200, #EXTM3U | #EXT-X-TARGETDURATION:2 | #EXT-X-VERSION:7 | #EXT-X-MEDIA-SEQUENCE:1 | #EXT-X-PLAYLIST-TYPE:VOD | #EXT-X-IMAGES-ONLY | #EXTINF:40, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 0.jpg?MediaSourceId={id}&ApiKey=<token> | #EXTINF:10, | #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=2x2,DURATION=10 | 1.jpg?MediaSourceId={id}&ApiKey=<token> | #EXT-X-ENDLIST
+   /Videos/{id}/Trickplay/320/0.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/320/1.jpg: 200, 640x360 image
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes
+-- Frames (2020): none
+   in the data folder: no folder
+   next to the media: no folder
+   /Videos/{id}/Trickplay/320/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/320/1.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/240/0.jpg: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/tiles.m3u8: 404, 120 bytes
+   /Videos/{id}/Trickplay/160/1.jpg: 404, 120 bytes

@@ -1,0 +1,36 @@
+-- the season before its show has an id
+season: 0 links
+-- the ids
+POST /Items/<id1> -> 204 NoContent [-]
+(empty)
+POST /Items/<id2> -> 204 NoContent [-]
+(empty)
+POST /Items/<id3> -> 204 NoContent [-]
+(empty)
+POST /Items/<id4> -> 204 NoContent [-]
+(empty)
+POST /Items/<id5> -> 204 NoContent [-]
+(empty)
+-- the links
+movie: 1 links
+  IMDb https://www.imdb.com/title/tt0000101
+movie without ids: 0 links
+show: 1 links
+  IMDb https://www.imdb.com/title/tt0000202
+season of the show: 1 links
+  IMDb https://www.imdb.com/title/tt0000202/episodes/?season=1
+episode: 1 links
+  IMDb https://www.imdb.com/title/tt0000303
+person: 1 links
+  IMDb https://www.imdb.com/name/nm0000404
+-- the ids taken away again
+POST /Items/<id1> -> 204 NoContent [-]
+(empty)
+POST /Items/<id2> -> 204 NoContent [-]
+(empty)
+POST /Items/<id3> -> 204 NoContent [-]
+(empty)
+POST /Items/<id4> -> 204 NoContent [-]
+(empty)
+movie: 0 links
+season of the show: 0 links

@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
 using Jellyfin.MediaEncoding.Keyframes.Matroska.Models;
 using NEbml.Core;
 
@@ -78,25 +79,14 @@ internal static class EbmlReaderExtensions
             reader.EnterContainer();
             reader.ReadNext();
             var type = (ulong)reader.ReadUIntFromBinary();
-            switch (type)
-            {
-                case MatroskaConstants.Tracks:
-                    reader.ReadNext();
-                    tracksPosition = (long)reader.ReadUInt();
-                    break;
-                case MatroskaConstants.Cues:
-                    reader.ReadNext();
-                    cuesPosition = (long)reader.ReadUInt();
-                    break;
-                case MatroskaConstants.Info:
-                    reader.ReadNext();
-                    infoPosition = (long)reader.ReadUInt();
-                    break;
-            }
+            var positions = ReadSeekPosition(reader, type, new SeekPositions(tracksPosition, cuesPosition, infoPosition));
+            tracksPosition = positions.Tracks;
+            cuesPosition = positions.Cues;
+            infoPosition = positions.Info;
 
             reader.LeaveContainer();
 
-            if (tracksPosition.HasValue && cuesPosition.HasValue && infoPosition.HasValue)
+            if (HasAllSeekPositions(new SeekPositions(tracksPosition, cuesPosition, infoPosition)))
             {
                 break;
             }
@@ -104,12 +94,46 @@ internal static class EbmlReaderExtensions
 
         reader.LeaveContainer();
 
-        if (!tracksPosition.HasValue || !cuesPosition.HasValue || !infoPosition.HasValue)
+        if (IsAnySeekPositionMissing(tracksPosition, cuesPosition, infoPosition))
         {
             throw new InvalidOperationException("SeekHead is missing or does not contain Info, Tracks and Cues positions. SeekHead referencing another SeekHead is not supported");
         }
 
         return new SeekHead(infoPosition.Value, tracksPosition.Value, cuesPosition.Value);
+    }
+
+    private static SeekPositions ReadSeekPosition(EbmlReader reader, ulong type, SeekPositions current)
+    {
+        var tracksPosition = current.Tracks;
+        var cuesPosition = current.Cues;
+        var infoPosition = current.Info;
+        switch (type)
+        {
+            case MatroskaConstants.Tracks:
+                reader.ReadNext();
+                tracksPosition = (long)reader.ReadUInt();
+                break;
+            case MatroskaConstants.Cues:
+                reader.ReadNext();
+                cuesPosition = (long)reader.ReadUInt();
+                break;
+            case MatroskaConstants.Info:
+                reader.ReadNext();
+                infoPosition = (long)reader.ReadUInt();
+                break;
+        }
+
+        return new SeekPositions(tracksPosition, cuesPosition, infoPosition);
+    }
+
+    private static bool HasAllSeekPositions(SeekPositions positions)
+    {
+        return positions.Tracks.HasValue && positions.Cues.HasValue && positions.Info.HasValue;
+    }
+
+    private static bool IsAnySeekPositionMissing([NotNullWhen(false)] long? tracksPosition, [NotNullWhen(false)] long? cuesPosition, [NotNullWhen(false)] long? infoPosition)
+    {
+        return !tracksPosition.HasValue || !cuesPosition.HasValue || !infoPosition.HasValue;
     }
 
     /// <summary>
@@ -174,4 +198,6 @@ internal static class EbmlReaderExtensions
 
         throw new InvalidOperationException($"No stream with type {type} found");
     }
+
+    private readonly record struct SeekPositions(long? Tracks, long? Cues, long? Info);
 }

@@ -133,13 +133,12 @@ public class BackupService : IBackupService
                     var sourcePath = NormalizePathSeparator(Path.GetFullPath(item.FullName));
                     var targetPath = Path.GetFullPath(Path.Combine(target, Path.GetRelativePath(source, item.FullName)));
 
-                    if (excludePaths is not null && excludePaths.Any(e => item.FullName.StartsWith(e, StringComparison.Ordinal)))
+                    if (IsExcludedEntry(excludePaths, item))
                     {
                         continue;
                     }
 
-                    if (!sourcePath.StartsWith(fullSourcePath, StringComparison.Ordinal)
-                        || !targetPath.StartsWith(fullTargetRoot, StringComparison.Ordinal)
+                    if (IsOutsideRestoreRoots(new RestoreRoot(sourcePath, fullSourcePath), new RestoreRoot(targetPath, fullTargetRoot))
                         || Path.EndsInDirectorySeparator(item.FullName))
                     {
                         continue;
@@ -167,13 +166,32 @@ public class BackupService : IBackupService
         }
     }
 
+    private static bool IsExcludedEntry(string[]? excludePaths, ZipArchiveEntry item)
+    {
+        return excludePaths is not null && excludePaths.Any(e => item.FullName.StartsWith(e, StringComparison.Ordinal));
+    }
+
+    private static bool IsOutsideRestoreRoots(RestoreRoot source, RestoreRoot target)
+    {
+        return !source.Path.StartsWith(source.FullRoot, StringComparison.Ordinal)
+            || !target.Path.StartsWith(target.FullRoot, StringComparison.Ordinal);
+    }
+
+    private bool HasCustomMetadataPath()
+    {
+        return !string.Equals(
+            Path.GetFullPath(_applicationPaths.DefaultInternalMetadataPath),
+            Path.GetFullPath(_applicationPaths.InternalMetadataPath),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
     private async Task RestoreDatabaseAsync(ZipArchive zipArchive)
     {
         _logger.LogInformation("Begin restoring Database");
         var dbContext = await _dbProvider.CreateDbContextAsync().ConfigureAwait(false);
         await using (dbContext.ConfigureAwait(false))
         {
-            await RestoreHistoryAsync(dbContext, zipArchive).ConfigureAwait(false);
+            await RestoreMigrationHistoryAsync(zipArchive, dbContext).ConfigureAwait(false);
 
             dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
             var entityTypes = typeof(JellyfinDbContext).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
@@ -197,7 +215,11 @@ public class BackupService : IBackupService
                     continue;
                 }
 
-                await RestoreTableEntriesAsync(dbContext, zipEntry, entityType).ConfigureAwait(false);
+                var zipEntryStream = await zipEntry.OpenAsync().ConfigureAwait(false);
+                await using (zipEntryStream.ConfigureAwait(false))
+                {
+                    await RestoreTableEntriesAsync(dbContext, zipEntryStream, entityType).ConfigureAwait(false);
+                }
             }
 
             _logger.LogInformation("Try restore Database");
@@ -206,7 +228,7 @@ public class BackupService : IBackupService
         }
     }
 
-    private async Task RestoreHistoryAsync(JellyfinDbContext dbContext, ZipArchive zipArchive)
+    private async Task RestoreMigrationHistoryAsync(ZipArchive zipArchive, JellyfinDbContext dbContext)
     {
         // restore migration history manually
         var historyEntry = zipArchive.GetEntry(NormalizePathSeparator(Path.Combine("Database", $"{nameof(HistoryRow)}.json")));
@@ -240,34 +262,30 @@ public class BackupService : IBackupService
         }
     }
 
-    private async Task RestoreTableEntriesAsync(JellyfinDbContext dbContext, ZipArchiveEntry zipEntry, (System.Reflection.PropertyInfo Type, IQueryable? Set) entityType)
+    private async Task RestoreTableEntriesAsync(JellyfinDbContext dbContext, Stream zipEntryStream, (System.Reflection.PropertyInfo Type, IQueryable? Set) entityType)
     {
-        var zipEntryStream = await zipEntry.OpenAsync().ConfigureAwait(false);
-        await using (zipEntryStream.ConfigureAwait(false))
+        _logger.LogInformation("Restore backup of {Table}", entityType.Type.Name);
+        var records = 0;
+        await foreach (var item in JsonSerializer.DeserializeAsyncEnumerable<JsonObject>(zipEntryStream, _serializerSettings).ConfigureAwait(false))
         {
-            _logger.LogInformation("Restore backup of {Table}", entityType.Type.Name);
-            var records = 0;
-            await foreach (var item in JsonSerializer.DeserializeAsyncEnumerable<JsonObject>(zipEntryStream, _serializerSettings).ConfigureAwait(false))
+            var entity = item.Deserialize(entityType.Type.PropertyType.GetGenericArguments()[0]);
+            if (entity is null)
             {
-                var entity = item.Deserialize(entityType.Type.PropertyType.GetGenericArguments()[0]);
-                if (entity is null)
-                {
-                    throw new InvalidOperationException($"Cannot deserialize entity '{item}'");
-                }
-
-                try
-                {
-                    records++;
-                    dbContext.Add(entity);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Could not store entity {Entity}, continuing anyway", item);
-                }
+                throw new InvalidOperationException($"Cannot deserialize entity '{item}'");
             }
 
-            _logger.LogInformation("Prepared to restore {Number} entries for {Table}", records, entityType.Type.Name);
+            try
+            {
+                records++;
+                dbContext.Add(entity);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not store entity {Entity}, continuing anyway", item);
+            }
         }
+
+        _logger.LogInformation("Prepared to restore {Number} entries for {Table}", records, entityType.Type.Name);
     }
 
     private bool TestBackupVersionCompatibility(Version backupEngineVersion)
@@ -304,7 +322,14 @@ public class BackupService : IBackupService
 
         await _jellyfinDatabaseProvider.RunScheduledOptimisation(CancellationToken.None).ConfigureAwait(false);
 
-        var backupFolder = PrepareBackupFolder();
+        var backupFolder = Path.Combine(_applicationPaths.BackupPath);
+
+        if (!Directory.Exists(backupFolder))
+        {
+            Directory.CreateDirectory(backupFolder);
+        }
+
+        EnsureBackupStorageSpace();
 
         var backupPath = Path.Combine(backupFolder, $"jellyfin-backup-{manifest.DateCreated.ToLocalTime():yyyyMMddHHmmss}.zip");
 
@@ -316,96 +341,11 @@ public class BackupService : IBackupService
             using (var zipArchive = new ZipArchive(fileStream, ZipArchiveMode.Create, false))
             {
                 _logger.LogInformation("Starting backup process");
-                var dbContext = await _dbProvider.CreateDbContextAsync().ConfigureAwait(false);
-                await using (dbContext.ConfigureAwait(false))
-                {
-                    dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+                await BackupDatabaseAsync(zipArchive, manifest).ConfigureAwait(false);
 
-                    static IAsyncEnumerable<object> GetValues(IQueryable dbSet)
-                    {
-                        var method = dbSet.GetType().GetMethod(nameof(DbSet<object>.AsAsyncEnumerable))!;
-                        var enumerable = method.Invoke(dbSet, null)!;
-                        return (IAsyncEnumerable<object>)enumerable;
-                    }
+                await BackupConfigurationFilesAsync(zipArchive).ConfigureAwait(false);
 
-                    // include the migration history as well
-                    var historyRepository = dbContext.GetService<IHistoryRepository>();
-                    var migrations = await historyRepository.GetAppliedMigrationsAsync().ConfigureAwait(false);
-
-                    ICollection<(Type Type, string SourceName, Func<IAsyncEnumerable<object>> ValueFactory)> entityTypes =
-                    [
-                        .. typeof(JellyfinDbContext)
-                            .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
-                            .Where(e => e.PropertyType.IsAssignableTo(typeof(IQueryable)))
-                            .Select(e => (Type: e.PropertyType, dbContext.Model.FindEntityType(e.PropertyType.GetGenericArguments()[0])!.GetSchemaQualifiedTableName()!, ValueFactory: new Func<IAsyncEnumerable<object>>(() => GetValues((IQueryable)e.GetValue(dbContext)!)))),
-                        (Type: typeof(HistoryRow), SourceName: nameof(HistoryRow), ValueFactory: () => migrations.ToAsyncEnumerable())
-                    ];
-                    manifest.DatabaseTables = entityTypes.Select(e => e.Type.Name).ToArray();
-                    var transaction = await dbContext.Database.BeginTransactionAsync().ConfigureAwait(false);
-
-                    await using (transaction.ConfigureAwait(false))
-                    {
-                        _logger.LogInformation("Begin Database backup");
-
-                        foreach (var entityType in entityTypes)
-                        {
-                            await BackupEntityAsync(zipArchive, entityType).ConfigureAwait(false);
-                        }
-                    }
-                }
-
-                _logger.LogInformation("Backup of folder {Table}", _applicationPaths.ConfigurationDirectoryPath);
-                foreach (var item in Directory.EnumerateFiles(_applicationPaths.ConfigurationDirectoryPath, "*.xml", SearchOption.TopDirectoryOnly)
-                             .Union(Directory.EnumerateFiles(_applicationPaths.ConfigurationDirectoryPath, "*.json", SearchOption.TopDirectoryOnly)))
-                {
-                    await zipArchive.CreateEntryFromFileAsync(item, NormalizePathSeparator(Path.Combine("Config", Path.GetFileName(item)))).ConfigureAwait(false);
-                }
-
-                void CopyDirectory(string source, string target, string filter = "*")
-                {
-                    if (!Directory.Exists(source))
-                    {
-                        return;
-                    }
-
-                    _logger.LogInformation("Backup of folder {Table}", source);
-
-                    foreach (var item in Directory.EnumerateFiles(source, filter, SearchOption.AllDirectories))
-                    {
-                        // TODO: @bond make async
-                        zipArchive.CreateEntryFromFile(item, NormalizePathSeparator(Path.Combine(target, Path.GetRelativePath(source, item))));
-                    }
-                }
-
-                CopyDirectory(Path.Combine(_applicationPaths.ConfigurationDirectoryPath, "users"), Path.Combine("Config", "users"));
-                CopyDirectory(Path.Combine(_applicationPaths.ConfigurationDirectoryPath, "ScheduledTasks"), Path.Combine("Config", "ScheduledTasks"));
-                CopyDirectory(Path.Combine(_applicationPaths.RootFolderPath), "Root");
-                CopyDirectory(Path.Combine(_applicationPaths.DataPath, "collections"), Path.Combine("Data", "collections"));
-                CopyDirectory(Path.Combine(_applicationPaths.DataPath, "playlists"), Path.Combine("Data", "playlists"));
-                CopyDirectory(Path.Combine(_applicationPaths.DataPath, "ScheduledTasks"), Path.Combine("Data", "ScheduledTasks"));
-                if (backupOptions.Subtitles)
-                {
-                    CopyDirectory(Path.Combine(_applicationPaths.DataPath, "subtitles"), Path.Combine("Data", "subtitles"));
-                }
-
-                if (backupOptions.Trickplay)
-                {
-                    CopyDirectory(Path.Combine(_applicationPaths.DataPath, "trickplay"), Path.Combine("Data", "trickplay"));
-                }
-
-                if (backupOptions.Metadata)
-                {
-                    CopyDirectory(Path.Combine(_applicationPaths.InternalMetadataPath), Path.Combine("Data", "metadata"));
-
-                    // If a custom metadata path is configured, the default location may still contain data.
-                    if (!string.Equals(
-                            Path.GetFullPath(_applicationPaths.DefaultInternalMetadataPath),
-                            Path.GetFullPath(_applicationPaths.InternalMetadataPath),
-                            StringComparison.OrdinalIgnoreCase))
-                    {
-                        CopyDirectory(Path.Combine(_applicationPaths.DefaultInternalMetadataPath), Path.Combine("Data", "metadata-default"));
-                    }
-                }
+                BackupFolders(zipArchive, backupOptions);
 
                 var manifestStream = await zipArchive.CreateEntry(ManifestEntryName).OpenAsync().ConfigureAwait(false);
                 await using (manifestStream.ConfigureAwait(false))
@@ -419,46 +359,52 @@ public class BackupService : IBackupService
         }
         catch (Exception ex)
         {
-            RemoveFailedBackup(ex, backupPath);
+            _logger.LogError(ex, "Failed to create backup, removing {BackupPath}", backupPath);
+            TryRemoveFailedBackup(backupPath);
 
             throw;
         }
     }
 
-    private void RemoveFailedBackup(Exception ex, string backupPath)
+    private async Task BackupDatabaseAsync(ZipArchive zipArchive, BackupManifest manifest)
     {
-        _logger.LogError(ex, "Failed to create backup, removing {BackupPath}", backupPath);
-        try
+        var dbContext = await _dbProvider.CreateDbContextAsync().ConfigureAwait(false);
+        await using (dbContext.ConfigureAwait(false))
         {
-            if (File.Exists(backupPath))
+            dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+
+            static IAsyncEnumerable<object> GetValues(IQueryable dbSet)
             {
-                File.Delete(backupPath);
+                var method = dbSet.GetType().GetMethod(nameof(DbSet<object>.AsAsyncEnumerable))!;
+                var enumerable = method.Invoke(dbSet, null)!;
+                return (IAsyncEnumerable<object>)enumerable;
+            }
+
+            // include the migration history as well
+            var historyRepository = dbContext.GetService<IHistoryRepository>();
+            var migrations = await historyRepository.GetAppliedMigrationsAsync().ConfigureAwait(false);
+
+            ICollection<(Type Type, string SourceName, Func<IAsyncEnumerable<object>> ValueFactory)> entityTypes =
+            [
+                .. typeof(JellyfinDbContext)
+                    .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+                    .Where(e => e.PropertyType.IsAssignableTo(typeof(IQueryable)))
+                    .Select(e => (Type: e.PropertyType, dbContext.Model.FindEntityType(e.PropertyType.GetGenericArguments()[0])!.GetSchemaQualifiedTableName()!, ValueFactory: new Func<IAsyncEnumerable<object>>(() => GetValues((IQueryable)e.GetValue(dbContext)!)))),
+                (Type: typeof(HistoryRow), SourceName: nameof(HistoryRow), ValueFactory: () => migrations.ToAsyncEnumerable())
+            ];
+            manifest.DatabaseTables = entityTypes.Select(e => e.Type.Name).ToArray();
+            var transaction = await dbContext.Database.BeginTransactionAsync().ConfigureAwait(false);
+
+            await using (transaction.ConfigureAwait(false))
+            {
+                _logger.LogInformation("Begin Database backup");
+
+                foreach (var entityType in entityTypes)
+                {
+                    await BackupEntityAsync(zipArchive, entityType).ConfigureAwait(false);
+                }
             }
         }
-        catch (Exception innerEx)
-        {
-            _logger.LogWarning(innerEx, "Unable to remove failed backup");
-        }
-    }
-
-    private string PrepareBackupFolder()
-    {
-        var backupFolder = Path.Combine(_applicationPaths.BackupPath);
-
-        if (!Directory.Exists(backupFolder))
-        {
-            Directory.CreateDirectory(backupFolder);
-        }
-
-        var backupStorageSpace = StorageHelper.GetFreeSpaceOf(_applicationPaths.BackupPath);
-
-        const long FiveGigabyte = 5_368_709_115;
-        if (backupStorageSpace.FreeSpace < FiveGigabyte)
-        {
-            throw new InvalidOperationException($"The backup directory '{backupStorageSpace.Path}' does not have at least '{StorageHelper.HumanizeStorageSize(FiveGigabyte)}' free space. Cannot create backup.");
-        }
-
-        return backupFolder;
     }
 
     private async Task BackupEntityAsync(ZipArchive zipArchive, (Type Type, string SourceName, Func<IAsyncEnumerable<object>> ValueFactory) entityType)
@@ -516,6 +462,88 @@ public class BackupService : IBackupService
         }
 
         _logger.LogInformation("Backup of entity {Table} with {Number} created", entityType.SourceName, entities);
+    }
+
+    private void BackupFolders(ZipArchive zipArchive, BackupOptionsDto backupOptions)
+    {
+        void CopyDirectory(string source, string target, string filter = "*")
+        {
+            if (!Directory.Exists(source))
+            {
+                return;
+            }
+
+            _logger.LogInformation("Backup of folder {Table}", source);
+
+            foreach (var item in Directory.EnumerateFiles(source, filter, SearchOption.AllDirectories))
+            {
+                // TODO: @bond make async
+                zipArchive.CreateEntryFromFile(item, NormalizePathSeparator(Path.Combine(target, Path.GetRelativePath(source, item))));
+            }
+        }
+
+        CopyDirectory(Path.Combine(_applicationPaths.ConfigurationDirectoryPath, "users"), Path.Combine("Config", "users"));
+        CopyDirectory(Path.Combine(_applicationPaths.ConfigurationDirectoryPath, "ScheduledTasks"), Path.Combine("Config", "ScheduledTasks"));
+        CopyDirectory(Path.Combine(_applicationPaths.RootFolderPath), "Root");
+        CopyDirectory(Path.Combine(_applicationPaths.DataPath, "collections"), Path.Combine("Data", "collections"));
+        CopyDirectory(Path.Combine(_applicationPaths.DataPath, "playlists"), Path.Combine("Data", "playlists"));
+        CopyDirectory(Path.Combine(_applicationPaths.DataPath, "ScheduledTasks"), Path.Combine("Data", "ScheduledTasks"));
+        if (backupOptions.Subtitles)
+        {
+            CopyDirectory(Path.Combine(_applicationPaths.DataPath, "subtitles"), Path.Combine("Data", "subtitles"));
+        }
+
+        if (backupOptions.Trickplay)
+        {
+            CopyDirectory(Path.Combine(_applicationPaths.DataPath, "trickplay"), Path.Combine("Data", "trickplay"));
+        }
+
+        if (backupOptions.Metadata)
+        {
+            CopyDirectory(Path.Combine(_applicationPaths.InternalMetadataPath), Path.Combine("Data", "metadata"));
+
+            // If a custom metadata path is configured, the default location may still contain data.
+            if (HasCustomMetadataPath())
+            {
+                CopyDirectory(Path.Combine(_applicationPaths.DefaultInternalMetadataPath), Path.Combine("Data", "metadata-default"));
+            }
+        }
+    }
+
+    private async Task BackupConfigurationFilesAsync(ZipArchive zipArchive)
+    {
+        _logger.LogInformation("Backup of folder {Table}", _applicationPaths.ConfigurationDirectoryPath);
+        foreach (var item in Directory.EnumerateFiles(_applicationPaths.ConfigurationDirectoryPath, "*.xml", SearchOption.TopDirectoryOnly)
+                     .Union(Directory.EnumerateFiles(_applicationPaths.ConfigurationDirectoryPath, "*.json", SearchOption.TopDirectoryOnly)))
+        {
+            await zipArchive.CreateEntryFromFileAsync(item, NormalizePathSeparator(Path.Combine("Config", Path.GetFileName(item)))).ConfigureAwait(false);
+        }
+    }
+
+    private void EnsureBackupStorageSpace()
+    {
+        var backupStorageSpace = StorageHelper.GetFreeSpaceOf(_applicationPaths.BackupPath);
+
+        const long FiveGigabyte = 5_368_709_115;
+        if (backupStorageSpace.FreeSpace < FiveGigabyte)
+        {
+            throw new InvalidOperationException($"The backup directory '{backupStorageSpace.Path}' does not have at least '{StorageHelper.HumanizeStorageSize(FiveGigabyte)}' free space. Cannot create backup.");
+        }
+    }
+
+    private void TryRemoveFailedBackup(string backupPath)
+    {
+        try
+        {
+            if (File.Exists(backupPath))
+            {
+                File.Delete(backupPath);
+            }
+        }
+        catch (Exception innerEx)
+        {
+            _logger.LogWarning(innerEx, "Unable to remove failed backup");
+        }
     }
 
     /// <inheritdoc/>
@@ -640,4 +668,6 @@ public class BackupService : IBackupService
     /// <returns>The normalized path. </returns>
     private static string NormalizePathSeparator(string path)
         => path.Replace('\\', '/');
+
+    private readonly record struct RestoreRoot(string Path, string FullRoot);
 }

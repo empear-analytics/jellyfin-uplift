@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Jellyfin.Api.Attributes;
 using Microsoft.OpenApi;
@@ -16,25 +17,32 @@ namespace Jellyfin.Server.Filters
         {
             foreach (var parameterDescription in context.ApiDescription.ParameterDescriptions)
             {
-                if (parameterDescription
+                if (!parameterDescription
                     .CustomAttributes()
                     .OfType<ParameterObsoleteAttribute>()
                     .Any())
                 {
-                    if (operation.Parameters is null)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    foreach (var parameter in operation.Parameters)
-                    {
-                        if (parameter is OpenApiParameter concreteParam
-                            && string.Equals(concreteParam.Name, parameterDescription.Name, StringComparison.Ordinal))
-                        {
-                            concreteParam.Deprecated = true;
-                            break;
-                        }
-                    }
+                if (operation.Parameters is null)
+                {
+                    continue;
+                }
+
+                MarkParameterDeprecated(operation.Parameters, parameterDescription.Name);
+            }
+        }
+
+        private static void MarkParameterDeprecated(IList<IOpenApiParameter> parameters, string name)
+        {
+            foreach (var parameter in parameters)
+            {
+                if (parameter is OpenApiParameter concreteParam
+                    && string.Equals(concreteParam.Name, name, StringComparison.Ordinal))
+                {
+                    concreteParam.Deprecated = true;
+                    break;
                 }
             }
         }

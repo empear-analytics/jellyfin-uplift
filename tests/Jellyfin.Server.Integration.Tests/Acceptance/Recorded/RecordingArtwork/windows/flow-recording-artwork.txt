@@ -1,0 +1,21 @@
+stand-in ffmpeg taken: True
+POST /LiveTv/ListingProviders: 200 OK
+airing: Artwork Film: rating -, community rating -, genres Movie+Drama, images Primary; Artwork News: rating TV-G, community rating -, genres News, images Primary; Artwork Show: rating -, community rating -, genres Series+Kids, images Primary+Thumb
+POST /LiveTv/Timers: 204 NoContent
+POST /LiveTv/Timers: 204 NoContent
+POST /LiveTv/Timers: 204 NoContent
+timers: Artwork Film=InProgress, Artwork News=InProgress, Artwork Show=InProgress
+cancel Artwork Film: 204 NoContent
+cancel Artwork News: 204 NoContent
+cancel Artwork Show: 204 NoContent
+Artwork Film (2010)/Artwork Film (2010).nfo: <?xml version="1.0" encoding="utf-8" standalone="yes"?> <movie> <title>Artwork Film</title> <dateadded><date></dateadded> <year>2010</year> <plot>A film with artwork.</plot> <genre>Movie</genre> <genre>Drama</genre> <studio /> </movie>
+Artwork Film (2010)/Artwork Film (2010).ts: "transcoded art.film.mkv"
+Artwork Film (2010)/fanart.png: 70 bytes, the PNG served True
+Artwork Film (2010)/poster.png: 70 bytes, the PNG served True
+Artwork News/Artwork News <date>.nfo: <?xml version="1.0" encoding="utf-8" standalone="yes"?> <movie> <title>Artwork News</title> <dateadded><date></dateadded> <mpaa>TV-G</mpaa> <plot /> <genre>News</genre> <lockdata>true</lockdata> <studio /> </movie>
+Artwork News/Artwork News <date>.ts: "transcoded art.news.mkv"
+Artwork Show/Season 1/Artwork Show S01E01 The Pilot-thumb.png: 70 bytes, the PNG served True
+Artwork Show/Season 1/Artwork Show S01E01 The Pilot.nfo: <?xml version="1.0" encoding="utf-8" standalone="yes"?> <episodedetails> <title>The Pilot</title> <aired><date></aired> <episode>1</episode> <season>1</season> <dateadded><date></dateadded> <plot>An episode with artwork.</plot> <genre>Series</genre> <genre>Kids</genre> <genre>Children</genre> <studio /> </episodedetails>
+Artwork Show/Season 1/Artwork Show S01E01 The Pilot.ts: "transcoded art.show.mkv"
+Artwork Show/tvshow.nfo: <?xml version="1.0" encoding="utf-8" standalone="yes"?> <tvshow> <title>Artwork Show</title> </tvshow>
+artwork asked for: GET files/film-backdrop.png, GET files/film-poster.png, GET files/news-missing.png, GET files/show-poster.png, GET files/show-still.png

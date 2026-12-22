@@ -1,0 +1,12 @@
+episodes found: 4, movies found: 8
+-- next-episode autoplay on
+episode 2: 204; PlayNow [E2, E3, E4]
+episode 4: 204; PlayNow [E4]
+episodes 1 and 3: 204; PlayNow [E1, E3]
+movie 1: 204; PlayNow [Queue Movie 1 (2001)]
+eight movies shuffled: 204; PlayNow, the same items True, in the given order False
+-- next-episode autoplay off
+episode 2: 204; PlayNow [E2]
+-- Lee may not play media
+episode 2: 400 Error processing request.; nothing sent
+movie 1: 400 Error processing request.; nothing sent

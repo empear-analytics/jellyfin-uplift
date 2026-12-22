@@ -1,0 +1,318 @@
+-- Genres/Drama
+GET /Genres/Drama/Images/Primary -> 404 NotFound [application/json]
+"Drama does not have an image of type Primary"
+POST /Items/<id1>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id1>/Images/Thumb -> 204 NoContent [-]
+(empty)
+GET /Genres/Drama/Images/Primary -> 200 OK [image/png]
+(binary)
+GET /Genres/Drama/Images/Primary/0?maxWidth=1&format=Png -> 200 OK [image/png]
+(binary)
+GET /Genres/Drama/Images/Thumb/0 -> 200 OK [image/png]
+(binary)
+HEAD /Genres/Drama/Images/Primary -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+HEAD /Genres/Drama/Images/Primary/0 -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+GET /Genres/Drama/Images/Backdrop -> 404 NotFound [application/json]
+"Drama does not have an image of type Backdrop"
+HEAD /Genres/Drama/Images/Backdrop/0 -> 404 NotFound [application/json]
+  accept-ranges: ; content-range: -; content-length: 47
+"Drama does not have an image of type Backdrop"
+-- MusicGenres/Rock
+GET /MusicGenres/Rock/Images/Primary -> 404 NotFound [application/json]
+"Rock does not have an image of type Primary"
+POST /Items/<id2>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id2>/Images/Thumb -> 204 NoContent [-]
+(empty)
+GET /MusicGenres/Rock/Images/Primary -> 200 OK [image/png]
+(binary)
+GET /MusicGenres/Rock/Images/Primary/0?maxWidth=1&format=Png -> 200 OK [image/png]
+(binary)
+GET /MusicGenres/Rock/Images/Thumb/0 -> 200 OK [image/png]
+(binary)
+HEAD /MusicGenres/Rock/Images/Primary -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+HEAD /MusicGenres/Rock/Images/Primary/0 -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+GET /MusicGenres/Rock/Images/Backdrop -> 404 NotFound [application/json]
+"Rock does not have an image of type Backdrop"
+HEAD /MusicGenres/Rock/Images/Backdrop/0 -> 404 NotFound [application/json]
+  accept-ranges: ; content-range: -; content-length: 46
+"Rock does not have an image of type Backdrop"
+-- Studios/Studio One
+GET /Studios/Studio One/Images/Primary -> 404 NotFound [application/json]
+"Studio One does not have an image of type Primary"
+POST /Items/<id3>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id3>/Images/Thumb -> 204 NoContent [-]
+(empty)
+GET /Studios/Studio One/Images/Primary -> 200 OK [image/png]
+(binary)
+GET /Studios/Studio One/Images/Primary/0?maxWidth=1&format=Png -> 200 OK [image/png]
+(binary)
+GET /Studios/Studio One/Images/Thumb/0 -> 200 OK [image/png]
+(binary)
+HEAD /Studios/Studio One/Images/Primary -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+HEAD /Studios/Studio One/Images/Primary/0 -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+GET /Studios/Studio One/Images/Backdrop -> 404 NotFound [application/json]
+"Studio One does not have an image of type Backdrop"
+HEAD /Studios/Studio One/Images/Backdrop/0 -> 404 NotFound [application/json]
+  accept-ranges: ; content-range: -; content-length: 52
+"Studio One does not have an image of type Backdrop"
+-- Persons/Pia Painter
+GET /Persons/Pia Painter/Images/Primary -> 404 NotFound [application/json]
+"Pia Painter does not have an image of type Primary"
+POST /Items/<id4>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id4>/Images/Thumb -> 204 NoContent [-]
+(empty)
+GET /Persons/Pia Painter/Images/Primary -> 200 OK [image/png]
+(binary)
+GET /Persons/Pia Painter/Images/Primary/0?maxWidth=1&format=Png -> 200 OK [image/png]
+(binary)
+GET /Persons/Pia Painter/Images/Thumb/0 -> 200 OK [image/png]
+(binary)
+HEAD /Persons/Pia Painter/Images/Primary -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+HEAD /Persons/Pia Painter/Images/Primary/0 -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+GET /Persons/Pia Painter/Images/Backdrop -> 404 NotFound [application/json]
+"Pia Painter does not have an image of type Backdrop"
+HEAD /Persons/Pia Painter/Images/Backdrop/0 -> 404 NotFound [application/json]
+  accept-ranges: ; content-range: -; content-length: 53
+"Pia Painter does not have an image of type Backdrop"
+-- Artists/Zzyzx Acceptance Quartet
+GET /Artists/Zzyzx Acceptance Quartet/Images/Primary -> 404 NotFound [-]
+(empty)
+POST /Items/<id5>/Images/Primary -> 204 NoContent [-]
+(empty)
+POST /Items/<id5>/Images/Thumb -> 204 NoContent [-]
+(empty)
+GET /Artists/Zzyzx Acceptance Quartet/Images/Primary -> 404 NotFound [-]
+(empty)
+GET /Artists/Zzyzx Acceptance Quartet/Images/Primary/0?maxWidth=1&format=Png -> 200 OK [image/png]
+(binary)
+GET /Artists/Zzyzx Acceptance Quartet/Images/Thumb/0 -> 200 OK [image/png]
+(binary)
+HEAD /Artists/Zzyzx Acceptance Quartet/Images/Primary -> 404 NotFound [-]
+  accept-ranges: ; content-range: -; content-length: 0
+(empty)
+HEAD /Artists/Zzyzx Acceptance Quartet/Images/Primary/0 -> 200 OK [image/png]
+  accept-ranges: ; content-range: -; content-length: 70
+(binary)
+GET /Artists/Zzyzx Acceptance Quartet/Images/Backdrop -> 404 NotFound [-]
+(empty)
+HEAD /Artists/Zzyzx Acceptance Quartet/Images/Backdrop/0 -> 404 NotFound [application/json]
+  accept-ranges: ; content-range: -; content-length: 66
+"Zzyzx Acceptance Quartet does not have an image of type Backdrop"
+-- names that are not there
+GET /Genres/Nosuch/Images/Primary -> 404 NotFound [application/json]
+"Nosuch does not have an image of type Primary"
+GET /MusicGenres/Nosuch/Images/Primary/0 -> 404 NotFound [application/json]
+"Nosuch does not have an image of type Primary"
+GET /Studios/Nosuch/Images/Primary -> 404 NotFound [application/json]
+"Nosuch does not have an image of type Primary"
+GET /Persons/Nosuch/Images/Primary/0 -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+HEAD /Artists/Nosuch/Images/Primary/0 -> 404 NotFound [application/json]
+  accept-ranges: ; content-range: -; content-length: 47
+"Nosuch does not have an image of type Primary"
+GET /Items/<id6>?userId=<id7>&fields=People -> 200 OK [application/json]
+{
+  "Name": "Movie 5",
+  "ServerId": "<id8>",
+  "Id": "<id9>",
+  "Etag": "<id10>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "Movie 5",
+  "PremiereDate": "<time>",
+  "ExternalUrls": "<masked>",
+  "MediaSources": [
+    {
+      "Protocol": "File",
+      "Id": "<id9>",
+      "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 5",
+      "Type": "Default",
+      "Container": "",
+      "Name": "Movie 5",
+      "IsRemote": false,
+      "ETag": "<id11>",
+      "RunTimeTicks": 54000000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "VideoType": "VideoFile",
+      "MediaStreams": [],
+      "MediaAttachments": [],
+      "Formats": [],
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "HasSegments": false
+    }
+  ],
+  "ProductionLocations": [],
+  "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 5",
+  "EnableMediaSourceDisplay": true,
+  "OfficialRating": "R",
+  "ChannelId": null,
+  "Taglines": [],
+  "Genres": [
+    "Comedy"
+  ],
+  "CommunityRating": 5,
+  "RunTimeTicks": 54000000000,
+  "PlayAccess": "Full",
+  "ProductionYear": 2021,
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "IsFolder": false,
+  "ParentId": "<id12>",
+  "Type": "Movie",
+  "People": [
+    {
+      "Name": "Pia Painter",
+      "Id": "<id13>",
+      "Role": "",
+      "Type": "Actor",
+      "PrimaryImageTag": "<id14>",
+      "ImageBlurHashes": {
+        "Primary": [
+          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+        ]
+      }
+    }
+  ],
+  "Studios": [
+    {
+      "Name": "Studio Two",
+      "Id": "<id15>"
+    }
+  ],
+  "GenreItems": [
+    {
+      "Name": "Comedy",
+      "Id": "<id16>"
+    }
+  ],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id6>",
+    "ItemId": "<id9>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id17>",
+  "Tags": [
+    "tag5"
+  ],
+  "MediaStreams": [],
+  "VideoType": "VideoFile",
+  "ImageTags": {},
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {},
+  "Chapters": [],
+  "Trickplay": {},
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "LockedFields": [],
+  "LockData": false
+}
+GET /Genres/Drama -> 200 OK [application/json]
+{
+  "Name": "Drama",
+  "ServerId": "<id8>",
+  "Id": "<id18>",
+  "Etag": "<id19>",
+  "DateCreated": "<time>",
+  "CanDelete": false,
+  "CanDownload": false,
+  "SortName": "drama",
+  "ExternalUrls": "<masked>",
+  "Path": "<root>\\metadata\\Genre\\Drama",
+  "EnableMediaSourceDisplay": true,
+  "ChannelId": null,
+  "Taglines": [],
+  "Genres": [],
+  "PlayAccess": "Full",
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "ParentId": null,
+  "Type": "Genre",
+  "People": [],
+  "Studios": [],
+  "GenreItems": [],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "Genre-Drama",
+    "ItemId": "<id18>"
+  },
+  "ChildCount": 6,
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id20>",
+  "Tags": [],
+  "PrimaryImageAspectRatio": 1,
+  "ImageTags": {
+    "Primary": "<id21>",
+    "Thumb": "<id22>"
+  },
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {
+    "Primary": [
+      "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+    ],
+    "Thumb": [
+      "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+    ]
+  },
+  "Chapters": [],
+  "LocationType": "FileSystem",
+  "MediaType": "Unknown",
+  "LockedFields": [],
+  "TrailerCount": 0,
+  "MovieCount": 2,
+  "SeriesCount": 1,
+  "ProgramCount": 0,
+  "EpisodeCount": 3,
+  "SongCount": 0,
+  "AlbumCount": 0,
+  "ArtistCount": 0,
+  "MusicVideoCount": 0,
+  "LockData": false
+}

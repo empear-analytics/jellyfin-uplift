@@ -113,31 +113,11 @@ namespace MediaBrowser.Providers.MediaInfo
 
                         if (mediaInfo.MediaStreams.Count == 1)
                         {
-                            MediaStream mediaStream = mediaInfo.MediaStreams[0];
-
-                            if ((mediaStream.Type == MediaStreamType.Audio && _type == DlnaProfileType.Audio)
-                                || (mediaStream.Type == MediaStreamType.Subtitle && _type == DlnaProfileType.Subtitle))
-                            {
-                                mediaStream.Index = startIndex++;
-                                mediaStream.IsDefault = pathInfo.IsDefault;
-                                mediaStream.IsForced = pathInfo.IsForced || mediaStream.IsForced;
-                                mediaStream.IsHearingImpaired = pathInfo.IsHearingImpaired || mediaStream.IsHearingImpaired;
-
-                                mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
-                            }
+                            startIndex = AddSingleStream(mediaInfo, pathInfo, mediaStreams, startIndex);
                         }
                         else
                         {
-                            foreach (MediaStream mediaStream in mediaInfo.MediaStreams)
-                            {
-                                if ((mediaStream.Type == MediaStreamType.Audio && _type == DlnaProfileType.Audio)
-                                    || (mediaStream.Type == MediaStreamType.Subtitle && _type == DlnaProfileType.Subtitle))
-                                {
-                                    mediaStream.Index = startIndex++;
-
-                                    mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
-                                }
-                            }
+                            AddEachStream(mediaInfo, pathInfo, mediaStreams, ref startIndex);
                         }
                     }
                     catch (Exception ex)
@@ -150,6 +130,42 @@ namespace MediaBrowser.Providers.MediaInfo
             }
 
             return mediaStreams;
+        }
+
+        private int AddSingleStream(Model.MediaInfo.MediaInfo mediaInfo, ExternalPathParserResult pathInfo, List<MediaStream> mediaStreams, int startIndex)
+        {
+            MediaStream mediaStream = mediaInfo.MediaStreams[0];
+
+            if (IsResolvableStreamType(mediaStream))
+            {
+                mediaStream.Index = startIndex++;
+                mediaStream.IsDefault = pathInfo.IsDefault;
+                mediaStream.IsForced = pathInfo.IsForced || mediaStream.IsForced;
+                mediaStream.IsHearingImpaired = pathInfo.IsHearingImpaired || mediaStream.IsHearingImpaired;
+
+                mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
+            }
+
+            return startIndex;
+        }
+
+        private void AddEachStream(Model.MediaInfo.MediaInfo mediaInfo, ExternalPathParserResult pathInfo, List<MediaStream> mediaStreams, ref int startIndex)
+        {
+            foreach (MediaStream mediaStream in mediaInfo.MediaStreams)
+            {
+                if (IsResolvableStreamType(mediaStream))
+                {
+                    mediaStream.Index = startIndex++;
+
+                    mediaStreams.Add(MergeMetadata(mediaStream, pathInfo));
+                }
+            }
+        }
+
+        private bool IsResolvableStreamType(MediaStream mediaStream)
+        {
+            return (mediaStream.Type == MediaStreamType.Audio && _type == DlnaProfileType.Audio)
+                || (mediaStream.Type == MediaStreamType.Subtitle && _type == DlnaProfileType.Subtitle);
         }
 
         /// <summary>
@@ -231,6 +247,11 @@ namespace MediaBrowser.Providers.MediaInfo
                 return Array.Empty<ExternalPathParserResult>();
             }
 
+            return ParseExternalFiles(video, files);
+        }
+
+        private IReadOnlyList<ExternalPathParserResult> ParseExternalFiles(Video video, List<string> files)
+        {
             // VobSub .sub payloads only carry per-track language metadata when read via
             // their paired .idx file, so probe the .idx instead and skip the .sub. Pairing
             // requires the same directory (ffprobe can't resolve a split pair) and an
@@ -253,21 +274,31 @@ namespace MediaBrowser.Providers.MediaInfo
                     continue;
                 }
 
-                var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.AsSpan());
-                if (fileNameWithoutExtension.Length >= prefix.Length
-                    && prefix.Equals(fileNameWithoutExtension[..prefix.Length], StringComparison.OrdinalIgnoreCase)
-                    && (fileNameWithoutExtension.Length == prefix.Length || _namingOptions.MediaFlagDelimiters.Contains(fileNameWithoutExtension[prefix.Length])))
-                {
-                    var externalPathInfo = _externalPathParser.ParseFile(file, fileNameWithoutExtension[prefix.Length..].ToString());
-
-                    if (externalPathInfo is not null)
-                    {
-                        externalPathInfos.Add(externalPathInfo);
-                    }
-                }
+                AddMatchingExternalFile(file, prefix, externalPathInfos);
             }
 
             return externalPathInfos;
+        }
+
+        private void AddMatchingExternalFile(string file, ReadOnlySpan<char> prefix, List<ExternalPathParserResult> externalPathInfos)
+        {
+            var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.AsSpan());
+            if (IsExternalFileNameForPrefix(fileNameWithoutExtension, prefix))
+            {
+                var externalPathInfo = _externalPathParser.ParseFile(file, fileNameWithoutExtension[prefix.Length..].ToString());
+
+                if (externalPathInfo is not null)
+                {
+                    externalPathInfos.Add(externalPathInfo);
+                }
+            }
+        }
+
+        private bool IsExternalFileNameForPrefix(ReadOnlySpan<char> fileNameWithoutExtension, ReadOnlySpan<char> prefix)
+        {
+            return fileNameWithoutExtension.Length >= prefix.Length
+                && prefix.Equals(fileNameWithoutExtension[..prefix.Length], StringComparison.OrdinalIgnoreCase)
+                && (fileNameWithoutExtension.Length == prefix.Length || _namingOptions.MediaFlagDelimiters.Contains(fileNameWithoutExtension[prefix.Length]));
         }
 
         /// <summary>
@@ -305,18 +336,7 @@ namespace MediaBrowser.Providers.MediaInfo
             ReadOnlySpan<char> prefix = audio.FileNameWithoutExtension;
             foreach (var file in files)
             {
-                var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.AsSpan());
-                if (fileNameWithoutExtension.Length >= prefix.Length
-                    && prefix.Equals(fileNameWithoutExtension[..prefix.Length], StringComparison.OrdinalIgnoreCase)
-                    && (fileNameWithoutExtension.Length == prefix.Length || _namingOptions.MediaFlagDelimiters.Contains(fileNameWithoutExtension[prefix.Length])))
-                {
-                    var externalPathInfo = _externalPathParser.ParseFile(file, fileNameWithoutExtension[prefix.Length..].ToString());
-
-                    if (externalPathInfo is not null)
-                    {
-                        externalPathInfos.Add(externalPathInfo);
-                    }
-                }
+                AddMatchingExternalFile(file, prefix, externalPathInfos);
             }
 
             return externalPathInfos;

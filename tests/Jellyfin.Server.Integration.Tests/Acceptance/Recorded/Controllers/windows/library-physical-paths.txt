@@ -1,0 +1,7 @@
+GET /Library/PhysicalPaths -> 200 OK [application/json]
+[
+  "<media>\\controllers-acceptance-host\\movies",
+  "<media>\\controllers-acceptance-host\\music",
+  "<root>\\data\\playlists",
+  "<media>\\controllers-acceptance-host\\tvshows"
+]

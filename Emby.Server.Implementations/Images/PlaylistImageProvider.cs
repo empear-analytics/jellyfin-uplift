@@ -27,39 +27,46 @@ namespace Emby.Server.Implementations.Images
             var playlist = (Playlist)item;
 
             return playlist.GetManageableItems()
-                .Select(i =>
-                {
-                    var subItem = i.Item2;
-
-                    if (subItem is Episode episode)
-                    {
-                        var series = episode.Series;
-                        if (series is not null && series.HasImage(ImageType.Primary))
-                        {
-                            return series;
-                        }
-                    }
-
-                    if (subItem.HasImage(ImageType.Primary))
-                    {
-                        return subItem;
-                    }
-
-                    var parent = subItem.GetOwner() ?? subItem.GetParent();
-
-                    if (parent is not null && parent.HasImage(ImageType.Primary))
-                    {
-                        if (parent is MusicAlbum)
-                        {
-                            return parent;
-                        }
-                    }
-
-                    return null;
-                })
+                .Select(i => GetItemWithPrimaryImage(i.Item2))
                 .Where(i => i is not null)
                 .DistinctBy(x => x.Id)
                 .ToList();
+        }
+
+        private static BaseItem GetItemWithPrimaryImage(BaseItem subItem)
+        {
+            if (subItem is Episode episode)
+            {
+                var series = episode.Series;
+                if (series is not null && series.HasImage(ImageType.Primary))
+                {
+                    return series;
+                }
+            }
+
+            if (subItem.HasImage(ImageType.Primary))
+            {
+                return subItem;
+            }
+
+            return GetAlbumParentWithPrimaryImage(subItem);
+        }
+
+        private static BaseItem GetAlbumParentWithPrimaryImage(BaseItem subItem)
+        {
+            var parent = subItem.GetOwner() ?? subItem.GetParent();
+
+            if (parent is null || !parent.HasImage(ImageType.Primary))
+            {
+                return null;
+            }
+
+            if (parent is MusicAlbum)
+            {
+                return parent;
+            }
+
+            return null;
         }
     }
 }

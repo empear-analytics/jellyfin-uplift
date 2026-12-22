@@ -1,0 +1,6 @@
+GET /LiveTv/Recordings?userId=<id1>&isInProgress=true&fields=Overview -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

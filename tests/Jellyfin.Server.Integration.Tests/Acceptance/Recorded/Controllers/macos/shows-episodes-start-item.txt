@@ -1,0 +1,6 @@
+GET /Shows/<id1>/Episodes?userId=<id2>&startItemId=<id3>&sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

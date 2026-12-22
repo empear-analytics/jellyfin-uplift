@@ -1,0 +1,30 @@
+GET /Videos/<id1>/stream?static=true&mediaSourceId=<id1>&deviceId=acceptance -> 200 OK [video/x-matroska]
+fLaC acceptance test content controller-video-file
+HEAD /Videos/<id1>/stream?static=true&mediaSourceId=<id1>&deviceId=acceptance -> 200 OK [video/x-matroska]
+  accept-ranges: bytes; content-range: -; content-length: 50
+(empty)
+GET /Videos/<id1>/stream?static=true&mediaSourceId=<id1>&deviceId=acceptance (bytes=0-9) -> 206 PartialContent [video/x-matroska]
+  accept-ranges: bytes; content-range: bytes 0-9/50; content-length: 10
+fLaC accep
+GET /Videos/<id1>/stream?static=true&mediaSourceId=<id1>&deviceId=acceptance (bytes=5-) -> 206 PartialContent [video/x-matroska]
+  accept-ranges: bytes; content-range: bytes 5-49/50; content-length: 45
+acceptance test content controller-video-file
+GET /Videos/<id1>/stream?static=true&mediaSourceId=<id1>&deviceId=acceptance (bytes=900-) -> 416 RequestedRangeNotSatisfiable [video/x-matroska]
+  accept-ranges: bytes; content-range: bytes */50; content-length: 0
+(empty)
+GET /Videos/<id1>/stream.mkv?static=true&mediaSourceId=<id1>&deviceId=acceptance -> 200 OK [video/x-matroska]
+fLaC acceptance test content controller-video-file
+HEAD /Videos/<id1>/stream.mkv?static=true&mediaSourceId=<id1>&deviceId=acceptance -> 200 OK [video/x-matroska]
+  accept-ranges: bytes; content-range: -; content-length: 50
+(empty)
+GET /Videos/<id1>/stream.mp4?static=true&mediaSourceId=<id1>&deviceId=acceptance (bytes=2-4) -> 206 PartialContent [video/mp4]
+  accept-ranges: bytes; content-range: bytes 2-4/50; content-length: 3
+aC 
+GET /Videos/<id2>/stream?static=true -> 400 BadRequest [text/plain]
+Error processing request.
+GET /Videos/<id1>/AdditionalParts -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

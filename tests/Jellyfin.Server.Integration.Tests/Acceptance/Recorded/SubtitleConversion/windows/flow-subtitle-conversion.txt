@@ -1,0 +1,33 @@
+stand-in ffmpeg taken: True
+-- plain.sami, first time: GET /Videos/<id1>/<id2>/Subtitles/2/Stream.vtt -> 200 [text/vtt]
+WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+Line from stream
+-- plain.sami, again while ffmpeg would fail: GET /Videos/<id1>/<id2>/Subtitles/2/Stream.vtt -> 200 [text/vtt]
+WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+Line from stream
+-- plain.sami, after it changed, while ffmpeg fails: GET /Videos/<id1>/<id2>/Subtitles/2/Stream.vtt -> 200 [text/vtt]
+WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+Line from stream
+-- plain.sami, once ffmpeg works again: GET /Videos/<id1>/<id2>/Subtitles/2/Stream.vtt -> 200 [text/vtt]
+WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+Line from stream
+-- empty.sami: GET /Videos/<id1>/<id2>/Subtitles/3/Stream.vtt -> 500 [text/plain]
+Error processing request.
+-- utf16.sami: GET /Videos/<id1>/<id2>/Subtitles/4/Stream.vtt -> 200 [text/vtt]
+WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+Line from stream
+-- latin1.sami: GET /Videos/<id1>/<id2>/Subtitles/5/Stream.vtt -> 200 [text/vtt]
+WEBVTT
+
+00:00:01.000 --> 00:00:02.500
+Line from stream

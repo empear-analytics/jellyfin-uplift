@@ -1,0 +1,24 @@
+-- default origins
+from any origin: 200, allow origin *, credentials -
+preflight from any origin: 204, allow origin *, credentials -, methods POST, headers Authorization
+-- two allowed origins
+from an allowed origin: 200, allow origin https://allowed.example, credentials true
+from another origin: 200, allow origin -, credentials -
+preflight from an allowed origin: 204, allow origin https://other-allowed.example, credentials true, methods POST, headers Authorization
+preflight from another origin: 204, allow origin -, credentials -, methods -, headers -
+-- one origin that is the wildcard
+from any origin: 200, allow origin *, credentials -
+-- no base URL
+the root: 302, to web/
+health: 200
+an API path: 200
+-- a base URL set while the server runs
+the root: 302, to jf/web/
+health: 302, to /jf/health
+health with a slash: 302, to /jf/health
+an API path without the base URL: 302, to ../../jf/web/
+the base URL: 302, to jf/web/
+the base URL with a slash: 302, to web/
+an API path under the base URL: 404
+the base URL in other case: 404
+back without a base URL, an API path: 200

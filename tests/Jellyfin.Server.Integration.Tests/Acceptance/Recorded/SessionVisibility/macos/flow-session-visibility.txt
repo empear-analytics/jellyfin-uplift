@@ -1,0 +1,22 @@
+-- sessions listed
+administrator (all): [(blank)/-, 69420/administrator, vis-ann-tv/Ann, vis-ann/Ann, vis-ben/Ben, vis-dee/Dee, vis-quiet/-, vis-shared/-]
+administrator ?deviceId=VIS-ANN: [vis-ann/Ann]
+administrator ?activeWithinSeconds=600: [(blank)/-, 69420/administrator, vis-ann-tv/Ann, vis-ann/Ann, vis-ben/Ben, vis-dee/Dee, vis-shared/-]
+administrator ?activeWithinSeconds=0: [(blank)/-, 69420/administrator, vis-ann-tv/Ann, vis-ann/Ann, vis-ben/Ben, vis-dee/Dee, vis-quiet/-, vis-shared/-]
+administrator ?activeWithinSeconds=-5: [(blank)/-, 69420/administrator, vis-ann-tv/Ann, vis-ann/Ann, vis-ben/Ben, vis-dee/Dee, vis-quiet/-, vis-shared/-]
+Ann (all): [(blank)/-, vis-ann-tv/Ann, vis-ann/Ann, vis-quiet/-, vis-shared/-]
+API key (all): [(blank)/-, 69420/administrator, vis-ann-tv/Ann, vis-ann/Ann, vis-ben/Ben, vis-dee/Dee, vis-quiet/-, vis-shared/-]
+-- sessions that can be controlled
+administrator ?controllableByUserId=<id1>: [(blank)/-, 69420/administrator, vis-ann-tv/Ann, vis-ann/Ann, vis-ben/Ben, vis-dee/Dee, vis-quiet/-, vis-shared/-]
+Ann ?controllableByUserId=<id1>: [(blank)/-, vis-ann-tv/Ann, vis-ann/Ann, vis-quiet/-, vis-shared/-]
+Ben ?controllableByUserId=<id2>: [(blank)/-, 69420/administrator, vis-ann-tv/Ann, vis-ann/Ann, vis-ben/Ben, vis-dee/Dee, vis-quiet/-, vis-shared/-]
+Dee ?controllableByUserId=<id3>: [(blank)/-, vis-dee/Dee]
+API key ?controllableByUserId=<id1>: [(blank)/-, 69420/administrator, vis-ann-tv/Ann, vis-ann/Ann, vis-ben/Ben, vis-dee/Dee, vis-quiet/-, vis-shared/-]
+-- Ann no longer shares devices
+administrator ?controllableByUserId=<id1>: [69420/administrator, vis-ann-tv/Ann, vis-ann/Ann, vis-ben/Ben, vis-dee/Dee]
+Ann ?controllableByUserId=<id1>: [vis-ann-tv/Ann, vis-ann/Ann]
+-- a user that does not exist: 0 sessions
+-- a transcode's hardware acceleration
+administrator sees: vaapi
+Ann sees: none
+administrator, afterwards sees: none

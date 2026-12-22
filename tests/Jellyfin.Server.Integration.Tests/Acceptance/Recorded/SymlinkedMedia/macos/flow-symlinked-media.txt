@@ -1,0 +1,7 @@
+Broken Link (2004): path library/Broken Link (2004)/Broken Link (2004).mkv, size 0
+Chained Link (2003): path library/Chained Link (2003)/Chained Link (2003).mkv, size 2345
+Direct Link (2002): path library/Direct Link (2002)/Direct Link (2002).mkv, size 1234
+Linked Folder (2007): path library/Linked Folder (2007)/Linked Folder (2007).mkv, size 3456
+Looped Link (2005): path library/Looped Link (2005)/Looped Link (2005).mkv, size 150
+Plain Movie (2001): path library/Plain Movie (2001)/Plain Movie (2001).mkv, size 999
+not in the library:

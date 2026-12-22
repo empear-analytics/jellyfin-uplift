@@ -1,0 +1,314 @@
+-- enable and disable
+POST /Plugins/<id1>/1.0.0.0/Enable -> 204 NoContent [-]
+(empty)
+POST /Plugins/<id2>/1.0.0.0/Disable -> 204 NoContent [-]
+(empty)
+POST /Plugins/<id2>/1.0.0.0/Enable -> 204 NoContent [-]
+(empty)
+POST /Plugins/<id3>/1.0.0.0/Disable -> 204 NoContent [-]
+(empty)
+POST /Plugins/<id2>/9.9.9.9/Enable -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Plugins/<id2>/9.9.9.9/Disable -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Plugins -> 200 OK [application/json]
+[
+  {
+    "Name": "AudioDB",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.AudioDb.xml",
+    "Description": "Get artist and album metadata or images from AudioDB.",
+    "Id": "<id4>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "Bare Plugin",
+    "Version": "3.1.0.0",
+    "Description": "",
+    "Id": "<id5>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Malfunctioned"
+  },
+  {
+    "Name": "Broken Plugin",
+    "Version": "1.2.0.0",
+    "Description": "",
+    "Id": "<id6>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Malfunctioned"
+  },
+  {
+    "Name": "Disabled Plugin",
+    "Version": "1.0.0.0",
+    "Description": "The Disabled Plugin, for the acceptance tests.",
+    "Id": "<id7>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Restart"
+  },
+  {
+    "Name": "Future Plugin",
+    "Version": "1.0.0.0",
+    "Description": "The Future Plugin, for the acceptance tests.",
+    "Id": "<id8>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Restart"
+  },
+  {
+    "Name": "Junk Plugin",
+    "Version": "1.0.0.0",
+    "Description": "The Junk Plugin, for the acceptance tests.",
+    "Id": "<id9>",
+    "CanUninstall": true,
+    "HasImage": true,
+    "Status": "Restart"
+  },
+  {
+    "Name": "ListenBrainz Similarity Provider",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.ListenBrainz.xml",
+    "Description": "Get similar artist recommendations from ListenBrainz Labs.",
+    "Id": "<id10>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "MusicBrainz",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.MusicBrainz.xml",
+    "Description": "Get artist and album metadata from any MusicBrainz server.",
+    "Id": "<id11>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "OMDb",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.Omdb.xml",
+    "Description": "Get metadata for movies and other video content from OMDb.",
+    "Id": "<id12>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "Old Plugin",
+    "Version": "2.0.0.0",
+    "Description": "The Old Plugin, for the acceptance tests.",
+    "Id": "<id13>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Malfunctioned"
+  },
+  {
+    "Name": "Studio Images",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.StudioImages.xml",
+    "Description": "Get artwork for studios from any Jellyfin-compatible repository.",
+    "Id": "<id14>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "TMDb",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.Tmdb.xml",
+    "Description": "Get metadata for movies and other video content from TheMovieDb.",
+    "Id": "<id15>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "TestPlugin",
+    "Version": "1.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Server.Integration.Tests.xml",
+    "Description": "Server test Plugin.",
+    "Id": "<id16>",
+    "CanUninstall": false,
+    "HasImage": false,
+    "Status": "Active"
+  },
+  {
+    "Name": "TestPluginWithoutPages",
+    "Version": "1.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Server.Integration.Tests.xml",
+    "Description": "Server test Plugin without web pages.",
+    "Id": "<id17>",
+    "CanUninstall": false,
+    "HasImage": false,
+    "Status": "Active"
+  }
+]
+-- meta.json of the disabled plugin, as saved: status Active
+-- uninstall
+DELETE /Plugins/<id18>/1.0.0.0 -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+DELETE /Plugins/<id3> -> 204 NoContent [-]
+(empty)
+DELETE /Plugins/<id2>/9.9.9.9 -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+DELETE /Plugins/<id19>/1.0.0.0 -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+GET /Plugins -> 200 OK [application/json]
+[
+  {
+    "Name": "AudioDB",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.AudioDb.xml",
+    "Description": "Get artist and album metadata or images from AudioDB.",
+    "Id": "<id4>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "Bare Plugin",
+    "Version": "3.1.0.0",
+    "Description": "",
+    "Id": "<id5>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Malfunctioned"
+  },
+  {
+    "Name": "Broken Plugin",
+    "Version": "1.2.0.0",
+    "Description": "",
+    "Id": "<id6>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Malfunctioned"
+  },
+  {
+    "Name": "Disabled Plugin",
+    "Version": "1.0.0.0",
+    "Description": "The Disabled Plugin, for the acceptance tests.",
+    "Id": "<id7>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Restart"
+  },
+  {
+    "Name": "Junk Plugin",
+    "Version": "1.0.0.0",
+    "Description": "The Junk Plugin, for the acceptance tests.",
+    "Id": "<id9>",
+    "CanUninstall": true,
+    "HasImage": true,
+    "Status": "Restart"
+  },
+  {
+    "Name": "ListenBrainz Similarity Provider",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.ListenBrainz.xml",
+    "Description": "Get similar artist recommendations from ListenBrainz Labs.",
+    "Id": "<id10>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "MusicBrainz",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.MusicBrainz.xml",
+    "Description": "Get artist and album metadata from any MusicBrainz server.",
+    "Id": "<id11>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "OMDb",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.Omdb.xml",
+    "Description": "Get metadata for movies and other video content from OMDb.",
+    "Id": "<id12>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "Old Plugin",
+    "Version": "2.0.0.0",
+    "Description": "The Old Plugin, for the acceptance tests.",
+    "Id": "<id13>",
+    "CanUninstall": true,
+    "HasImage": false,
+    "Status": "Malfunctioned"
+  },
+  {
+    "Name": "Studio Images",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.StudioImages.xml",
+    "Description": "Get artwork for studios from any Jellyfin-compatible repository.",
+    "Id": "<id14>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "TMDb",
+    "Version": "13.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Plugin.Tmdb.xml",
+    "Description": "Get metadata for movies and other video content from TheMovieDb.",
+    "Id": "<id15>",
+    "CanUninstall": false,
+    "HasImage": true,
+    "Status": "Active"
+  },
+  {
+    "Name": "TestPlugin",
+    "Version": "1.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Server.Integration.Tests.xml",
+    "Description": "Server test Plugin.",
+    "Id": "<id16>",
+    "CanUninstall": false,
+    "HasImage": false,
+    "Status": "Active"
+  },
+  {
+    "Name": "TestPluginWithoutPages",
+    "Version": "1.0.0.0",
+    "ConfigurationFileName": "Jellyfin.Server.Integration.Tests.xml",
+    "Description": "Server test Plugin without web pages.",
+    "Id": "<id17>",
+    "CanUninstall": false,
+    "HasImage": false,
+    "Status": "Active"
+  }
+]
+-- folders left in the plugin folder: Bare Plugin_3.1.0.0, Broken Plugin_1.2.0.0, Disabled Plugin_1.0.0.0, Empty Plugin_1.0.0.0, Escaping Plugin_1.0.0.0, Junk Plugin_1.0.0.0, Old Plugin_2.0.0.0, configurations

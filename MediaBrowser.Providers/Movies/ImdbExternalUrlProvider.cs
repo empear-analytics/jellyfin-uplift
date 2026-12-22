@@ -30,16 +30,18 @@ public class ImdbExternalUrlProvider : IExternalUrlProvider
             yield break;
         }
 
-        if (item.TryGetProviderId(MetadataProvider.Imdb, out var externalId))
+        if (!item.TryGetProviderId(MetadataProvider.Imdb, out var externalId))
         {
-            if (item is Person)
-            {
-                yield return baseUrl + $"name/{externalId}";
-            }
-            else
-            {
-                yield return baseUrl + $"title/{externalId}";
-            }
+            yield break;
+        }
+
+        if (item is Person)
+        {
+            yield return baseUrl + $"name/{externalId}";
+        }
+        else
+        {
+            yield return baseUrl + $"title/{externalId}";
         }
     }
 }

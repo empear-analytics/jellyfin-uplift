@@ -1,0 +1,15 @@
+-- after the migration with no old database
+old files: none
+-- after the migration with an old database without a token table
+old files: authentication.db
+-- after the migration with an old database
+API key Old Integration: for the token without a user, created 2019-03-04, last active 2020-05-06
+device old-phone: Old Phone, Old App 1.2.3, user the administrator, active True, for the active token of the administrator
+device old-tablet: Old Tablet, Old App 1.2.3, user the administrator, active False, for the inactive token of the administrator
+device options old-phone: custom name Living Room Phone
+device options old-tablet: custom name none
+old files: authentication.db.old
+the token without a user: /System/Info answers 200
+the active token of the administrator: /System/Info answers 401
+the inactive token of the administrator: /System/Info answers 401
+the token of a user that does not exist: /System/Info answers 401

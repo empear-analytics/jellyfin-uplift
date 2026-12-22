@@ -5,7 +5,7 @@ namespace MediaBrowser.Model.Drawing
     /// <summary>
     /// Class DrawingUtils.
     /// </summary>
-    public static class DrawingUtils
+    public static partial class DrawingUtils
     {
         /// <summary>
         /// Resizes a set of dimensions.
@@ -42,7 +42,7 @@ namespace MediaBrowser.Model.Drawing
                 newWidth = width;
             }
 
-            if (maxHeight > 0 && maxHeight < newHeight)
+            if (ExceedsMaxHeight(maxHeight, newHeight))
             {
                 newWidth = GetNewWidth(newHeight, newWidth, maxHeight);
                 newHeight = maxHeight;
@@ -57,50 +57,9 @@ namespace MediaBrowser.Model.Drawing
             return new ImageDimensions(newWidth, newHeight);
         }
 
-        /// <summary>
-        /// Scale down to fill box.
-        /// Returns original size if both width and height are null or zero.
-        /// </summary>
-        /// <param name="size">The original size object.</param>
-        /// <param name="fillWidth">A new fixed width, if desired.</param>
-        /// <param name="fillHeight">A new fixed height, if desired.</param>
-        /// <returns>A new size object or size.</returns>
-        public static ImageDimensions ResizeFill(
-            ImageDimensions size,
-            int? fillWidth,
-            int? fillHeight)
+        private static bool ExceedsMaxHeight(int maxHeight, int newHeight)
         {
-            // Return original size if input is invalid.
-            if ((fillWidth is null || fillWidth == 0)
-                && (fillHeight is null || fillHeight == 0))
-            {
-                return size;
-            }
-
-            if (fillWidth is null || fillWidth == 0)
-            {
-                fillWidth = 1;
-            }
-
-            if (fillHeight is null || fillHeight == 0)
-            {
-                fillHeight = 1;
-            }
-
-            double widthRatio = size.Width / (double)fillWidth;
-            double heightRatio = size.Height / (double)fillHeight;
-            double scaleRatio = Math.Min(widthRatio, heightRatio);
-
-            // Clamp to current size.
-            if (scaleRatio < 1)
-            {
-                return size;
-            }
-
-            int newWidth = Convert.ToInt32(Math.Ceiling(size.Width / scaleRatio));
-            int newHeight = Convert.ToInt32(Math.Ceiling(size.Height / scaleRatio));
-
-            return new ImageDimensions(newWidth, newHeight);
+            return maxHeight > 0 && maxHeight < newHeight;
         }
 
         /// <summary>
@@ -112,7 +71,7 @@ namespace MediaBrowser.Model.Drawing
         /// <returns>A new size object, or <paramref name="size"/> if it already fits.</returns>
         public static ImageDimensions ScaleDownToFit(ImageDimensions size, ImageDimensions boundingBox)
         {
-            if (size.Width <= 0 || size.Height <= 0 || boundingBox.Width <= 0 || boundingBox.Height <= 0)
+            if (HasNonPositiveDimension(size, boundingBox))
             {
                 return size;
             }
@@ -130,6 +89,11 @@ namespace MediaBrowser.Model.Drawing
             var newHeight = Math.Clamp(Convert.ToInt32(Math.Round(size.Height / scaleRatio)), 1, boundingBox.Height);
 
             return new ImageDimensions(newWidth, newHeight);
+        }
+
+        private static bool HasNonPositiveDimension(ImageDimensions size, ImageDimensions boundingBox)
+        {
+            return size.Width <= 0 || size.Height <= 0 || boundingBox.Width <= 0 || boundingBox.Height <= 0;
         }
 
         /// <summary>

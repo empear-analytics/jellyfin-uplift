@@ -1,0 +1,93 @@
+-- an album artist
+created: 200
+media type Audio, open access true, shares 0, entries [Tagged Song]
+-- an album
+created: 200
+media type Audio, open access true, shares 0, entries [Tagged Song]
+-- a music genre
+created: 200
+media type Audio, open access true, shares 0, entries [Tagged Song]
+-- a genre
+created: 200
+media type Video, open access true, shares 0, entries []
+-- a folder of videos
+created: 200
+media type Video, open access true, shares 0, entries [clip]
+-- a folder of songs
+created: 200
+media type Audio, open access true, shares 0, entries [tune]
+-- an album artist, then a movie
+created: 200
+media type Audio, open access true, shares 0, entries [Tagged Song, Action Film]
+-- a movie, then an album artist
+created: 200
+media type Video, open access true, shares 0, entries [Action Film, Tagged Song]
+-- nothing
+created: 200
+media type Audio, open access true, shares 0, entries []
+-- a movie, the client asks for audio
+created: 200
+media type Audio, open access true, shares 0, entries [Action Film]
+-- not public
+created: 200
+media type Audio, open access false, shares 0, entries []
+-- public, shared with its owner
+created: 200
+media type Audio, open access true, shares 1, entries []
+-- an unknown item
+created: 400
+-- Saved.wpl after adding the tagged song: 204
+<?wpl version="1.0"?>
+<smil>
+  <head>
+    <title />
+  </head>
+  <body>
+    <seq>
+      <media src="Loose/02 - bare.flac" trackTitle="02 - bare" />
+      <media src="Tag Artist/Tag Album/01 - tagged.flac" albumTitle="Tag Album" albumArtist="Album Artist" trackTitle="Tagged Song" trackArtist="Track Artist" duration="125000" />
+    </seq>
+  </body>
+</smil>
+-- Saved.zpl after adding the tagged song: 204
+<?zpl version="2.0"?>
+<smil>
+  <head>
+    <title />
+  </head>
+  <body>
+    <seq>
+      <media src="Loose/02 - bare.flac" trackTitle="02 - bare" />
+      <media src="Tag Artist/Tag Album/01 - tagged.flac" albumTitle="Tag Album" albumArtist="Album Artist" trackTitle="Tagged Song" trackArtist="Track Artist" duration="125000" />
+    </seq>
+  </body>
+</smil>
+-- Saved.m3u after adding the tagged song: 204
+#EXTM3U
+#EXTINF:0,02 - bare
+Loose/02 - bare.flac
+#EXTALB:Tag Album
+#EXTART:Album Artist
+#EXTINF:125,Tagged Song
+Tag Artist/Tag Album/01 - tagged.flac
+-- Saved.m3u8 after adding the tagged song: 204
+#EXTM3U
+#EXTINF:0,02 - bare
+Loose/02 - bare.flac
+#EXTALB:Tag Album
+#EXTART:Album Artist
+#EXTINF:125,Tagged Song
+Tag Artist/Tag Album/01 - tagged.flac
+-- Saved.pls after adding the tagged song: 204
+[playlist]
+
+File1=Loose/02 - bare.flac
+Title1=02 - bare
+
+File2=Tag Artist/Tag Album/01 - tagged.flac
+Title2=Tagged Song
+Length2=125
+
+NumberOfEntries=2
+
+Version=2

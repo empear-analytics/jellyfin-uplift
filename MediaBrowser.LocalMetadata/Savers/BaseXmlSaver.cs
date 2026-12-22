@@ -21,7 +21,7 @@ using Microsoft.Extensions.Logging;
 namespace MediaBrowser.LocalMetadata.Savers
 {
     /// <inheritdoc />
-    public abstract class BaseXmlSaver : IMetadataFileSaver
+    public abstract partial class BaseXmlSaver : IMetadataFileSaver
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="BaseXmlSaver"/> class.
@@ -175,39 +175,19 @@ namespace MediaBrowser.LocalMetadata.Savers
         /// <returns>The task object representing the asynchronous operation.</returns>
         private async Task AddCommonNodesAsync(BaseItem item, XmlWriter writer)
         {
-            if (!string.IsNullOrEmpty(item.OfficialRating))
-            {
-                await writer.WriteElementStringAsync(null, "ContentRating", null, item.OfficialRating).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "ContentRating", item.OfficialRating).ConfigureAwait(false);
 
             await writer.WriteElementStringAsync(null, "Added", null, item.DateCreated.ToLocalTime().ToString("G", CultureInfo.InvariantCulture)).ConfigureAwait(false);
 
             await writer.WriteElementStringAsync(null, "LockData", null, item.IsLocked.ToString(CultureInfo.InvariantCulture).ToLowerInvariant()).ConfigureAwait(false);
 
-            if (item.LockedFields.Length > 0)
-            {
-                await writer.WriteElementStringAsync(null, "LockedFields", null, string.Join('|', item.LockedFields)).ConfigureAwait(false);
-            }
+            await WriteLockedFieldsAndCriticRatingAsync(item, writer).ConfigureAwait(false);
 
-            if (item.CriticRating.HasValue)
-            {
-                await writer.WriteElementStringAsync(null, "CriticRating", null, item.CriticRating.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "Overview", item.Overview).ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(item.Overview))
-            {
-                await writer.WriteElementStringAsync(null, "Overview", null, item.Overview).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "OriginalTitle", item.OriginalTitle).ConfigureAwait(false);
 
-            if (!string.IsNullOrEmpty(item.OriginalTitle))
-            {
-                await writer.WriteElementStringAsync(null, "OriginalTitle", null, item.OriginalTitle).ConfigureAwait(false);
-            }
-
-            if (!string.IsNullOrEmpty(item.CustomRating))
-            {
-                await writer.WriteElementStringAsync(null, "CustomRating", null, item.CustomRating).ConfigureAwait(false);
-            }
+            await WriteElementIfNotEmptyAsync(writer, "CustomRating", item.CustomRating).ConfigureAwait(false);
 
             if (!string.IsNullOrEmpty(item.Name) && item is not Episode)
             {
@@ -215,59 +195,83 @@ namespace MediaBrowser.LocalMetadata.Savers
             }
 
             var forcedSortName = item.ForcedSortName;
-            if (!string.IsNullOrEmpty(forcedSortName))
+            await WriteElementIfNotEmptyAsync(writer, "SortTitle", forcedSortName).ConfigureAwait(false);
+
+            await WriteDateNodesAsync(item, writer).ConfigureAwait(false);
+
+            await WriteTrailersAsync(item, writer).ConfigureAwait(false);
+
+            await WriteStringListAsync(writer, item.ProductionLocations, "Countries", "Country").ConfigureAwait(false);
+
+            await WriteDisplayOrderAndRatingNodesAsync(item, writer).ConfigureAwait(false);
+
+            await WriteElementIfNotEmptyAsync(writer, "Language", item.PreferredMetadataLanguage).ConfigureAwait(false);
+
+            await WriteElementIfNotEmptyAsync(writer, "CountryCode", item.PreferredMetadataCountryCode).ConfigureAwait(false);
+
+            await WriteRunningTimeAsync(item, writer).ConfigureAwait(false);
+
+            await WriteProviderIdsAsync(item, writer).ConfigureAwait(false);
+
+            await WriteTaglineAsync(item, writer).ConfigureAwait(false);
+
+            await WriteStringListAsync(writer, item.Genres, "Genres", "Genre").ConfigureAwait(false);
+
+            await WriteStringListAsync(writer, item.Studios, "Studios", "Studio").ConfigureAwait(false);
+
+            await WriteStringListAsync(writer, item.Tags, "Tags", "Tag").ConfigureAwait(false);
+
+            await WritePeopleAsync(item, writer).ConfigureAwait(false);
+
+            await WriteCollectionNodesAsync(item, writer).ConfigureAwait(false);
+
+            await AddMediaInfo(item, writer).ConfigureAwait(false);
+        }
+
+        private async Task WriteCollectionNodesAsync(BaseItem item, XmlWriter writer)
+        {
+            if (item is BoxSet boxset)
             {
-                await writer.WriteElementStringAsync(null, "SortTitle", null, forcedSortName).ConfigureAwait(false);
+                await AddLinkedChildren(boxset, writer, "CollectionItems", "CollectionItem").ConfigureAwait(false);
             }
 
-            if (item.PremiereDate.HasValue)
+            if (item is Playlist playlist && !Playlist.IsPlaylistFile(playlist.Path))
             {
-                if (item is Person)
-                {
-                    await writer.WriteElementStringAsync(null, "BirthDate", null, item.PremiereDate.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-                else if (item is not Episode)
-                {
-                    await writer.WriteElementStringAsync(null, "PremiereDate", null, item.PremiereDate.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
+                await writer.WriteElementStringAsync(null, "OwnerUserId", null, playlist.OwnerUserId.ToString("N")).ConfigureAwait(false);
+                await AddLinkedChildren(playlist, writer, "PlaylistItems", "PlaylistItem").ConfigureAwait(false);
             }
 
-            if (item.EndDate.HasValue)
+            if (item is IHasShares hasShares)
             {
-                if (item is Person)
-                {
-                    await writer.WriteElementStringAsync(null, "DeathDate", null, item.EndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
-                else if (item is not Episode)
-                {
-                    await writer.WriteElementStringAsync(null, "EndDate", null, item.EndDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ConfigureAwait(false);
-                }
+                await AddSharesAsync(hasShares, writer).ConfigureAwait(false);
             }
+        }
 
-            if (item.RemoteTrailers.Count > 0)
+        private static async Task WriteTaglineAsync(BaseItem item, XmlWriter writer)
+        {
+            if (!string.IsNullOrWhiteSpace(item.Tagline))
             {
-                await writer.WriteStartElementAsync(null, "Trailers", null).ConfigureAwait(false);
-
-                foreach (var trailer in item.RemoteTrailers)
-                {
-                    await writer.WriteElementStringAsync(null, "Trailer", null, trailer.Url).ConfigureAwait(false);
-                }
-
+                await writer.WriteStartElementAsync(null, "Taglines", null).ConfigureAwait(false);
+                await writer.WriteElementStringAsync(null, "Tagline", null, item.Tagline).ConfigureAwait(false);
                 await writer.WriteEndElementAsync().ConfigureAwait(false);
             }
+        }
 
-            if (item.ProductionLocations.Length > 0)
+        private static async Task WriteRunningTimeAsync(BaseItem item, XmlWriter writer)
+        {
+            // Use original runtime here, actual file runtime later in MediaInfo
+            var runTimeTicks = item.RunTimeTicks;
+
+            if (runTimeTicks.HasValue)
             {
-                await writer.WriteStartElementAsync(null, "Countries", null).ConfigureAwait(false);
+                var timespan = TimeSpan.FromTicks(runTimeTicks.Value);
 
-                foreach (var name in item.ProductionLocations)
-                {
-                    await writer.WriteElementStringAsync(null, "Country", null, name).ConfigureAwait(false);
-                }
-
-                await writer.WriteEndElementAsync().ConfigureAwait(false);
+                await writer.WriteElementStringAsync(null, "RunningTime", null, Math.Floor(timespan.TotalMinutes).ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
             }
+        }
 
+        private static async Task WriteDisplayOrderAndRatingNodesAsync(BaseItem item, XmlWriter writer)
+        {
             if (item is IHasDisplayOrder hasDisplayOrder && !string.IsNullOrEmpty(hasDisplayOrder.DisplayOrder))
             {
                 await writer.WriteElementStringAsync(null, "DisplayOrder", null, hasDisplayOrder.DisplayOrder).ConfigureAwait(false);
@@ -290,27 +294,38 @@ namespace MediaBrowser.LocalMetadata.Savers
                     await writer.WriteElementStringAsync(null, "AspectRatio", null, hasAspectRatio.AspectRatio).ConfigureAwait(false);
                 }
             }
+        }
 
-            if (!string.IsNullOrEmpty(item.PreferredMetadataLanguage))
+        private static async Task WriteTrailersAsync(BaseItem item, XmlWriter writer)
+        {
+            if (item.RemoteTrailers.Count > 0)
             {
-                await writer.WriteElementStringAsync(null, "Language", null, item.PreferredMetadataLanguage).ConfigureAwait(false);
+                await writer.WriteStartElementAsync(null, "Trailers", null).ConfigureAwait(false);
+
+                foreach (var trailer in item.RemoteTrailers)
+                {
+                    await writer.WriteElementStringAsync(null, "Trailer", null, trailer.Url).ConfigureAwait(false);
+                }
+
+                await writer.WriteEndElementAsync().ConfigureAwait(false);
+            }
+        }
+
+        private static async Task WriteLockedFieldsAndCriticRatingAsync(BaseItem item, XmlWriter writer)
+        {
+            if (item.LockedFields.Length > 0)
+            {
+                await writer.WriteElementStringAsync(null, "LockedFields", null, string.Join('|', item.LockedFields)).ConfigureAwait(false);
             }
 
-            if (!string.IsNullOrEmpty(item.PreferredMetadataCountryCode))
+            if (item.CriticRating.HasValue)
             {
-                await writer.WriteElementStringAsync(null, "CountryCode", null, item.PreferredMetadataCountryCode).ConfigureAwait(false);
+                await writer.WriteElementStringAsync(null, "CriticRating", null, item.CriticRating.Value.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
             }
+        }
 
-            // Use original runtime here, actual file runtime later in MediaInfo
-            var runTimeTicks = item.RunTimeTicks;
-
-            if (runTimeTicks.HasValue)
-            {
-                var timespan = TimeSpan.FromTicks(runTimeTicks.Value);
-
-                await writer.WriteElementStringAsync(null, "RunningTime", null, Math.Floor(timespan.TotalMinutes).ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
-            }
-
+        private static async Task WriteProviderIdsAsync(BaseItem item, XmlWriter writer)
+        {
             if (item.ProviderIds is not null)
             {
                 foreach (var providerKey in item.ProviderIds.Keys)
@@ -322,50 +337,10 @@ namespace MediaBrowser.LocalMetadata.Savers
                     }
                 }
             }
+        }
 
-            if (!string.IsNullOrWhiteSpace(item.Tagline))
-            {
-                await writer.WriteStartElementAsync(null, "Taglines", null).ConfigureAwait(false);
-                await writer.WriteElementStringAsync(null, "Tagline", null, item.Tagline).ConfigureAwait(false);
-                await writer.WriteEndElementAsync().ConfigureAwait(false);
-            }
-
-            if (item.Genres.Length > 0)
-            {
-                await writer.WriteStartElementAsync(null, "Genres", null).ConfigureAwait(false);
-
-                foreach (var genre in item.Genres)
-                {
-                    await writer.WriteElementStringAsync(null, "Genre", null, genre).ConfigureAwait(false);
-                }
-
-                await writer.WriteEndElementAsync().ConfigureAwait(false);
-            }
-
-            if (item.Studios.Length > 0)
-            {
-                await writer.WriteStartElementAsync(null, "Studios", null).ConfigureAwait(false);
-
-                foreach (var studio in item.Studios)
-                {
-                    await writer.WriteElementStringAsync(null, "Studio", null, studio).ConfigureAwait(false);
-                }
-
-                await writer.WriteEndElementAsync().ConfigureAwait(false);
-            }
-
-            if (item.Tags.Length > 0)
-            {
-                await writer.WriteStartElementAsync(null, "Tags", null).ConfigureAwait(false);
-
-                foreach (var tag in item.Tags)
-                {
-                    await writer.WriteElementStringAsync(null, "Tag", null, tag).ConfigureAwait(false);
-                }
-
-                await writer.WriteEndElementAsync().ConfigureAwait(false);
-            }
-
+        private async Task WritePeopleAsync(BaseItem item, XmlWriter writer)
+        {
             var people = LibraryManager.GetPeople(item);
 
             if (people.Count > 0)
@@ -389,24 +364,29 @@ namespace MediaBrowser.LocalMetadata.Savers
 
                 await writer.WriteEndElementAsync().ConfigureAwait(false);
             }
+        }
 
-            if (item is BoxSet boxset)
+        private static async Task WriteElementIfNotEmptyAsync(XmlWriter writer, string elementName, string? value)
+        {
+            if (!string.IsNullOrEmpty(value))
             {
-                await AddLinkedChildren(boxset, writer, "CollectionItems", "CollectionItem").ConfigureAwait(false);
+                await writer.WriteElementStringAsync(null, elementName, null, value).ConfigureAwait(false);
             }
+        }
 
-            if (item is Playlist playlist && !Playlist.IsPlaylistFile(playlist.Path))
+        private static async Task WriteStringListAsync(XmlWriter writer, string[] values, string containerName, string elementName)
+        {
+            if (values.Length > 0)
             {
-                await writer.WriteElementStringAsync(null, "OwnerUserId", null, playlist.OwnerUserId.ToString("N")).ConfigureAwait(false);
-                await AddLinkedChildren(playlist, writer, "PlaylistItems", "PlaylistItem").ConfigureAwait(false);
-            }
+                await writer.WriteStartElementAsync(null, containerName, null).ConfigureAwait(false);
 
-            if (item is IHasShares hasShares)
-            {
-                await AddSharesAsync(hasShares, writer).ConfigureAwait(false);
-            }
+                foreach (var value in values)
+                {
+                    await writer.WriteElementStringAsync(null, elementName, null, value).ConfigureAwait(false);
+                }
 
-            await AddMediaInfo(item, writer).ConfigureAwait(false);
+                await writer.WriteEndElementAsync().ConfigureAwait(false);
+            }
         }
 
         /// <summary>
@@ -456,15 +436,23 @@ namespace MediaBrowser.LocalMetadata.Savers
                         writer.WriteElementStringAsync(null, "Format3D", null, "FTAB"),
                     Video3DFormat.HalfSideBySide =>
                         writer.WriteElementStringAsync(null, "Format3D", null, "HSBS"),
-                    Video3DFormat.HalfTopAndBottom =>
-                        writer.WriteElementStringAsync(null, "Format3D", null, "HTAB"),
-                    Video3DFormat.MVC =>
-                        writer.WriteElementStringAsync(null, "Format3D", null, "MVC"),
-                    _ => Task.CompletedTask
+                    _ => WriteTopAndBottomMvcFormat3D(writer, video.Video3DFormat)
                 };
             }
 
             return Task.CompletedTask;
+        }
+
+        private static Task WriteTopAndBottomMvcFormat3D(XmlWriter writer, Video3DFormat? format)
+        {
+            return format switch
+            {
+                Video3DFormat.HalfTopAndBottom =>
+                    writer.WriteElementStringAsync(null, "Format3D", null, "HTAB"),
+                Video3DFormat.MVC =>
+                    writer.WriteElementStringAsync(null, "Format3D", null, "MVC"),
+                _ => Task.CompletedTask
+            };
         }
 
         /// <summary>
@@ -486,6 +474,37 @@ namespace MediaBrowser.LocalMetadata.Savers
                 return;
             }
 
+            var pathById = ResolveLinkedChildPaths(linkedChildren);
+
+            await writer.WriteStartElementAsync(null, pluralNodeName, null).ConfigureAwait(false);
+
+            foreach (var link in linkedChildren)
+            {
+                string? path = null;
+                if (TryGetResolvedPath(pathById, link, out var resolvedPath))
+                {
+                    path = resolvedPath;
+                }
+
+                if (!string.IsNullOrWhiteSpace(path))
+                {
+                    await writer.WriteStartElementAsync(null, singularNodeName, null).ConfigureAwait(false);
+                    await writer.WriteElementStringAsync(null, "Path", null, path).ConfigureAwait(false);
+                    await writer.WriteEndElementAsync().ConfigureAwait(false);
+                }
+            }
+
+            await writer.WriteEndElementAsync().ConfigureAwait(false);
+        }
+
+        private static bool TryGetResolvedPath(Dictionary<Guid, string?>? pathById, LinkedChild link, out string? resolvedPath)
+        {
+            resolvedPath = default;
+            return pathById is not null && link.ItemId.HasValue && pathById.TryGetValue(link.ItemId.Value, out resolvedPath);
+        }
+
+        private Dictionary<Guid, string?>? ResolveLinkedChildPaths(List<LinkedChild> linkedChildren)
+        {
             // Batch-resolve all ItemIds to paths in a single query to avoid an N+1 round-trip per linked child
             var idsToResolve = new HashSet<Guid>();
             foreach (var link in linkedChildren)
@@ -496,6 +515,11 @@ namespace MediaBrowser.LocalMetadata.Savers
                 }
             }
 
+            return ResolveItemPaths(idsToResolve);
+        }
+
+        private Dictionary<Guid, string?>? ResolveItemPaths(HashSet<Guid> idsToResolve)
+        {
             Dictionary<Guid, string?>? pathById = null;
             if (idsToResolve.Count > 0)
             {
@@ -511,25 +535,7 @@ namespace MediaBrowser.LocalMetadata.Savers
                 }
             }
 
-            await writer.WriteStartElementAsync(null, pluralNodeName, null).ConfigureAwait(false);
-
-            foreach (var link in linkedChildren)
-            {
-                string? path = null;
-                if (pathById is not null && link.ItemId.HasValue && pathById.TryGetValue(link.ItemId.Value, out var resolvedPath))
-                {
-                    path = resolvedPath;
-                }
-
-                if (!string.IsNullOrWhiteSpace(path))
-                {
-                    await writer.WriteStartElementAsync(null, singularNodeName, null).ConfigureAwait(false);
-                    await writer.WriteElementStringAsync(null, "Path", null, path).ConfigureAwait(false);
-                    await writer.WriteEndElementAsync().ConfigureAwait(false);
-                }
-            }
-
-            await writer.WriteEndElementAsync().ConfigureAwait(false);
+            return pathById;
         }
     }
 }

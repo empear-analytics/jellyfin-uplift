@@ -1,0 +1,126 @@
+-- a season
+/Items?userId=<id1>&parentId=<id2> -> 0: 
+/Items?userId=<id1>&parentId=<id2>&filters=IsFavorite -> 0: 
+/Items?userId=<id1>&parentId=<id2>&filters=Likes -> 0: 
+/Items?userId=<id1>&parentId=<id2>&filters=Dislikes -> 0: 
+/Items?userId=<id1>&parentId=<id2>&filters=IsFavoriteOrLikes -> 0: 
+/Items?userId=<id1>&parentId=<id2>&filters=IsResumable -> 0: 
+/Items?userId=<id1>&parentId=<id2>&isFavorite=true -> 0: 
+/Items?userId=<id1>&parentId=<id2>&isLocked=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasOverview=true -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasImdbId=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasTmdbId=true -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasTvdbId=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasParentalRating=true -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasParentalRating=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&years=2024,2025 -> 0: 
+/Items?userId=<id1>&parentId=<id2>&ids=<id3> -> 1: Movie:Movie 2
+/Items?userId=<id1>&parentId=<id2>&tags=tag1%7Ctag3 -> 0: 
+/Items?userId=<id1>&parentId=<id2>&minCommunityRating=2 -> 0: 
+/Items?userId=<id1>&parentId=<id2>&minCriticRating=1 -> 0: 
+/Items?userId=<id1>&parentId=<id2>&minPremiereDate=<time> -> 0: 
+/Items?userId=<id1>&parentId=<id2>&maxPremiereDate=<time> -> 0: 
+/Items?userId=<id1>&parentId=<id2>&parentIndexNumber=1 -> 0: 
+/Items?userId=<id1>&parentId=<id2>&indexNumber=2 -> 0: 
+/Items?userId=<id1>&parentId=<id2>&isPlayed=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&isHd=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasSubtitles=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasTrailer=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasThemeSong=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasThemeVideo=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&hasSpecialFeature=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&imageTypes=Primary -> 0: 
+/Items?userId=<id1>&parentId=<id2>&genres=Comedy%7CDrama -> 0: 
+/Items?userId=<id1>&parentId=<id2>&officialRatings=PG -> 0: 
+/Items?userId=<id1>&parentId=<id2>&mediaTypes=Video -> 0: 
+/Items?userId=<id1>&parentId=<id2>&videoTypes=VideoFile -> 0: 
+/Items?userId=<id1>&parentId=<id2>&isMissing=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&isUnaired=false -> 0: 
+/Items?userId=<id1>&parentId=<id2>&nameStartsWith=M -> 0: 
+/Items?userId=<id1>&parentId=<id2>&nameLessThan=N -> 0: 
+/Items?userId=<id1>&parentId=<id2>&studios=Studio%20One -> 0: 
+/Items?userId=<id1>&parentId=<id2>&sortBy=SortName&sortOrder=Descending&startIndex=1&limit=2 -> 0: 
+-- an album
+/Items?userId=<id1>&parentId=<id4> -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&filters=IsFavorite -> 0: 
+/Items?userId=<id1>&parentId=<id4>&filters=Likes -> 0: 
+/Items?userId=<id1>&parentId=<id4>&filters=Dislikes -> 0: 
+/Items?userId=<id1>&parentId=<id4>&filters=IsFavoriteOrLikes -> 0: 
+/Items?userId=<id1>&parentId=<id4>&filters=IsResumable -> 0: 
+/Items?userId=<id1>&parentId=<id4>&isFavorite=true -> 0: 
+/Items?userId=<id1>&parentId=<id4>&isLocked=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&hasOverview=true -> 0: 
+/Items?userId=<id1>&parentId=<id4>&hasImdbId=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&hasTmdbId=true -> 0: 
+/Items?userId=<id1>&parentId=<id4>&hasTvdbId=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&hasParentalRating=true -> 0: 
+/Items?userId=<id1>&parentId=<id4>&hasParentalRating=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&years=2024,2025 -> 0: 
+/Items?userId=<id1>&parentId=<id4>&ids=<id3> -> 1: Movie:Movie 2
+/Items?userId=<id1>&parentId=<id4>&tags=tag1%7Ctag3 -> 0: 
+/Items?userId=<id1>&parentId=<id4>&minCommunityRating=2 -> 0: 
+/Items?userId=<id1>&parentId=<id4>&minCriticRating=1 -> 0: 
+/Items?userId=<id1>&parentId=<id4>&minPremiereDate=<time> -> 0: 
+/Items?userId=<id1>&parentId=<id4>&maxPremiereDate=<time> -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&parentIndexNumber=1 -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&indexNumber=2 -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&isPlayed=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&isHd=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&hasSubtitles=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&hasTrailer=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&hasThemeSong=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&hasThemeVideo=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&hasSpecialFeature=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&imageTypes=Primary -> 0: 
+/Items?userId=<id1>&parentId=<id4>&genres=Comedy%7CDrama -> 0: 
+/Items?userId=<id1>&parentId=<id4>&officialRatings=PG -> 0: 
+/Items?userId=<id1>&parentId=<id4>&mediaTypes=Video -> 0: 
+/Items?userId=<id1>&parentId=<id4>&videoTypes=VideoFile -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&isMissing=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&isUnaired=false -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&nameStartsWith=M -> 0: 
+/Items?userId=<id1>&parentId=<id4>&nameLessThan=N -> 4: Audio:Track 1, Audio:Track 2, Audio:Track 3, Audio:Track 4
+/Items?userId=<id1>&parentId=<id4>&studios=Studio%20One -> 0: 
+/Items?userId=<id1>&parentId=<id4>&sortBy=SortName&sortOrder=Descending&startIndex=1&limit=2 -> 4: Audio:Track 2, Audio:Track 3
+-- the movie library
+/Items?userId=<id1>&parentId=<id5> -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&filters=IsFavorite -> 1: Movie:Movie 2
+/Items?userId=<id1>&parentId=<id5>&filters=Likes -> 0: 
+/Items?userId=<id1>&parentId=<id5>&filters=Dislikes -> 0: 
+/Items?userId=<id1>&parentId=<id5>&filters=IsFavoriteOrLikes -> 1: Movie:Movie 2
+/Items?userId=<id1>&parentId=<id5>&filters=IsResumable -> 0: 
+/Items?userId=<id1>&parentId=<id5>&isFavorite=true -> 1: Movie:Movie 2
+/Items?userId=<id1>&parentId=<id5>&isLocked=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&hasOverview=true -> 0: 
+/Items?userId=<id1>&parentId=<id5>&hasImdbId=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&hasTmdbId=true -> 0: 
+/Items?userId=<id1>&parentId=<id5>&hasTvdbId=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&hasParentalRating=true -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&hasParentalRating=false -> 0: 
+/Items?userId=<id1>&parentId=<id5>&years=2024,2025 -> 2: Movie:Movie 1, Movie:Movie 2
+/Items?userId=<id1>&parentId=<id5>&ids=<id3> -> 1: Movie:Movie 2
+/Items?userId=<id1>&parentId=<id5>&tags=tag1%7Ctag3 -> 2: Movie:Movie 1, Movie:Movie 3
+/Items?userId=<id1>&parentId=<id5>&minCommunityRating=2 -> 4: Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&minCriticRating=1 -> 0: 
+/Items?userId=<id1>&parentId=<id5>&minPremiereDate=<time> -> 1: Movie:Movie 1
+/Items?userId=<id1>&parentId=<id5>&maxPremiereDate=<time> -> 4: Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&parentIndexNumber=1 -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&indexNumber=2 -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&isPlayed=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&isHd=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&hasSubtitles=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&hasTrailer=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&hasThemeSong=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&hasThemeVideo=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&hasSpecialFeature=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&imageTypes=Primary -> 0: 
+/Items?userId=<id1>&parentId=<id5>&genres=Comedy%7CDrama -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&officialRatings=PG -> 2: Movie:Movie 1, Movie:Movie 2
+/Items?userId=<id1>&parentId=<id5>&mediaTypes=Video -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&videoTypes=VideoFile -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&isMissing=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&isUnaired=false -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&nameStartsWith=M -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&nameLessThan=N -> 5: Movie:Movie 1, Movie:Movie 2, Movie:Movie 3, Movie:Movie 4, Movie:Movie 5
+/Items?userId=<id1>&parentId=<id5>&studios=Studio%20One -> 2: Movie:Movie 2, Movie:Movie 4
+/Items?userId=<id1>&parentId=<id5>&sortBy=SortName&sortOrder=Descending&startIndex=1&limit=2 -> 5: Movie:Movie 3, Movie:Movie 4

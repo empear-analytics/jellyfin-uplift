@@ -33,7 +33,7 @@ public static class PathHelper
         }
 
         var leaf = Path.GetFileName(fileName);
-        if (string.IsNullOrEmpty(leaf) || string.Equals(leaf, ".", StringComparison.Ordinal) || string.Equals(leaf, "..", StringComparison.Ordinal))
+        if (IsUnusableLeaf(leaf))
         {
             return null;
         }
@@ -73,5 +73,10 @@ public static class PathHelper
             : fullRoot + Path.DirectorySeparatorChar;
 
         return fullCandidate.StartsWith(rootWithSep, StringComparison.Ordinal);
+    }
+
+    private static bool IsUnusableLeaf(string leaf)
+    {
+        return string.IsNullOrEmpty(leaf) || string.Equals(leaf, ".", StringComparison.Ordinal) || string.Equals(leaf, "..", StringComparison.Ordinal);
     }
 }

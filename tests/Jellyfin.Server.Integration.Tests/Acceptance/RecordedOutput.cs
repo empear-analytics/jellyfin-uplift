@@ -30,6 +30,20 @@ internal static class RecordedOutput
             Assert.Skip($"No recording for {os}: {file}. Record with JELLYFIN_ACCEPTANCE_RECORD=1.");
         }
 
-        Assert.Equal(File.ReadAllText(file).TrimEnd('\n'), actual);
+        // Git checks recordings out with LF line endings (.gitattributes), while some responses,
+        // such as converted subtitles, carry CRLF: compare without regard to line endings.
+        var expected = File.ReadAllText(file).ReplaceLineEndings("\n").TrimEnd('\n');
+        actual = actual.ReplaceLineEndings("\n");
+
+        // Set JELLYFIN_ACCEPTANCE_ACTUAL_DIR to a folder to get what a failing case gave there, to
+        // diff it with its recording.
+        var actualDirectory = Environment.GetEnvironmentVariable("JELLYFIN_ACCEPTANCE_ACTUAL_DIR");
+        if (!string.IsNullOrEmpty(actualDirectory) && expected != actual)
+        {
+            Directory.CreateDirectory(Path.Join(actualDirectory, suite));
+            File.WriteAllText(Path.Join(actualDirectory, suite, caseId + ".txt"), actual + "\n");
+        }
+
+        Assert.Equal(expected, actual);
     }
 }

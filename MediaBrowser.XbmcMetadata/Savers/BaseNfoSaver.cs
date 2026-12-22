@@ -272,7 +272,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
                 if (baseItem is not null)
                 {
-                    AddCommonNodes(baseItem, writer, LibraryManager, UserManager, UserDataManager, ConfigurationManager);
+                    AddCommonNodes(baseItem, writer, new CommonNodeParts(LibraryManager, UserManager, UserDataManager, ConfigurationManager));
                 }
 
                 WriteCustomElements(item, writer);
@@ -319,119 +319,15 @@ namespace MediaBrowser.XbmcMetadata.Savers
             {
                 writer.WriteStartElement(stream.Type.ToString().ToLowerInvariant());
 
-                if (!string.IsNullOrEmpty(stream.Codec))
-                {
-                    var codec = stream.Codec;
+                WriteCodecElements(stream, writer);
 
-                    if ((stream.CodecTag ?? string.Empty).Contains("xvid", StringComparison.OrdinalIgnoreCase))
-                    {
-                        codec = "xvid";
-                    }
-                    else if ((stream.CodecTag ?? string.Empty).Contains("divx", StringComparison.OrdinalIgnoreCase))
-                    {
-                        codec = "divx";
-                    }
+                WriteBitRateAndSizeElements(stream, writer);
 
-                    writer.WriteElementString("codec", codec);
-                    writer.WriteElementString("micodec", codec);
-                }
+                WriteAspectRateLanguageElements(stream, writer);
 
-                if (stream.BitRate.HasValue)
-                {
-                    writer.WriteElementString("bitrate", stream.BitRate.Value.ToString(CultureInfo.InvariantCulture));
-                }
+                WriteChannelAndFlagElements(stream, writer);
 
-                if (stream.Width.HasValue)
-                {
-                    writer.WriteElementString("width", stream.Width.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (stream.Height.HasValue)
-                {
-                    writer.WriteElementString("height", stream.Height.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (!string.IsNullOrEmpty(stream.AspectRatio))
-                {
-                    writer.WriteElementString("aspect", stream.AspectRatio);
-                    writer.WriteElementString("aspectratio", stream.AspectRatio);
-                }
-
-                var framerate = stream.ReferenceFrameRate;
-
-                if (framerate.HasValue)
-                {
-                    writer.WriteElementString("framerate", framerate.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (!string.IsNullOrEmpty(stream.Language))
-                {
-                    writer.WriteElementString("language", InvalidXMLCharsRegexRegex().Replace(stream.Language, string.Empty));
-                }
-
-                var scanType = stream.IsInterlaced ? "interlaced" : "progressive";
-                writer.WriteElementString("scantype", scanType);
-
-                if (stream.Channels.HasValue)
-                {
-                    writer.WriteElementString("channels", stream.Channels.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (stream.SampleRate.HasValue)
-                {
-                    writer.WriteElementString("samplingrate", stream.SampleRate.Value.ToString(CultureInfo.InvariantCulture));
-                }
-
-                writer.WriteElementString("default", stream.IsDefault.ToString(CultureInfo.InvariantCulture));
-                writer.WriteElementString("forced", stream.IsForced.ToString(CultureInfo.InvariantCulture));
-
-                if (stream.IsOriginal)
-                {
-                    writer.WriteElementString("original", stream.IsOriginal.ToString(CultureInfo.InvariantCulture));
-                }
-
-                if (stream.Type == MediaStreamType.Video)
-                {
-                    var runtimeTicks = item.RunTimeTicks;
-                    if (runtimeTicks.HasValue)
-                    {
-                        var timespan = TimeSpan.FromTicks(runtimeTicks.Value);
-
-                        writer.WriteElementString(
-                            "duration",
-                            Math.Floor(timespan.TotalMinutes).ToString(CultureInfo.InvariantCulture));
-                        writer.WriteElementString(
-                            "durationinseconds",
-                            Math.Floor(timespan.TotalSeconds).ToString(CultureInfo.InvariantCulture));
-                    }
-
-                    if (item is Video video)
-                    {
-                        // AddChapters(video, builder, itemRepository);
-
-                        if (video.Video3DFormat.HasValue)
-                        {
-                            switch (video.Video3DFormat.Value)
-                            {
-                                case Video3DFormat.FullSideBySide:
-                                    writer.WriteElementString("format3d", "FSBS");
-                                    break;
-                                case Video3DFormat.FullTopAndBottom:
-                                    writer.WriteElementString("format3d", "FTAB");
-                                    break;
-                                case Video3DFormat.HalfSideBySide:
-                                    writer.WriteElementString("format3d", "HSBS");
-                                    break;
-                                case Video3DFormat.HalfTopAndBottom:
-                                    writer.WriteElementString("format3d", "HTAB");
-                                    break;
-                                case Video3DFormat.MVC:
-                                    writer.WriteElementString("format3d", "MVC");
-                                    break;
-                            }
-                        }
-                    }
-                }
+                WriteVideoStreamElements(item, stream, writer);
 
                 writer.WriteEndElement();
             }
@@ -440,16 +336,151 @@ namespace MediaBrowser.XbmcMetadata.Savers
             writer.WriteEndElement();
         }
 
+        private static void WriteBitRateAndSizeElements(MediaStream stream, XmlWriter writer)
+        {
+            if (stream.BitRate.HasValue)
+            {
+                writer.WriteElementString("bitrate", stream.BitRate.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (stream.Width.HasValue)
+            {
+                writer.WriteElementString("width", stream.Width.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (stream.Height.HasValue)
+            {
+                writer.WriteElementString("height", stream.Height.Value.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        private static void WriteAspectRateLanguageElements(MediaStream stream, XmlWriter writer)
+        {
+            if (!string.IsNullOrEmpty(stream.AspectRatio))
+            {
+                writer.WriteElementString("aspect", stream.AspectRatio);
+                writer.WriteElementString("aspectratio", stream.AspectRatio);
+            }
+
+            var framerate = stream.ReferenceFrameRate;
+
+            if (framerate.HasValue)
+            {
+                writer.WriteElementString("framerate", framerate.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (!string.IsNullOrEmpty(stream.Language))
+            {
+                writer.WriteElementString("language", InvalidXMLCharsRegexRegex().Replace(stream.Language, string.Empty));
+            }
+
+            var scanType = stream.IsInterlaced ? "interlaced" : "progressive";
+            writer.WriteElementString("scantype", scanType);
+        }
+
+        private static void WriteChannelAndFlagElements(MediaStream stream, XmlWriter writer)
+        {
+            if (stream.Channels.HasValue)
+            {
+                writer.WriteElementString("channels", stream.Channels.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (stream.SampleRate.HasValue)
+            {
+                writer.WriteElementString("samplingrate", stream.SampleRate.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            writer.WriteElementString("default", stream.IsDefault.ToString(CultureInfo.InvariantCulture));
+            writer.WriteElementString("forced", stream.IsForced.ToString(CultureInfo.InvariantCulture));
+
+            if (stream.IsOriginal)
+            {
+                writer.WriteElementString("original", stream.IsOriginal.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        private static void WriteCodecElements(MediaStream stream, XmlWriter writer)
+        {
+            if (!string.IsNullOrEmpty(stream.Codec))
+            {
+                var codec = stream.Codec;
+
+                if ((stream.CodecTag ?? string.Empty).Contains("xvid", StringComparison.OrdinalIgnoreCase))
+                {
+                    codec = "xvid";
+                }
+                else if ((stream.CodecTag ?? string.Empty).Contains("divx", StringComparison.OrdinalIgnoreCase))
+                {
+                    codec = "divx";
+                }
+
+                writer.WriteElementString("codec", codec);
+                writer.WriteElementString("micodec", codec);
+            }
+        }
+
+        private static void WriteVideoStreamElements<T>(T item, MediaStream stream, XmlWriter writer)
+            where T : IHasMediaSources
+        {
+            if (stream.Type != MediaStreamType.Video)
+            {
+                return;
+            }
+
+            var runtimeTicks = item.RunTimeTicks;
+            if (runtimeTicks.HasValue)
+            {
+                var timespan = TimeSpan.FromTicks(runtimeTicks.Value);
+
+                writer.WriteElementString(
+                    "duration",
+                    Math.Floor(timespan.TotalMinutes).ToString(CultureInfo.InvariantCulture));
+                writer.WriteElementString(
+                    "durationinseconds",
+                    Math.Floor(timespan.TotalSeconds).ToString(CultureInfo.InvariantCulture));
+            }
+
+            WriteFormat3DElement(item, writer);
+        }
+
+        private static void WriteFormat3DElement<T>(T item, XmlWriter writer)
+            where T : IHasMediaSources
+        {
+            if (item is Video video)
+            {
+                // AddChapters(video, builder, itemRepository);
+
+                if (video.Video3DFormat.HasValue)
+                {
+                    switch (video.Video3DFormat.Value)
+                    {
+                        case Video3DFormat.FullSideBySide:
+                            writer.WriteElementString("format3d", "FSBS");
+                            break;
+                        case Video3DFormat.FullTopAndBottom:
+                            writer.WriteElementString("format3d", "FTAB");
+                            break;
+                        case Video3DFormat.HalfSideBySide:
+                            writer.WriteElementString("format3d", "HSBS");
+                            break;
+                        case Video3DFormat.HalfTopAndBottom:
+                            writer.WriteElementString("format3d", "HTAB");
+                            break;
+                        case Video3DFormat.MVC:
+                            writer.WriteElementString("format3d", "MVC");
+                            break;
+                    }
+                }
+            }
+        }
+
         /// <summary>
         /// Adds the common nodes.
         /// </summary>
         private void AddCommonNodes(
             BaseItem item,
             XmlWriter writer,
-            ILibraryManager libraryManager,
-            IUserManager userManager,
-            IUserDataManager userDataRepo,
-            IServerConfigurationManager config)
+            CommonNodeParts parts)
         {
             var writtenProviderIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -457,8 +488,50 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 .StripHtml()
                 .Replace("&quot;", "'", StringComparison.Ordinal);
 
-            var options = config.GetNfoConfiguration();
+            var options = parts.Config.GetNfoConfiguration();
 
+            WriteOverviewElements(item, writer, overview);
+
+            WriteLockAndTitleElements(item, writer);
+
+            var people = parts.LibraryManager.GetPeople(item);
+
+            WriteDirectorAndWriterElements(people, writer);
+
+            WriteTrailerAndRatingElements(item, writer);
+
+            WriteMainProviderIdElements(item, writer, writtenProviderIds);
+
+            WriteLanguageAndDateElements(item, writer, options);
+
+            WriteCriticRatingAndRuntimeElements(item, writer);
+
+            WriteCountryGenreStudioAndTagElements(item, writer);
+
+            WriteExternalProviderIdElements(item, writer, writtenProviderIds);
+
+            WriteCustomProviderIdElements(item, writer, writtenProviderIds);
+
+            if (options.SaveImagePathsInNfo)
+            {
+                AddImages(item, writer, parts.LibraryManager);
+            }
+
+            AddUserData(item, writer, new UserDataParts(parts.UserManager, parts.UserDataRepo), options);
+
+            if (item is not MusicAlbum && item is not MusicArtist)
+            {
+                AddActors(people, writer, parts.LibraryManager, options.SaveImagePathsInNfo);
+            }
+
+            if (item is BoxSet folder)
+            {
+                AddCollectionItems(folder, writer);
+            }
+        }
+
+        private static void WriteOverviewElements(BaseItem item, XmlWriter writer, string overview)
+        {
             if (item is MusicArtist)
             {
                 writer.WriteElementString("biography", overview);
@@ -476,7 +549,10 @@ namespace MediaBrowser.XbmcMetadata.Savers
             {
                 writer.WriteElementString("outline", overview);
             }
+        }
 
+        private static void WriteLockAndTitleElements(BaseItem item, XmlWriter writer)
+        {
             if (!string.IsNullOrWhiteSpace(item.CustomRating))
             {
                 writer.WriteElementString("customrating", item.CustomRating);
@@ -502,9 +578,10 @@ namespace MediaBrowser.XbmcMetadata.Savers
             {
                 writer.WriteElementString("originallanguage", item.OriginalLanguage);
             }
+        }
 
-            var people = libraryManager.GetPeople(item);
-
+        private static void WriteDirectorAndWriterElements(IReadOnlyList<PersonInfo> people, XmlWriter writer)
+        {
             var directors = people
                 .Where(i => i.IsType(PersonKind.Director))
                 .Select(i => i.Name?.Trim())
@@ -533,7 +610,10 @@ namespace MediaBrowser.XbmcMetadata.Savers
             {
                 writer.WriteElementString("credits", person);
             }
+        }
 
+        private void WriteTrailerAndRatingElements(BaseItem item, XmlWriter writer)
+        {
             foreach (var trailer in item.RemoteTrailers.OrderBy(t => t.Url?.Trim()))
             {
                 writer.WriteElementString("trailer", GetOutputTrailerUrl(trailer.Url));
@@ -550,22 +630,19 @@ namespace MediaBrowser.XbmcMetadata.Savers
             }
 
             var forcedSortName = item.ForcedSortName;
-            if (!string.IsNullOrEmpty(forcedSortName))
-            {
-                writer.WriteElementString("sorttitle", forcedSortName);
-            }
+            WriteElementStringIfNotEmpty(writer, "sorttitle", forcedSortName);
 
-            if (!string.IsNullOrEmpty(item.OfficialRating))
-            {
-                writer.WriteElementString("mpaa", item.OfficialRating);
-            }
+            WriteElementStringIfNotEmpty(writer, "mpaa", item.OfficialRating);
 
             if (item is IHasAspectRatio hasAspectRatio
                 && !string.IsNullOrEmpty(hasAspectRatio.AspectRatio))
             {
                 writer.WriteElementString("aspectratio", hasAspectRatio.AspectRatio);
             }
+        }
 
+        private static void WriteMainProviderIdElements(BaseItem item, XmlWriter writer, HashSet<string> writtenProviderIds)
+        {
             if (item.TryGetProviderId(MetadataProvider.TmdbCollection, out var tmdbCollection))
             {
                 writer.WriteElementString("collectionnumber", tmdbCollection);
@@ -574,18 +651,34 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             if (item.TryGetProviderId(MetadataProvider.Imdb, out var imdb))
             {
-                if (item is Series)
-                {
-                    writer.WriteElementString("imdb_id", imdb);
-                }
-                else
-                {
-                    writer.WriteElementString("imdbid", imdb);
-                }
+                WriteImdbIdElement(item, writer, imdb);
 
                 writtenProviderIds.Add(MetadataProvider.Imdb.ToString());
             }
 
+            WriteTvdbIdElement(item, writer, writtenProviderIds);
+
+            if (item.TryGetProviderId(MetadataProvider.Tmdb, out var tmdb))
+            {
+                writer.WriteElementString("tmdbid", tmdb);
+                writtenProviderIds.Add(MetadataProvider.Tmdb.ToString());
+            }
+        }
+
+        private static void WriteImdbIdElement(BaseItem item, XmlWriter writer, string imdb)
+        {
+            if (item is Series)
+            {
+                writer.WriteElementString("imdb_id", imdb);
+            }
+            else
+            {
+                writer.WriteElementString("imdbid", imdb);
+            }
+        }
+
+        private static void WriteTvdbIdElement(BaseItem item, XmlWriter writer, HashSet<string> writtenProviderIds)
+        {
             // Series xml saver already saves this
             if (item is not Series)
             {
@@ -595,23 +688,21 @@ namespace MediaBrowser.XbmcMetadata.Savers
                     writtenProviderIds.Add(MetadataProvider.Tvdb.ToString());
                 }
             }
+        }
 
-            if (item.TryGetProviderId(MetadataProvider.Tmdb, out var tmdb))
-            {
-                writer.WriteElementString("tmdbid", tmdb);
-                writtenProviderIds.Add(MetadataProvider.Tmdb.ToString());
-            }
+        private static void WriteLanguageAndDateElements(BaseItem item, XmlWriter writer, XbmcMetadataOptions options)
+        {
+            WriteElementStringIfNotEmpty(writer, "language", item.PreferredMetadataLanguage);
 
-            if (!string.IsNullOrEmpty(item.PreferredMetadataLanguage))
-            {
-                writer.WriteElementString("language", item.PreferredMetadataLanguage);
-            }
+            WriteElementStringIfNotEmpty(writer, "countrycode", item.PreferredMetadataCountryCode);
 
-            if (!string.IsNullOrEmpty(item.PreferredMetadataCountryCode))
-            {
-                writer.WriteElementString("countrycode", item.PreferredMetadataCountryCode);
-            }
+            WritePremiereDateElements(item, writer, options);
 
+            WriteEndDateElement(item, writer, options);
+        }
+
+        private static void WritePremiereDateElements(BaseItem item, XmlWriter writer, XbmcMetadataOptions options)
+        {
             if (item.PremiereDate.HasValue && item is not Episode)
             {
                 var formatString = options.ReleaseDateFormat;
@@ -632,7 +723,10 @@ namespace MediaBrowser.XbmcMetadata.Savers
                         item.PremiereDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
                 }
             }
+        }
 
+        private static void WriteEndDateElement(BaseItem item, XmlWriter writer, XbmcMetadataOptions options)
+        {
             if (item.EndDate.HasValue)
             {
                 if (item is not Episode)
@@ -644,7 +738,10 @@ namespace MediaBrowser.XbmcMetadata.Savers
                         item.EndDate.Value.ToString(formatString, CultureInfo.InvariantCulture));
                 }
             }
+        }
 
+        private static void WriteCriticRatingAndRuntimeElements(BaseItem item, XmlWriter writer)
+        {
             if (item.CriticRating.HasValue)
             {
                 writer.WriteElementString(
@@ -654,10 +751,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             if (item is IHasDisplayOrder hasDisplayOrder)
             {
-                if (!string.IsNullOrEmpty(hasDisplayOrder.DisplayOrder))
-                {
-                    writer.WriteElementString("displayorder", hasDisplayOrder.DisplayOrder);
-                }
+                WriteElementStringIfNotEmpty(writer, "displayorder", hasDisplayOrder.DisplayOrder);
             }
 
             // Use original runtime here, actual file runtime later in MediaInfo
@@ -676,7 +770,10 @@ namespace MediaBrowser.XbmcMetadata.Savers
             {
                 writer.WriteElementString("tagline", item.Tagline);
             }
+        }
 
+        private static void WriteCountryGenreStudioAndTagElements(BaseItem item, XmlWriter writer)
+        {
             foreach (var country in item.ProductionLocations.Trimmed().OrderBy(country => country))
             {
                 writer.WriteElementString("country", country);
@@ -703,55 +800,40 @@ namespace MediaBrowser.XbmcMetadata.Savers
                     writer.WriteElementString("tag", tag);
                 }
             }
+        }
 
-            if (item.TryGetProviderId(MetadataProvider.AudioDbArtist, out var externalId))
+        private static void WriteExternalProviderIdElements(BaseItem item, XmlWriter writer, HashSet<string> writtenProviderIds)
+        {
+            var parts = new ProviderIdParts(item, writer, writtenProviderIds);
+
+            WriteProviderIdElement(parts, MetadataProvider.AudioDbArtist, "audiodbartistid");
+
+            WriteProviderIdElement(parts, MetadataProvider.AudioDbAlbum, "audiodbalbumid");
+
+            WriteProviderIdElement(parts, MetadataProvider.Zap2It, "zap2itid");
+
+            WriteProviderIdElement(parts, MetadataProvider.MusicBrainzAlbum, "musicbrainzalbumid");
+
+            WriteProviderIdElement(parts, MetadataProvider.MusicBrainzAlbumArtist, "musicbrainzalbumartistid");
+
+            WriteProviderIdElement(parts, MetadataProvider.MusicBrainzArtist, "musicbrainzartistid");
+
+            WriteProviderIdElement(parts, MetadataProvider.MusicBrainzReleaseGroup, "musicbrainzreleasegroupid");
+
+            WriteProviderIdElement(parts, MetadataProvider.TvRage, "tvrageid");
+        }
+
+        private static void WriteProviderIdElement(ProviderIdParts parts, MetadataProvider provider, string tagName)
+        {
+            if (parts.Item.TryGetProviderId(provider, out var externalId))
             {
-                writer.WriteElementString("audiodbartistid", externalId);
-                writtenProviderIds.Add(MetadataProvider.AudioDbArtist.ToString());
+                parts.Writer.WriteElementString(tagName, externalId);
+                parts.WrittenProviderIds.Add(provider.ToString());
             }
+        }
 
-            if (item.TryGetProviderId(MetadataProvider.AudioDbAlbum, out externalId))
-            {
-                writer.WriteElementString("audiodbalbumid", externalId);
-                writtenProviderIds.Add(MetadataProvider.AudioDbAlbum.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.Zap2It, out externalId))
-            {
-                writer.WriteElementString("zap2itid", externalId);
-                writtenProviderIds.Add(MetadataProvider.Zap2It.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzAlbum, out externalId))
-            {
-                writer.WriteElementString("musicbrainzalbumid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzAlbum.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzAlbumArtist, out externalId))
-            {
-                writer.WriteElementString("musicbrainzalbumartistid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzAlbumArtist.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzArtist, out externalId))
-            {
-                writer.WriteElementString("musicbrainzartistid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzArtist.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.MusicBrainzReleaseGroup, out externalId))
-            {
-                writer.WriteElementString("musicbrainzreleasegroupid", externalId);
-                writtenProviderIds.Add(MetadataProvider.MusicBrainzReleaseGroup.ToString());
-            }
-
-            if (item.TryGetProviderId(MetadataProvider.TvRage, out externalId))
-            {
-                writer.WriteElementString("tvrageid", externalId);
-                writtenProviderIds.Add(MetadataProvider.TvRage.ToString());
-            }
-
+        private void WriteCustomProviderIdElements(BaseItem item, XmlWriter writer, HashSet<string> writtenProviderIds)
+        {
             if (item.ProviderIds is not null)
             {
                 foreach (var providerKey in item.ProviderIds.Keys.OrderBy(providerKey => providerKey))
@@ -778,23 +860,6 @@ namespace MediaBrowser.XbmcMetadata.Savers
                         }
                     }
                 }
-            }
-
-            if (options.SaveImagePathsInNfo)
-            {
-                AddImages(item, writer, libraryManager);
-            }
-
-            AddUserData(item, writer, userManager, userDataRepo, options);
-
-            if (item is not MusicAlbum && item is not MusicArtist)
-            {
-                AddActors(people, writer, libraryManager, options.SaveImagePathsInNfo);
-            }
-
-            if (item is BoxSet folder)
-            {
-                AddCollectionItems(folder, writer);
             }
         }
 
@@ -858,7 +923,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
             writer.WriteEndElement();
         }
 
-        private void AddUserData(BaseItem item, XmlWriter writer, IUserManager userManager, IUserDataManager userDataRepo, XbmcMetadataOptions options)
+        private void AddUserData(BaseItem item, XmlWriter writer, UserDataParts parts, XbmcMetadataOptions options)
         {
             var userId = options.UserId;
             if (string.IsNullOrWhiteSpace(userId))
@@ -866,7 +931,7 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 return;
             }
 
-            var user = userManager.GetUserById(Guid.Parse(userId));
+            var user = parts.UserManager.GetUserById(Guid.Parse(userId));
 
             if (user is null)
             {
@@ -878,51 +943,58 @@ namespace MediaBrowser.XbmcMetadata.Savers
                 return;
             }
 
-            var userdata = userDataRepo.GetUserData(user, item);
+            var userdata = parts.UserDataRepo.GetUserData(user, item);
 
-            if (userdata is not null)
-            {
-                writer.WriteElementString(
-                "isuserfavorite",
-                userdata.IsFavorite.ToString(CultureInfo.InvariantCulture).ToLowerInvariant());
-
-                if (userdata.Rating.HasValue)
-                {
-                    writer.WriteElementString(
-                        "userrating",
-                        userdata.Rating.Value.ToString(CultureInfo.InvariantCulture).ToLowerInvariant());
-                }
-
-                if (!item.IsFolder)
-                {
-                    writer.WriteElementString(
-                        "playcount",
-                        userdata.PlayCount.ToString(CultureInfo.InvariantCulture));
-                    writer.WriteElementString(
-                        "watched",
-                        userdata.Played.ToString(CultureInfo.InvariantCulture).ToLowerInvariant());
-
-                    if (userdata.LastPlayedDate.HasValue)
-                    {
-                        writer.WriteElementString(
-                            "lastplayed",
-                            userdata.LastPlayedDate.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture).ToLowerInvariant());
-                    }
-
-                    writer.WriteStartElement("resume");
-
-                    var runTimeTicks = item.RunTimeTicks ?? 0;
-
-                    writer.WriteElementString(
-                        "position",
-                        TimeSpan.FromTicks(userdata.PlaybackPositionTicks).TotalSeconds.ToString(CultureInfo.InvariantCulture));
-                    writer.WriteElementString(
-                        "total",
-                        TimeSpan.FromTicks(runTimeTicks).TotalSeconds.ToString(CultureInfo.InvariantCulture));
-                }
-            }
+            WriteUserDataElements(item, writer, userdata);
 
             writer.WriteEndElement();
+        }
+
+        private static void WriteUserDataElements(BaseItem item, XmlWriter writer, UserItemData? userdata)
+        {
+            if (userdata is null)
+            {
+                return;
+            }
+
+            writer.WriteElementString(
+            "isuserfavorite",
+            userdata.IsFavorite.ToString(CultureInfo.InvariantCulture).ToLowerInvariant());
+
+            if (userdata.Rating.HasValue)
+            {
+                writer.WriteElementString(
+                    "userrating",
+                    userdata.Rating.Value.ToString(CultureInfo.InvariantCulture).ToLowerInvariant());
+            }
+
+            if (!item.IsFolder)
+            {
+                writer.WriteElementString(
+                    "playcount",
+                    userdata.PlayCount.ToString(CultureInfo.InvariantCulture));
+                writer.WriteElementString(
+                    "watched",
+                    userdata.Played.ToString(CultureInfo.InvariantCulture).ToLowerInvariant());
+
+                if (userdata.LastPlayedDate.HasValue)
+                {
+                    writer.WriteElementString(
+                        "lastplayed",
+                        userdata.LastPlayedDate.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture).ToLowerInvariant());
+                }
+
+                writer.WriteStartElement("resume");
+
+                var runTimeTicks = item.RunTimeTicks ?? 0;
+
+                writer.WriteElementString(
+                    "position",
+                    TimeSpan.FromTicks(userdata.PlaybackPositionTicks).TotalSeconds.ToString(CultureInfo.InvariantCulture));
+                writer.WriteElementString(
+                    "total",
+                    TimeSpan.FromTicks(runTimeTicks).TotalSeconds.ToString(CultureInfo.InvariantCulture));
+            }
         }
 
         private void AddActors(IReadOnlyList<PersonInfo> people, XmlWriter writer, ILibraryManager libraryManager, bool saveImagePath)
@@ -936,45 +1008,50 @@ namespace MediaBrowser.XbmcMetadata.Savers
                     continue;
                 }
 
-                writer.WriteStartElement("actor");
+                WriteActorElement(person, writer, libraryManager, saveImagePath);
+            }
+        }
 
-                if (!string.IsNullOrWhiteSpace(person.Name))
-                {
-                    writer.WriteElementString("name", person.Name);
-                }
+        private void WriteActorElement(PersonInfo person, XmlWriter writer, ILibraryManager libraryManager, bool saveImagePath)
+        {
+            writer.WriteStartElement("actor");
 
-                if (!string.IsNullOrWhiteSpace(person.Role))
-                {
-                    writer.WriteElementString("role", person.Role);
-                }
+            if (!string.IsNullOrWhiteSpace(person.Name))
+            {
+                writer.WriteElementString("name", person.Name);
+            }
 
-                if (person.Type != PersonKind.Unknown)
-                {
-                    writer.WriteElementString("type", person.Type.ToString());
-                }
+            if (!string.IsNullOrWhiteSpace(person.Role))
+            {
+                writer.WriteElementString("role", person.Role);
+            }
 
-                if (person.SortOrder.HasValue)
+            if (person.Type != PersonKind.Unknown)
+            {
+                writer.WriteElementString("type", person.Type.ToString());
+            }
+
+            if (person.SortOrder.HasValue)
+            {
+                writer.WriteElementString(
+                    "sortorder",
+                    person.SortOrder.Value.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (saveImagePath)
+            {
+                var personEntity = libraryManager.GetPerson(person.Name);
+                var image = personEntity?.GetImageInfo(ImageType.Primary, 0);
+
+                if (image is not null)
                 {
                     writer.WriteElementString(
-                        "sortorder",
-                        person.SortOrder.Value.ToString(CultureInfo.InvariantCulture));
+                        "thumb",
+                        GetImagePathToSave(image, libraryManager));
                 }
-
-                if (saveImagePath)
-                {
-                    var personEntity = libraryManager.GetPerson(person.Name);
-                    var image = personEntity?.GetImageInfo(ImageType.Primary, 0);
-
-                    if (image is not null)
-                    {
-                        writer.WriteElementString(
-                            "thumb",
-                            GetImagePathToSave(image, libraryManager));
-                    }
-                }
-
-                writer.WriteEndElement();
             }
+
+            writer.WriteEndElement();
         }
 
         private string GetImagePathToSave(ItemImageInfo image, ILibraryManager libraryManager)
@@ -1038,6 +1115,14 @@ namespace MediaBrowser.XbmcMetadata.Savers
             }
         }
 
+        private static void WriteElementStringIfNotEmpty(XmlWriter writer, string name, string? value)
+        {
+            if (!string.IsNullOrEmpty(value))
+            {
+                writer.WriteElementString(name, value);
+            }
+        }
+
         private string GetTagForProviderKey(string providerKey)
             => providerKey.ToLowerInvariant() + "id";
 
@@ -1059,5 +1144,11 @@ namespace MediaBrowser.XbmcMetadata.Savers
 
             return (item.Name ?? string.Empty).Trim();
         }
+
+        private readonly record struct CommonNodeParts(ILibraryManager LibraryManager, IUserManager UserManager, IUserDataManager UserDataRepo, IServerConfigurationManager Config);
+
+        private readonly record struct UserDataParts(IUserManager UserManager, IUserDataManager UserDataRepo);
+
+        private readonly record struct ProviderIdParts(BaseItem Item, XmlWriter Writer, HashSet<string> WrittenProviderIds);
     }
 }

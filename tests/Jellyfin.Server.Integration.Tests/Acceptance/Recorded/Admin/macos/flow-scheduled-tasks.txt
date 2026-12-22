@@ -1,0 +1,87 @@
+/ScheduledTasks -> 20: AudioNormalization, CleanActivityLog, CleanLogFiles, CleanupUserDataTask, DeleteCacheFiles, DeleteTranscodeFiles, DownloadLyrics, DownloadSubtitles, KeyframeExtraction, MoveTrickplayImages, OptimizeDatabaseTask, PluginUpdates, RefreshChapterImages, RefreshGuide, RefreshInternetChannels, RefreshLibrary, RefreshPeople, RefreshTrickplayImages, TaskExtractMediaSegments, TmdbRefreshUpcomingEpisodes
+/ScheduledTasks?isHidden=false -> 18: AudioNormalization, CleanActivityLog, CleanLogFiles, CleanupUserDataTask, DeleteCacheFiles, DeleteTranscodeFiles, DownloadLyrics, DownloadSubtitles, KeyframeExtraction, MoveTrickplayImages, OptimizeDatabaseTask, PluginUpdates, RefreshChapterImages, RefreshLibrary, RefreshPeople, RefreshTrickplayImages, TaskExtractMediaSegments, TmdbRefreshUpcomingEpisodes
+/ScheduledTasks?isHidden=true -> 13: AudioNormalization, CleanupUserDataTask, DownloadLyrics, DownloadSubtitles, KeyframeExtraction, MoveTrickplayImages, RefreshChapterImages, RefreshGuide, RefreshInternetChannels, RefreshLibrary, RefreshTrickplayImages, TaskExtractMediaSegments, TmdbRefreshUpcomingEpisodes
+/ScheduledTasks?isEnabled=true -> 20: AudioNormalization, CleanActivityLog, CleanLogFiles, CleanupUserDataTask, DeleteCacheFiles, DeleteTranscodeFiles, DownloadLyrics, DownloadSubtitles, KeyframeExtraction, MoveTrickplayImages, OptimizeDatabaseTask, PluginUpdates, RefreshChapterImages, RefreshGuide, RefreshInternetChannels, RefreshLibrary, RefreshPeople, RefreshTrickplayImages, TaskExtractMediaSegments, TmdbRefreshUpcomingEpisodes
+/ScheduledTasks?isEnabled=false -> 11: AudioNormalization, CleanupUserDataTask, DownloadLyrics, DownloadSubtitles, KeyframeExtraction, MoveTrickplayImages, RefreshChapterImages, RefreshLibrary, RefreshTrickplayImages, TaskExtractMediaSegments, TmdbRefreshUpcomingEpisodes
+GET /ScheduledTasks/no-such-task -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /ScheduledTasks/Running/no-such-task -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+DELETE /ScheduledTasks/Running/no-such-task -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /ScheduledTasks/no-such-task/Triggers -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+DELETE /ScheduledTasks/Running/<id1> -> 500 InternalServerError [text/plain]
+Error processing request.
+POST /ScheduledTasks/Running/<id1> -> 204 NoContent [-]
+(empty)
+CleanActivityLog: Idle, last result Completed, triggers: 
+POST /ScheduledTasks/Running/<id2> -> 204 NoContent [-]
+(empty)
+DeleteTranscodeFiles: Idle, last result Completed, triggers: StartupTrigger(interval , time , day , max ); IntervalTrigger(interval 864000000000, time , day , max )
+POST /ScheduledTasks/<id1>/Triggers -> 204 NoContent [-]
+(empty)
+CleanActivityLog: Idle, last result Completed, triggers: IntervalTrigger(interval 216000000000, time , day , max )
+POST /ScheduledTasks/<id1>/Triggers -> 204 NoContent [-]
+(empty)
+CleanActivityLog: Idle, last result Completed, triggers: DailyTrigger(interval , time 108000000000, day , max 36000000000)
+POST /ScheduledTasks/<id1>/Triggers -> 204 NoContent [-]
+(empty)
+CleanActivityLog: Idle, last result Completed, triggers: WeeklyTrigger(interval , time 72000000000, day Sunday, max )
+POST /ScheduledTasks/<id1>/Triggers -> 204 NoContent [-]
+(empty)
+CleanActivityLog: Idle, last result Completed, triggers: StartupTrigger(interval , time , day , max ); IntervalTrigger(interval 864000000000, time , day , max )
+POST /ScheduledTasks/<id1>/Triggers -> 204 NoContent [-]
+(empty)
+CleanActivityLog: Idle, last result Completed, triggers: 
+POST /ScheduledTasks/<id1>/Triggers -> 400 BadRequest [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "triggerInfos": [
+      "The triggerInfos field is required."
+    ],
+    "$[0].Type": [
+      "The JSON value could not be converted to MediaBrowser.Model.Tasks.TaskTriggerInfoType. Path: $[0].Type | LineNumber: 0 | BytePositionInLine: 24."
+    ]
+  },
+  "traceId": "<trace>"
+}
+CleanActivityLog: Idle, last result Completed, triggers: 
+POST /ScheduledTasks/<id1>/Triggers -> 400 BadRequest [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "$": [
+      "'not json' is an invalid JSON literal. Expected the literal 'null'. Path: $ | LineNumber: 0 | BytePositionInLine: 1."
+    ],
+    "triggerInfos": [
+      "The triggerInfos field is required."
+    ]
+  },
+  "traceId": "<trace>"
+}

@@ -1,0 +1,69 @@
+-- item
+current: 200 Routed (Movie)
+with the user in the path: 200 Routed (Movie)
+current, unknown item: 404
+in the path, unknown item: 404
+current, unknown user: 404
+in the path, unknown user: 404
+-- root
+current: 200 Media Folders (UserRootFolder)
+with the user in the path: 200 Media Folders (UserRootFolder)
+current, unknown user: 404
+in the path, unknown user: 404
+-- intros
+current: 200 0 items
+with the user in the path: 200 0 items
+current, unknown item: 404
+in the path, unknown item: 404
+current, unknown user: 404
+in the path, unknown user: 404
+-- favourite
+current: 200 favourite true, likes -
+with the user in the path: 200 favourite true, likes -
+current, unknown item: 404
+in the path, unknown item: 404
+current, unknown user: 404
+in the path, unknown user: 404
+-- unfavourite
+current: 200 favourite false, likes -
+with the user in the path: 200 favourite false, likes -
+current, unknown item: 404
+in the path, unknown item: 404
+current, unknown user: 404
+in the path, unknown user: 404
+-- like
+current: 200 favourite false, likes true
+with the user in the path: 200 favourite false, likes false
+current, unknown item: 404
+in the path, unknown item: 404
+current, unknown user: 404
+in the path, unknown user: 404
+-- clear rating
+current: 200 favourite false, likes -
+with the user in the path: 200 favourite false, likes -
+current, unknown item: 404
+in the path, unknown item: 404
+current, unknown user: 404
+in the path, unknown user: 404
+-- local trailers
+current: 200 1: Trailer
+with the user in the path: 200 1: Trailer
+current, unknown item: 404
+in the path, unknown item: 404
+current, unknown user: 404
+in the path, unknown user: 404
+-- special features
+current: 200 1: Routed Making Of
+with the user in the path: 200 1: Routed Making Of
+current, unknown item: 404
+in the path, unknown item: 404
+current, unknown user: 404
+in the path, unknown user: 404
+-- latest
+current: 200 1: Routed
+with the user in the path: 200 1: Routed
+current, unknown user: 404
+in the path, unknown user: 404
+-- a person without details
+the person, read on its own: 200 Routed Person (Person)
+the person, read again: 200 Routed Person (Person)

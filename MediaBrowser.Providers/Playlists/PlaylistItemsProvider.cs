@@ -113,12 +113,12 @@ public class PlaylistItemsProvider : ILocalMetadataProvider<Playlist>,
         {
             if (string.Equals(".wpl", extension, StringComparison.OrdinalIgnoreCase))
             {
-                return GetWplItems(stream, path, libraryRoots);
+                return GetWplItems(stream, new PlaylistLocation(path, libraryRoots));
             }
 
             if (string.Equals(".zpl", extension, StringComparison.OrdinalIgnoreCase))
             {
-                return GetZplItems(stream, path, libraryRoots);
+                return GetZplItems(stream, new PlaylistLocation(path, libraryRoots));
             }
 
             if (string.Equals(".m3u", extension, StringComparison.OrdinalIgnoreCase))
@@ -133,20 +133,20 @@ public class PlaylistItemsProvider : ILocalMetadataProvider<Playlist>,
 
             if (string.Equals(".pls", extension, StringComparison.OrdinalIgnoreCase))
             {
-                return GetPlsItems(stream, path, libraryRoots);
+                return GetPlsItems(stream, new PlaylistLocation(path, libraryRoots));
             }
         }
 
         return Enumerable.Empty<LinkedChild>();
     }
 
-    private IEnumerable<LinkedChild> GetPlsItems(Stream stream, string playlistPath, List<string> libraryRoots)
+    private IEnumerable<LinkedChild> GetPlsItems(Stream stream, PlaylistLocation location)
     {
         var content = new PlsContent();
-        var playlist = content.GetFromStream(stream, DetectEncoding(stream, playlistPath));
+        var playlist = content.GetFromStream(stream, DetectEncoding(stream, location.PlaylistPath));
 
         return playlist.PlaylistEntries
-                .Select(i => GetLinkedChild(i.Path, playlistPath, libraryRoots))
+                .Select(i => GetLinkedChild(i.Path, location))
                 .Where(i => i is not null);
     }
 
@@ -156,7 +156,7 @@ public class PlaylistItemsProvider : ILocalMetadataProvider<Playlist>,
         var playlist = content.GetFromStream(stream, DetectEncoding(stream, playlistPath));
 
         return playlist.PlaylistEntries
-                .Select(i => GetLinkedChild(i.Path, playlistPath, libraryRoots))
+                .Select(i => GetLinkedChild(i.Path, new PlaylistLocation(playlistPath, libraryRoots)))
                 .Where(i => i is not null);
     }
 
@@ -175,29 +175,29 @@ public class PlaylistItemsProvider : ILocalMetadataProvider<Playlist>,
         return detected.Encoding;
     }
 
-    private IEnumerable<LinkedChild> GetZplItems(Stream stream, string playlistPath, List<string> libraryRoots)
+    private IEnumerable<LinkedChild> GetZplItems(Stream stream, PlaylistLocation location)
     {
         var content = new ZplContent();
         var playlist = content.GetFromStream(stream);
 
         return playlist.PlaylistEntries
-                .Select(i => GetLinkedChild(i.Path, playlistPath, libraryRoots))
+                .Select(i => GetLinkedChild(i.Path, location))
                 .Where(i => i is not null);
     }
 
-    private IEnumerable<LinkedChild> GetWplItems(Stream stream, string playlistPath, List<string> libraryRoots)
+    private IEnumerable<LinkedChild> GetWplItems(Stream stream, PlaylistLocation location)
     {
         var content = new WplContent();
         var playlist = content.GetFromStream(stream);
 
         return playlist.PlaylistEntries
-                .Select(i => GetLinkedChild(i.Path, playlistPath, libraryRoots))
+                .Select(i => GetLinkedChild(i.Path, location))
                 .Where(i => i is not null);
     }
 
-    private LinkedChild GetLinkedChild(string itemPath, string playlistPath, List<string> libraryRoots)
+    private LinkedChild GetLinkedChild(string itemPath, PlaylistLocation location)
     {
-        if (TryResolvePlaylistItem(itemPath, playlistPath, libraryRoots, out var item))
+        if (TryResolvePlaylistItem(itemPath, location.PlaylistPath, location.LibraryRoots, out var item))
         {
             return new LinkedChild
             {
@@ -276,4 +276,6 @@ public class PlaylistItemsProvider : ILocalMetadataProvider<Playlist>,
 
         return false;
     }
+
+    private readonly record struct PlaylistLocation(string PlaylistPath, List<string> LibraryRoots);
 }

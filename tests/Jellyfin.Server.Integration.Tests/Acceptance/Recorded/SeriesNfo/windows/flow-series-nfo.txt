@@ -1,0 +1,4 @@
+Attribute Show: ids Imdb tt0001111, Tmdb 1234, Tvdb 5678; air days Sunday Monday Tuesday Wednesday Thursday Friday Saturday; air time 8:00 PM; status Continuing; seasons 1 The Pilot Year, 2 Season 2
+Content Show: ids Imdb tt0002222; air days Monday; air time -; status Ended; seasons 1 Season 1
+Odd Show: ids ; air days ; air time -; status -; seasons 3 Season 3
+Url Show: ids Tmdb 4242; air days ; air time -; status -; seasons 1 Season 1

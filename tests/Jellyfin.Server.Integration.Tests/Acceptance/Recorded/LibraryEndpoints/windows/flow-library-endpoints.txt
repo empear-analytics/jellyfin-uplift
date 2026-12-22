@@ -1,0 +1,103 @@
+-- options for a library
+no type, new: savers [Nfo] readers [Nfo*] subtitles [] lyrics [] segments []
+  Series: metadata [TheMovieDb*, The Open Movie Database] images [TheMovieDb] image types Primary+Backdrop+Logo+Thumb
+  Season: metadata [TheMovieDb] images [TheMovieDb] image types Primary
+  Episode: metadata [TheMovieDb, The Open Movie Database] images [TheMovieDb, The Open Movie Database, Embedded Image Extractor, Screen Grabber*] image types Primary
+  Movie: metadata [TheMovieDb*, The Open Movie Database] images [TheMovieDb*, The Open Movie Database, Embedded Image Extractor, Screen Grabber*] image types Primary+Backdrop+Logo+Thumb
+no type, existing: savers [Nfo*] readers [Nfo*] subtitles [] lyrics [] segments []
+  Series: metadata [TheMovieDb, The Open Movie Database] images [TheMovieDb] image types Primary+Backdrop+Logo+Thumb
+  Season: metadata [TheMovieDb] images [TheMovieDb] image types Primary
+  Episode: metadata [TheMovieDb, The Open Movie Database] images [TheMovieDb, The Open Movie Database, Embedded Image Extractor, Screen Grabber] image types Primary
+  Movie: metadata [TheMovieDb, The Open Movie Database] images [TheMovieDb, The Open Movie Database, Embedded Image Extractor, Screen Grabber] image types Primary+Backdrop+Logo+Thumb
+movies, new: savers [Nfo] readers [Nfo*] subtitles [] lyrics [] segments []
+  Movie: metadata [TheMovieDb*, The Open Movie Database] images [TheMovieDb*, The Open Movie Database, Embedded Image Extractor, Screen Grabber*] image types Primary+Backdrop+Logo+Thumb
+movies, existing: savers [Nfo*] readers [Nfo*] subtitles [] lyrics [] segments []
+  Movie: metadata [TheMovieDb, The Open Movie Database] images [TheMovieDb, The Open Movie Database, Embedded Image Extractor, Screen Grabber] image types Primary+Backdrop+Logo+Thumb
+tvshows, new: savers [Nfo] readers [Nfo*] subtitles [] lyrics [] segments []
+  Series: metadata [TheMovieDb*, The Open Movie Database] images [TheMovieDb] image types Primary+Backdrop+Logo+Thumb
+  Season: metadata [TheMovieDb] images [TheMovieDb] image types Primary
+  Episode: metadata [TheMovieDb, The Open Movie Database] images [TheMovieDb, The Open Movie Database, Embedded Image Extractor, Screen Grabber*] image types Primary
+tvshows, existing: savers [Nfo*] readers [Nfo*] subtitles [] lyrics [] segments []
+  Series: metadata [TheMovieDb, The Open Movie Database] images [TheMovieDb] image types Primary+Backdrop+Logo+Thumb
+  Season: metadata [TheMovieDb] images [TheMovieDb] image types Primary
+  Episode: metadata [TheMovieDb, The Open Movie Database] images [TheMovieDb, The Open Movie Database, Embedded Image Extractor, Screen Grabber] image types Primary
+music, new: savers [Nfo] readers [Nfo*] subtitles [] lyrics [] segments []
+  MusicArtist: metadata [MusicBrainz*, TheAudioDB*] images [TheAudioDB*] image types Primary+Logo+Banner+Backdrop
+  MusicAlbum: metadata [MusicBrainz*, TheAudioDB*] images [TheAudioDB*] image types Primary+Disc
+  Audio: metadata [] images [Image Extractor*] image types Primary
+  MusicVideo: metadata [] images [Embedded Image Extractor, Screen Grabber*] image types Primary+Backdrop+Logo
+music, existing: savers [Nfo*] readers [Nfo*] subtitles [] lyrics [] segments []
+  MusicArtist: metadata [MusicBrainz, TheAudioDB] images [TheAudioDB] image types Primary+Logo+Banner+Backdrop
+  MusicAlbum: metadata [MusicBrainz, TheAudioDB] images [TheAudioDB] image types Primary+Disc
+  Audio: metadata [] images [Image Extractor] image types Primary
+  MusicVideo: metadata [] images [Embedded Image Extractor, Screen Grabber] image types Primary+Backdrop+Logo
+musicvideos, new: savers [Nfo] readers [Nfo*] subtitles [] lyrics [] segments []
+  MusicVideo: metadata [] images [Embedded Image Extractor, Screen Grabber*] image types Primary+Backdrop+Logo
+musicvideos, existing: savers [Nfo*] readers [Nfo*] subtitles [] lyrics [] segments []
+  MusicVideo: metadata [] images [Embedded Image Extractor, Screen Grabber] image types Primary+Backdrop+Logo
+books, new: savers [] readers [Comic Provider*, EPUB Metadata*, Open Packaging Format*] subtitles [] lyrics [] segments []
+  Book: metadata [] images [Comic Book Archive Cover Extractor, EPUB Metadata] image types Primary
+  AudioBook: metadata [] images [Image Extractor*] image types Primary
+books, existing: savers [] readers [Comic Provider*, EPUB Metadata*, Open Packaging Format*] subtitles [] lyrics [] segments []
+  Book: metadata [] images [Comic Book Archive Cover Extractor, EPUB Metadata] image types Primary
+  AudioBook: metadata [] images [Image Extractor] image types Primary
+homevideos, new: savers [Nfo] readers [Nfo*] subtitles [] lyrics [] segments []
+  Video: metadata [] images [Embedded Image Extractor, Screen Grabber*] image types Primary+Backdrop+Logo
+  Photo: metadata [] images [] image types 
+homevideos, existing: savers [Nfo*] readers [Nfo*] subtitles [] lyrics [] segments []
+  Video: metadata [] images [Embedded Image Extractor, Screen Grabber] image types Primary+Backdrop+Logo
+  Photo: metadata [] images [] image types 
+photos, new: savers [Nfo] readers [Nfo*] subtitles [] lyrics [] segments []
+  Video: metadata [] images [Embedded Image Extractor, Screen Grabber*] image types Primary+Backdrop+Logo
+  Photo: metadata [] images [] image types 
+photos, existing: savers [Nfo*] readers [Nfo*] subtitles [] lyrics [] segments []
+  Video: metadata [] images [Embedded Image Extractor, Screen Grabber] image types Primary+Backdrop+Logo
+  Photo: metadata [] images [] image types 
+boxsets, new: savers [Emby Xml] readers [Emby Xml*] subtitles [] lyrics [] segments []
+  BoxSet: metadata [TheMovieDb*] images [TheMovieDb*] image types Primary+Backdrop+Thumb
+boxsets, existing: savers [Emby Xml*] readers [Emby Xml*] subtitles [] lyrics [] segments []
+  BoxSet: metadata [TheMovieDb] images [TheMovieDb] image types Primary+Backdrop+Thumb
+playlists, new: savers [] readers [] subtitles [] lyrics [] segments []
+  Playlist: metadata [] images [] image types 
+playlists, existing: savers [] readers [] subtitles [] lyrics [] segments []
+  Playlist: metadata [] images [] image types 
+-- items that are not there
+File of an unknown item: 404
+ThemeSongs of an unknown item: 404
+ThemeVideos of an unknown item: 404
+ThemeMedia of an unknown item: 404
+Ancestors of an unknown item: 404
+Download of an unknown item: 404
+Similar of an unknown item: 404
+deleting an unknown item: 404
+-- theme media, ancestors and similar items
+theme videos of the episode: 
+theme videos of the episode, from its parents: Edge Show theme (Video)
+theme songs of the episode, from its parents: Theme Song (Audio)
+theme videos of the library root: 
+theme videos of the server root: 
+ancestors of the episode: Season 1 (Season), Edge Show (Series), Edge Shows (CollectionFolder), Media Folders (UserRootFolder)
+ancestors of the episode, for no user: Season 1 (Season), Edge Show (Series), Edge Shows (CollectionFolder), Media Folders (UserRootFolder)
+similar to the episode: 
+-- updates reported from outside
+movies updated, by IMDb id: 204
+movies updated, by TMDb id: 204
+movies updated, by no id: 204
+movies added, by TMDb id: 204
+series updated, by TVDb id: 204
+series added, by an unknown TVDb id: 204
+media updated, by path: 204
+library refresh: 204
+-- downloads
+the administrator downloads a movie: 200
+the administrator downloads the series: 400
+the administrator gets a movie's file: 200
+a user who may not download downloads a movie: 403
+an API key downloads a movie: 200
+an API key downloads the series: 400
+-- deleting several items
+the user who may not delete deletes two movies: 401
+the administrator deletes a movie and an unknown item: 404
+the administrator deletes two movies: 204
+an API key deletes a movie: 204
+movie folders left:

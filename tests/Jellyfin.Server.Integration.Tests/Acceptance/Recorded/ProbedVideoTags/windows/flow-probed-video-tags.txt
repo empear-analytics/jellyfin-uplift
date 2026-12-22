@@ -1,0 +1,79 @@
+-- Broken Plist (2016).mp4
+name "Broken Plist (2016)", year 2016, premiere -, rating -, numbers -/-, 3D -, timestamp -, container mp4
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=h264, DisplayTitle=1080p H264 SDR, Width=1920, Height=1080, BitDepth=8, AspectRatio=16:9, IsAnamorphic=false, IsInterlaced=false, IsForced=false, IsExternal=false
+-- Commented Recording (2011).wtv
+name "Commented Recording (2011)", year 2011, premiere -, rating -, numbers -/-, 3D -, timestamp -, container wtv
+overview "The Mystery", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=mpeg2video, DisplayTitle=576i MPEG2VIDEO SDR, Width=720, Height=576, AspectRatio=16:9, IsAnamorphic=true, IsInterlaced=true, IsForced=false, IsExternal=false
+-- Eight Bit (2008).mkv
+name "Eight Bit (2008)", year 2008, premiere -, rating -, numbers -/-, 3D -, timestamp -, container mkv
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=h264, DisplayTitle=1080p H264 SDR, Width=1440, Height=1080, BitDepth=8, AspectRatio=16:9, IsAnamorphic=true, IsInterlaced=false, IsForced=false, IsExternal=false
+-- Itunes Movie (2015).mp4
+name "Itunes Movie (2015)", year 2015, premiere -, rating PG-13, numbers -/-, 3D FullSideBySide, timestamp -, container mp4
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=h264, DisplayTitle=1080p H264 SDR, Width=1920, Height=1080, BitDepth=8, AspectRatio=16:9, IsAnamorphic=false, IsInterlaced=false, IsForced=false, IsExternal=false
+  stream 1: Type=Audio, Codec=aac, DisplayTitle=AAC - 2 ch, IsInterlaced=false, IsForced=false, IsExternal=false
+-- Numbered Recording (2010).wtv
+name "Numbered Recording (2010)", year 2010, premiere -, rating TV-PG, numbers -/4, 3D -, timestamp -, container wtv
+overview "The Wife", genres [Drama, Science Fiction], studios []
+people [First Actor (Actor), Second Actor (Actor), Third Actor (Actor)]
+  stream 0: Type=Video, Codec=mpeg2video, DisplayTitle=576i MPEG2VIDEO SDR, Width=720, Height=576, AspectRatio=16:9, IsAnamorphic=true, IsInterlaced=true, IsForced=false, IsExternal=false
+-- Odd Stream (2004).ts
+name "Odd Stream (2004)", year 2004, premiere -, rating -, numbers -/-, 3D -, timestamp None, container ts
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=h264, DisplayTitle=1080p H264 SDR, Width=1920, Height=1080, BitDepth=8, AspectRatio=16:9, IsAnamorphic=false, IsInterlaced=false, IsForced=false, IsExternal=false
+-- Plain Stream (2001).ts
+name "Plain Stream (2001)", year 2001, premiere -, rating -, numbers -/-, 3D -, timestamp None, container ts
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=h264, DisplayTitle=1080p H264 SDR, Width=1920, Height=1080, BitDepth=8, AspectRatio=16:9, IsAnamorphic=false, IsInterlaced=false, IsForced=false, IsExternal=false
+-- Short Stream (2005).ts
+name "Short Stream (2005)", year 2005, premiere -, rating -, numbers -/-, 3D -, timestamp -, container ts
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=h264, DisplayTitle=1080p H264 SDR, Width=1920, Height=1080, BitDepth=8, AspectRatio=16:9, IsAnamorphic=false, IsInterlaced=false, IsForced=false, IsExternal=false
+-- Subtitled Recording (2012).wtv
+name "Subtitled Recording (2012)", year 2012, premiere -, rating -, numbers -/-, 3D -, timestamp -, container wtv
+overview "The Given Subtitle: A plain description.", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=mpeg2video, DisplayTitle=576i MPEG2VIDEO SDR, Width=720, Height=576, AspectRatio=16:9, IsAnamorphic=true, IsInterlaced=true, IsForced=false, IsExternal=false
+-- Ten Bit (2006).mkv
+name "Ten Bit (2006)", year 2006, premiere -, rating -, numbers -/-, 3D -, timestamp -, container mkv
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=hevc, DisplayTitle=1080p HEVC SDR, Width=1920, Height=800, BitDepth=10, AspectRatio=2.40:1, IsAnamorphic=false, IsInterlaced=false, IsForced=false, IsExternal=false
+-- Twelve Bit (2007).mkv
+name "Twelve Bit (2007)", year 2007, premiere -, rating -, numbers -/-, 3D -, timestamp -, container mkv
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=hevc, DisplayTitle=1080p HEVC SDR, Width=1920, Height=1080, BitDepth=12, AspectRatio=16:9, IsAnamorphic=false, IsInterlaced=false, IsForced=false, IsExternal=false
+-- Unknown Pixels (2009).mkv
+name "Unknown Pixels (2009)", year 2009, premiere -, rating -, numbers -/-, 3D -, timestamp -, container mkv
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=vp9, DisplayTitle=720p VP9 SDR, Width=1280, Height=720, AspectRatio=16:9, IsAnamorphic=true, IsInterlaced=false, IsForced=false, IsExternal=false
+-- Valid Stream (2003).ts
+name "Valid Stream (2003)", year 2003, premiere -, rating -, numbers -/-, 3D -, timestamp Valid, container ts
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=h264, DisplayTitle=1080p H264 SDR, Width=1920, Height=1080, BitDepth=8, AspectRatio=16:9, IsAnamorphic=false, IsInterlaced=false, IsForced=false, IsExternal=false
+-- With Extras (2014).mkv
+name "With Extras (2014)", year 2014, premiere -, rating -, numbers -/-, 3D -, timestamp -, container mkv
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Subtitle, Codec=subrip, Language=eng, Title=From the probe, DisplayTitle=From the probe - English - Forced - SUBRIP - External, IsInterlaced=false, IsForced=true, IsExternal=true
+  stream 1: Type=Audio, Codec=opus, Language=swe, Title=Commentary, DisplayTitle=Commentary - Swedish - OPUS - 2 ch - External, IsInterlaced=false, IsForced=false, IsExternal=true
+  stream 2: Type=Video, Codec=h264, DisplayTitle=1080p H264 SDR, Width=1920, Height=1080, BitDepth=8, AspectRatio=16:9, IsAnamorphic=false, IsInterlaced=false, IsForced=false, IsExternal=false
+  stream 3: Type=Audio, Codec=aac, DisplayTitle=AAC - 2 ch, IsInterlaced=false, IsForced=false, IsExternal=false
+-- Zero Stream (2002).ts
+name "Zero Stream (2002)", year 2002, premiere -, rating -, numbers -/-, 3D -, timestamp Zero, container ts
+overview "-", genres [], studios []
+people []
+  stream 0: Type=Video, Codec=h264, DisplayTitle=1080p H264 SDR, Width=1920, Height=1080, BitDepth=8, AspectRatio=16:9, IsAnamorphic=false, IsInterlaced=false, IsForced=false, IsExternal=false

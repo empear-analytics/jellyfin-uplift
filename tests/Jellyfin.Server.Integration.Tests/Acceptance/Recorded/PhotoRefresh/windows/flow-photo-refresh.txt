@@ -1,0 +1,12 @@
+photos: changing.jpg, thirds.jpg
+-- as first scanned
+changing.jpg: aperture 4.5, shutter speed 9.5, orientation "RightTop", ISO 800, camera "Edge Optics", size 24x12
+thirds.jpg: aperture 3.3333333333333335, shutter speed 6.666666666666667, orientation -, ISO -, camera "Edge Optics", size 24x12
+-- changing.jpg written again with a plain picture and no ISO speed, and refreshed
+POST /Items/<id1>/Refresh?metadataRefreshMode=FullRefresh&replaceAllMetadata=true -> 204 NoContent [-]
+(empty)
+changing.jpg: aperture 4.5, shutter speed 9.5, orientation "TopLeft", ISO -, camera "Edge Optics", size 24x12
+-- changing.jpg written again with no EXIF data, and refreshed
+POST /Items/<id1>/Refresh?metadataRefreshMode=FullRefresh&replaceAllMetadata=true -> 204 NoContent [-]
+(empty)
+changing.jpg: aperture 4.5, shutter speed 9.5, orientation -, ISO -, camera -, size 24x12

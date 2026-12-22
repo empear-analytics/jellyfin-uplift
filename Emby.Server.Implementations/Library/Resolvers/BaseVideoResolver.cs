@@ -12,6 +12,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.IO;
 using Microsoft.Extensions.Logging;
 
 namespace Emby.Server.Implementations.Library.Resolvers
@@ -62,54 +63,21 @@ namespace Emby.Server.Implementations.Library.Resolvers
             // If the path is a file check for a matching extensions
             if (args.IsDirectory)
             {
-                // Loop through each child file/folder and see if we find a video
-                foreach (var child in args.FileSystemChildren)
+                var scan = ScanChildrenForVideo<TVideoType>(args, parseName, videoInfo, videoType);
+                if (scan.Returned)
                 {
-                    var filename = child.Name;
-                    if (child.IsDirectory)
-                    {
-                        if (IsDvdDirectory(child.FullName, filename, DirectoryService))
-                        {
-                            var videoTmp = new TVideoType
-                            {
-                                Path = args.Path,
-                                VideoType = VideoType.Dvd
-                            };
-                            Set3DFormat(videoTmp);
-                            return videoTmp;
-                        }
-
-                        if (IsBluRayDirectory(filename))
-                        {
-                            var videoTmp = new TVideoType
-                            {
-                                Path = args.Path,
-                                VideoType = VideoType.BluRay
-                            };
-                            Set3DFormat(videoTmp);
-                            return videoTmp;
-                        }
-                    }
-                    else if (IsDvdFile(filename))
-                    {
-                        videoType = VideoType.Dvd;
-                    }
-
-                    if (videoType is null)
-                    {
-                        continue;
-                    }
-
-                    videoInfo = VideoResolver.ResolveDirectory(args.Path, NamingOptions, parseName);
-                    break;
+                    return scan.Value;
                 }
+
+                videoInfo = scan.VideoInfo;
+                videoType = scan.VideoType;
             }
             else
             {
                 videoInfo = VideoResolver.Resolve(args.Path, false, NamingOptions, parseName);
             }
 
-            if (videoInfo is null || (!videoInfo.IsStub && !VideoResolver.IsVideoFile(args.Path, NamingOptions)))
+            if (IsNotAVideo(videoInfo, args))
             {
                 return null;
             }
@@ -134,6 +102,71 @@ namespace Emby.Server.Implementations.Library.Resolvers
             Set3DFormat(video, videoInfo);
 
             return video;
+        }
+
+        private DirectoryScan<TVideoType> ScanChildrenForVideo<TVideoType>(ItemResolveArgs args, bool parseName, VideoFileInfo videoInfo, VideoType? videoType)
+            where TVideoType : Video, new()
+        {
+            // Loop through each child file/folder and see if we find a video
+            foreach (var child in args.FileSystemChildren)
+            {
+                var filename = child.Name;
+                if (child.IsDirectory)
+                {
+                    var discVideo = FindDiscVideo<TVideoType>(args, child, filename);
+                    if (discVideo is not null)
+                    {
+                        return new DirectoryScan<TVideoType>(videoInfo, videoType, discVideo, true);
+                    }
+                }
+                else if (IsDvdFile(filename))
+                {
+                    videoType = VideoType.Dvd;
+                }
+
+                if (videoType is null)
+                {
+                    continue;
+                }
+
+                videoInfo = VideoResolver.ResolveDirectory(args.Path, NamingOptions, parseName);
+                break;
+            }
+
+            return new DirectoryScan<TVideoType>(videoInfo, videoType, null, false);
+        }
+
+        private TVideoType FindDiscVideo<TVideoType>(ItemResolveArgs args, FileSystemMetadata child, string filename)
+            where TVideoType : Video, new()
+        {
+            if (IsDvdDirectory(child.FullName, filename, DirectoryService))
+            {
+                return CreateDiscVideo<TVideoType>(args, VideoType.Dvd);
+            }
+
+            if (IsBluRayDirectory(filename))
+            {
+                return CreateDiscVideo<TVideoType>(args, VideoType.BluRay);
+            }
+
+            return null;
+        }
+
+        private TVideoType CreateDiscVideo<TVideoType>(ItemResolveArgs args, VideoType videoType)
+            where TVideoType : Video, new()
+        {
+            var videoTmp = new TVideoType
+            {
+                Path = args.Path,
+                VideoType = videoType
+            };
+            Set3DFormat(videoTmp);
+            return videoTmp;
+        }
+
+        private bool IsNotAVideo(VideoFileInfo videoInfo, ItemResolveArgs args)
+        {
+            return videoInfo is null || (!videoInfo.IsStub && !VideoResolver.IsVideoFile(args.Path, NamingOptions));
         }
 
         protected void SetVideoType(Video video, VideoFileInfo videoInfo)
@@ -176,25 +209,30 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 }
                 else
                 {
-                    try
-                    {
-                        // use disc-utils, both DVDs and BDs use UDF filesystem
-                        using var videoFileStream = File.Open(video.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                        using UdfReader udfReader = new UdfReader(videoFileStream);
-                        if (udfReader.DirectoryExists("VIDEO_TS"))
-                        {
-                            video.IsoType = IsoType.Dvd;
-                        }
-                        else if (udfReader.DirectoryExists("BDMV"))
-                        {
-                            video.IsoType = IsoType.BluRay;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error opening UDF/ISO image: {Value}", video.Path ?? video.Name);
-                    }
+                    SetIsoTypeFromUdf(video);
                 }
+            }
+        }
+
+        private void SetIsoTypeFromUdf(Video video)
+        {
+            try
+            {
+                // use disc-utils, both DVDs and BDs use UDF filesystem
+                using var videoFileStream = File.Open(video.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using UdfReader udfReader = new UdfReader(videoFileStream);
+                if (udfReader.DirectoryExists("VIDEO_TS"))
+                {
+                    video.IsoType = IsoType.Dvd;
+                }
+                else if (udfReader.DirectoryExists("BDMV"))
+                {
+                    video.IsoType = IsoType.BluRay;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error opening UDF/ISO image: {Value}", video.Path ?? video.Name);
             }
         }
 
@@ -218,22 +256,30 @@ namespace Emby.Server.Implementations.Library.Resolvers
                 {
                     video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
                 }
-                else if (string.Equals(format3D, "sbs", StringComparison.OrdinalIgnoreCase))
+                else
                 {
-                    video.Video3DFormat = Video3DFormat.HalfSideBySide;
+                    SetRemaining3DFormats(video, format3D);
                 }
-                else if (string.Equals(format3D, "sbs3d", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.HalfSideBySide;
-                }
-                else if (string.Equals(format3D, "tab", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
-                }
-                else if (string.Equals(format3D, "mvc", StringComparison.OrdinalIgnoreCase))
-                {
-                    video.Video3DFormat = Video3DFormat.MVC;
-                }
+            }
+        }
+
+        private static void SetRemaining3DFormats(Video video, string format3D)
+        {
+            if (string.Equals(format3D, "sbs", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfSideBySide;
+            }
+            else if (string.Equals(format3D, "sbs3d", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfSideBySide;
+            }
+            else if (string.Equals(format3D, "tab", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.HalfTopAndBottom;
+            }
+            else if (string.Equals(format3D, "mvc", StringComparison.OrdinalIgnoreCase))
+            {
+                video.Video3DFormat = Video3DFormat.MVC;
             }
         }
 
@@ -285,5 +331,7 @@ namespace Emby.Server.Implementations.Library.Resolvers
         {
             return string.Equals(directoryName, "bdmv", StringComparison.OrdinalIgnoreCase);
         }
+
+        private readonly record struct DirectoryScan<TVideoType>(VideoFileInfo VideoInfo, VideoType? VideoType, TVideoType Value, bool Returned);
     }
 }

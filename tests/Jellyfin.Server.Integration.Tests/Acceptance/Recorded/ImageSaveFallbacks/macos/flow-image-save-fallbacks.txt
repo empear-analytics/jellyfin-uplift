@@ -1,0 +1,10 @@
+Blocked (2020), Primary as image/png: 204
+Unknown Type (2021), Primary as image/x-unknown: 400
+Jpeg (2022), Primary as image/jpeg: 204
+metadata files hidden: 204
+Hidden (2023), Backdrop as image/png: 204
+metadata files no longer hidden: 204
+Blocked (2020): images <data>.png; in its folder: Blocked (2020).mkv, folder.png/
+Hidden (2023): images backdrop.png; in its folder: Hidden (2023).mkv, backdrop.png
+Jpeg (2022): images folder.jpg; in its folder: Jpeg (2022).mkv, folder.jpg
+Unknown Type (2021): images none; in its folder: Unknown Type (2021).mkv

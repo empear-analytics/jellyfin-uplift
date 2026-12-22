@@ -498,6 +498,14 @@ namespace Emby.Server.Implementations
         /// <param name="serviceCollection">Instance of the <see cref="IServiceCollection"/> interface.</param>
         protected virtual void RegisterServices(IServiceCollection serviceCollection)
         {
+            RegisterCoreServices(serviceCollection);
+            RegisterRepositoryServices(serviceCollection);
+            RegisterLibraryServices(serviceCollection);
+            RegisterMediaAndSessionServices(serviceCollection);
+        }
+
+        private void RegisterCoreServices(IServiceCollection serviceCollection)
+        {
             serviceCollection.AddSingleton(_startupOptions);
 
             serviceCollection.AddMemoryCache();
@@ -538,7 +546,10 @@ namespace Emby.Server.Implementations
             serviceCollection.AddSingleton<ICryptoProvider, CryptographyProvider>();
 
             serviceCollection.AddSingleton<ISocketFactory, SocketFactory>();
+        }
 
+        private void RegisterRepositoryServices(IServiceCollection serviceCollection)
+        {
             serviceCollection.AddSingleton<IInstallationManager, InstallationManager>();
 
             serviceCollection.AddSingleton<IServerApplicationHost>(this);
@@ -563,7 +574,10 @@ namespace Emby.Server.Implementations
             serviceCollection.AddSingleton<IMediaStreamRepository, MediaStreamRepository>();
             serviceCollection.AddSingleton<IKeyframeRepository, KeyframeRepository>();
             serviceCollection.AddSingleton<IItemTypeLookup, ItemTypeLookup>();
+        }
 
+        private void RegisterLibraryServices(IServiceCollection serviceCollection)
+        {
             serviceCollection.AddSingleton<IMediaEncoder, MediaBrowser.MediaEncoding.Encoder.MediaEncoder>();
             serviceCollection.AddSingleton<EncodingHelper>();
             serviceCollection.AddSingleton<IPathManager, PathManager>();
@@ -587,7 +601,10 @@ namespace Emby.Server.Implementations
 
             serviceCollection.AddSingleton<ISearchManager, SearchManager>();
             serviceCollection.AddSingleton<ISearchProvider, SqlSearchProvider>();
+        }
 
+        private void RegisterMediaAndSessionServices(IServiceCollection serviceCollection)
+        {
             serviceCollection.AddSingleton<IWebSocketManager, WebSocketManager>();
 
             serviceCollection.AddSingleton<IImageProcessor, ImageProcessor>();
@@ -782,12 +799,17 @@ namespace Emby.Server.Implementations
 
                 foreach (Type type in exportedTypes)
                 {
-                    if (type.IsClass && !type.IsAbstract && !type.IsInterface && !type.IsGenericType)
+                    if (IsConcreteNonGenericClass(type))
                     {
                         yield return type;
                     }
                 }
             }
+        }
+
+        private static bool IsConcreteNonGenericClass(Type type)
+        {
+            return type.IsClass && !type.IsAbstract && !type.IsInterface && !type.IsGenericType;
         }
 
         /// <summary>
@@ -947,9 +969,7 @@ namespace Emby.Server.Implementations
             if (ConfigurationManager.GetNetworkConfiguration().EnablePublishedServerUriByRequest)
             {
                 int? requestPort = request.Host.Port;
-                if (requestPort is null
-                    || (requestPort == 80 && string.Equals(request.Scheme, "http", StringComparison.OrdinalIgnoreCase))
-                    || (requestPort == 443 && string.Equals(request.Scheme, "https", StringComparison.OrdinalIgnoreCase)))
+                if (IsDefaultPortForScheme(requestPort, request.Scheme))
                 {
                     requestPort = -1;
                 }
@@ -958,6 +978,13 @@ namespace Emby.Server.Implementations
             }
 
             return GetSmartApiUrl(request.HttpContext.Connection.RemoteIpAddress ?? IPAddress.Loopback);
+        }
+
+        private static bool IsDefaultPortForScheme(int? requestPort, string scheme)
+        {
+            return requestPort is null
+                || (requestPort == 80 && string.Equals(scheme, "http", StringComparison.OrdinalIgnoreCase))
+                || (requestPort == 443 && string.Equals(scheme, "https", StringComparison.OrdinalIgnoreCase));
         }
 
         /// <inheritdoc/>

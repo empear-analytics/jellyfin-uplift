@@ -1,0 +1,45 @@
+-- edges
+year 1849: name Y
+year 1850: name Y
+year 1851: name Y, year 1851
+community rating -0.5: name R
+community rating 0: name R, community rating 0
+community rating 10: name R, community rating 10
+community rating 10.5: name R
+community rating 7,5: name R, community rating 7.5
+community rating not a number: name R
+critic rating 85: name C, critic rating 85
+critic rating not a number: name C
+aspect ratio empty: name A
+aspect ratio 2.35:1: name A, aspect ratio "2.35:1"
+locked fields blank: name L
+locked fields and lock: name L, locked True, locked fields Name|Genres
+-- trailers and ids
+trailers: name T, trailers https://www.youtube.com/watch?v=old1 https://www.youtube.com/watch?v=new2
+unique ids: name U, provider ids Imdb=tt0000001 Tvdb=77
+provider id elements: name P, provider ids Imdb=tt0000002 Tmdb=550 TmdbCollection=10
+-- artwork
+artwork: name Art, image files Primary=poster.jpg Backdrop=backdrop.jpg, image links Art=https://art.example/clear.png
+-- links
+links after the XML, movie: name Linked, provider ids Imdb=tt0111161 Tmdb=550
+links after the XML, plain video: name Linked Video, provider ids Imdb=tt0111161
+only a link: name -, provider ids Imdb=tt0111162
+a closing tag first, then a link: name -, provider ids Imdb=tt0111163
+-- broken and empty elements
+truncated: name -
+ratings cut at the end: name Deep
+empty file: name -
+empty root: name -
+empty elements first: name After Empty, year 2001
+empty stream details: name After Streams
+empty rating and subtitle: name After Subtitles, community rating 6, 3D HalfSideBySide, subtitles True
+comments and text between elements: name Commented, year 2002
+season with declaration: name Declared Season, year 2003
+-- play state for a movie with an id
+before, movie for the named user: played False, play count 0, last played -
+play state, the named user: name Movie 1, year 2025, community rating 1
+after, movie for the named user: played True, play count 3, last played 2020-05-06 07:08:09
+play state, a user that does not exist: name Movie 2, year 2024, community rating 2
+after, movie for a user that does not exist: played False, play count 0, last played -
+play state, no user: name Movie 3, year 2023, community rating 3
+after, movie for no user: played False, play count 0, last played -

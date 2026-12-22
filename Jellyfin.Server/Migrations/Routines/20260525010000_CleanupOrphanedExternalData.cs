@@ -55,29 +55,25 @@ public class CleanupOrphanedExternalData : IAsyncMigrationRoutine
         var knownIds = await LoadKnownItemIdsAsync(cancellationToken).ConfigureAwait(false);
 
         CleanupGuidIndexedRoot(
-            "attachment",
-            Path.Combine(_appPaths.DataPath, "attachments"),
+            new CleanupRoot("attachment", Path.Combine(_appPaths.DataPath, "attachments")),
             knownIds,
             deleteSubPath: null,
             cancellationToken);
 
         CleanupGuidIndexedRoot(
-            "subtitle",
-            Path.Combine(_appPaths.DataPath, "subtitles"),
+            new CleanupRoot("subtitle", Path.Combine(_appPaths.DataPath, "subtitles")),
             knownIds,
             deleteSubPath: null,
             cancellationToken);
 
         CleanupGuidIndexedRoot(
-            "trickplay",
-            _appPaths.TrickplayPath,
+            new CleanupRoot("trickplay", _appPaths.TrickplayPath),
             knownIds,
             deleteSubPath: null,
             cancellationToken);
 
         CleanupGuidIndexedRoot(
-            "chapter image",
-            Path.Combine(_serverPaths.InternalMetadataPath, "library"),
+            new CleanupRoot("chapter image", Path.Combine(_serverPaths.InternalMetadataPath, "library")),
             knownIds,
             deleteSubPath: "chapters",
             cancellationToken);
@@ -98,23 +94,23 @@ public class CleanupOrphanedExternalData : IAsyncMigrationRoutine
     }
 
     private void CleanupGuidIndexedRoot(
-        string label,
-        string root,
+        CleanupRoot rootInfo,
         HashSet<Guid> knownIds,
         string? deleteSubPath,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(root) || !Directory.Exists(root))
+        if (string.IsNullOrEmpty(rootInfo.Root) || !Directory.Exists(rootInfo.Root))
         {
-            _logger.LogInformation("Skipping {Label} cleanup; root {Root} does not exist", label, root);
+            _logger.LogInformation("Skipping {Label} cleanup; root {Root} does not exist", rootInfo.Label, rootInfo.Root);
             return;
         }
 
-        _logger.LogInformation("Scanning for orphaned {Label} data under {Root}", label, root);
+        _logger.LogInformation("Scanning for orphaned {Label} data under {Root}", rootInfo.Label, rootInfo.Root);
 
+        var scan = new OrphanScan(rootInfo, knownIds, deleteSubPath);
         var scanned = 0;
         var removed = 0;
-        foreach (var prefixDir in Directory.EnumerateDirectories(root))
+        foreach (var prefixDir in Directory.EnumerateDirectories(rootInfo.Root))
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -124,41 +120,57 @@ public class CleanupOrphanedExternalData : IAsyncMigrationRoutine
                 continue;
             }
 
-            foreach (var guidDir in Directory.EnumerateDirectories(prefixDir))
+            var counts = CleanupPrefixDir(prefixDir, scan, new ScanCounts(scanned, removed), cancellationToken);
+            scanned = counts.Scanned;
+            removed = counts.Removed;
+        }
+
+        _logger.LogInformation("Finished {Label} cleanup: scanned {Scanned} directories, removed {Removed} orphans", rootInfo.Label, scanned, removed);
+    }
+
+    private ScanCounts CleanupPrefixDir(string prefixDir, OrphanScan scan, ScanCounts current, CancellationToken cancellationToken)
+    {
+        var scanned = current.Scanned;
+        var removed = current.Removed;
+        foreach (var guidDir in Directory.EnumerateDirectories(prefixDir))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            scanned++;
+            if (scanned % ProgressLogStep == 0)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                _logger.LogInformation("Scanning {Label}: {Scanned} directories examined, {Removed} orphans removed so far", scan.Root.Label, scanned, removed);
+            }
 
-                scanned++;
-                if (scanned % ProgressLogStep == 0)
-                {
-                    _logger.LogInformation("Scanning {Label}: {Scanned} directories examined, {Removed} orphans removed so far", label, scanned, removed);
-                }
+            var leafName = Path.GetFileName(guidDir);
+            if (!Guid.TryParse(leafName, CultureInfo.InvariantCulture, out var id))
+            {
+                continue;
+            }
 
-                var leafName = Path.GetFileName(guidDir);
-                if (!Guid.TryParse(leafName, CultureInfo.InvariantCulture, out var id))
-                {
-                    continue;
-                }
+            if (scan.KnownIds.Contains(id))
+            {
+                continue;
+            }
 
-                if (knownIds.Contains(id))
-                {
-                    continue;
-                }
-
-                var target = deleteSubPath is null ? guidDir : Path.Combine(guidDir, deleteSubPath);
-                if (deleteSubPath is not null && !Directory.Exists(target))
-                {
-                    continue;
-                }
-
-                if (TryDelete(target))
-                {
-                    removed++;
-                }
+            if (TryDeleteOrphan(guidDir, scan.DeleteSubPath))
+            {
+                removed++;
             }
         }
 
-        _logger.LogInformation("Finished {Label} cleanup: scanned {Scanned} directories, removed {Removed} orphans", label, scanned, removed);
+        return new ScanCounts(scanned, removed);
+    }
+
+    private bool TryDeleteOrphan(string guidDir, string? deleteSubPath)
+    {
+        var target = deleteSubPath is null ? guidDir : Path.Combine(guidDir, deleteSubPath);
+        if (deleteSubPath is not null && !Directory.Exists(target))
+        {
+            return false;
+        }
+
+        return TryDelete(target);
     }
 
     private bool TryDelete(string dir)
@@ -179,4 +191,10 @@ public class CleanupOrphanedExternalData : IAsyncMigrationRoutine
 
         return false;
     }
+
+    private readonly record struct CleanupRoot(string Label, string Root);
+
+    private readonly record struct OrphanScan(CleanupRoot Root, HashSet<Guid> KnownIds, string? DeleteSubPath);
+
+    private readonly record struct ScanCounts(int Scanned, int Removed);
 }

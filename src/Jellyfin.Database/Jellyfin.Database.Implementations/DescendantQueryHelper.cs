@@ -106,21 +106,7 @@ public static class DescendantQueryHelper
     /// <returns>Set of all descendant item IDs (excluding the parent IDs themselves).</returns>
     public static HashSet<Guid> GetAllDescendantIdsBatch(JellyfinDbContext context, IReadOnlyList<Guid> parentIds)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(parentIds);
-
-        if (parentIds.Count == 0)
-        {
-            return [];
-        }
-
-        var descendants = AllDescendants(context, parentIds)
-            .Distinct()
-            .ToHashSet();
-
-        descendants.ExceptWith(parentIds);
-
-        return descendants;
+        return GetDescendantIdsBatch(context, parentIds, static (c, ids) => AllDescendants(c, ids));
     }
 
     /// <summary>
@@ -150,21 +136,7 @@ public static class DescendantQueryHelper
     /// <returns>Set of all owned descendant item IDs (excluding the parent IDs themselves).</returns>
     public static HashSet<Guid> GetOwnedDescendantIdsBatch(JellyfinDbContext context, IReadOnlyList<Guid> parentIds)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(parentIds);
-
-        if (parentIds.Count == 0)
-        {
-            return [];
-        }
-
-        var descendants = ClosureDescendants(context, parentIds)
-            .Distinct()
-            .ToHashSet();
-
-        descendants.ExceptWith(parentIds);
-
-        return descendants;
+        return GetDescendantIdsBatch(context, parentIds, static (c, ids) => ClosureDescendants(c, ids));
     }
 
     /// <summary>
@@ -293,6 +265,25 @@ public static class DescendantQueryHelper
         return query;
     }
 
+    private static HashSet<Guid> GetDescendantIdsBatch(JellyfinDbContext context, IReadOnlyList<Guid> parentIds, Func<JellyfinDbContext, IReadOnlyList<Guid>, IQueryable<Guid>> getDescendants)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(parentIds);
+
+        if (parentIds.Count == 0)
+        {
+            return [];
+        }
+
+        var descendants = getDescendants(context, parentIds)
+            .Distinct()
+            .ToHashSet();
+
+        descendants.ExceptWith(parentIds);
+
+        return descendants;
+    }
+
     private static IQueryable<Guid> AllDescendants(JellyfinDbContext context, IReadOnlyList<Guid> parentIds)
     {
         var (closureRoots, linkRoots) = ResolveLinkedRoots(context, parentIds);
@@ -416,14 +407,19 @@ public static class DescendantQueryHelper
                 frontier.Add(id);
                 linkRoots.Add(id);
 
-                // Only a folder reached through a link adds a closure the roots so far do not cover.
-                if (linkedFolders.Contains(id))
-                {
-                    closureRoots.Add(id);
-                }
+                AddClosureRootOfLinkedFolder(id, linkedFolders, closureRoots);
             }
         }
 
         return (closureRoots, linkRoots);
+    }
+
+    private static void AddClosureRootOfLinkedFolder(Guid id, HashSet<Guid> linkedFolders, List<Guid> closureRoots)
+    {
+        // Only a folder reached through a link adds a closure the roots so far do not cover.
+        if (linkedFolders.Contains(id))
+        {
+            closureRoots.Add(id);
+        }
     }
 }

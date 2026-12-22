@@ -22,6 +22,7 @@ namespace Jellyfin.Server.Integration.Tests.Acceptance;
 /// recorded per OS with machine-specific folders and transcode file names masked.
 /// Set JELLYFIN_ACCEPTANCE_RECORD=1 to (re)record.
 /// </remarks>
+[TestCaseOrderer(typeof(OrdinalTestCaseOrderer))]
 public sealed partial class StreamDeliveryAcceptanceTests : IClassFixture<AcceptanceApplicationFactory>
 {
     private static readonly Dictionary<string, string?> _ranges = new(StringComparer.Ordinal)

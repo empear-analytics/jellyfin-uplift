@@ -1,0 +1,364 @@
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=Book&sortBy=Path&fields=Path,People,Genres,Studios,Tags,Overview,ProviderIds,ProductionLocations&enableImages=true -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Broken",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "Path": "<media>\\comics-acceptance-host\\Series B\\Broken.cbz",
+      "ChannelId": null,
+      "Genres": [],
+      "ProviderIds": {},
+      "Type": "Book",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id4>",
+        "ItemId": "<id3>"
+      },
+      "SeriesName": "Series B",
+      "Tags": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Book"
+    },
+    {
+      "Name": "Issue 1",
+      "ServerId": "<id2>",
+      "Id": "<id5>",
+      "Path": "<media>\\comics-acceptance-host\\Series A\\Issue 1.cbz",
+      "ChannelId": null,
+      "Genres": [],
+      "RunTimeTicks": 30000,
+      "ProviderIds": {},
+      "Type": "Book",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id6>",
+        "ItemId": "<id5>"
+      },
+      "SeriesName": "Series A",
+      "Tags": [],
+      "ImageTags": {
+        "Primary": "<id7>"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": [
+          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+        ]
+      },
+      "LocationType": "FileSystem",
+      "MediaType": "Book"
+    },
+    {
+      "Name": "Issue 3",
+      "ServerId": "<id2>",
+      "Id": "<id8>",
+      "Path": "<media>\\comics-acceptance-host\\Series B\\Issue 3.cbz",
+      "ChannelId": null,
+      "Genres": [],
+      "RunTimeTicks": 10000,
+      "ProviderIds": {},
+      "Type": "Book",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id9>",
+        "ItemId": "<id8>"
+      },
+      "SeriesName": "Series B",
+      "Tags": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Book"
+    },
+    {
+      "Name": "Issue 4",
+      "ServerId": "<id2>",
+      "Id": "<id10>",
+      "Path": "<media>\\comics-acceptance-host\\Series B\\Issue 4.cbz",
+      "ChannelId": null,
+      "Genres": [],
+      "RunTimeTicks": 10000,
+      "ProviderIds": {},
+      "Type": "Book",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id11>",
+        "ItemId": "<id10>"
+      },
+      "SeriesName": "Series B",
+      "Tags": [],
+      "ImageTags": {
+        "Primary": "<id12>"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": [
+          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+        ]
+      },
+      "LocationType": "FileSystem",
+      "MediaType": "Book"
+    },
+    {
+      "Name": "The First Issue",
+      "ServerId": "<id2>",
+      "Id": "<id13>",
+      "PremiereDate": "<time>",
+      "Path": "<media>\\comics-acceptance-host\\Series A\\Issue 5.cbz",
+      "ChannelId": null,
+      "Overview": "An issue with a ComicInfo.xml inside.",
+      "Genres": [
+        "Superhero",
+        "Action"
+      ],
+      "RunTimeTicks": 20000,
+      "ProductionYear": 2001,
+      "IndexNumber": 5,
+      "ProviderIds": {},
+      "Type": "Book",
+      "People": [
+        {
+          "Name": "Wri Ter",
+          "Id": "<id14>",
+          "Role": "",
+          "Type": "Author"
+        },
+        {
+          "Name": "Co Writer",
+          "Id": "<id15>",
+          "Role": "",
+          "Type": "Author"
+        },
+        {
+          "Name": "Pen Ciller",
+          "Id": "<id16>",
+          "Role": "",
+          "Type": "Penciller"
+        },
+        {
+          "Name": "In Ker",
+          "Id": "<id17>",
+          "Role": "",
+          "Type": "Inker"
+        },
+        {
+          "Name": "Let Terer",
+          "Id": "<id18>",
+          "Role": "",
+          "Type": "Letterer"
+        },
+        {
+          "Name": "Cov Er",
+          "Id": "<id19>",
+          "Role": "",
+          "Type": "CoverArtist"
+        },
+        {
+          "Name": "Col Ourist",
+          "Id": "<id20>",
+          "Role": "",
+          "Type": "Colorist"
+        }
+      ],
+      "Studios": [
+        {
+          "Name": "Acceptance Comics",
+          "Id": "<id21>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Superhero",
+          "Id": "<id22>"
+        },
+        {
+          "Name": "Action",
+          "Id": "<id23>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id24>",
+        "ItemId": "<id13>"
+      },
+      "SeriesName": "Series A",
+      "Tags": [],
+      "ImageTags": {
+        "Primary": "<id25>"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": [
+          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+        ]
+      },
+      "LocationType": "FileSystem",
+      "MediaType": "Book"
+    },
+    {
+      "Name": "The Second Issue",
+      "ServerId": "<id2>",
+      "Id": "<id26>",
+      "PremiereDate": "<time>",
+      "Path": "<media>\\comics-acceptance-host\\Series A\\Issue 2.cbz",
+      "ChannelId": null,
+      "Overview": "An issue with a ComicBookInfo comment.",
+      "Genres": [
+        "Adventure"
+      ],
+      "RunTimeTicks": 20000,
+      "ProductionYear": 2002,
+      "IndexNumber": 2,
+      "ProviderIds": {},
+      "Type": "Book",
+      "People": [
+        {
+          "Name": "Wri Ter",
+          "Id": "<id14>",
+          "Role": "",
+          "Type": "Writer"
+        },
+        {
+          "Name": "Art Ist",
+          "Id": "<id27>",
+          "Role": "",
+          "Type": "Artist"
+        },
+        {
+          "Name": "Ed Itor",
+          "Id": "<id28>",
+          "Role": "",
+          "Type": "Editor"
+        },
+        {
+          "Name": "Odd One",
+          "Id": "<id29>",
+          "Role": "",
+          "Type": "Unknown"
+        }
+      ],
+      "Studios": [
+        {
+          "Name": "Acceptance Comics",
+          "Id": "<id21>"
+        }
+      ],
+      "GenreItems": [
+        {
+          "Name": "Adventure",
+          "Id": "<id30>"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id31>",
+        "ItemId": "<id26>"
+      },
+      "SeriesName": "Series A",
+      "Tags": [
+        "tagged",
+        "comic"
+      ],
+      "ImageTags": {
+        "Primary": "<id32>"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": [
+          "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c"
+        ]
+      },
+      "LocationType": "FileSystem",
+      "MediaType": "Book"
+    }
+  ],
+  "TotalRecordCount": 6,
+  "StartIndex": 0
+}
+GET /Items/<id5>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id7>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id5>\\poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+GET /Items/<id26>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id32>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id26>\\poster.png",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+GET /Items/<id13>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id25>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id13>\\poster.jpg",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]
+GET /Items/<id3>/Images -> 200 OK [application/json]
+[]
+GET /Items/<id8>/Images -> 200 OK [application/json]
+[]
+GET /Items/<id10>/Images -> 200 OK [application/json]
+[
+  {
+    "ImageType": "Primary",
+    "ImageTag": "<id12>",
+    "Path": "<root>\\metadata\\library\\<xx>\\<id10>\\poster.jpg",
+    "BlurHash": "e~TI:j|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c",
+    "Height": 1,
+    "Width": 1,
+    "Size": 70
+  }
+]

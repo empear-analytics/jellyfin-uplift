@@ -1,0 +1,12 @@
+collection made: 200
+refreshed: 204
+name: Edge Collection
+taglines: [The one tagline]
+countries: []
+genres: [Edge Genre]
+tags: [edge-tag]
+studios: [Edge Studio]
+people: [Edge Person (Actor, Lead)]
+trailers: [https://www.youtube.com/watch?v=edge0000001]
+provider ids: TmdbCollection=4242
+items in the collection: 0

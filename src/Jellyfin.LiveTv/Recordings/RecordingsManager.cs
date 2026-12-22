@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -152,9 +153,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         }
 
         var customPath = _config.GetLiveTvConfiguration().MovieRecordingPath;
-        if (!string.IsNullOrWhiteSpace(customPath)
-            && !string.Equals(customPath, DefaultRecordingPath, StringComparison.OrdinalIgnoreCase)
-            && Directory.Exists(customPath))
+        if (IsExistingCustomPath(customPath))
         {
             yield return new VirtualFolderInfo
             {
@@ -165,9 +164,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         }
 
         customPath = _config.GetLiveTvConfiguration().SeriesRecordingPath;
-        if (!string.IsNullOrWhiteSpace(customPath)
-            && !string.Equals(customPath, DefaultRecordingPath, StringComparison.OrdinalIgnoreCase)
-            && Directory.Exists(customPath))
+        if (IsExistingCustomPath(customPath))
         {
             yield return new VirtualFolderInfo
             {
@@ -176,6 +173,13 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
                 CollectionType = CollectionTypeOptions.tvshows
             };
         }
+    }
+
+    private bool IsExistingCustomPath([NotNullWhen(true)] string? customPath)
+    {
+        return !string.IsNullOrWhiteSpace(customPath)
+            && !string.Equals(customPath, DefaultRecordingPath, StringComparison.OrdinalIgnoreCase)
+            && Directory.Exists(customPath);
     }
 
     /// <inheritdoc />
@@ -221,27 +225,32 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
                 pathsAdded.AddRange(pathsToCreate);
             }
 
-            var config = _config.GetLiveTvConfiguration();
-
-            var pathsToRemove = config.MediaLocationsCreated
-                .Except(recordingFolders.SelectMany(i => i.Locations))
-                .ToList();
-
-            if (pathsAdded.Count > 0 || pathsToRemove.Count > 0)
-            {
-                pathsAdded.InsertRange(0, config.MediaLocationsCreated);
-                config.MediaLocationsCreated = pathsAdded.Except(pathsToRemove).Distinct().ToArray();
-                _config.SaveConfiguration("livetv", config);
-            }
-
-            foreach (var path in pathsToRemove)
-            {
-                await RemovePathFromLibraryAsync(path).ConfigureAwait(false);
-            }
+            await SyncCreatedLocations(recordingFolders, pathsAdded).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating recording folders");
+        }
+    }
+
+    private async Task SyncCreatedLocations(VirtualFolderInfo[] recordingFolders, List<string> pathsAdded)
+    {
+        var config = _config.GetLiveTvConfiguration();
+
+        var pathsToRemove = config.MediaLocationsCreated
+            .Except(recordingFolders.SelectMany(i => i.Locations))
+            .ToList();
+
+        if (pathsAdded.Count > 0 || pathsToRemove.Count > 0)
+        {
+            pathsAdded.InsertRange(0, config.MediaLocationsCreated);
+            config.MediaLocationsCreated = pathsAdded.Except(pathsToRemove).Distinct().ToArray();
+            _config.SaveConfiguration("livetv", config);
+        }
+
+        foreach (var path in pathsToRemove)
+        {
+            await RemovePathFromLibraryAsync(path).ConfigureAwait(false);
         }
     }
 
@@ -337,7 +346,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
             using var recorder = GetRecorder(mediaStreamInfo);
 
             recordingPath = recorder.GetOutputPath(mediaStreamInfo, recordingPath);
-            recordingPath = EnsureFileUnique(recordingPath, timer.Id);
+            recordingPath = EnsureFileUnique(new RecordingTarget(recordingPath, timer.Id));
 
             _libraryMonitor.ReportFileSystemChangeBeginning(recordingPath);
 
@@ -395,12 +404,17 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
             }
         }
 
+        await FinishRecording(timer, recordingPath, recordingStatus).ConfigureAwait(false);
+    }
+
+    private async Task FinishRecording(TimerInfo timer, string recordingPath, RecordingStatus recordingStatus)
+    {
         DeleteFileIfEmpty(recordingPath);
         TriggerRefresh(recordingPath);
         _libraryMonitor.ReportFileSystemChangeComplete(recordingPath, false);
         _activeRecordings.TryRemove(timer.Id, out _);
 
-        if (recordingStatus != RecordingStatus.Completed && DateTime.UtcNow < timer.EndDate && timer.RetryCount < 10)
+        if (ShouldRetryRecording(timer, recordingStatus))
         {
             const int RetryIntervalSeconds = 60;
             _logger.LogInformation("Retrying recording in {0} seconds.", RetryIntervalSeconds);
@@ -422,6 +436,11 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         {
             _timerManager.Delete(timer);
         }
+    }
+
+    private static bool ShouldRetryRecording(TimerInfo timer, RecordingStatus recordingStatus)
+    {
+        return recordingStatus != RecordingStatus.Completed && DateTime.UtcNow < timer.EndDate && timer.RetryCount < 10;
     }
 
     /// <inheritdoc />
@@ -516,7 +535,19 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
                 recordingPath = Path.Combine(recordingPath, folderName);
             }
         }
-        else if (timer.IsMovie)
+        else
+        {
+            recordingPath = GetNonSeriesRecordingPath(timer, config, recordingPath);
+        }
+
+        var recordingFileName = _fileSystem.GetValidFilename(RecordingHelper.GetRecordingName(timer)).Trim() + ".ts";
+
+        return Path.Combine(recordingPath, recordingFileName);
+    }
+
+    private string GetNonSeriesRecordingPath(TimerInfo timer, LiveTvOptions config, string recordingPath)
+    {
+        if (timer.IsMovie)
         {
             var customRecordingPath = config.MovieRecordingPath;
             var allowSubfolder = true;
@@ -542,12 +573,19 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
 
             recordingPath = Path.Combine(recordingPath, folderName);
         }
-        else if (timer.IsKids)
+        else
         {
-            if (config.EnableRecordingSubfolders)
-            {
-                recordingPath = Path.Combine(recordingPath, "Kids");
-            }
+            recordingPath = GetKidsSportsOrOtherRecordingPath(timer, config, recordingPath);
+        }
+
+        return recordingPath;
+    }
+
+    private string GetKidsSportsOrOtherRecordingPath(TimerInfo timer, LiveTvOptions config, string recordingPath)
+    {
+        if (timer.IsKids)
+        {
+            recordingPath = AppendSubfolder(config, recordingPath, "Kids");
 
             var folderName = _fileSystem.GetValidFilename(timer.Name).Trim();
             if (timer.ProductionYear is not null)
@@ -562,26 +600,28 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         }
         else if (timer.IsSports)
         {
-            if (config.EnableRecordingSubfolders)
-            {
-                recordingPath = Path.Combine(recordingPath, "Sports");
-            }
+            recordingPath = AppendSubfolder(config, recordingPath, "Sports");
 
             recordingPath = Path.Combine(recordingPath, _fileSystem.GetValidFilename(timer.Name).Trim());
         }
         else
         {
-            if (config.EnableRecordingSubfolders)
-            {
-                recordingPath = Path.Combine(recordingPath, "Other");
-            }
+            recordingPath = AppendSubfolder(config, recordingPath, "Other");
 
             recordingPath = Path.Combine(recordingPath, _fileSystem.GetValidFilename(timer.Name).Trim());
         }
 
-        var recordingFileName = _fileSystem.GetValidFilename(RecordingHelper.GetRecordingName(timer)).Trim() + ".ts";
+        return recordingPath;
+    }
 
-        return Path.Combine(recordingPath, recordingFileName);
+    private static string AppendSubfolder(LiveTvOptions config, string recordingPath, string subfolder)
+    {
+        if (config.EnableRecordingSubfolders)
+        {
+            recordingPath = Path.Combine(recordingPath, subfolder);
+        }
+
+        return recordingPath;
     }
 
     private void DeleteFileIfEmpty(string path)
@@ -636,9 +676,7 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
             path = Path.GetDirectoryName(path);
         }
 
-        if (item is not null
-            && item.GetType() == typeof(Folder)
-            && string.Equals(item.Path, parentPath, StringComparison.OrdinalIgnoreCase))
+        if (IsPlainFolderAtPath(item, parentPath))
         {
             var parentItem = item.GetParent();
             if (parentItem is not null && parentItem is not AggregateFolder)
@@ -648,6 +686,13 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         }
 
         return item;
+    }
+
+    private static bool IsPlainFolderAtPath([NotNullWhen(true)] BaseItem? item, string? parentPath)
+    {
+        return item is not null
+            && item.GetType() == typeof(Folder)
+            && string.Equals(item.Path, parentPath, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task EnforceKeepUpTo(TimerInfo timer, string? seriesPath)
@@ -679,50 +724,60 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
                 return;
             }
 
-            var timersToDelete = _timerManager.GetAll()
-                .Where(timerInfo => timerInfo.Status == RecordingStatus.Completed
-                    && !string.IsNullOrWhiteSpace(timerInfo.RecordingPath)
-                    && string.Equals(timerInfo.SeriesTimerId, seriesTimerId, StringComparison.OrdinalIgnoreCase)
-                    && File.Exists(timerInfo.RecordingPath))
-                .OrderByDescending(i => i.EndDate)
-                .Skip(seriesTimer.KeepUpTo - 1)
-                .ToList();
+            DeleteExcessRecordings(seriesTimer, new SeriesFolder(seriesTimerId, seriesPath));
+        }
+    }
 
-            DeleteLibraryItemsForTimers(timersToDelete);
+    private void DeleteExcessRecordings(SeriesTimerInfo seriesTimer, SeriesFolder series)
+    {
+        var timersToDelete = _timerManager.GetAll()
+            .Where(timerInfo => timerInfo.Status == RecordingStatus.Completed
+                && !string.IsNullOrWhiteSpace(timerInfo.RecordingPath)
+                && string.Equals(timerInfo.SeriesTimerId, series.SeriesTimerId, StringComparison.OrdinalIgnoreCase)
+                && File.Exists(timerInfo.RecordingPath))
+            .OrderByDescending(i => i.EndDate)
+            .Skip(seriesTimer.KeepUpTo - 1)
+            .ToList();
 
-            if (_libraryManager.FindByPath(seriesPath, true) is not Folder librarySeries)
+        DeleteLibraryItemsForTimers(timersToDelete);
+
+        if (_libraryManager.FindByPath(series.SeriesPath, true) is not Folder librarySeries)
+        {
+            return;
+        }
+
+        var episodesToDelete = librarySeries.GetItemList(
+                new InternalItemsQuery
+                {
+                    OrderBy = [(ItemSortBy.DateCreated, SortOrder.Descending)],
+                    IsVirtualItem = false,
+                    IsFolder = false,
+                    Recursive = true,
+                    DtoOptions = new DtoOptions(true)
+                })
+            .Where(i => i.IsFileProtocol && File.Exists(i.Path))
+            .Skip(seriesTimer.KeepUpTo - 1);
+
+        DeleteEpisodes(episodesToDelete);
+    }
+
+    private void DeleteEpisodes(IEnumerable<BaseItem> episodesToDelete)
+    {
+        foreach (var item in episodesToDelete)
+        {
+            try
             {
-                return;
-            }
-
-            var episodesToDelete = librarySeries.GetItemList(
-                    new InternalItemsQuery
+                _libraryManager.DeleteItem(
+                    item,
+                    new DeleteOptions
                     {
-                        OrderBy = [(ItemSortBy.DateCreated, SortOrder.Descending)],
-                        IsVirtualItem = false,
-                        IsFolder = false,
-                        Recursive = true,
-                        DtoOptions = new DtoOptions(true)
-                    })
-                .Where(i => i.IsFileProtocol && File.Exists(i.Path))
-                .Skip(seriesTimer.KeepUpTo - 1);
-
-            foreach (var item in episodesToDelete)
+                        DeleteFileLocation = true
+                    },
+                    true);
+            }
+            catch (Exception ex)
             {
-                try
-                {
-                    _libraryManager.DeleteItem(
-                        item,
-                        new DeleteOptions
-                        {
-                            DeleteFileLocation = true
-                        },
-                        true);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error deleting item");
-                }
+                _logger.LogError(ex, "Error deleting item");
             }
         }
     }
@@ -768,16 +823,15 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         _timerManager.Delete(timer);
     }
 
-    private string EnsureFileUnique(string path, string timerId)
+    private string EnsureFileUnique(RecordingTarget target)
     {
+        var path = target.Path;
         var parent = Path.GetDirectoryName(path)!;
         var name = Path.GetFileNameWithoutExtension(path);
         var extension = Path.GetExtension(path);
 
         var index = 1;
-        while (File.Exists(path) || _activeRecordings.Any(i
-                   => string.Equals(i.Value.Path, path, StringComparison.OrdinalIgnoreCase)
-                      && !string.Equals(i.Value.Timer.Id, timerId, StringComparison.OrdinalIgnoreCase)))
+        while (File.Exists(path) || _activeRecordings.Any(i => IsRecordingToOtherTimerAtPath(i, new RecordingTarget(path, target.TimerId))))
         {
             name += " - " + index.ToString(CultureInfo.InvariantCulture);
 
@@ -788,16 +842,27 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
         return path;
     }
 
+    private static bool IsRecordingToOtherTimerAtPath(KeyValuePair<string, ActiveRecordingInfo> i, RecordingTarget target)
+    {
+        return string.Equals(i.Value.Path, target.Path, StringComparison.OrdinalIgnoreCase)
+                      && !string.Equals(i.Value.Timer.Id, target.TimerId, StringComparison.OrdinalIgnoreCase);
+    }
+
     private IRecorder GetRecorder(MediaSourceInfo mediaSource)
     {
-        if (mediaSource.RequiresLooping
-            || !(mediaSource.Container ?? string.Empty).EndsWith("ts", StringComparison.OrdinalIgnoreCase)
-            || (mediaSource.Protocol != MediaProtocol.File && mediaSource.Protocol != MediaProtocol.Http))
+        if (RequiresEncodedRecorder(mediaSource))
         {
             return new EncodedRecorder(_logger, _mediaEncoder, _config.ApplicationPaths, _config);
         }
 
         return new DirectRecorder(_logger, _httpClientFactory, _streamHelper);
+    }
+
+    private static bool RequiresEncodedRecorder(MediaSourceInfo mediaSource)
+    {
+        return mediaSource.RequiresLooping
+            || !(mediaSource.Container ?? string.Empty).EndsWith("ts", StringComparison.OrdinalIgnoreCase)
+            || (mediaSource.Protocol != MediaProtocol.File && mediaSource.Protocol != MediaProtocol.Http);
     }
 
     private async Task PostProcessRecording(string path)
@@ -835,4 +900,8 @@ public sealed class RecordingsManager : IRecordingsManager, IDisposable
             _logger.LogError(ex, "Error running recording post processor");
         }
     }
+
+    private readonly record struct RecordingTarget(string Path, string TimerId);
+
+    private readonly record struct SeriesFolder(string? SeriesTimerId, string SeriesPath);
 }

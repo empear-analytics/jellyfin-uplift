@@ -30,56 +30,7 @@ namespace Emby.Server.Implementations.Library.Resolvers
         {
             if (args.IsDirectory)
             {
-                // It's a playlist if the path is a directory with [playlist] in its name
-                var filename = Path.GetFileName(Path.TrimEndingDirectorySeparator(args.Path));
-                if (string.IsNullOrEmpty(filename))
-                {
-                    return null;
-                }
-
-                if (filename.Contains("[playlist]", StringComparison.OrdinalIgnoreCase))
-                {
-                    return new Playlist
-                    {
-                        Path = args.Path,
-                        Name = filename.Replace("[playlist]", string.Empty, StringComparison.OrdinalIgnoreCase).Trim(),
-                        OpenAccess = true
-                    };
-                }
-
-                // Anything directly inside the internal playlists folder is a playlist, even when its
-                // playlist.xml is missing: failing to resolve here makes the library scan treat the
-                // playlist as deleted from disk and remove it, taking its items with it.
-                if (args.Parent is PlaylistsFolder)
-                {
-                    return new Playlist
-                    {
-                        Path = args.Path,
-                        Name = filename,
-                        OpenAccess = true
-                    };
-                }
-
-                // It's a directory-based playlist if the directory contains a playlist file
-                IEnumerable<string> filePaths;
-                try
-                {
-                    filePaths = Directory.EnumerateFiles(args.Path, "*", new EnumerationOptions { IgnoreInaccessible = true });
-                }
-                catch (IOException)
-                {
-                    return null;
-                }
-
-                if (filePaths.Any(f => f.EndsWith(PlaylistXmlSaver.DefaultPlaylistFilename, StringComparison.OrdinalIgnoreCase)))
-                {
-                    return new Playlist
-                    {
-                        Path = args.Path,
-                        Name = filename,
-                        OpenAccess = true
-                    };
-                }
+                return ResolveDirectoryPlaylist(args);
             }
 
             // Check if this is a music playlist file
@@ -98,6 +49,62 @@ namespace Emby.Server.Implementations.Library.Resolvers
                         OpenAccess = true
                     };
                 }
+            }
+
+            return null;
+        }
+
+        private Playlist ResolveDirectoryPlaylist(ItemResolveArgs args)
+        {
+            // It's a playlist if the path is a directory with [playlist] in its name
+            var filename = Path.GetFileName(Path.TrimEndingDirectorySeparator(args.Path));
+            if (string.IsNullOrEmpty(filename))
+            {
+                return null;
+            }
+
+            if (filename.Contains("[playlist]", StringComparison.OrdinalIgnoreCase))
+            {
+                return new Playlist
+                {
+                    Path = args.Path,
+                    Name = filename.Replace("[playlist]", string.Empty, StringComparison.OrdinalIgnoreCase).Trim(),
+                    OpenAccess = true
+                };
+            }
+
+            // Anything directly inside the internal playlists folder is a playlist, even when its
+            // playlist.xml is missing: failing to resolve here makes the library scan treat the
+            // playlist as deleted from disk and remove it, taking its items with it.
+            if (args.Parent is PlaylistsFolder)
+            {
+                return new Playlist
+                {
+                    Path = args.Path,
+                    Name = filename,
+                    OpenAccess = true
+                };
+            }
+
+            // It's a directory-based playlist if the directory contains a playlist file
+            IEnumerable<string> filePaths;
+            try
+            {
+                filePaths = Directory.EnumerateFiles(args.Path, "*", new EnumerationOptions { IgnoreInaccessible = true });
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+
+            if (filePaths.Any(f => f.EndsWith(PlaylistXmlSaver.DefaultPlaylistFilename, StringComparison.OrdinalIgnoreCase)))
+            {
+                return new Playlist
+                {
+                    Path = args.Path,
+                    Name = filename,
+                    OpenAccess = true
+                };
             }
 
             return null;

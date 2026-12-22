@@ -421,11 +421,7 @@ namespace MediaBrowser.Controller.Session
                 return;
             }
 
-            var positionTicks = progressInfo.PositionTicks ?? 0;
-            if (positionTicks < 0)
-            {
-                positionTicks = 0;
-            }
+            var positionTicks = GetNonNegativePositionTicks(progressInfo);
 
             var newPositionTicks = positionTicks + ProgressIncrement;
             var item = progressInfo.Item;
@@ -447,6 +443,17 @@ namespace MediaBrowser.Controller.Session
             {
                 _logger.LogError(ex, "Error reporting playback progress");
             }
+        }
+
+        private static long GetNonNegativePositionTicks(PlaybackProgressInfo progressInfo)
+        {
+            var positionTicks = progressInfo.PositionTicks ?? 0;
+            if (positionTicks < 0)
+            {
+                positionTicks = 0;
+            }
+
+            return positionTicks;
         }
 
         /// <summary>

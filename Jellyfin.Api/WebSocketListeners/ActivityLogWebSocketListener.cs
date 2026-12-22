@@ -71,14 +71,19 @@ public class ActivityLogWebSocketListener : BasePeriodicWebSocketListener<Activi
     /// <param name="message">The message.</param>
     protected override void Start(WebSocketMessageInfo message)
     {
-        if (!message.Connection.AuthorizationInfo.IsApiKey
-            && (message.Connection.AuthorizationInfo.User is null
-                || !message.Connection.AuthorizationInfo.User.HasPermission(PermissionKind.IsAdministrator)))
+        if (IsNotAdministrator(message))
         {
             throw new AuthenticationException("Only admin users can retrieve the activity log.");
         }
 
         base.Start(message);
+    }
+
+    private static bool IsNotAdministrator(WebSocketMessageInfo message)
+    {
+        return !message.Connection.AuthorizationInfo.IsApiKey
+            && (message.Connection.AuthorizationInfo.User is null
+                || !message.Connection.AuthorizationInfo.User.HasPermission(PermissionKind.IsAdministrator));
     }
 
     private void OnEntryCreated(object? sender, GenericEventArgs<ActivityLogEntry> e)

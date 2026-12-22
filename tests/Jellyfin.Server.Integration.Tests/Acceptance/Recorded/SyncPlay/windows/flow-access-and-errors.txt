@@ -1,0 +1,365 @@
+-- as administrator
+POST /Users/New -> 200 OK [application/json]
+{
+  "Name": "Cy",
+  "ServerId": "<id1>",
+  "Id": "<id2>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+-- as nobody
+GET /SyncPlay/List -> 401 Unauthorized [-]
+(empty)
+POST /SyncPlay/New -> 401 Unauthorized [-]
+(empty)
+-- as Cy, in no group
+GET /SyncPlay/List -> 200 OK [application/json]
+[]
+POST /SyncPlay/Leave -> 403 Forbidden [-]
+(empty)
+POST /SyncPlay/Pause -> 403 Forbidden [-]
+(empty)
+POST /SyncPlay/SetNewQueue -> 403 Forbidden [-]
+(empty)
+POST /SyncPlay/Join -> 204 NoContent [-]
+(empty)
+  => Cy: SyncPlayGroupUpdate
+{
+  "Type": "GroupDoesNotExist",
+  "GroupId": "<id3>",
+  "Data": ""
+}
+GET /SyncPlay/<id4> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+-- as administrator
+POST /SyncPlay/New -> 200 OK [application/json]
+{
+  "GroupId": "<id5>",
+  "GroupName": "Members only",
+  "State": "Idle",
+  "Participants": [
+    "<admin>"
+  ],
+  "LastUpdatedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "GroupJoined",
+  "GroupId": "<id5>",
+  "Data": {
+    "GroupId": "<id5>",
+    "GroupName": "Members only",
+    "State": "Idle",
+    "Participants": [
+      "<admin>"
+    ],
+    "LastUpdatedAt": "<time>"
+  }
+}
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id5>",
+  "PlaylistItemId": "<id3>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Stop",
+  "EmittedAt": "<time>"
+}
+POST /SyncPlay/SetNewQueue -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "PlayQueue",
+  "GroupId": "<id5>",
+  "Data": {
+    "Reason": "NewPlaylist",
+    "LastUpdate": "<time>",
+    "Playlist": [
+      {
+        "ItemId": "<id6>",
+        "PlaylistItemId": "<id7>"
+      }
+    ],
+    "PlayingItemIndex": 0,
+    "StartPositionTicks": 0,
+    "IsPlaying": false,
+    "ShuffleMode": "Sorted",
+    "RepeatMode": "RepeatNone"
+  }
+}
+GET /Users/<id2> -> 200 OK [application/json]
+{
+  "Name": "Cy",
+  "ServerId": "<id1>",
+  "Id": "<id2>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "LastLoginDate": "<time>",
+  "LastActivityDate": "<time>",
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": true,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "CreateAndJoinGroups"
+  }
+}
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+-- as Cy, who may join groups but sees no library
+POST /SyncPlay/New -> 403 Forbidden [-]
+(empty)
+GET /SyncPlay/List -> 200 OK [application/json]
+[]
+GET /SyncPlay/<id5> -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /SyncPlay/Join -> 204 NoContent [-]
+(empty)
+  => Cy: SyncPlayGroupUpdate
+{
+  "Type": "LibraryAccessDenied",
+  "GroupId": "<id5>",
+  "Data": ""
+}
+-- as administrator
+GET /Users/<id2> -> 200 OK [application/json]
+{
+  "Name": "Cy",
+  "ServerId": "<id1>",
+  "Id": "<id2>",
+  "HasPassword": true,
+  "HasConfiguredPassword": true,
+  "HasConfiguredEasyPassword": false,
+  "EnableAutoLogin": false,
+  "LastLoginDate": "<time>",
+  "LastActivityDate": "<time>",
+  "Configuration": {
+    "PlayDefaultAudioTrack": true,
+    "PreferAudioDescription": false,
+    "SubtitleLanguagePreference": "",
+    "DisplayMissingEpisodes": false,
+    "GroupedFolders": [],
+    "SubtitleMode": "Default",
+    "DisplayCollectionsView": false,
+    "EnableLocalPassword": false,
+    "OrderedViews": [],
+    "LatestItemsExcludes": [],
+    "MyMediaExcludes": [],
+    "HidePlayedInLatest": true,
+    "RememberAudioSelections": true,
+    "RememberSubtitleSelections": true,
+    "EnableNextEpisodeAutoPlay": true,
+    "CastReceiverId": "F007D354"
+  },
+  "Policy": {
+    "IsAdministrator": false,
+    "IsHidden": true,
+    "EnableCollectionManagement": false,
+    "EnableSubtitleManagement": false,
+    "EnableLyricManagement": false,
+    "IsDisabled": false,
+    "BlockedTags": [],
+    "AllowedTags": [],
+    "EnableUserPreferenceAccess": true,
+    "AccessSchedules": [],
+    "BlockUnratedItems": [],
+    "EnableRemoteControlOfOtherUsers": false,
+    "EnableSharedDeviceControl": true,
+    "EnableRemoteAccess": true,
+    "EnableLiveTvManagement": false,
+    "EnableLiveTvAccess": true,
+    "EnableMediaPlayback": true,
+    "EnableAudioPlaybackTranscoding": true,
+    "EnableVideoPlaybackTranscoding": true,
+    "EnablePlaybackRemuxing": true,
+    "ForceRemoteSourceTranscoding": false,
+    "EnableContentDeletion": false,
+    "EnableContentDeletionFromFolders": [],
+    "EnableContentDownloading": true,
+    "EnableSyncTranscoding": true,
+    "EnableMediaConversion": true,
+    "EnabledDevices": [],
+    "EnableAllDevices": true,
+    "EnabledChannels": [],
+    "EnableAllChannels": true,
+    "EnabledFolders": [],
+    "EnableAllFolders": false,
+    "InvalidLoginAttemptCount": 0,
+    "LoginAttemptsBeforeLockout": -1,
+    "MaxActiveSessions": 0,
+    "EnablePublicSharing": true,
+    "BlockedMediaFolders": [],
+    "BlockedChannels": [],
+    "RemoteClientBitrateLimit": 0,
+    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+    "SyncPlayAccess": "JoinGroups"
+  }
+}
+POST /Users/<id2>/Policy -> 204 NoContent [-]
+(empty)
+-- as Cy, who may not use SyncPlay
+GET /SyncPlay/List -> 403 Forbidden [-]
+(empty)
+POST /SyncPlay/Join -> 403 Forbidden [-]
+(empty)
+-- as administrator
+POST /SyncPlay/Leave -> 204 NoContent [-]
+(empty)
+  => admin: SyncPlayCommand
+{
+  "GroupId": "<id5>",
+  "PlaylistItemId": "<id7>",
+  "When": "<time>",
+  "PositionTicks": 0,
+  "Command": "Unpause",
+  "EmittedAt": "<time>"
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "StateUpdate",
+  "GroupId": "<id5>",
+  "Data": {
+    "State": "Playing",
+    "Reason": "Unpause"
+  }
+}
+  => admin: SyncPlayGroupUpdate
+{
+  "Type": "GroupLeft",
+  "GroupId": "<id5>",
+  "Data": "<id8>"
+}
+GET /SyncPlay/List -> 200 OK [application/json]
+[]

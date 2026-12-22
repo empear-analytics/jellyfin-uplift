@@ -48,51 +48,80 @@ namespace MediaBrowser.Controller.IO
 
             var dict = new Dictionary<string, FileSystemMetadata>(StringComparer.OrdinalIgnoreCase);
 
+            var shortcutContext = new ShortcutContext(fileSystem, appHost, logger, args, dict);
+
+            var scan = new EntryScan(directoryService, flattenFolderDepth, resolveShortcuts);
+
             foreach (var entry in entries)
             {
-                var isDirectory = entry.IsDirectory;
-
-                var fullName = entry.FullName;
-
-                if (resolveShortcuts && fileSystem.IsShortcut(fullName))
-                {
-                    try
-                    {
-                        var newPath = appHost.ExpandVirtualPath(fileSystem.ResolveShortcut(fullName));
-
-                        if (string.IsNullOrEmpty(newPath))
-                        {
-                            // invalid shortcut - could be old or target could just be unavailable
-                            logger.LogWarning("Encountered invalid shortcut: {Path}", fullName);
-                            continue;
-                        }
-
-                        // Don't check if it exists here because that could return false for network shares.
-                        var data = fileSystem.GetDirectoryInfo(newPath);
-
-                        // add to our physical locations
-                        args.AddAdditionalLocation(newPath);
-
-                        dict[newPath] = data;
-                    }
-                    catch (Exception ex)
-                    {
-                        logger.LogError(ex, "Error resolving shortcut from {Path}", fullName);
-                    }
-                }
-                else if (flattenFolderDepth > 0 && isDirectory)
-                {
-                    foreach (var child in GetFilteredFileSystemEntries(directoryService, fullName, fileSystem, appHost, logger, args, flattenFolderDepth: flattenFolderDepth - 1, resolveShortcuts: resolveShortcuts))
-                    {
-                        dict[child.FullName] = child;
-                    }
-                }
-                else
-                {
-                    dict[fullName] = entry;
-                }
+                AddFilteredEntry(entry, shortcutContext, scan);
             }
 
+            return ToEntryArray(dict);
+        }
+
+        private static void AddFilteredEntry(FileSystemMetadata entry, ShortcutContext context, EntryScan scan)
+        {
+            var isDirectory = entry.IsDirectory;
+
+            var fullName = entry.FullName;
+
+            if (scan.ResolveShortcuts && context.FileSystem.IsShortcut(fullName))
+            {
+                if (ResolveShortcut(context, fullName))
+                {
+                    return;
+                }
+            }
+            else if (scan.FlattenFolderDepth > 0 && isDirectory)
+            {
+                AddFlattenedEntries(context, scan, fullName);
+            }
+            else
+            {
+                context.Dict[fullName] = entry;
+            }
+        }
+
+        private static void AddFlattenedEntries(ShortcutContext context, EntryScan scan, string fullName)
+        {
+            foreach (var child in GetFilteredFileSystemEntries(scan.DirectoryService, fullName, context.FileSystem, context.AppHost, context.Logger, context.Args, flattenFolderDepth: scan.FlattenFolderDepth - 1, resolveShortcuts: scan.ResolveShortcuts))
+            {
+                context.Dict[child.FullName] = child;
+            }
+        }
+
+        private static bool ResolveShortcut(ShortcutContext context, string fullName)
+        {
+            try
+            {
+                var newPath = context.AppHost.ExpandVirtualPath(context.FileSystem.ResolveShortcut(fullName));
+
+                if (string.IsNullOrEmpty(newPath))
+                {
+                    // invalid shortcut - could be old or target could just be unavailable
+                    context.Logger.LogWarning("Encountered invalid shortcut: {Path}", fullName);
+                    return true;
+                }
+
+                // Don't check if it exists here because that could return false for network shares.
+                var data = context.FileSystem.GetDirectoryInfo(newPath);
+
+                // add to our physical locations
+                context.Args.AddAdditionalLocation(newPath);
+
+                context.Dict[newPath] = data;
+            }
+            catch (Exception ex)
+            {
+                context.Logger.LogError(ex, "Error resolving shortcut from {Path}", fullName);
+            }
+
+            return false;
+        }
+
+        private static FileSystemMetadata[] ToEntryArray(Dictionary<string, FileSystemMetadata> dict)
+        {
             var returnResult = new FileSystemMetadata[dict.Count];
             var index = 0;
             var values = dict.Values;
@@ -104,5 +133,9 @@ namespace MediaBrowser.Controller.IO
 
             return returnResult;
         }
+
+        private readonly record struct ShortcutContext(IFileSystem FileSystem, IServerApplicationHost AppHost, ILogger Logger, ItemResolveArgs Args, Dictionary<string, FileSystemMetadata> Dict);
+
+        private readonly record struct EntryScan(IDirectoryService DirectoryService, int FlattenFolderDepth, bool ResolveShortcuts);
     }
 }

@@ -1,0 +1,76 @@
+-- movies grouped False, shows grouped False
+movies: Saga One, Saga Two, Solo Film
+shows: Grouped Show, Lone Show
+movies asking to collapse: Saga, Solo Film
+only movies: Saga One, Saga Two, Solo Film
+-- movies grouped True, shows grouped False
+movies: Saga, Solo Film
+shows: Grouped Show, Lone Show
+movies asking to collapse: Saga, Solo Film
+only movies: Saga, Solo Film
+-- movies grouped False, shows grouped True
+movies: Saga One, Saga Two, Solo Film
+shows: Lone Show, Saga
+movies asking to collapse: Saga One, Saga Two, Solo Film
+only movies: Saga One, Saga Two, Solo Film
+-- movies grouped True, shows grouped True
+movies: Saga, Solo Film
+shows: Lone Show, Saga
+movies asking to collapse: Saga, Solo Film
+only movies: Saga, Solo Film
+-- filters and sort orders, with both grouped
+isFavorite=false: Saga One, Saga Two, Solo Film
+filters=IsFavoriteOrLikes: 
+filters=Likes: 
+isPlayed=false: Saga One, Saga Two, Solo Film
+filters=IsResumable: 
+filters=IsNotFolder: Saga One, Saga Two, Solo Film
+hasImdbId=false: Saga One, Saga Two, Solo Film
+hasOfficialRating=true: Saga One, Saga Two
+hasOverview=false: Saga One, Saga Two
+hasParentalRating=true: Saga One, Saga Two, Solo Film
+hasSpecialFeature=false: Saga One, Saga Two, Solo Film
+hasSubtitles=false: Saga One, Saga Two, Solo Film
+hasThemeSong=false: Saga One, Saga Two, Solo Film
+hasThemeVideo=false: Saga One, Saga Two, Solo Film
+hasTmdbId=false: Saga One, Saga Two, Solo Film
+hasTrailer=false: Saga One, Saga Two, Solo Film
+imageTypes=Primary: 
+is3D=false: Saga One, Saga Two, Solo Film
+is4K=false: 
+isHd=false: 
+isLocked=false: Saga One, Saga Two, Solo Film
+isPlaceHolder=false: Saga One, Saga Two, Solo Film
+personIds=<id1>: Saga One
+person=Sam%20Saga: Saga One
+ids=<id2>,<id3>: Saga One, Saga Two
+studioIds=<id4>: Saga One, Saga Two
+videoTypes=VideoFile: Saga One, Saga Two, Solo Film
+years=2001,2002: Saga One, Saga Two
+tags=saga: Saga One, Saga Two
+officialRatings=PG: Saga One, Saga Two
+minIndexNumber=1: Saga, Solo Film
+genres=Drama: Solo Film
+sortBy=CommunityRating: Saga One, Saga Two, Solo Film
+sortBy=CriticRating: Saga One, Saga Two, Solo Film
+sortBy=Runtime: Saga One, Saga Two, Solo Film
+sortBy=SortName: Saga, Solo Film
+-- counts of children
+Grouped Show: children 1, items 2
+Grouping Movies: children 3, items -
+Grouping Shows: children 2, items -
+Saga: children 3, items 4
+-- marking played and unplayed
+at first: played ; Grouped Show unplayed (2 left), Grouping Movies unplayed (- left), Saga unplayed (4 left)
+Grouped Show marked played: 200
+  then: played Grouped Show S01E01, Grouped Show S01E02; Grouped Show played (0 left), Grouping Movies unplayed (- left), Saga unplayed (2 left)
+Grouped Show marked unplayed: 200
+  then: played ; Grouped Show unplayed (2 left), Grouping Movies unplayed (- left), Saga unplayed (4 left)
+the Saga collection marked played: 200
+  then: played Grouped Show S01E01, Grouped Show S01E02, Saga One, Saga Two; Grouped Show played (0 left), Grouping Movies unplayed (- left), Saga played (0 left)
+the Saga collection marked unplayed: 200
+  then: played ; Grouped Show unplayed (2 left), Grouping Movies unplayed (- left), Saga unplayed (4 left)
+the movie library marked played: 200
+  then: played Saga One, Saga Two, Solo Film; Grouped Show unplayed (2 left), Grouping Movies unplayed (- left), Saga unplayed (2 left)
+the movie library marked unplayed: 200
+  then: played ; Grouped Show unplayed (2 left), Grouping Movies unplayed (- left), Saga unplayed (4 left)

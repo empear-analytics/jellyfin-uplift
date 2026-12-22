@@ -80,51 +80,52 @@ public class EnvironmentController : BaseJellyfinApiController
     {
         if (validatePathDto.IsFile.HasValue)
         {
-            if (validatePathDto.IsFile.Value)
-            {
-                if (!System.IO.File.Exists(validatePathDto.Path))
-                {
-                    return NotFound();
-                }
-            }
-            else
-            {
-                if (!Directory.Exists(validatePathDto.Path))
-                {
-                    return NotFound();
-                }
-            }
-        }
-        else
-        {
-            if (!System.IO.File.Exists(validatePathDto.Path) && !Directory.Exists(validatePathDto.Path))
+            if (!(validatePathDto.IsFile.Value ? System.IO.File.Exists(validatePathDto.Path) : Directory.Exists(validatePathDto.Path)))
             {
                 return NotFound();
             }
-
-            if (validatePathDto.ValidateWritable)
-            {
-                if (validatePathDto.Path is null)
-                {
-                    throw new ResourceNotFoundException(nameof(validatePathDto.Path));
-                }
-
-                var file = Path.Combine(validatePathDto.Path, Guid.NewGuid().ToString());
-                try
-                {
-                    System.IO.File.WriteAllText(file, string.Empty);
-                }
-                finally
-                {
-                    if (System.IO.File.Exists(file))
-                    {
-                        System.IO.File.Delete(file);
-                    }
-                }
-            }
+        }
+        else if (IsMissingOrUnwritablePath(validatePathDto))
+        {
+            return NotFound();
         }
 
         return NoContent();
+    }
+
+    private static bool IsMissingOrUnwritablePath(ValidatePathDto validatePathDto)
+    {
+        if (!System.IO.File.Exists(validatePathDto.Path) && !Directory.Exists(validatePathDto.Path))
+        {
+            return true;
+        }
+
+        CheckPathWritable(validatePathDto);
+        return false;
+    }
+
+    private static void CheckPathWritable(ValidatePathDto validatePathDto)
+    {
+        if (validatePathDto.ValidateWritable)
+        {
+            if (validatePathDto.Path is null)
+            {
+                throw new ResourceNotFoundException(nameof(validatePathDto.Path));
+            }
+
+            var file = Path.Combine(validatePathDto.Path, Guid.NewGuid().ToString());
+            try
+            {
+                System.IO.File.WriteAllText(file, string.Empty);
+            }
+            finally
+            {
+                if (System.IO.File.Exists(file))
+                {
+                    System.IO.File.Delete(file);
+                }
+            }
+        }
     }
 
     /// <summary>

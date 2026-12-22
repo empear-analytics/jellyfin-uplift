@@ -1,0 +1,49 @@
+-- after the scan
+Alpha: Movie, extra none, owner none, primary none
+Bravo: Movie, extra none, owner none, primary none
+Charlie: Movie, extra none, owner none, primary none
+Delta: Movie, extra none, owner none, primary none
+Echo: Movie, extra none, owner none, primary none
+Echo-trailer: Trailer, extra Trailer, owner Echo, primary none
+Twice Plain: Movie, extra none, owner none, primary none
+Twice Trailer: Movie, extra none, owner none, primary none
+Twice Trailer-trailer: Trailer, extra Trailer, owner Twice Trailer, primary none
+not stored: Stray-trailer, Twice Plain (newer copy), Twice Trailer (newer copy)
+-- as an older server left it
+Alpha: Movie, extra none, owner none, primary none
+Bravo: Movie, extra none, owner Alpha, primary none
+Charlie: Movie, extra none, owner none, primary none
+Delta: Movie, extra none, owner none, primary none
+Echo: Movie, extra none, owner an item that no longer exists, primary none
+Echo-trailer: Trailer, extra Trailer, owner an item that no longer exists, primary none
+Stray-trailer: Trailer, extra Trailer, owner an item that no longer exists, primary none
+Twice Plain: Movie, extra none, owner none, primary none
+Twice Plain (newer copy): Movie, extra none, owner none, primary none
+Twice Trailer: Movie, extra none, owner none, primary none
+Twice Trailer (newer copy): Movie, extra none, owner none, primary none
+Twice Trailer-trailer: Trailer, extra Trailer, owner Twice Trailer, primary none
+not stored: nothing
+-- after the migration
+Alpha: Movie, extra none, owner none, primary none
+Bravo: Movie, extra none, owner none, primary none
+Charlie: Movie, extra none, owner none, primary Delta
+Delta: Movie, extra none, owner none, primary none
+Echo: Movie, extra none, owner none, primary none
+Echo-trailer: Trailer, extra Trailer, owner Echo, primary none
+Stray-trailer: Trailer, extra Trailer, owner none, primary none
+Twice Plain (newer copy): Movie, extra none, owner none, primary none
+Twice Trailer: Movie, extra none, owner none, primary none
+Twice Trailer-trailer: Trailer, extra Trailer, owner Twice Trailer, primary none
+not stored: Twice Plain, Twice Trailer (newer copy)
+-- after the migration is run again
+Alpha: Movie, extra none, owner none, primary none
+Bravo: Movie, extra none, owner none, primary none
+Charlie: Movie, extra none, owner none, primary Delta
+Delta: Movie, extra none, owner none, primary none
+Echo: Movie, extra none, owner none, primary none
+Echo-trailer: Trailer, extra Trailer, owner Echo, primary none
+Stray-trailer: Trailer, extra Trailer, owner none, primary none
+Twice Plain (newer copy): Movie, extra none, owner none, primary none
+Twice Trailer: Movie, extra none, owner none, primary none
+Twice Trailer-trailer: Trailer, extra Trailer, owner Twice Trailer, primary none
+not stored: Twice Plain, Twice Trailer (newer copy)

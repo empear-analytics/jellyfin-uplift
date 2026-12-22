@@ -1,10 +1,6 @@
 using System;
 using System.Buffers;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -13,58 +9,9 @@ namespace Jellyfin.Extensions
     /// <summary>
     /// Extension methods for the <see cref="Stream"/> class.
     /// </summary>
-    public static class StreamExtensions
+    public static partial class StreamExtensions
     {
         private const int StreamComparisonBufferSize = 81920;
-
-        /// <summary>
-        /// Reads all lines in the <see cref="Stream" />.
-        /// </summary>
-        /// <param name="stream">The <see cref="Stream" /> to read from.</param>
-        /// <returns>All lines in the stream.</returns>
-        public static string[] ReadAllLines(this Stream stream)
-            => ReadAllLines(stream, Encoding.UTF8);
-
-        /// <summary>
-        /// Reads all lines in the <see cref="Stream" />.
-        /// </summary>
-        /// <param name="stream">The <see cref="Stream" /> to read from.</param>
-        /// <param name="encoding">The character encoding to use.</param>
-        /// <returns>All lines in the stream.</returns>
-        public static string[] ReadAllLines(this Stream stream, Encoding encoding)
-        {
-            using StreamReader reader = new StreamReader(stream, encoding);
-            return ReadAllLines(reader).ToArray();
-        }
-
-        /// <summary>
-        /// Reads all lines in the <see cref="TextReader" />.
-        /// </summary>
-        /// <param name="reader">The <see cref="TextReader" /> to read from.</param>
-        /// <returns>All lines in the stream.</returns>
-        public static IEnumerable<string> ReadAllLines(this TextReader reader)
-        {
-            string? line;
-            while ((line = reader.ReadLine()) is not null)
-            {
-                yield return line;
-            }
-        }
-
-        /// <summary>
-        /// Reads all lines in the <see cref="TextReader" />.
-        /// </summary>
-        /// <param name="reader">The <see cref="TextReader" /> to read from.</param>
-        /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-        /// <returns>All lines in the stream.</returns>
-        public static async IAsyncEnumerable<string> ReadAllLinesAsync(this TextReader reader, [EnumeratorCancellation] CancellationToken cancellationToken = default)
-        {
-            string? line;
-            while ((line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false)) is not null)
-            {
-                yield return line;
-            }
-        }
 
         /// <summary>
         /// Determines whether a stream is identical to a file on disk.
@@ -133,24 +80,17 @@ namespace Jellyfin.Extensions
                 return true;
             }
 
-            if (a.CanSeek is var aCanSeek && aCanSeek)
-            {
-                a.Position = 0;
-            }
+            var aCanSeek = RewindIfSeekable(a);
+            var bCanSeek = RewindIfSeekable(b);
 
-            if (b.CanSeek is var bCanSeek && bCanSeek)
-            {
-                b.Position = 0;
-            }
-
-            if (aCanSeek && bCanSeek && b.Length != a.Length)
+            if (AreSeekableWithDifferentLengths(aCanSeek, bCanSeek, a, b))
             {
                 return false;
             }
 
             // MemoryStreams only unlock a fast path if their underlying buffer is exposed via TryGetBuffer.
-            var segmentA = a is MemoryStream streamA && streamA.TryGetBuffer(out var bufA) ? bufA : default;
-            var segmentB = b is MemoryStream streamB && streamB.TryGetBuffer(out var bufB) ? bufB : default;
+            var segmentA = GetExposedBuffer(a);
+            var segmentB = GetExposedBuffer(b);
 
             // Fast path A: both streams expose buffers, compare segments directly
             if (segmentA.Array is not null && segmentB.Array is not null)
@@ -166,70 +106,101 @@ namespace Jellyfin.Extensions
 
             if (segmentA.Array is not null) // either a was non-null, or b was non-null and was swapped there
             {
-                // Fast path B: only one stream exposed a buffer, compare against the other chunk-by-chunk
-                var bufferB = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
-                try
-                {
-                    var memoryB = bufferB.AsMemory();
-                    int offset = 0;
-                    int bytesRead;
-                    while ((bytesRead = await b.ReadAtLeastAsync(memoryB, memoryB.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false)) > 0)
-                    {
-                        if (offset + bytesRead > segmentA.Count || !segmentA.AsSpan(offset, bytesRead).SequenceEqual(memoryB.Span[..bytesRead]))
-                        {
-                            return false;
-                        }
-
-                        offset += bytesRead;
-                    }
-
-                    return offset == segmentA.Count;
-                }
-                finally
-                {
-                    ArrayPool<byte>.Shared.Return(bufferB);
-                }
+                return await IsStreamIdenticalToBufferAsync(segmentA, b, cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                var bufferA = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
-                var bufferB = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
-                try
+                return await IsStreamIdenticalByChunksAsync(a, b, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        private static bool RewindIfSeekable(Stream stream)
+        {
+            var canSeek = stream.CanSeek;
+            if (canSeek)
+            {
+                stream.Position = 0;
+            }
+
+            return canSeek;
+        }
+
+        private static bool AreSeekableWithDifferentLengths(bool aCanSeek, bool bCanSeek, Stream a, Stream b)
+        {
+            return aCanSeek && bCanSeek && b.Length != a.Length;
+        }
+
+        private static ArraySegment<byte> GetExposedBuffer(Stream stream)
+        {
+            return stream is MemoryStream memoryStream && memoryStream.TryGetBuffer(out var buffer) ? buffer : default;
+        }
+
+        private static async Task<bool> IsStreamIdenticalToBufferAsync(ArraySegment<byte> segmentA, Stream b, CancellationToken cancellationToken)
+        {
+            // Fast path B: only one stream exposed a buffer, compare against the other chunk-by-chunk
+            var bufferB = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
+            try
+            {
+                var memoryB = bufferB.AsMemory();
+                int offset = 0;
+                int bytesRead;
+                while ((bytesRead = await b.ReadAtLeastAsync(memoryB, memoryB.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false)) > 0)
                 {
-                    var memoryA = bufferA.AsMemory();
-                    var memoryB = bufferB.AsMemory();
-                    while (true)
+                    if (offset + bytesRead > segmentA.Count || !segmentA.AsSpan(offset, bytesRead).SequenceEqual(memoryB.Span[..bytesRead]))
                     {
-                        cancellationToken.ThrowIfCancellationRequested();
+                        return false;
+                    }
 
-                        var taskA = a.ReadAtLeastAsync(memoryA, memoryA.Length, throwOnEndOfStream: false, cancellationToken).AsTask();
-                        var taskB = b.ReadAtLeastAsync(memoryB, memoryB.Length, throwOnEndOfStream: false, cancellationToken).AsTask();
-                        await Task.WhenAll(taskA, taskB).ConfigureAwait(false);
+                    offset += bytesRead;
+                }
 
-                        var bytesReadA = await taskA.ConfigureAwait(false);
-                        var bytesReadB = await taskB.ConfigureAwait(false);
+                return offset == segmentA.Count;
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(bufferB);
+            }
+        }
 
-                        if (bytesReadA != bytesReadB)
-                        {
-                            return false;
-                        }
+        private static async Task<bool> IsStreamIdenticalByChunksAsync(Stream a, Stream b, CancellationToken cancellationToken)
+        {
+            var bufferA = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
+            var bufferB = ArrayPool<byte>.Shared.Rent(StreamComparisonBufferSize);
+            try
+            {
+                var memoryA = bufferA.AsMemory();
+                var memoryB = bufferB.AsMemory();
+                while (true)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                        if (bytesReadA == 0)
-                        {
-                            return true;
-                        }
+                    var taskA = a.ReadAtLeastAsync(memoryA, memoryA.Length, throwOnEndOfStream: false, cancellationToken).AsTask();
+                    var taskB = b.ReadAtLeastAsync(memoryB, memoryB.Length, throwOnEndOfStream: false, cancellationToken).AsTask();
+                    await Task.WhenAll(taskA, taskB).ConfigureAwait(false);
 
-                        if (!memoryA.Span[..bytesReadA].SequenceEqual(memoryB.Span[..bytesReadB]))
-                        {
-                            return false;
-                        }
+                    var bytesReadA = await taskA.ConfigureAwait(false);
+                    var bytesReadB = await taskB.ConfigureAwait(false);
+
+                    if (bytesReadA != bytesReadB)
+                    {
+                        return false;
+                    }
+
+                    if (bytesReadA == 0)
+                    {
+                        return true;
+                    }
+
+                    if (!memoryA.Span[..bytesReadA].SequenceEqual(memoryB.Span[..bytesReadB]))
+                    {
+                        return false;
                     }
                 }
-                finally
-                {
-                    ArrayPool<byte>.Shared.Return(bufferA);
-                    ArrayPool<byte>.Shared.Return(bufferB);
-                }
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(bufferA);
+                ArrayPool<byte>.Shared.Return(bufferB);
             }
         }
     }

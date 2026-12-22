@@ -1,0 +1,7 @@
+GET /Items/Filters -> 200 OK [application/json]
+{
+  "Genres": [],
+  "Tags": [],
+  "OfficialRatings": [],
+  "Years": []
+}

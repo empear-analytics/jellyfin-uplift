@@ -166,3 +166,22 @@ a recipe S split or by a helper extraction.
 | `Trickplay/TrickplayManager.Movement.cs` | new | 10.00 |
 | `Trickplay/TrickplayManager.Predicates.cs` | new | 10.00 |
 | `Trickplay/TrickplayManager.Refresh.cs` | new | 10.00 |
+
+## Merge with master (2026-12-22)
+
+Master took the server-scope batches (#26 to #45) after this branch was cut, and 20 files in this lane conflicted:
+`ActivityManager`, `LyricDownloadFailureLogger`, `SubtitleDownloadFailureLogger`, `ServiceCollectionExtensions`,
+`BackupService`, `BaseItemMapper` (three files), `ItemCountBuilder`, `ItemCountService`, `ItemPersistenceService`,
+`NextUpService` (three files), `PeopleRepository`, `MediaSegmentManager`, `AuthorizationContext`, `StorageHelper`,
+`TrickplayManager` and `UserManager`. In each of them master already carries a tested refactoring, so master's version
+was kept and this branch's version of those files was dropped, together with the partial files this branch had added
+for the same classes (`ActivityManager.Filters`, `ItemPersistenceService.Links/Storage/Versions`,
+`NextUpService.Lookups/ResultParts`, `MediaSegmentManager.Providers`, `TrickplayManager.Discovery/Movement/Predicates/Refresh`),
+which would have declared the same members twice.
+
+What this PR now changes against master is the `BaseItemRepository` family (`TranslateQuery` and its split-off filter
+files) and `OrderMapper`. Master has not touched those files since the branch point, so the golden SQL result above
+applies unchanged. The per-file figures and the "please look at" items for the dropped files no longer apply to this PR.
+After the merge: `dotnet build Jellyfin.sln` 0 errors, `Jellyfin.Server.Implementations.Tests` 1102 passed, 17 skipped;
+nothing under `tests/` differs from master.
+

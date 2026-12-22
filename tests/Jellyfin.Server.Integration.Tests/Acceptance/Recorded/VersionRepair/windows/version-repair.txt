@@ -1,0 +1,61 @@
+== after the scan
+Film (2000)/Film (2000) - 1080p.mkv: Movie "Film (2000)", owner -, primary -, mixed folder False, linked versions [Film (2000)/Film (2000) - 720p.mkv], parts []
+Film (2000)/Film (2000) - 720p.mkv: Movie "Film", owner Film (2000)/Film (2000) - 1080p.mkv, primary Film (2000)/Film (2000) - 1080p.mkv, mixed folder False, linked versions [], parts []
+Stacked (2001)/Stacked (2001) - part1.mkv: Movie "Stacked (2001)", owner -, primary -, mixed folder False, linked versions [], parts [Stacked (2001)/Stacked (2001) - part2.mkv, Stacked (2001)/Stacked (2001) - part3.mkv]
+Stacked (2001)/Stacked (2001) - part2.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, mixed folder False, linked versions [], parts []
+Stacked (2001)/Stacked (2001) - part3.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, mixed folder False, linked versions [], parts []
+Merged A (2003)/Merged A (2003).mkv: Movie "Merged A (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+Merged B (2003)/Merged B (2003).mkv: Movie "Merged B (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+-- the other version's and the second part's items removed, their files kept; both movies refreshed
+== removed
+Film (2000)/Film (2000) - 1080p.mkv: Movie "Film (2000)", owner -, primary -, mixed folder False, linked versions [], parts []
+Film (2000)/Film (2000) - 720p.mkv: no item
+Stacked (2001)/Stacked (2001) - part1.mkv: Movie "Stacked (2001)", owner -, primary -, mixed folder False, linked versions [], parts [Stacked (2001)/Stacked (2001) - part2.mkv, Stacked (2001)/Stacked (2001) - part3.mkv]
+Stacked (2001)/Stacked (2001) - part2.mkv: no item
+Stacked (2001)/Stacked (2001) - part3.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, mixed folder False, linked versions [], parts []
+Merged A (2003)/Merged A (2003).mkv: Movie "Merged A (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+Merged B (2003)/Merged B (2003).mkv: Movie "Merged B (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+== after the refreshes
+Film (2000)/Film (2000) - 1080p.mkv: Movie "Film (2000)", owner -, primary -, mixed folder False, linked versions [Film (2000)/Film (2000) - 720p.mkv], parts []
+Film (2000)/Film (2000) - 720p.mkv: Movie "Film", owner Film (2000)/Film (2000) - 1080p.mkv, primary Film (2000)/Film (2000) - 1080p.mkv, mixed folder False, linked versions [], parts []
+Stacked (2001)/Stacked (2001) - part1.mkv: Movie "Stacked (2001)", owner -, primary -, mixed folder False, linked versions [], parts [Stacked (2001)/Stacked (2001) - part2.mkv, Stacked (2001)/Stacked (2001) - part3.mkv]
+Stacked (2001)/Stacked (2001) - part2.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, mixed folder False, linked versions [], parts []
+Stacked (2001)/Stacked (2001) - part3.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, mixed folder False, linked versions [], parts []
+Merged A (2003)/Merged A (2003).mkv: Movie "Merged A (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+Merged B (2003)/Merged B (2003).mkv: Movie "Merged B (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+-- the other version marked as being in a folder with other movies; the film refreshed
+== marked
+Film (2000)/Film (2000) - 1080p.mkv: Movie "Film (2000)", owner -, primary -, mixed folder False, linked versions [Film (2000)/Film (2000) - 720p.mkv], parts []
+Film (2000)/Film (2000) - 720p.mkv: Movie "Film", owner Film (2000)/Film (2000) - 1080p.mkv, primary Film (2000)/Film (2000) - 1080p.mkv, mixed folder True, linked versions [], parts []
+Stacked (2001)/Stacked (2001) - part1.mkv: Movie "Stacked (2001)", owner -, primary -, mixed folder False, linked versions [], parts [Stacked (2001)/Stacked (2001) - part2.mkv, Stacked (2001)/Stacked (2001) - part3.mkv]
+Stacked (2001)/Stacked (2001) - part2.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, mixed folder False, linked versions [], parts []
+Stacked (2001)/Stacked (2001) - part3.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, mixed folder False, linked versions [], parts []
+Merged A (2003)/Merged A (2003).mkv: Movie "Merged A (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+Merged B (2003)/Merged B (2003).mkv: Movie "Merged B (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+== after the refresh
+Film (2000)/Film (2000) - 1080p.mkv: Movie "Film (2000)", owner -, primary -, mixed folder False, linked versions [Film (2000)/Film (2000) - 720p.mkv], parts []
+Film (2000)/Film (2000) - 720p.mkv: Movie "Film", owner Film (2000)/Film (2000) - 1080p.mkv, primary Film (2000)/Film (2000) - 1080p.mkv, mixed folder False, linked versions [], parts []
+Stacked (2001)/Stacked (2001) - part1.mkv: Movie "Stacked (2001)", owner -, primary -, mixed folder False, linked versions [], parts [Stacked (2001)/Stacked (2001) - part2.mkv, Stacked (2001)/Stacked (2001) - part3.mkv]
+Stacked (2001)/Stacked (2001) - part2.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, mixed folder False, linked versions [], parts []
+Stacked (2001)/Stacked (2001) - part3.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, mixed folder False, linked versions [], parts []
+Merged A (2003)/Merged A (2003).mkv: Movie "Merged A (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+Merged B (2003)/Merged B (2003).mkv: Movie "Merged B (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+-- the third part's file deleted; the stacked movie renamed and refreshed, without a scan
+== after the refresh
+Film (2000)/Film (2000) - 1080p.mkv: Movie "Film (2000)", owner -, primary -, mixed folder False, linked versions [Film (2000)/Film (2000) - 720p.mkv], parts []
+Film (2000)/Film (2000) - 720p.mkv: Movie "Film", owner Film (2000)/Film (2000) - 1080p.mkv, primary Film (2000)/Film (2000) - 1080p.mkv, mixed folder False, linked versions [], parts []
+Stacked (2001)/Stacked (2001) - part1.mkv: Movie "Renamed Stack", owner -, primary -, mixed folder False, linked versions [], parts [Stacked (2001)/Stacked (2001) - part2.mkv, Stacked (2001)/Stacked (2001) - part3.mkv]
+Stacked (2001)/Stacked (2001) - part2.mkv: Video "Stacked", owner Stacked (2001)/Stacked (2001) - part1.mkv, primary -, mixed folder False, linked versions [], parts []
+Stacked (2001)/Stacked (2001) - part3.mkv: no item
+Merged A (2003)/Merged A (2003).mkv: Movie "Merged A (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+Merged B (2003)/Merged B (2003).mkv: Movie "Merged B (2003)", owner -, primary -, mixed folder False, linked versions [], parts []
+-- the two Merged movies merged as versions, then the one holding the other marked played and unplayed
+POST /Videos/MergeVersions?ids=<id1>,<id2> -> 204 NoContent [-]
+(empty)
+one of them holds the other: 1 linked
+marked played: 200
+marked played: Merged A played true
+marked played: Merged B played true
+marked unplayed: 200
+marked unplayed: Merged A played false
+marked unplayed: Merged B played false

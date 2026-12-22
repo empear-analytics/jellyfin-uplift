@@ -1,0 +1,112 @@
+GET /Environment/DirectoryContents?path=<media>%2Fbrowse-acceptance-host -> 200 OK [application/json]
+[]
+GET /Environment/DirectoryContents?path=<media>%2Fbrowse-acceptance-host&includeDirectories=true -> 200 OK [application/json]
+[
+  {
+    "Name": ".hidden",
+    "Path": "<media>/browse-acceptance-host/.hidden",
+    "Type": "Directory"
+  },
+  {
+    "Name": "a-folder",
+    "Path": "<media>/browse-acceptance-host/a-folder",
+    "Type": "Directory"
+  },
+  {
+    "Name": "b-folder",
+    "Path": "<media>/browse-acceptance-host/b-folder",
+    "Type": "Directory"
+  }
+]
+GET /Environment/DirectoryContents?path=<media>%2Fbrowse-acceptance-host&includeFiles=true -> 200 OK [application/json]
+[
+  {
+    "Name": "top.txt",
+    "Path": "<media>/browse-acceptance-host/top.txt",
+    "Type": "File"
+  }
+]
+GET /Environment/DirectoryContents?path=<media>%2Fbrowse-acceptance-host&includeFiles=true&includeDirectories=true -> 200 OK [application/json]
+[
+  {
+    "Name": ".hidden",
+    "Path": "<media>/browse-acceptance-host/.hidden",
+    "Type": "Directory"
+  },
+  {
+    "Name": "a-folder",
+    "Path": "<media>/browse-acceptance-host/a-folder",
+    "Type": "Directory"
+  },
+  {
+    "Name": "b-folder",
+    "Path": "<media>/browse-acceptance-host/b-folder",
+    "Type": "Directory"
+  },
+  {
+    "Name": "top.txt",
+    "Path": "<media>/browse-acceptance-host/top.txt",
+    "Type": "File"
+  }
+]
+GET /Environment/DirectoryContents?path=<media>%2Fbrowse-acceptance-host%2Fb-folder&includeDirectories=true -> 200 OK [application/json]
+[
+  {
+    "Name": "inner",
+    "Path": "<media>/browse-acceptance-host/b-folder/inner",
+    "Type": "Directory"
+  }
+]
+GET /Environment/DirectoryContents?path=<media>%2Fbrowse-acceptance-host%2Fno-such-folder&includeDirectories=true -> 404 NotFound [text/plain]
+Error processing request.
+GET /Environment/DirectoryContents?path=%5C%5Cnas&includeDirectories=true -> 200 OK [application/json]
+[]
+GET /Environment/ParentPath?path=<media>%2Fbrowse-acceptance-host%2Fb-folder%2Finner -> 200 OK [application/json]
+"<media>/browse-acceptance-host/b-folder"
+GET /Environment/ParentPath?path=%5C%5Cnas%5Cshare -> 200 OK [application/json]
+"\\\\nas"
+GET /Environment/ParentPath?path=%5C%5Cnas -> 200 OK [application/json]
+
+GET /Environment/ParentPath?path=%2F -> 200 OK [application/json]
+
+GET /Environment/DefaultDirectoryBrowser -> 200 OK [application/json]
+{}
+POST /Environment/ValidatePath -> 204 NoContent [-]
+(empty)
+POST /Environment/ValidatePath -> 204 NoContent [-]
+(empty)
+POST /Environment/ValidatePath -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Environment/ValidatePath -> 204 NoContent [-]
+(empty)
+POST /Environment/ValidatePath -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Environment/ValidatePath -> 204 NoContent [-]
+(empty)
+POST /Environment/ValidatePath -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+POST /Environment/ValidatePath -> 204 NoContent [-]
+(empty)
+POST /Environment/ValidatePath -> 404 NotFound [application/json]
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "traceId": "<trace>"
+}
+files left in the folder: 1

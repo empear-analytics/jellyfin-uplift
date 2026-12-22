@@ -14,10 +14,12 @@ using Jellyfin.Server.Extensions;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Net;
 using MediaBrowser.Controller;
+using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.System;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -116,19 +118,7 @@ public sealed class SetupServer : IDisposable
                         webHostBuilder
                                 .UseKestrel((builderContext, options) =>
                                 {
-                                    var knownBindInterfaces = NetworkManager.GetInterfacesCore(_loggerFactory.CreateLogger<SetupServer>(), config.EnableIPv4, config.EnableIPv6);
-                                    knownBindInterfaces = NetworkManager.FilterBindSettings(config, knownBindInterfaces.ToList(), config.EnableIPv4, config.EnableIPv6);
-                                    var bindInterfaces = NetworkManager.GetAllBindInterfaces(_loggerFactory.CreateLogger<NetworkManager>(), false, _configurationManager, knownBindInterfaces, config.EnableIPv4, config.EnableIPv6);
-                                    Extensions.WebHostBuilderExtensions.SetupJellyfinWebServer(
-                                        bindInterfaces,
-                                        config.InternalHttpPort,
-                                        null,
-                                        null,
-                                        _startupConfiguration,
-                                        _applicationPaths,
-                                        _loggerFactory.CreateLogger<SetupServer>(),
-                                        builderContext,
-                                        options);
+                                    ConfigureStartupKestrel(config, builderContext, options);
                                 })
                                 .Configure(app =>
                                 {
@@ -138,22 +128,7 @@ public sealed class SetupServer : IDisposable
                                     {
                                         loggerRoute.Run(async context =>
                                         {
-                                            var networkManager = _networkManagerFactory();
-                                            if (context.Connection.RemoteIpAddress is null || networkManager is null || !networkManager.IsInLocalNetwork(context.Connection.RemoteIpAddress))
-                                            {
-                                                context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
-                                                return;
-                                            }
-
-                                            var logFilePath = new DirectoryInfo(_applicationPaths.LogDirectoryPath)
-                                                .EnumerateFiles()
-                                                .OrderByDescending(f => f.CreationTimeUtc)
-                                                .FirstOrDefault()
-                                                ?.FullName;
-                                            if (logFilePath is not null)
-                                            {
-                                                await context.Response.SendFileAsync(logFilePath, CancellationToken.None).ConfigureAwait(false);
-                                            }
+                                            await ServeStartupLogAsync(context).ConfigureAwait(false);
                                         });
                                     });
 
@@ -161,65 +136,117 @@ public sealed class SetupServer : IDisposable
                                     {
                                         systemRoute.Run(async context =>
                                         {
-                                            var jfApplicationHost = _serverFactory();
-
-                                            var retryCounter = 0;
-                                            while (jfApplicationHost is null && retryCounter < 5)
-                                            {
-                                                await Task.Delay(500).ConfigureAwait(false);
-                                                jfApplicationHost = _serverFactory();
-                                                retryCounter++;
-                                            }
-
-                                            if (jfApplicationHost is null)
-                                            {
-                                                context.Response.StatusCode = (int)HttpStatusCode.ServiceUnavailable;
-                                                context.Response.Headers.RetryAfter = new StringValues(retryAfterValue.TotalSeconds.ToString("000", CultureInfo.InvariantCulture));
-                                                return;
-                                            }
-
-                                            var sysInfo = new PublicSystemInfo
-                                            {
-                                                Version = jfApplicationHost.ApplicationVersionString,
-                                                ProductName = jfApplicationHost.Name,
-                                                Id = jfApplicationHost.SystemId,
-                                                ServerName = jfApplicationHost.FriendlyName,
-                                                LocalAddress = jfApplicationHost.GetSmartApiUrl(context.Request),
-                                                StartupWizardCompleted = false
-                                            };
-
-                                            await context.Response.WriteAsJsonAsync(sysInfo).ConfigureAwait(false);
+                                            await ServePublicSystemInfoAsync(context, retryAfterValue).ConfigureAwait(false);
                                         });
                                     });
 
                                     var version = typeof(Emby.Server.Implementations.ApplicationHost).Assembly.GetName().Version!;
                                     app.Run(async (context) =>
                                     {
-                                        context.Response.StatusCode = (int)HttpStatusCode.ServiceUnavailable;
-                                        context.Response.Headers.RetryAfter = new StringValues(retryAfterValue.TotalSeconds.ToString("000", CultureInfo.InvariantCulture));
-                                        context.Response.Headers.ContentType = new StringValues("text/html");
-                                        var networkManager = _networkManagerFactory();
-
-                                        var startupLogEntries = LogQueue?.ToArray() ?? [];
-                                        await _startupUiRenderer.RenderAsync(
-                                            new Dictionary<string, object>()
-                                            {
-                                                { "isInReportingMode", _isUnhealthy },
-                                                { "currentActivity", CurrentActivity },
-                                                { "retryValue", retryAfterValue },
-                                                { "version", version },
-                                                { "logs", startupLogEntries },
-                                                { "networkManagerReady", networkManager is not null },
-                                                { "localNetworkRequest", networkManager is not null && context.Connection.RemoteIpAddress is not null && networkManager.IsInLocalNetwork(context.Connection.RemoteIpAddress) }
-                                            },
-                                            context.Response.BodyWriter.AsStream())
-                                            .ConfigureAwait(false);
+                                        await ServeStartupPageAsync(context, retryAfterValue, version, _startupUiRenderer).ConfigureAwait(false);
                                     });
                                 });
                     })
                     .Build();
         await _startupServer.StartAsync().ConfigureAwait(false);
         IsAlive = true;
+    }
+
+    private void ConfigureStartupKestrel(NetworkConfiguration config, WebHostBuilderContext builderContext, KestrelServerOptions options)
+    {
+        var knownBindInterfaces = NetworkManager.GetInterfacesCore(_loggerFactory.CreateLogger<SetupServer>(), config.EnableIPv4, config.EnableIPv6);
+        knownBindInterfaces = NetworkManager.FilterBindSettings(config, knownBindInterfaces.ToList(), config.EnableIPv4, config.EnableIPv6);
+        var bindInterfaces = NetworkManager.GetAllBindInterfaces(_loggerFactory.CreateLogger<NetworkManager>(), false, _configurationManager, knownBindInterfaces, config.EnableIPv4, config.EnableIPv6);
+        Extensions.WebHostBuilderExtensions.SetupJellyfinWebServer(
+            bindInterfaces,
+            config.InternalHttpPort,
+            null,
+            null,
+            _startupConfiguration,
+            _applicationPaths,
+            _loggerFactory.CreateLogger<SetupServer>(),
+            builderContext,
+            options);
+    }
+
+    private async Task ServeStartupLogAsync(HttpContext context)
+    {
+        var networkManager = _networkManagerFactory();
+        if (IsOutsideLocalNetwork(context, networkManager))
+        {
+            context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+            return;
+        }
+
+        var logFilePath = new DirectoryInfo(_applicationPaths.LogDirectoryPath)
+            .EnumerateFiles()
+            .OrderByDescending(f => f.CreationTimeUtc)
+            .FirstOrDefault()
+            ?.FullName;
+        if (logFilePath is not null)
+        {
+            await context.Response.SendFileAsync(logFilePath, CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
+    private static bool IsOutsideLocalNetwork(HttpContext context, INetworkManager? networkManager)
+    {
+        return context.Connection.RemoteIpAddress is null || networkManager is null || !networkManager.IsInLocalNetwork(context.Connection.RemoteIpAddress);
+    }
+
+    private async Task ServePublicSystemInfoAsync(HttpContext context, TimeSpan retryAfterValue)
+    {
+        var jfApplicationHost = _serverFactory();
+
+        var retryCounter = 0;
+        while (jfApplicationHost is null && retryCounter < 5)
+        {
+            await Task.Delay(500).ConfigureAwait(false);
+            jfApplicationHost = _serverFactory();
+            retryCounter++;
+        }
+
+        if (jfApplicationHost is null)
+        {
+            context.Response.StatusCode = (int)HttpStatusCode.ServiceUnavailable;
+            context.Response.Headers.RetryAfter = new StringValues(retryAfterValue.TotalSeconds.ToString("000", CultureInfo.InvariantCulture));
+            return;
+        }
+
+        var sysInfo = new PublicSystemInfo
+        {
+            Version = jfApplicationHost.ApplicationVersionString,
+            ProductName = jfApplicationHost.Name,
+            Id = jfApplicationHost.SystemId,
+            ServerName = jfApplicationHost.FriendlyName,
+            LocalAddress = jfApplicationHost.GetSmartApiUrl(context.Request),
+            StartupWizardCompleted = false
+        };
+
+        await context.Response.WriteAsJsonAsync(sysInfo).ConfigureAwait(false);
+    }
+
+    private async Task ServeStartupPageAsync(HttpContext context, TimeSpan retryAfterValue, Version version, StartupUiRenderer startupUiRenderer)
+    {
+        context.Response.StatusCode = (int)HttpStatusCode.ServiceUnavailable;
+        context.Response.Headers.RetryAfter = new StringValues(retryAfterValue.TotalSeconds.ToString("000", CultureInfo.InvariantCulture));
+        context.Response.Headers.ContentType = new StringValues("text/html");
+        var networkManager = _networkManagerFactory();
+
+        var startupLogEntries = LogQueue?.ToArray() ?? [];
+        await startupUiRenderer.RenderAsync(
+            new Dictionary<string, object>()
+            {
+                { "isInReportingMode", _isUnhealthy },
+                { "currentActivity", CurrentActivity },
+                { "retryValue", retryAfterValue },
+                { "version", version },
+                { "logs", startupLogEntries },
+                { "networkManagerReady", networkManager is not null },
+                { "localNetworkRequest", networkManager is not null && context.Connection.RemoteIpAddress is not null && networkManager.IsInLocalNetwork(context.Connection.RemoteIpAddress) }
+            },
+            context.Response.BodyWriter.AsStream())
+            .ConfigureAwait(false);
     }
 
     /// <summary>

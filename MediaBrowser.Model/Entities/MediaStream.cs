@@ -18,7 +18,7 @@ namespace MediaBrowser.Model.Entities
     /// <summary>
     /// Class MediaStream.
     /// </summary>
-    public class MediaStream
+    public partial class MediaStream
     {
         private static readonly string[] _specialCodes =
         {
@@ -713,43 +713,6 @@ namespace MediaBrowser.Model.Entities
         /// <value><c>true</c> if this instance is anamorphic; otherwise, <c>false</c>.</value>
         public bool? IsAnamorphic { get; set; }
 
-        internal string GetResolutionText()
-        {
-            if (!Width.HasValue || !Height.HasValue)
-            {
-                return null;
-            }
-
-            return Width switch
-            {
-                // 256x144 (16:9 square pixel format)
-                <= 256 when Height <= 144 => IsInterlaced ? "144i" : "144p",
-                // 426x240 (16:9 square pixel format)
-                <= 426 when Height <= 240 => IsInterlaced ? "240i" : "240p",
-                // 640x360 (16:9 square pixel format)
-                <= 640 when Height <= 360 => IsInterlaced ? "360i" : "360p",
-                // 682x384 (16:9 square pixel format)
-                <= 682 when Height <= 384 => IsInterlaced ? "384i" : "384p",
-                // 720x404 (16:9 square pixel format)
-                <= 720 when Height <= 404 => IsInterlaced ? "404i" : "404p",
-                // 854x480 (16:9 square pixel format)
-                <= 854 when Height <= 480 => IsInterlaced ? "480i" : "480p",
-                // 960x544 (16:9 square pixel format)
-                <= 960 when Height <= 544 => IsInterlaced ? "540i" : "540p",
-                // 1024x576 (16:9 square pixel format)
-                <= 1024 when Height <= 576 => IsInterlaced ? "576i" : "576p",
-                // 1280x720
-                <= 1280 when Height <= 962 => IsInterlaced ? "720i" : "720p",
-                // 2560x1080 (FHD ultra wide 21:9) using 1440px width to accommodate WQHD
-                <= 2560 when Height <= 1440 => IsInterlaced ? "1080i" : "1080p",
-                // 4K
-                <= 4096 when Height <= 3072 => "4K",
-                // 8K
-                <= 8192 when Height <= 6144 => "8K",
-                _ => null
-            };
-        }
-
         public static bool IsTextFormat(string format)
         {
             string codec = format ?? string.Empty;
@@ -813,97 +776,6 @@ namespace MediaBrowser.Model.Entities
             }
 
             return true;
-        }
-
-        public (VideoRange VideoRange, VideoRangeType VideoRangeType) GetVideoColorRange()
-        {
-            if (Type != MediaStreamType.Video)
-            {
-                return (VideoRange.Unknown, VideoRangeType.Unknown);
-            }
-
-            var isPq = string.Equals(ColorTransfer, "smpte2084", StringComparison.OrdinalIgnoreCase);
-            var isHlg = string.Equals(ColorTransfer, "arib-std-b67", StringComparison.OrdinalIgnoreCase);
-            // Invalid DV only retains HDR when the base layer explicitly signals PQ or HLG.
-            var baseVideoRange = isPq || isHlg ? VideoRange.HDR : VideoRange.SDR;
-
-            var codecTag = CodecTag;
-            var dvProfile = DvProfile;
-            var rpuPresentFlag = RpuPresentFlag == 1;
-            var blPresentFlag = BlPresentFlag == 1;
-            var dvBlCompatId = DvBlSignalCompatibilityId;
-
-            var isDoViProfile = dvProfile is 5 or 7 or 8 or 10;
-            var isDoViFlag = rpuPresentFlag && blPresentFlag && dvBlCompatId is 0 or 1 or 4 or 2 or 6;
-
-            if ((isDoViProfile && isDoViFlag)
-                || string.Equals(codecTag, "dovi", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(codecTag, "dvh1", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(codecTag, "dvhe", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(codecTag, "dav1", StringComparison.OrdinalIgnoreCase))
-            {
-                var dvRangeSet = dvProfile switch
-                {
-                    5 => (VideoRange.HDR, VideoRangeType.DOVI),
-                    8 => dvBlCompatId switch
-                    {
-                        1 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10),
-                        4 => (VideoRange.HDR, VideoRangeType.DOVIWithHLG),
-                        2 => (VideoRange.SDR, VideoRangeType.DOVIWithSDR),
-                        // Out of Dolby Spec files should be marked as invalid
-                        _ => (baseVideoRange, VideoRangeType.DOVIInvalid)
-                    },
-                    7 => (VideoRange.HDR, VideoRangeType.DOVIWithEL),
-                    10 => dvBlCompatId switch
-                    {
-                        0 => (VideoRange.HDR, VideoRangeType.DOVI),
-                        1 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10),
-                        2 => (VideoRange.SDR, VideoRangeType.DOVIWithSDR),
-                        4 => (VideoRange.HDR, VideoRangeType.DOVIWithHLG),
-                        // Out of Dolby Spec files should be marked as invalid
-                        _ => (baseVideoRange, VideoRangeType.DOVIInvalid)
-                    },
-                    _ => (VideoRange.SDR, VideoRangeType.SDR)
-                };
-
-                var expectedTransfer = dvRangeSet.Item2 switch
-                {
-                    VideoRangeType.DOVIWithHDR10 or VideoRangeType.DOVIWithEL => "smpte2084",
-                    VideoRangeType.DOVIWithHLG => "arib-std-b67",
-                    _ => null
-                };
-
-                if (expectedTransfer is not null
-                    && (!string.Equals(ColorSpace, "bt2020nc", StringComparison.OrdinalIgnoreCase)
-                        || !string.Equals(ColorTransfer, expectedTransfer, StringComparison.OrdinalIgnoreCase)
-                        || !string.Equals(ColorPrimaries, "bt2020", StringComparison.OrdinalIgnoreCase)))
-                {
-                    return (baseVideoRange, VideoRangeType.DOVIInvalid);
-                }
-
-                if (Hdr10PlusPresentFlag == true)
-                {
-                    return dvRangeSet.Item2 switch
-                    {
-                        VideoRangeType.DOVIWithHDR10 => (VideoRange.HDR, VideoRangeType.DOVIWithHDR10Plus),
-                        VideoRangeType.DOVIWithEL => (VideoRange.HDR, VideoRangeType.DOVIWithELHDR10Plus),
-                        _ => dvRangeSet
-                    };
-                }
-
-                return dvRangeSet;
-            }
-
-            if (isPq)
-            {
-                return Hdr10PlusPresentFlag == true ? (VideoRange.HDR, VideoRangeType.HDR10Plus) : (VideoRange.HDR, VideoRangeType.HDR10);
-            }
-            else if (isHlg)
-            {
-                return (VideoRange.HDR, VideoRangeType.HLG);
-            }
-
-            return (VideoRange.SDR, VideoRangeType.SDR);
         }
     }
 }

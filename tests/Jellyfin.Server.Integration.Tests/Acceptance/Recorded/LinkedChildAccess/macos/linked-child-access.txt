@@ -1,0 +1,9 @@
+POST /Collections?name=Shelf%20Mix&ids=<id1>,<id2>,<id3>,<id4>,<id5>,<id6>,<id7> -> 200 OK [application/json]
+{
+  "Id": "<id8>"
+}
+Lee created: 200, policy 204
+Ash created: 200, policy 204
+the administrator: libraries [Closed Shelf, Open Shelf], members 200 [Film (Movie), Hidden (2002) (Movie), Making Of (Video), Remote Closed (Movie), Remote Open (Movie), Seen (Movie), Shelf Genre (Genre)]
+Lee, who may open the open shelf only: libraries [Open Shelf], members 200 [Film (Movie), Making Of (Video), Remote Open (Movie), Seen (Movie), Shelf Genre (Genre)]
+Ash, who has the closed shelf blocked: libraries [Open Shelf], members 200 [Film (Movie), Making Of (Video), Remote Open (Movie), Seen (Movie), Shelf Genre (Genre)]

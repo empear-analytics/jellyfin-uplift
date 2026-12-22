@@ -1,0 +1,35 @@
+-- the movie (h264 1920x1080 8-bit, aac stereo)
+no condition: 200, direct play true, direct stream true, reasons -
+video PacketLength LessThanEqual 1: 200, direct play true, direct stream true, reasons -
+video VideoBitDepth LessThanEqual 6: 200, direct play false, direct stream false, reasons VideoBitDepthNotSupported
+video VideoBitrate LessThanEqual 1000: 200, direct play false, direct stream false, reasons VideoBitrateNotSupported
+video Height LessThanEqual 100: 200, direct play false, direct stream false, reasons VideoResolutionNotSupported
+video Width LessThanEqual 100: 200, direct play false, direct stream false, reasons VideoResolutionNotSupported
+video VideoFramerate LessThanEqual 1: 200, direct play false, direct stream false, reasons VideoFramerateNotSupported
+video VideoLevel LessThanEqual 1: 200, direct play false, direct stream false, reasons VideoLevelNotSupported
+video VideoProfile EqualsAny baseline: 200, direct play false, direct stream false, reasons VideoProfileNotSupported
+video RefFrames LessThanEqual 1: 200, direct play false, direct stream false, reasons RefFramesNotSupported
+video NumAudioStreams LessThanEqual 0: 200, direct play true, direct stream true, reasons -
+video NumVideoStreams LessThanEqual 0: 200, direct play true, direct stream true, reasons -
+video VideoTimestamp Equals Valid: 200, direct play true, direct stream true, reasons -
+video VideoRotation Equals 90: 200, direct play false, direct stream false, reasons VideoRotationNotSupported
+video IsAvc Equals true: 200, direct play true, direct stream true, reasons -
+video IsAnamorphic Equals true: 200, direct play false, direct stream false, reasons AnamorphicVideoNotSupported
+video IsInterlaced Equals true: 200, direct play false, direct stream false, reasons InterlacedVideoNotSupported
+video VideoRangeType EqualsAny HDR10: 200, direct play false, direct stream false, reasons VideoRangeTypeNotSupported
+video VideoCodecTag EqualsAny avc1: 200, direct play false, direct stream false, reasons VideoCodecTagNotSupported
+video Has64BitOffsets Equals true: 200, direct play true, direct stream true, reasons -
+audio in the video AudioChannels LessThanEqual 1: 200, direct play false, direct stream false, reasons AudioChannelsNotSupported
+audio in the video AudioBitrate LessThanEqual 1000: 200, direct play false, direct stream false, reasons AudioBitrateNotSupported
+audio in the video AudioSampleRate LessThanEqual 8000: 200, direct play false, direct stream false, reasons AudioSampleRateNotSupported
+audio in the video AudioBitDepth LessThanEqual 8: 200, direct play false, direct stream false, reasons AudioBitDepthNotSupported
+audio in the video AudioProfile EqualsAny HE-AAC: 200, direct play false, direct stream false, reasons AudioProfileNotSupported
+audio in the video IsSecondaryAudio Equals true: 200, direct play false, direct stream false, reasons SecondaryAudioNotSupported
+-- the FLAC track (2 channels, 96 kHz, 24-bit)
+no condition: 200, direct play true, direct stream true, reasons -
+audio AudioChannels LessThanEqual 1: 200, direct play false, direct stream false, reasons AudioChannelsNotSupported
+audio AudioBitrate LessThanEqual 1000: 200, direct play false, direct stream false, reasons AudioBitrateNotSupported
+audio AudioSampleRate LessThanEqual 8000: 200, direct play false, direct stream false, reasons AudioSampleRateNotSupported
+audio AudioBitDepth LessThanEqual 8: 200, direct play false, direct stream false, reasons AudioBitDepthNotSupported
+audio AudioBitDepth GreaterThanEqual 32: 200, direct play false, direct stream false, reasons AudioBitDepthNotSupported
+audio AudioSampleRate NotEquals 96000: 200, direct play false, direct stream false, reasons AudioSampleRateNotSupported

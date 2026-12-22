@@ -1,0 +1,15 @@
+Details 3D Anaglyph: 3D -, aspect -, size -x-, run time -, subtitles -, plot -, tagline read after the file information
+Details 3D FTAB: 3D FullTopAndBottom, aspect -, size -x-, run time -, subtitles -, plot -, tagline read after the file information
+Details 3D HTAB: 3D HalfTopAndBottom, aspect -, size -x-, run time -, subtitles -, plot -, tagline read after the file information
+Details 3D MVC: 3D MVC, aspect -, size -x-, run time -, subtitles -, plot -, tagline read after the file information
+Details 3D fsbs: 3D FullSideBySide, aspect -, size -x-, run time -, subtitles -, plot -, tagline read after the file information
+Details Comments: 3D -, aspect -, size -x-, run time -, subtitles -, plot read after comments and unknown elements, tagline read after the file information
+Details Empty File Info: 3D -, aspect -, size -x-, run time -, subtitles -, plot read after an empty fileinfo, tagline read after the file information
+Details Empty Stream Details: 3D -, aspect -, size -x-, run time -, subtitles -, plot read after empty streamdetails, tagline read after the file information
+Details Empty Video: 3D -, aspect -, size -x-, run time -, subtitles -, plot read after empty video and subtitle, tagline read after the file information
+Details Full: 3D HalfSideBySide, aspect -, size -x-, run time -, subtitles -, plot -, tagline read after the file information
+Details Subtitle Without Language: 3D -, aspect -, size -x-, run time -, subtitles -, plot -, tagline read after the file information
+Thumbs File Then File: Thumb first.png
+Thumbs No Aspect: Primary plain.png
+Thumbs Skipped: Thumb wide.png
+Thumbs Url Then File: Primary first.png

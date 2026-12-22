@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 using Jellyfin.Api.Extensions;
@@ -8,6 +9,7 @@ using Jellyfin.Api.Helpers;
 using Jellyfin.Api.ModelBinders;
 using Jellyfin.Data;
 using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Extensions;
 using MediaBrowser.Common.Extensions;
@@ -263,9 +265,7 @@ public class ItemsController : BaseJellyfinApiController
         var isApiKey = User.GetIsApiKey();
         // if api key is used (auth.IsApiKey == true), then `user` will be null throughout this method
         userId = RequestHelpers.GetUserId(User, userId);
-        var user = userId.IsNullOrEmpty()
-            ? null
-            : _userManager.GetUserById(userId.Value) ?? throw new ResourceNotFoundException();
+        var user = GetUserOrThrow(userId);
 
         // beyond this point, we're either using an api key or we have a valid user
         if (!isApiKey && user is null)
@@ -273,77 +273,30 @@ public class ItemsController : BaseJellyfinApiController
             return BadRequest("userId is required");
         }
 
-        if (user is not null
-            && user.GetPreference(PreferenceKind.AllowedTags).Length != 0
-            && !fields.Contains(ItemFields.Tags))
-        {
-            fields = [.. fields, ItemFields.Tags];
-        }
+        fields = AddTagsFieldForAllowedTags(user, fields);
 
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, enableUserData, imageTypeLimit), enableImageTypes);
 
         var item = _libraryManager.GetParentItem(parentId, userId);
-        QueryResult<BaseItem> result;
 
         Guid[] linkedChildAncestorIds = [];
 
         includeItemTypes ??= [];
-        if (includeItemTypes.Length == 1
-            && (includeItemTypes[0] == BaseItemKind.BoxSet || includeItemTypes[0] == BaseItemKind.Playlist)
-            && item is not BoxSet
-            && item is not Playlist)
-        {
-            var itemCollectionType = item is IHasCollectionType hct ? hct.CollectionType : null;
-            var targetCollectionType = includeItemTypes[0] == BaseItemKind.BoxSet
-                ? CollectionType.boxsets
-                : CollectionType.playlists;
-            if (parentId.HasValue && item is not UserRootFolder && itemCollectionType != targetCollectionType)
-            {
-                linkedChildAncestorIds = [parentId.Value];
-            }
+        var redirect = RedirectBoxSetOrPlaylistRequestToRoot(includeItemTypes, new ParentRedirect(linkedChildAncestorIds, parentId, item));
+        linkedChildAncestorIds = redirect.LinkedChildAncestorIds;
+        parentId = redirect.ParentId;
+        item = redirect.Item;
 
-            parentId = null;
-            item = _libraryManager.GetUserRootFolder();
-        }
+        var folder = GetFolderOrUserRoot(item);
 
-        if (item is not Folder folder)
-        {
-            folder = _libraryManager.GetUserRootFolder();
-        }
+        var scope = ResolveCollectionItemTypes(folder, new ItemTypeScope(recursive, includeItemTypes));
+        recursive = scope.Recursive;
+        includeItemTypes = scope.IncludeItemTypes;
 
-        CollectionType? collectionType = null;
-        if (folder is IHasCollectionType hasCollectionType)
-        {
-            collectionType = hasCollectionType.CollectionType;
-        }
+        recursive = DefaultRecursiveForCollectionFolder(folder, includeItemTypes, recursive);
 
-        if (collectionType == CollectionType.playlists)
-        {
-            recursive = true;
-            includeItemTypes = [BaseItemKind.Playlist];
-        }
-        else if (folder is ICollectionFolder && includeItemTypes.Length == 0)
-        {
-            includeItemTypes = collectionType switch
-            {
-                CollectionType.boxsets => [BaseItemKind.BoxSet],
-                _ => []
-            };
-        }
-
-        // includeItemTypes on a library lists its contents recursively rather than just its
-        // immediate children, so default to a recursive query when the client didn't choose.
-        if (folder is ICollectionFolder && includeItemTypes.Length > 0)
-        {
-            recursive ??= true;
-        }
-
-        if (item is not UserRootFolder
-            // api keys can always access all folders
-            && !isApiKey
-            // check the item is visible for the user
-            && !item.IsVisible(user))
+        if (IsItemHiddenFromUser(item, isApiKey, user))
         {
             _logger.LogWarning("{UserName} is not permitted to access Library {ItemName}", user!.Username, item.Name);
             return Unauthorized($"{user.Username} is not permitted to access Library {item.Name}.");
@@ -369,13 +322,9 @@ public class ItemsController : BaseJellyfinApiController
             };
 
             var searchResults = await _searchManager.GetSearchResultsAsync(searchProviderQuery, HttpContext.RequestAborted).ConfigureAwait(false);
-            if (searchResults.Count > 0)
-            {
-                searchResultScores = searchResults.ToDictionary(r => r.ItemId, r => r.Score);
-                itemIds = ids.Length > 0
-                    ? ids.Concat(searchResultScores.Keys).Distinct().ToArray()
-                    : searchResultScores.Keys.ToArray();
-            }
+            var searchScores = ScoreSearchResults(searchResults, ids, new SearchScores(searchResultScores, itemIds));
+            searchResultScores = searchScores.Scores;
+            itemIds = searchScores.ItemIds;
         }
 
         var query = new InternalItemsQuery(user)
@@ -454,179 +403,35 @@ public class ItemsController : BaseJellyfinApiController
             LinkedChildAncestorIds = linkedChildAncestorIds,
         };
 
-        if (ids.Length != 0 || !string.IsNullOrWhiteSpace(searchTerm))
-        {
-            query.CollapseBoxSetItems = false;
-        }
-
-        if (query.SubtitleLanguages.Count > 0 && query.HasSubtitles.HasValue)
-        {
-            if (query.HasSubtitles.Value)
-            {
-                // if we check for specific subtitles we don't need a separate check for subtitle existence
-                query.HasSubtitles = null;
-            }
-            else
-            {
-                // if we search for items without subtitles, we don't need to check for subtitles of a specific language
-                query.SubtitleLanguages = [];
-            }
-        }
-
-        // for filter values that rely on media streams, we need to include alternative and linked versions
-        if (query.HasSubtitles.HasValue
-            || query.SubtitleLanguages.Count > 0
-            || query.AudioLanguages.Count > 0
-            || query.Is3D.HasValue
-            || query.IsHD.HasValue
-            || query.Is4K.HasValue
-            || query.VideoTypes.Length > 0
-        )
-        {
-            query.IncludeOwnedItems = true;
-        }
+        ApplyExplicitIdAndMediaStreamRules(query, ids, searchTerm);
 
         query.ApplyFilters(filters);
 
-        // Filter by Series Status
-        if (seriesStatus.Length != 0)
-        {
-            query.SeriesStatuses = seriesStatus;
-        }
+        ApplySeriesStatuses(query, seriesStatus);
 
-        // Exclude Blocked Unrated Items
-        var blockedUnratedItems = user?.GetPreferenceValues<UnratedItem>(PreferenceKind.BlockUnratedItems);
-        if (blockedUnratedItems is not null)
-        {
-            query.BlockUnratedItems = blockedUnratedItems;
-        }
+        ApplyBlockedUnratedItems(query, user);
 
-        // ExcludeLocationTypes
-        if (excludeLocationTypes.Any(t => t == LocationType.Virtual))
-        {
-            query.IsVirtualItem = false;
-        }
+        ApplyLocationTypeFilters(query, excludeLocationTypes, locationTypes);
 
-        if (locationTypes.Length > 0 && locationTypes.Length < 4)
-        {
-            query.IsVirtualItem = locationTypes.Contains(LocationType.Virtual);
-        }
-
-        // Min official rating
-        if (!string.IsNullOrWhiteSpace(minOfficialRating))
-        {
-            query.MinParentalRating = _localization.GetRatingScore(minOfficialRating);
-        }
-
-        // Max official rating
-        if (!string.IsNullOrWhiteSpace(maxOfficialRating))
-        {
-            query.MaxParentalRating = _localization.GetRatingScore(maxOfficialRating);
-        }
+        ApplyOfficialRatingRange(query, minOfficialRating, maxOfficialRating);
 
         // Artists
-        if (artists.Length != 0)
-        {
-            query.ArtistIds = artists.Select(i =>
-            {
-                try
-                {
-                    return _libraryManager.GetArtist(i, new DtoOptions(false));
-                }
-                catch
-                {
-                    return null;
-                }
-            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
-        }
+        ApplyArtistNames(query, artists);
 
-        // ExcludeArtistIds
-        if (excludeArtistIds.Length != 0)
-        {
-            query.ExcludeArtistIds = excludeArtistIds;
-        }
-
-        if (albumIds.Length != 0)
-        {
-            query.AlbumIds = albumIds;
-        }
+        ApplyExcludedArtistsAndAlbumIds(query, excludeArtistIds, albumIds);
 
         // Albums
-        if (albums.Length != 0)
-        {
-            query.AlbumIds = albums.SelectMany(i =>
-            {
-                return _libraryManager.GetItemIds(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.MusicAlbum], Name = i, Limit = 1 });
-            }).ToArray();
-        }
+        ApplyAlbumNames(query, albums);
 
         // Studios
-        if (studios.Length != 0)
-        {
-            query.StudioIds = studios.Select(i =>
-            {
-                try
-                {
-                    return _libraryManager.GetStudio(i);
-                }
-                catch
-                {
-                    return null;
-                }
-            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
-        }
+        ApplyStudioNames(query, studios);
 
-        // Apply default sorting if none requested
-        if (query.OrderBy.Count == 0)
-        {
-            // Albums by artist
-            if (query.ArtistIds.Length > 0 && query.IncludeItemTypes.Length == 1 && query.IncludeItemTypes[0] == BaseItemKind.MusicAlbum)
-            {
-                query.OrderBy = [(ItemSortBy.ProductionYear, SortOrder.Descending), (ItemSortBy.SortName, SortOrder.Ascending)];
-            }
-        }
+        ApplyDefaultSorting(query);
 
         query.Parent = null;
 
-        // At the user root an unfiltered, non-recursive request is a plain listing of the user's libraries
-        if ((recursive.HasValue && recursive.Value) || ids.Length != 0 || item is not UserRootFolder || query.HasFilters)
-        {
-            // folder.GetItems applies user-access filtering via the InternalItemsQuery's User.
-            result = folder.GetItems(query);
-            if (searchResultScores is not null && searchResultScores.Count > 0)
-            {
-                var orderedItems = result.Items
-                    .OrderByDescending(item => searchResultScores.GetValueOrDefault(item.Id, 0f))
-                    .ThenBy(item => item.SortName)
-                    .ToArray();
-
-                var totalCount = orderedItems.Length;
-                if (startIndex.HasValue && startIndex.Value > 0)
-                {
-                    orderedItems = orderedItems.Skip(startIndex.Value).ToArray();
-                }
-
-                if (limit.HasValue)
-                {
-                    orderedItems = orderedItems.Take(limit.Value).ToArray();
-                }
-
-                return new QueryResult<BaseItemDto>(
-                    startIndex,
-                    totalCount,
-                    _dtoService.GetBaseItemDtos(orderedItems, dtoOptions, user));
-            }
-        }
-        else
-        {
-            var itemsArray = folder.GetChildren(user, true);
-            result = new QueryResult<BaseItem>(itemsArray);
-        }
-
-        return new QueryResult<BaseItemDto>(
-            startIndex,
-            result.TotalRecordCount,
-            _dtoService.GetBaseItemDtos(result.Items, dtoOptions, user, skipVisibilityCheck: true));
+        var queryContext = new ItemsQueryContext(folder, item, user, query, dtoOptions, recursive, ids, searchResultScores, startIndex, limit);
+        return GetQueriedItems(queryContext);
     }
 
     /// <summary>
@@ -946,34 +751,11 @@ public class ItemsController : BaseJellyfinApiController
 
         var parentIdGuid = parentId ?? Guid.Empty;
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, enableUserData, imageTypeLimit), enableImageTypes);
 
-        var ancestorIds = Array.Empty<Guid>();
+        var ancestorIds = GetResumeAncestorIds(user, parentIdGuid);
 
-        var excludeFolderIds = user.GetPreferenceValues<Guid>(PreferenceKind.LatestItemExcludes);
-        if (parentIdGuid.IsEmpty() && excludeFolderIds.Length > 0)
-        {
-            ancestorIds = _libraryManager.GetUserRootFolder().GetChildren(user, true)
-                .Where(i => i is Folder)
-                .Where(i => !excludeFolderIds.Contains(i.Id))
-                .Select(i => i.Id)
-                .ToArray();
-        }
-
-        var excludeItemIds = Array.Empty<Guid>();
-        if (excludeActiveSessions)
-        {
-            // NowPlayingItem.Id is the displayed/primary id, but resume queries surface the actually-played
-            // alternate version's own id. Expand each active session to every version id so an in-progress
-            // alternate is excluded too, instead of leaking back into the resume list.
-            excludeItemIds = _sessionManager.Sessions
-                .Where(s => s.UserId.Equals(requestUserId) && s.NowPlayingItem is not null)
-                .SelectMany(s => _libraryManager.GetItemById(s.NowPlayingItem.Id) is Video video
-                    ? video.GetAllVersions().Select(v => v.Id)
-                    : [s.NowPlayingItem.Id])
-                .Distinct()
-                .ToArray();
-        }
+        var excludeItemIds = GetActiveSessionItemIds(requestUserId, excludeActiveSessions);
 
         var itemsResult = _libraryManager.GetItemsResult(new InternalItemsQuery(user)
         {
@@ -1176,4 +958,399 @@ public class ItemsController : BaseJellyfinApiController
         [FromRoute, Required] Guid itemId,
         [FromBody, Required] UpdateUserItemDataDto userDataDto)
         => UpdateItemUserData(userId, itemId, userDataDto);
+
+    private static bool IsTagsFieldRequiredForAllowedTags(User? user, ItemFields[] fields)
+    {
+        return user is not null
+            && user.GetPreference(PreferenceKind.AllowedTags).Length != 0
+            && !fields.Contains(ItemFields.Tags);
+    }
+
+    private static bool IsSingleBoxSetOrPlaylistTypeOutsideContainer(BaseItemKind[] includeItemTypes, BaseItem item)
+    {
+        return includeItemTypes.Length == 1
+            && (includeItemTypes[0] == BaseItemKind.BoxSet || includeItemTypes[0] == BaseItemKind.Playlist)
+            && item is not BoxSet
+            && item is not Playlist;
+    }
+
+    private static bool IsParentOutsideTargetCollection([NotNullWhen(true)] Guid? parentId, BaseItem item, CollectionType? itemCollectionType, CollectionType targetCollectionType)
+    {
+        return parentId.HasValue && item is not UserRootFolder && itemCollectionType != targetCollectionType;
+    }
+
+    private static bool IsItemHiddenFromUser(BaseItem item, bool isApiKey, User? user)
+    {
+        return item is not UserRootFolder
+            // api keys can always access all folders
+            && !isApiKey
+            // check the item is visible for the user
+            && !item.IsVisible(user);
+    }
+
+    private static bool RelaxesToMediaStreamFilters(InternalItemsQuery query)
+    {
+        return query.HasSubtitles.HasValue
+            || query.SubtitleLanguages.Count > 0
+            || query.AudioLanguages.Count > 0
+            || query.Is3D.HasValue
+            || query.IsHD.HasValue
+            || query.Is4K.HasValue
+            || query.VideoTypes.Length > 0;
+    }
+
+    private static bool IsAlbumsByArtistQuery(InternalItemsQuery query)
+    {
+        return query.ArtistIds.Length > 0 && query.IncludeItemTypes.Length == 1 && query.IncludeItemTypes[0] == BaseItemKind.MusicAlbum;
+    }
+
+    private static bool IsQueryServedByFolderItems(bool? recursive, Guid[] ids, BaseItem item, InternalItemsQuery query)
+    {
+        return (recursive.HasValue && recursive.Value) || ids.Length != 0 || item is not UserRootFolder || query.HasFilters;
+    }
+
+    private static void ApplySubtitleLanguageFilter(InternalItemsQuery query)
+    {
+        if (query.SubtitleLanguages.Count > 0 && query.HasSubtitles.HasValue)
+        {
+            if (query.HasSubtitles.Value)
+            {
+                // if we check for specific subtitles we don't need a separate check for subtitle existence
+                query.HasSubtitles = null;
+            }
+            else
+            {
+                // if we search for items without subtitles, we don't need to check for subtitles of a specific language
+                query.SubtitleLanguages = [];
+            }
+        }
+    }
+
+    private void ApplyArtistNames(InternalItemsQuery query, string[] artists)
+    {
+        if (artists.Length != 0)
+        {
+            query.ArtistIds = GetIdsOfNamedItems(artists, i => _libraryManager.GetArtist(i, new DtoOptions(false)));
+        }
+    }
+
+    private void ApplyAlbumNames(InternalItemsQuery query, string[] albums)
+    {
+        if (albums.Length != 0)
+        {
+            query.AlbumIds = albums.SelectMany(i =>
+            {
+                return _libraryManager.GetItemIds(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.MusicAlbum], Name = i, Limit = 1 });
+            }).ToArray();
+        }
+    }
+
+    private void ApplyStudioNames(InternalItemsQuery query, string[] studios)
+    {
+        if (studios.Length != 0)
+        {
+            query.StudioIds = GetIdsOfNamedItems(studios, i => _libraryManager.GetStudio(i));
+        }
+    }
+
+    private static Guid[] GetIdsOfNamedItems<T>(string[] names, Func<string, T> resolve)
+        where T : BaseItem
+    {
+        return names.Select(i =>
+        {
+            try
+            {
+                return resolve(i);
+            }
+            catch
+            {
+                return null;
+            }
+        }).Where(i => i is not null).Select(i => i!.Id).ToArray();
+    }
+
+    private ParentRedirect RedirectBoxSetOrPlaylistRequestToRoot(BaseItemKind[] includeItemTypes, ParentRedirect current)
+    {
+        var linkedChildAncestorIds = current.LinkedChildAncestorIds;
+        var parentId = current.ParentId;
+        var item = current.Item;
+        if (IsSingleBoxSetOrPlaylistTypeOutsideContainer(includeItemTypes, item))
+        {
+            var itemCollectionType = item is IHasCollectionType hct ? hct.CollectionType : null;
+            var targetCollectionType = includeItemTypes[0] == BaseItemKind.BoxSet
+                ? CollectionType.boxsets
+                : CollectionType.playlists;
+            if (IsParentOutsideTargetCollection(parentId, item, itemCollectionType, targetCollectionType))
+            {
+                linkedChildAncestorIds = [parentId.Value];
+            }
+
+            parentId = null;
+            item = _libraryManager.GetUserRootFolder();
+        }
+
+        return new ParentRedirect(linkedChildAncestorIds, parentId, item);
+    }
+
+    private static ItemTypeScope ResolveCollectionItemTypes(Folder folder, ItemTypeScope current)
+    {
+        var recursive = current.Recursive;
+        var includeItemTypes = current.IncludeItemTypes;
+        CollectionType? collectionType = null;
+        if (folder is IHasCollectionType hasCollectionType)
+        {
+            collectionType = hasCollectionType.CollectionType;
+        }
+
+        if (collectionType == CollectionType.playlists)
+        {
+            recursive = true;
+            includeItemTypes = [BaseItemKind.Playlist];
+        }
+        else if (folder is ICollectionFolder && includeItemTypes.Length == 0)
+        {
+            includeItemTypes = collectionType switch
+            {
+                CollectionType.boxsets => [BaseItemKind.BoxSet],
+                _ => []
+            };
+        }
+
+        return new ItemTypeScope(recursive, includeItemTypes);
+    }
+
+    private QueryResult<BaseItemDto> GetQueriedItems(ItemsQueryContext context)
+    {
+        QueryResult<BaseItem> result;
+
+        // At the user root an unfiltered, non-recursive request is a plain listing of the user's libraries
+        if (IsQueryServedByFolderItems(context.Recursive, context.Ids, context.Item, context.Query))
+        {
+            // folder.GetItems applies user-access filtering via the InternalItemsQuery's User.
+            result = context.Folder.GetItems(context.Query);
+            if (context.SearchResultScores is not null && context.SearchResultScores.Count > 0)
+            {
+                var orderedItems = result.Items
+                    .OrderByDescending(item => context.SearchResultScores.GetValueOrDefault(item.Id, 0f))
+                    .ThenBy(item => item.SortName)
+                    .ToArray();
+
+                var totalCount = orderedItems.Length;
+                if (context.StartIndex.HasValue && context.StartIndex.Value > 0)
+                {
+                    orderedItems = orderedItems.Skip(context.StartIndex.Value).ToArray();
+                }
+
+                if (context.Limit.HasValue)
+                {
+                    orderedItems = orderedItems.Take(context.Limit.Value).ToArray();
+                }
+
+                return new QueryResult<BaseItemDto>(
+                    context.StartIndex,
+                    totalCount,
+                    _dtoService.GetBaseItemDtos(orderedItems, context.DtoOptions, context.User));
+            }
+        }
+        else
+        {
+            var itemsArray = context.Folder.GetChildren(context.User, true);
+            result = new QueryResult<BaseItem>(itemsArray);
+        }
+
+        return new QueryResult<BaseItemDto>(
+            context.StartIndex,
+            result.TotalRecordCount,
+            _dtoService.GetBaseItemDtos(result.Items, context.DtoOptions, context.User, skipVisibilityCheck: true));
+    }
+
+    private static void ApplyLocationTypeFilters(InternalItemsQuery query, LocationType[] excludeLocationTypes, LocationType[] locationTypes)
+    {
+        // ExcludeLocationTypes
+        if (excludeLocationTypes.Any(t => t == LocationType.Virtual))
+        {
+            query.IsVirtualItem = false;
+        }
+
+        if (locationTypes.Length > 0 && locationTypes.Length < 4)
+        {
+            query.IsVirtualItem = locationTypes.Contains(LocationType.Virtual);
+        }
+    }
+
+    private void ApplyOfficialRatingRange(InternalItemsQuery query, string? minOfficialRating, string? maxOfficialRating)
+    {
+        // Min official rating
+        if (!string.IsNullOrWhiteSpace(minOfficialRating))
+        {
+            query.MinParentalRating = _localization.GetRatingScore(minOfficialRating);
+        }
+
+        // Max official rating
+        if (!string.IsNullOrWhiteSpace(maxOfficialRating))
+        {
+            query.MaxParentalRating = _localization.GetRatingScore(maxOfficialRating);
+        }
+    }
+
+    private static void ApplyDefaultSorting(InternalItemsQuery query)
+    {
+        // Apply default sorting if none requested
+        if (query.OrderBy.Count == 0)
+        {
+            // Albums by artist
+            if (IsAlbumsByArtistQuery(query))
+            {
+                query.OrderBy = [(ItemSortBy.ProductionYear, SortOrder.Descending), (ItemSortBy.SortName, SortOrder.Ascending)];
+            }
+        }
+    }
+
+    private static void ApplySeriesStatuses(InternalItemsQuery query, SeriesStatus[] seriesStatus)
+    {
+        // Filter by Series Status
+        if (seriesStatus.Length != 0)
+        {
+            query.SeriesStatuses = seriesStatus;
+        }
+    }
+
+    private static void ApplyBlockedUnratedItems(InternalItemsQuery query, User? user)
+    {
+        // Exclude Blocked Unrated Items
+        var blockedUnratedItems = user?.GetPreferenceValues<UnratedItem>(PreferenceKind.BlockUnratedItems);
+        if (blockedUnratedItems is not null)
+        {
+            query.BlockUnratedItems = blockedUnratedItems;
+        }
+    }
+
+    private static void ApplyExcludedArtistsAndAlbumIds(InternalItemsQuery query, Guid[] excludeArtistIds, Guid[] albumIds)
+    {
+        // ExcludeArtistIds
+        if (excludeArtistIds.Length != 0)
+        {
+            query.ExcludeArtistIds = excludeArtistIds;
+        }
+
+        if (albumIds.Length != 0)
+        {
+            query.AlbumIds = albumIds;
+        }
+    }
+
+    private static SearchScores ScoreSearchResults(IReadOnlyList<SearchResult> searchResults, Guid[] ids, SearchScores current)
+    {
+        var searchResultScores = current.Scores;
+        var itemIds = current.ItemIds;
+        if (searchResults.Count > 0)
+        {
+            searchResultScores = searchResults.ToDictionary(r => r.ItemId, r => r.Score);
+            itemIds = ids.Length > 0
+                ? ids.Concat(searchResultScores.Keys).Distinct().ToArray()
+                : searchResultScores.Keys.ToArray();
+        }
+
+        return new SearchScores(searchResultScores, itemIds);
+    }
+
+    private static bool? DefaultRecursiveForCollectionFolder(Folder folder, BaseItemKind[] includeItemTypes, bool? recursive)
+    {
+        // includeItemTypes on a library lists its contents recursively rather than just its
+        // immediate children, so default to a recursive query when the client didn't choose.
+        if (folder is ICollectionFolder && includeItemTypes.Length > 0)
+        {
+            recursive ??= true;
+        }
+
+        return recursive;
+    }
+
+    private static void ApplyExplicitIdAndMediaStreamRules(InternalItemsQuery query, Guid[] ids, string? searchTerm)
+    {
+        if (ids.Length != 0 || !string.IsNullOrWhiteSpace(searchTerm))
+        {
+            query.CollapseBoxSetItems = false;
+        }
+
+        ApplySubtitleLanguageFilter(query);
+
+        // for filter values that rely on media streams, we need to include alternative and linked versions
+        if (RelaxesToMediaStreamFilters(query))
+        {
+            query.IncludeOwnedItems = true;
+        }
+    }
+
+    private User? GetUserOrThrow(Guid? userId)
+    {
+        return userId.IsNullOrEmpty()
+            ? null
+            : _userManager.GetUserById(userId.Value) ?? throw new ResourceNotFoundException();
+    }
+
+    private Folder GetFolderOrUserRoot(BaseItem item)
+    {
+        if (item is not Folder folder)
+        {
+            folder = _libraryManager.GetUserRootFolder();
+        }
+
+        return folder;
+    }
+
+    private static ItemFields[] AddTagsFieldForAllowedTags(User? user, ItemFields[] fields)
+    {
+        if (IsTagsFieldRequiredForAllowedTags(user, fields))
+        {
+            fields = [.. fields, ItemFields.Tags];
+        }
+
+        return fields;
+    }
+
+    private Guid[] GetResumeAncestorIds(User user, Guid parentIdGuid)
+    {
+        var ancestorIds = Array.Empty<Guid>();
+
+        var excludeFolderIds = user.GetPreferenceValues<Guid>(PreferenceKind.LatestItemExcludes);
+        if (parentIdGuid.IsEmpty() && excludeFolderIds.Length > 0)
+        {
+            ancestorIds = _libraryManager.GetUserRootFolder().GetChildren(user, true)
+                .Where(i => i is Folder)
+                .Where(i => !excludeFolderIds.Contains(i.Id))
+                .Select(i => i.Id)
+                .ToArray();
+        }
+
+        return ancestorIds;
+    }
+
+    private Guid[] GetActiveSessionItemIds(Guid requestUserId, bool excludeActiveSessions)
+    {
+        var excludeItemIds = Array.Empty<Guid>();
+        if (excludeActiveSessions)
+        {
+            // NowPlayingItem.Id is the displayed/primary id, but resume queries surface the actually-played
+            // alternate version's own id. Expand each active session to every version id so an in-progress
+            // alternate is excluded too, instead of leaking back into the resume list.
+            excludeItemIds = _sessionManager.Sessions
+                .Where(s => s.UserId.Equals(requestUserId) && s.NowPlayingItem is not null)
+                .SelectMany(s => _libraryManager.GetItemById(s.NowPlayingItem.Id) is Video video
+                    ? video.GetAllVersions().Select(v => v.Id)
+                    : [s.NowPlayingItem.Id])
+                .Distinct()
+                .ToArray();
+        }
+
+        return excludeItemIds;
+    }
+
+    private readonly record struct ParentRedirect(Guid[] LinkedChildAncestorIds, Guid? ParentId, BaseItem Item);
+
+    private readonly record struct ItemTypeScope(bool? Recursive, BaseItemKind[] IncludeItemTypes);
+
+    private readonly record struct ItemsQueryContext(Folder Folder, BaseItem Item, User? User, InternalItemsQuery Query, DtoOptions DtoOptions, bool? Recursive, Guid[] Ids, Dictionary<Guid, float>? SearchResultScores, int? StartIndex, int? Limit);
+
+    private readonly record struct SearchScores(Dictionary<Guid, float>? Scores, Guid[] ItemIds);
 }

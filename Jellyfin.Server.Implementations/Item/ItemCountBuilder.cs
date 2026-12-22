@@ -41,9 +41,17 @@ internal static class ItemCountBuilder
             {
                 result.EpisodeCount += count;
             }
+            else if (string.Equals(type, lookup[BaseItemKind.Movie], StringComparison.Ordinal))
+            {
+                result.MovieCount += count;
+            }
+            else if (string.Equals(type, lookup[BaseItemKind.MusicVideo], StringComparison.Ordinal))
+            {
+                result.MusicVideoCount += count;
+            }
             else
             {
-                AddScreenTypeCount(result, type, count, lookup);
+                AddRemainingCount(result, lookup, type, count);
             }
         }
 
@@ -52,17 +60,23 @@ internal static class ItemCountBuilder
         return result;
     }
 
-    private static void AddScreenTypeCount(ItemCounts result, string type, int count, IReadOnlyDictionary<BaseItemKind, string> lookup)
+    /// <summary>
+    /// Replaces the episode count, which both by-name paths decide separately from the other
+    /// types because a genre or studio is usually written on the series rather than its episodes.
+    /// </summary>
+    /// <param name="counts">The counts to update.</param>
+    /// <param name="episodeCount">The episode count.</param>
+    public static void SetEpisodeCount(ItemCounts counts, int episodeCount)
     {
-        if (string.Equals(type, lookup[BaseItemKind.Movie], StringComparison.Ordinal))
-        {
-            result.MovieCount += count;
-        }
-        else if (string.Equals(type, lookup[BaseItemKind.MusicVideo], StringComparison.Ordinal))
-        {
-            result.MusicVideoCount += count;
-        }
-        else if (string.Equals(type, lookup[BaseItemKind.LiveTvProgram], StringComparison.Ordinal))
+        ArgumentNullException.ThrowIfNull(counts);
+
+        counts.EpisodeCount = episodeCount;
+        counts.ItemCount = counts.TotalItemCount();
+    }
+
+    private static void AddRemainingCount(ItemCounts result, IReadOnlyDictionary<BaseItemKind, string> lookup, string type, int count)
+    {
+        if (string.Equals(type, lookup[BaseItemKind.LiveTvProgram], StringComparison.Ordinal))
         {
             result.ProgramCount += count;
         }
@@ -70,15 +84,7 @@ internal static class ItemCountBuilder
         {
             result.SeriesCount += count;
         }
-        else
-        {
-            AddMiscTypeCount(result, type, count, lookup);
-        }
-    }
-
-    private static void AddMiscTypeCount(ItemCounts result, string type, int count, IReadOnlyDictionary<BaseItemKind, string> lookup)
-    {
-        if (string.Equals(type, lookup[BaseItemKind.Audio], StringComparison.Ordinal))
+        else if (string.Equals(type, lookup[BaseItemKind.Audio], StringComparison.Ordinal))
         {
             result.SongCount += count;
         }
@@ -94,19 +100,5 @@ internal static class ItemCountBuilder
         {
             result.BookCount += count;
         }
-    }
-
-    /// <summary>
-    /// Replaces the episode count, which both by-name paths decide separately from the other
-    /// types because a genre or studio is usually written on the series rather than its episodes.
-    /// </summary>
-    /// <param name="counts">The counts to update.</param>
-    /// <param name="episodeCount">The episode count.</param>
-    public static void SetEpisodeCount(ItemCounts counts, int episodeCount)
-    {
-        ArgumentNullException.ThrowIfNull(counts);
-
-        counts.EpisodeCount = episodeCount;
-        counts.ItemCount = counts.TotalItemCount();
     }
 }

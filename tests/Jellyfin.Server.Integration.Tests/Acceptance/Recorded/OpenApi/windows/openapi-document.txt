@@ -1,0 +1,660 @@
+GET /api-docs/openapi.json -> 200 [application/json]
+openapi 3.0.4, title Jellyfin API
+security schemes: CustomAuthentication (apiKey, header, Authorization)
+paths: 294
+  /Albums/{itemId}/InstantMix: GET[CustomAuthentication:DefaultAuthorization]
+  /Albums/{itemId}/Similar: GET[CustomAuthentication:DefaultAuthorization]
+  /Artists: GET[CustomAuthentication:DefaultAuthorization] deprecated
+  /Artists/AlbumArtists: GET[CustomAuthentication:DefaultAuthorization] deprecated
+  /Artists/{itemId}/InstantMix: GET[CustomAuthentication:DefaultAuthorization]
+  /Artists/{itemId}/Similar: GET[CustomAuthentication:DefaultAuthorization]
+  /Artists/{name}: GET[CustomAuthentication:DefaultAuthorization] deprecated
+  /Artists/{name}/Images/{imageType}/{imageIndex}: GET[-] HEAD[-]
+  /Audio/{itemId}/Lyrics: DELETE[CustomAuthentication:LyricManagement,DefaultAuthorization] GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:LyricManagement,DefaultAuthorization]
+  /Audio/{itemId}/RemoteSearch/Lyrics: GET[CustomAuthentication:LyricManagement,DefaultAuthorization]
+  /Audio/{itemId}/RemoteSearch/Lyrics/{lyricId}: POST[CustomAuthentication:LyricManagement,DefaultAuthorization]
+  /Audio/{itemId}/stream: GET[-] HEAD[-]
+  /Audio/{itemId}/stream.{container}: GET[-] HEAD[-]
+  /Audio/{itemId}/universal: GET[CustomAuthentication:DefaultAuthorization] HEAD[CustomAuthentication:DefaultAuthorization]
+  /Auth/Keys: GET[CustomAuthentication:RequiresElevation] POST[CustomAuthentication:RequiresElevation]
+  /Auth/Keys/{key}: DELETE[CustomAuthentication:RequiresElevation]
+  /Auth/PasswordResetProviders: GET[CustomAuthentication:RequiresElevation]
+  /Auth/Providers: GET[CustomAuthentication:RequiresElevation]
+  /Backup: GET[CustomAuthentication:RequiresElevation]
+  /Backup/Create: POST[CustomAuthentication:RequiresElevation]
+  /Backup/Manifest: GET[CustomAuthentication:RequiresElevation]
+  /Backup/Restore: POST[CustomAuthentication:RequiresElevation]
+  /Branding/Configuration: GET[-]
+  /Branding/Css: GET[-]
+  /Branding/Css.css: GET[-]
+  /Branding/Splashscreen: DELETE[CustomAuthentication:RequiresElevation] GET[-] POST[CustomAuthentication:RequiresElevation]
+  /Channels: GET[CustomAuthentication:DefaultAuthorization]
+  /Channels/Features: GET[CustomAuthentication:DefaultAuthorization]
+  /Channels/Items/Latest: GET[CustomAuthentication:DefaultAuthorization]
+  /Channels/{channelId}/Features: GET[CustomAuthentication:DefaultAuthorization]
+  /Channels/{channelId}/Items: GET[CustomAuthentication:DefaultAuthorization]
+  /ClientLog/Document: POST[CustomAuthentication:DefaultAuthorization]
+  /Collections: POST[CustomAuthentication:CollectionManagement,DefaultAuthorization]
+  /Collections/{collectionId}/Items: DELETE[CustomAuthentication:CollectionManagement,DefaultAuthorization] POST[CustomAuthentication:CollectionManagement,DefaultAuthorization]
+  /Devices: DELETE[CustomAuthentication:RequiresElevation] GET[CustomAuthentication:RequiresElevation]
+  /Devices/Info: GET[CustomAuthentication:RequiresElevation]
+  /Devices/Options: GET[CustomAuthentication:RequiresElevation] POST[CustomAuthentication:RequiresElevation]
+  /DisplayPreferences/{displayPreferencesId}: GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /Environment/DefaultDirectoryBrowser: GET[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /Environment/DirectoryContents: GET[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /Environment/Drives: GET[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /Environment/ParentPath: GET[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /Environment/ValidatePath: POST[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /FallbackFont/Fonts: GET[CustomAuthentication:DefaultAuthorization]
+  /FallbackFont/Fonts/{name}: GET[CustomAuthentication:DefaultAuthorization]
+  /Genres: GET[CustomAuthentication:DefaultAuthorization]
+  /Genres/{genreName}: GET[CustomAuthentication:DefaultAuthorization]
+  /Genres/{name}/Images/{imageType}: GET[-] HEAD[-]
+  /Genres/{name}/Images/{imageType}/{imageIndex}: GET[-] HEAD[-]
+  /GetUtcTime: GET[-]
+  /Items: DELETE[CustomAuthentication:DefaultAuthorization] GET[CustomAuthentication:DefaultAuthorization]
+  /Items/Counts: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/Filters: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/Filters2: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/Latest: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/RemoteSearch/Apply/{itemId}: POST[CustomAuthentication:RequiresElevation,DefaultAuthorization]
+  /Items/RemoteSearch/Book: POST[CustomAuthentication:DefaultAuthorization]
+  /Items/RemoteSearch/BoxSet: POST[CustomAuthentication:DefaultAuthorization]
+  /Items/RemoteSearch/Movie: POST[CustomAuthentication:DefaultAuthorization]
+  /Items/RemoteSearch/MusicAlbum: POST[CustomAuthentication:DefaultAuthorization]
+  /Items/RemoteSearch/MusicArtist: POST[CustomAuthentication:DefaultAuthorization]
+  /Items/RemoteSearch/MusicVideo: POST[CustomAuthentication:DefaultAuthorization]
+  /Items/RemoteSearch/Person: POST[CustomAuthentication:RequiresElevation,DefaultAuthorization]
+  /Items/RemoteSearch/Series: POST[CustomAuthentication:DefaultAuthorization]
+  /Items/RemoteSearch/Trailer: POST[CustomAuthentication:DefaultAuthorization]
+  /Items/Root: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/Suggestions: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}: DELETE[CustomAuthentication:DefaultAuthorization] GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:RequiresElevation]
+  /Items/{itemId}/Ancestors: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/Collections: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/ContentType: POST[CustomAuthentication:RequiresElevation]
+  /Items/{itemId}/Download: GET[CustomAuthentication:Download,DefaultAuthorization]
+  /Items/{itemId}/ExternalIdInfos: GET[CustomAuthentication:RequiresElevation,DefaultAuthorization]
+  /Items/{itemId}/File: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/Images: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/Images/{imageType}: DELETE[CustomAuthentication:RequiresElevation] GET[-] HEAD[-] POST[CustomAuthentication:RequiresElevation]
+  /Items/{itemId}/Images/{imageType}/{imageIndex}: DELETE[CustomAuthentication:RequiresElevation] GET[-] HEAD[-] POST[CustomAuthentication:RequiresElevation]
+  /Items/{itemId}/Images/{imageType}/{imageIndex}/Index: POST[CustomAuthentication:RequiresElevation]
+  /Items/{itemId}/Images/{imageType}/{imageIndex}/{tag}/{format}/{maxWidth}/{maxHeight}/{percentPlayed}/{unplayedCount}: GET[-] HEAD[-]
+  /Items/{itemId}/InstantMix: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/Intros: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/LocalTrailers: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/MetadataEditor: GET[CustomAuthentication:RequiresElevation]
+  /Items/{itemId}/PlaybackInfo: GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/Refresh: POST[CustomAuthentication:RequiresElevation]
+  /Items/{itemId}/RemoteImages: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/RemoteImages/Download: POST[CustomAuthentication:RequiresElevation]
+  /Items/{itemId}/RemoteImages/Providers: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/RemoteSearch/Subtitles/{language}: GET[CustomAuthentication:SubtitleManagement,DefaultAuthorization]
+  /Items/{itemId}/RemoteSearch/Subtitles/{subtitleId}: POST[CustomAuthentication:SubtitleManagement,DefaultAuthorization]
+  /Items/{itemId}/Similar: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/SpecialFeatures: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/ThemeMedia: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/ThemeSongs: GET[CustomAuthentication:DefaultAuthorization]
+  /Items/{itemId}/ThemeVideos: GET[CustomAuthentication:DefaultAuthorization]
+  /Libraries/AvailableOptions: GET[CustomAuthentication:FirstTimeSetupOrDefault,DefaultAuthorization]
+  /Library/Media/Updated: POST[CustomAuthentication:DefaultAuthorization]
+  /Library/MediaFolders: GET[CustomAuthentication:RequiresElevation]
+  /Library/Movies/Added: POST[CustomAuthentication:DefaultAuthorization]
+  /Library/Movies/Updated: POST[CustomAuthentication:DefaultAuthorization]
+  /Library/PhysicalPaths: GET[CustomAuthentication:RequiresElevation]
+  /Library/Refresh: POST[CustomAuthentication:RequiresElevation]
+  /Library/Series/Added: POST[CustomAuthentication:DefaultAuthorization]
+  /Library/Series/Updated: POST[CustomAuthentication:DefaultAuthorization]
+  /Library/VirtualFolders: DELETE[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization] GET[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization] POST[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /Library/VirtualFolders/LibraryOptions: POST[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /Library/VirtualFolders/Name: POST[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /Library/VirtualFolders/Paths: DELETE[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization] POST[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /Library/VirtualFolders/Paths/Update: POST[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /LiveStreams/Close: POST[CustomAuthentication:DefaultAuthorization]
+  /LiveStreams/Open: POST[CustomAuthentication:DefaultAuthorization]
+  /LiveTv/ChannelMappingOptions: GET[CustomAuthentication:RequiresElevation]
+  /LiveTv/ChannelMappings: POST[CustomAuthentication:RequiresElevation]
+  /LiveTv/Channels: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/Channels/{channelId}: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/GuideInfo: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/Info: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/ListingProviders: DELETE[CustomAuthentication:RequiresElevation] POST[CustomAuthentication:RequiresElevation]
+  /LiveTv/ListingProviders/Default: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/ListingProviders/Lineups: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/ListingProviders/SchedulesDirect/Countries: GET[CustomAuthentication:RequiresElevation]
+  /LiveTv/LiveRecordings/{recordingId}/stream: GET[-]
+  /LiveTv/LiveStreamFiles/{streamId}/stream.{container}: GET[-]
+  /LiveTv/Programs: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization] POST[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/Programs/Recommended: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/Programs/{programId}: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/Recordings: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/Recordings/Folders: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/Recordings/{recordingId}: DELETE[CustomAuthentication:LiveTvManagement,DefaultAuthorization] GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/SeriesTimers: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization] POST[CustomAuthentication:LiveTvManagement,DefaultAuthorization]
+  /LiveTv/SeriesTimers/{timerId}: DELETE[CustomAuthentication:LiveTvManagement,DefaultAuthorization] GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization] POST[CustomAuthentication:LiveTvManagement,DefaultAuthorization]
+  /LiveTv/Timers: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization] POST[CustomAuthentication:LiveTvManagement,DefaultAuthorization]
+  /LiveTv/Timers/Defaults: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/Timers/{timerId}: DELETE[CustomAuthentication:LiveTvManagement,DefaultAuthorization] GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization] POST[CustomAuthentication:LiveTvManagement,DefaultAuthorization]
+  /LiveTv/TunerHosts: DELETE[CustomAuthentication:RequiresElevation] POST[CustomAuthentication:RequiresElevation]
+  /LiveTv/TunerHosts/Types: GET[CustomAuthentication:LiveTvAccess,DefaultAuthorization]
+  /LiveTv/Tuners/Discover: GET[CustomAuthentication:RequiresElevation]
+  /LiveTv/Tuners/Discvover: GET[CustomAuthentication:RequiresElevation]
+  /LiveTv/Tuners/{tunerId}/Reset: POST[CustomAuthentication:RequiresElevation]
+  /Localization/Countries: GET[CustomAuthentication:FirstTimeSetupOrDefault,DefaultAuthorization]
+  /Localization/Cultures: GET[CustomAuthentication:FirstTimeSetupOrDefault,DefaultAuthorization]
+  /Localization/Options: GET[CustomAuthentication:FirstTimeSetupOrDefault,DefaultAuthorization]
+  /Localization/ParentalRatings: GET[CustomAuthentication:FirstTimeSetupOrDefault,DefaultAuthorization]
+  /MediaSegments/{itemId}: GET[CustomAuthentication:DefaultAuthorization]
+  /Movies/Recommendations: GET[CustomAuthentication:DefaultAuthorization]
+  /Movies/{itemId}/Similar: GET[CustomAuthentication:DefaultAuthorization]
+  /MusicGenres/InstantMix: GET[CustomAuthentication:DefaultAuthorization] deprecated
+  /MusicGenres/{genreName}: GET[CustomAuthentication:DefaultAuthorization] deprecated
+  /MusicGenres/{name}/Images/{imageType}: GET[-] HEAD[-]
+  /MusicGenres/{name}/Images/{imageType}/{imageIndex}: GET[-] HEAD[-]
+  /MusicGenres/{name}/InstantMix: GET[CustomAuthentication:DefaultAuthorization] deprecated
+  /Packages: GET[CustomAuthentication:RequiresElevation]
+  /Packages/Installed/{name}: POST[CustomAuthentication:RequiresElevation]
+  /Packages/Installing/{packageId}: DELETE[CustomAuthentication:RequiresElevation]
+  /Packages/{name}: GET[CustomAuthentication:RequiresElevation]
+  /Persons: GET[CustomAuthentication:DefaultAuthorization]
+  /Persons/{name}: GET[CustomAuthentication:DefaultAuthorization]
+  /Persons/{name}/Images/{imageType}: GET[-] HEAD[-]
+  /Persons/{name}/Images/{imageType}/{imageIndex}: GET[-] HEAD[-]
+  /Playback/BitrateTest: GET[CustomAuthentication:DefaultAuthorization]
+  /Playlists: POST[CustomAuthentication:DefaultAuthorization]
+  /Playlists/{itemId}/InstantMix: GET[CustomAuthentication:DefaultAuthorization]
+  /Playlists/{playlistId}: GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /Playlists/{playlistId}/Items: DELETE[CustomAuthentication:DefaultAuthorization] GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /Playlists/{playlistId}/Items/{itemId}/Move/{newIndex}: POST[CustomAuthentication:DefaultAuthorization]
+  /Playlists/{playlistId}/Users: GET[CustomAuthentication:DefaultAuthorization]
+  /Playlists/{playlistId}/Users/{userId}: DELETE[CustomAuthentication:DefaultAuthorization] GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /Plugins: GET[CustomAuthentication:RequiresElevation]
+  /Plugins/{pluginId}: DELETE[CustomAuthentication:RequiresElevation]
+  /Plugins/{pluginId}/Configuration: GET[CustomAuthentication:RequiresElevation] POST[CustomAuthentication:RequiresElevation]
+  /Plugins/{pluginId}/Manifest: POST[CustomAuthentication:RequiresElevation]
+  /Plugins/{pluginId}/{version}: DELETE[CustomAuthentication:RequiresElevation]
+  /Plugins/{pluginId}/{version}/Disable: POST[CustomAuthentication:RequiresElevation]
+  /Plugins/{pluginId}/{version}/Enable: POST[CustomAuthentication:RequiresElevation]
+  /Plugins/{pluginId}/{version}/Image: GET[CustomAuthentication:RequiresElevation]
+  /Providers/Lyrics/{lyricId}: GET[CustomAuthentication:LyricManagement,DefaultAuthorization]
+  /Providers/Subtitles/Subtitles/{subtitleId}: GET[CustomAuthentication:SubtitleManagement,DefaultAuthorization]
+  /QuickConnect/Authorize: POST[CustomAuthentication:DefaultAuthorization]
+  /QuickConnect/Connect: GET[-]
+  /QuickConnect/Enabled: GET[-]
+  /QuickConnect/Initiate: POST[-]
+  /Repositories: GET[CustomAuthentication:RequiresElevation] POST[CustomAuthentication:RequiresElevation]
+  /ScheduledTasks: GET[CustomAuthentication:RequiresElevation]
+  /ScheduledTasks/Running/{taskId}: DELETE[CustomAuthentication:RequiresElevation] POST[CustomAuthentication:RequiresElevation]
+  /ScheduledTasks/{taskId}: GET[CustomAuthentication:RequiresElevation]
+  /ScheduledTasks/{taskId}/Triggers: POST[CustomAuthentication:RequiresElevation]
+  /Search/Hints: GET[CustomAuthentication:DefaultAuthorization]
+  /Sessions: GET[CustomAuthentication:DefaultAuthorization]
+  /Sessions/Capabilities: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/Capabilities/Full: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/Logout: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/Playing: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/Playing/Ping: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/Playing/Progress: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/Playing/Stopped: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/Viewing: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/{sessionId}/Command: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/{sessionId}/Command/{command}: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/{sessionId}/Message: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/{sessionId}/Playing: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/{sessionId}/Playing/{command}: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/{sessionId}/System/{command}: POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/{sessionId}/User/{userId}: DELETE[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /Sessions/{sessionId}/Viewing: POST[CustomAuthentication:DefaultAuthorization]
+  /Shows/NextUp: GET[CustomAuthentication:DefaultAuthorization]
+  /Shows/Upcoming: GET[CustomAuthentication:DefaultAuthorization]
+  /Shows/{itemId}/Similar: GET[CustomAuthentication:DefaultAuthorization]
+  /Shows/{seriesId}/Episodes: GET[CustomAuthentication:DefaultAuthorization]
+  /Shows/{seriesId}/Seasons: GET[CustomAuthentication:DefaultAuthorization]
+  /Songs/{itemId}/InstantMix: GET[CustomAuthentication:DefaultAuthorization]
+  /Startup/Complete: POST[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /Startup/Configuration: GET[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization] deprecated POST[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization] deprecated
+  /Startup/FirstUser: GET[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization] deprecated
+  /Startup/RemoteAccess: POST[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization] deprecated
+  /Startup/User: GET[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization] deprecated POST[CustomAuthentication:FirstTimeSetupOrElevated,DefaultAuthorization]
+  /Studios: GET[CustomAuthentication:DefaultAuthorization]
+  /Studios/{name}: GET[CustomAuthentication:DefaultAuthorization]
+  /Studios/{name}/Images/{imageType}: GET[-] HEAD[-]
+  /Studios/{name}/Images/{imageType}/{imageIndex}: GET[-] HEAD[-]
+  /SyncPlay/Buffering: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/Join: POST[CustomAuthentication:SyncPlayJoinGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/Leave: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/List: GET[CustomAuthentication:SyncPlayJoinGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/MovePlaylistItem: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/New: POST[CustomAuthentication:SyncPlayCreateGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/NextItem: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/Pause: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/Ping: POST[CustomAuthentication:SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/PreviousItem: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/Queue: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/Ready: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/RemoveFromPlaylist: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/Seek: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/SetIgnoreWait: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/SetNewQueue: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/SetPlaylistItem: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/SetRepeatMode: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/SetShuffleMode: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/Stop: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/Unpause: POST[CustomAuthentication:SyncPlayIsInGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /SyncPlay/{id}: GET[CustomAuthentication:SyncPlayJoinGroup,SyncPlayHasAccess,DefaultAuthorization]
+  /System/ActivityLog/Entries: GET[CustomAuthentication:RequiresElevation]
+  /System/Configuration: GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:RequiresElevation,DefaultAuthorization]
+  /System/Configuration/Branding: POST[CustomAuthentication:RequiresElevation,DefaultAuthorization]
+  /System/Configuration/MetadataOptions/Default: GET[CustomAuthentication:RequiresElevation,DefaultAuthorization]
+  /System/Configuration/{key}: GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:RequiresElevation,DefaultAuthorization]
+  /System/Endpoint: GET[CustomAuthentication:DefaultAuthorization]
+  /System/Info: GET[CustomAuthentication:FirstTimeSetupOrIgnoreParentalControl,DefaultAuthorization]
+  /System/Info/Public: GET[-]
+  /System/Info/Storage: GET[CustomAuthentication:RequiresElevation]
+  /System/Logs: GET[CustomAuthentication:RequiresElevation]
+  /System/Logs/Log: GET[CustomAuthentication:RequiresElevation]
+  /System/Ping: GET[-] POST[-]
+  /System/Restart: POST[CustomAuthentication:LocalAccessOrRequiresElevation]
+  /System/Shutdown: POST[CustomAuthentication:RequiresElevation]
+  /Trailers: GET[CustomAuthentication:DefaultAuthorization] deprecated
+  /Trailers/{itemId}/Similar: GET[CustomAuthentication:DefaultAuthorization]
+  /UserFavoriteItems/{itemId}: DELETE[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /UserImage: DELETE[CustomAuthentication:DefaultAuthorization] GET[-] HEAD[-] POST[CustomAuthentication:DefaultAuthorization]
+  /UserItems/Resume: GET[CustomAuthentication:DefaultAuthorization]
+  /UserItems/{itemId}/Rating: DELETE[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /UserItems/{itemId}/UserData: GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /UserPlayedItems/{itemId}: DELETE[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /UserViews: GET[CustomAuthentication:DefaultAuthorization]
+  /UserViews/GroupingOptions: GET[CustomAuthentication:DefaultAuthorization]
+  /Users: GET[CustomAuthentication:DefaultAuthorization] POST[CustomAuthentication:DefaultAuthorization]
+  /Users/AuthenticateByName: POST[-]
+  /Users/AuthenticateWithQuickConnect: POST[-]
+  /Users/Configuration: POST[CustomAuthentication:DefaultAuthorization]
+  /Users/ForgotPassword: POST[-]
+  /Users/ForgotPassword/Pin: POST[-]
+  /Users/Me: GET[CustomAuthentication:DefaultAuthorization]
+  /Users/New: POST[CustomAuthentication:RequiresElevation]
+  /Users/Password: POST[CustomAuthentication:DefaultAuthorization]
+  /Users/Public: GET[-]
+  /Users/{userId}: DELETE[CustomAuthentication:RequiresElevation] GET[CustomAuthentication:IgnoreParentalControl,DefaultAuthorization]
+  /Users/{userId}/Policy: POST[CustomAuthentication:RequiresElevation]
+  /Videos/MergeVersions: POST[CustomAuthentication:RequiresElevation]
+  /Videos/{itemId}/AdditionalParts: GET[CustomAuthentication:DefaultAuthorization]
+  /Videos/{itemId}/AlternateSources: DELETE[CustomAuthentication:RequiresElevation]
+  /Videos/{itemId}/Subtitles: POST[CustomAuthentication:SubtitleManagement,DefaultAuthorization]
+  /Videos/{itemId}/Subtitles/{index}: DELETE[CustomAuthentication:RequiresElevation]
+  /Videos/{itemId}/Trickplay/{width}/tiles.m3u8: GET[CustomAuthentication:DefaultAuthorization]
+  /Videos/{itemId}/Trickplay/{width}/{index}.jpg: GET[CustomAuthentication:DefaultAuthorization]
+  /Videos/{itemId}/stream: GET[-] HEAD[-]
+  /Videos/{itemId}/stream.{container}: GET[-] HEAD[-]
+  /Videos/{itemId}/{mediaSourceId}/Subtitles/{index}/subtitles.m3u8: GET[CustomAuthentication:DefaultAuthorization]
+  /Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}: GET[-]
+  /Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/{routeStartPositionTicks}/Stream.{routeFormat}: GET[-]
+  /Videos/{videoId}/{mediaSourceId}/Attachments/{index}: GET[-]
+  /Years: GET[CustomAuthentication:DefaultAuthorization]
+  /Years/{year}: GET[CustomAuthentication:DefaultAuthorization]
+  /web/ConfigurationPage: GET[-]
+  /web/ConfigurationPages: GET[CustomAuthentication:RequiresElevation]
+schemas: 357
+  AccessSchedule: object 5
+  ActivityLogEntry: object 10
+  ActivityLogEntryMessage: object 3
+  ActivityLogEntryQueryResult: object 3
+  ActivityLogEntryStartMessage: object 2
+  ActivityLogEntryStopMessage: object 1
+  ActivityLogSortBy: enum 7
+  AddVirtualFolderDto: object 1
+  AlbumInfo: object 14
+  AlbumInfoRemoteSearchQuery: object 4
+  AllThemeMediaResult: object 3
+  ArtistInfo: object 12
+  ArtistInfoRemoteSearchQuery: object 4
+  AudioSpatialFormat: enum 3
+  AuthenticateUserByName: object 2
+  AuthenticationInfoDto: object 12
+  AuthenticationInfoDtoQueryResult: object 3
+  AuthenticationResult: object 4
+  BackupManifestDto: object 5
+  BackupOptionsDto: object 4
+  BackupRestoreRequestDto: object 1
+  BaseItemDto: object 155
+  BaseItemDtoQueryResult: object 3
+  BaseItemKind: enum 37
+  BaseItemPerson: object 6
+  BasePluginConfiguration: object
+  BookInfo: object 12
+  BookInfoRemoteSearchQuery: object 4
+  BoxSetInfo: object 11
+  BoxSetInfoRemoteSearchQuery: object 4
+  BrandingOptionsDto: object 3
+  BufferRequestDto: object 4
+  CastReceiverApplication: object 2
+  ChannelFeatures: object 12
+  ChannelItemSortField: enum 7
+  ChannelMappingOptionsDto: object 4
+  ChannelMediaContentType: enum 8
+  ChannelMediaType: enum 3
+  ChannelType: enum 2
+  ChapterInfo: object 5
+  ClientCapabilitiesDto: object 7
+  ClientLogDocumentResponseDto: object 1
+  CodecProfile: object 6
+  CodecType: enum 3
+  CollectionCreationResult: object 1
+  CollectionType: enum 13
+  CollectionTypeOptions: enum 8
+  ConfigurationPageInfo: object 6
+  ContainerProfile: object 4
+  CountryInfo: object 4
+  CreatePlaylistDto: object 6
+  CreateUserByName: object 2
+  CultureDto: object 5
+  CustomDatabaseOption: object 2
+  CustomDatabaseOptions: object 4
+  DatabaseConfigurationOptions: object 3
+  DatabaseLockingBehaviorTypes: enum 3
+  DayOfWeek: enum 7
+  DayPattern: enum 3
+  DefaultDirectoryBrowserInfoDto: object 1
+  DeinterlaceMethod: enum 2
+  DeviceInfoDto: object 11
+  DeviceInfoDtoQueryResult: object 3
+  DeviceOptionsDto: object 3
+  DeviceProfile: object 11
+  DirectPlayProfile: object 4
+  DisplayPreferencesDto: object 14
+  DlnaProfileType: enum 5
+  DownMixStereoAlgorithms: enum 5
+  DynamicDayOfWeek: enum 10
+  EmbeddedSubtitleOptions: enum 4
+  EncoderPreset: enum 11
+  EncodingContext: enum 2
+  EncodingOptions: object 49
+  EndPointInfo: object 2
+  ExternalIdInfo: object 3
+  ExternalIdMediaType: enum 14
+  ExternalUrl: object 2
+  ExtraType: enum 12
+  FileSystemEntryInfo: object 3
+  FileSystemEntryType: enum 4
+  FolderStorageDto: object 5
+  FontFile: object 4
+  ForceKeepAliveMessage: object 3
+  ForgotPasswordAction: enum 3
+  ForgotPasswordDto: object 1
+  ForgotPasswordPinDto: object 1
+  ForgotPasswordResult: object 3
+  GeneralCommand: object 3
+  GeneralCommandMessage: object 3
+  GeneralCommandType: enum 43
+  GetProgramsDto: object 27
+  GroupInfoDto: object 5
+  GroupQueueMode: enum 2
+  GroupRepeatMode: enum 3
+  GroupShuffleMode: enum 2
+  GroupStateType: enum 4
+  GroupStateUpdate: object 2
+  GroupUpdate: oneOf 9
+  GroupUpdateType: enum 9
+  GuideInfo: object 2
+  HardwareAccelerationType: enum 8
+  HlsAudioSeekStrategy: enum 2
+  IPlugin: object 7
+  IgnoreWaitRequestDto: object 1
+  ImageFormat: enum 6
+  ImageInfo: object 8
+  ImageOption: object 3
+  ImageOrientation: enum 8
+  ImageProviderInfo: object 2
+  ImageResolution: enum 9
+  ImageSavingConvention: enum 2
+  ImageType: enum 13
+  InboundKeepAliveMessage: object 1
+  InboundWebSocketMessage: oneOf 7
+  InstallationInfo: object 7
+  IsoType: enum 2
+  ItemCounts: object 12
+  ItemFields: enum 49
+  ItemFilter: enum 9
+  ItemSortBy: enum 30
+  JoinGroupRequestDto: object 1
+  KeepUntil: enum 4
+  LibraryChangedMessage: object 3
+  LibraryOptionInfoDto: object 2
+  LibraryOptions: object 42
+  LibraryOptionsResultDto: object 6
+  LibraryStorageDto: object 3
+  LibraryTypeOptionsDto: object 6
+  LibraryUpdateInfo: object 7
+  ListingsProviderInfo: object 18
+  LiveStreamResponse: object 1
+  LiveTvInfo: object 3
+  LiveTvOptions: object 15
+  LiveTvServiceInfo: object 8
+  LiveTvServiceStatus: enum 2
+  LocalizationOption: object 2
+  LocationType: enum 4
+  LogFile: object 4
+  LogLevel: enum 7
+  LyricDto: object 2
+  LyricLine: object 3
+  LyricLineCue: object 4
+  LyricMetadata: object 10
+  MediaAttachment: object 7
+  MediaPathDto: object 3
+  MediaPathInfo: object 1
+  MediaProtocol: enum 7
+  MediaSegmentDto: object 5
+  MediaSegmentDtoQueryResult: object 3
+  MediaSegmentType: enum 6
+  MediaSourceInfo: object 45
+  MediaSourceType: enum 3
+  MediaStream: object 69
+  MediaStreamProtocol: enum 2
+  MediaStreamType: enum 6
+  MediaType: enum 5
+  MediaUpdateInfoDto: object 1
+  MediaUpdateInfoPathDto: object 2
+  MediaUrl: object 2
+  MessageCommand: object 3
+  MetadataConfiguration: object 1
+  MetadataEditorInfo: object 6
+  MetadataField: enum 9
+  MetadataOptions: object 7
+  MetadataRefreshMode: enum 4
+  MovePlaylistItemRequestDto: object 2
+  MovieInfo: object 11
+  MovieInfoRemoteSearchQuery: object 4
+  MusicVideoInfo: object 12
+  MusicVideoInfoRemoteSearchQuery: object 4
+  NameGuidPair: object 2
+  NameIdPair: object 2
+  NameValuePair: object 2
+  NetworkConfiguration: object 23
+  NewGroupRequestDto: object 1
+  NextItemRequestDto: object 1
+  OpenLiveStreamDto: object 14
+  OutboundKeepAliveMessage: object 2
+  OutboundWebSocketMessage: oneOf 28
+  PackageInfo: object 8
+  ParentalRating: object 3
+  ParentalRatingScore: object 2
+  PathSubstitution: object 2
+  PersonKind: enum 26
+  PersonLookupInfo: object 11
+  PersonLookupInfoRemoteSearchQuery: object 4
+  PinRedeemResult: object 2
+  PingRequestDto: object 1
+  PlayAccess: enum 2
+  PlayCommand: enum 5
+  PlayMessage: object 3
+  PlayMethod: enum 3
+  PlayQueueUpdate: object 8
+  PlayQueueUpdateReason: enum 10
+  PlayRequest: object 8
+  PlayRequestDto: object 3
+  PlaybackErrorCode: enum 3
+  PlaybackInfoDto: object 16
+  PlaybackInfoResponse: object 3
+  PlaybackOrder: enum 2
+  PlaybackProgressInfo: object 21
+  PlaybackRequestType: enum 17
+  PlaybackStartInfo: object 21
+  PlaybackStopInfo: object 11
+  PlayerStateInfo: object 12
+  PlaylistCreationResult: object 1
+  PlaylistDto: object 3
+  PlaylistUserPermissions: object 2
+  PlaystateCommand: enum 9
+  PlaystateMessage: object 3
+  PlaystateRequest: object 3
+  PluginInfo: object 8
+  PluginInstallationCancelledMessage: object 3
+  PluginInstallationCompletedMessage: object 3
+  PluginInstallationFailedMessage: object 3
+  PluginInstallingMessage: object 3
+  PluginStatus: enum 8
+  PluginUninstalledMessage: object 3
+  PreviousItemRequestDto: object 1
+  ProblemDetails: object 5
+  ProcessPriorityClass: enum 6
+  ProfileCondition: object 4
+  ProfileConditionType: enum 5
+  ProfileConditionValue: enum 26
+  ProgramAudio: enum 6
+  PublicSystemInfo: object 7
+  QueryFilters: object 4
+  QueryFiltersLegacy: object 4
+  QueueItem: object 2
+  QueueRequestDto: object 2
+  QuickConnectDto: object 1
+  QuickConnectResult: object 8
+  RatingType: enum 2
+  ReadyRequestDto: object 4
+  RecommendationDto: object 4
+  RecommendationType: enum 6
+  RecordingStatus: enum 7
+  RefreshProgressMessage: object 3
+  RemoteImageInfo: object 10
+  RemoteImageResult: object 3
+  RemoteLyricInfoDto: object 3
+  RemoteSearchResult: object 12
+  RemoteSubtitleInfo: object 16
+  RemoveFromPlaylistRequestDto: object 3
+  RepeatMode: enum 3
+  RepositoryInfo: object 3
+  RestartRequiredMessage: object 2
+  ScheduledTaskEndedMessage: object 3
+  ScheduledTasksInfoMessage: object 3
+  ScheduledTasksInfoStartMessage: object 2
+  ScheduledTasksInfoStopMessage: object 1
+  ScrollDirection: enum 2
+  SearchHint: object 29
+  SearchHintResult: object 2
+  SeekRequestDto: object 1
+  SendCommand: object 6
+  SendCommandType: enum 4
+  SeriesInfo: object 12
+  SeriesInfoRemoteSearchQuery: object 4
+  SeriesStatus: enum 3
+  SeriesTimerCancelledMessage: object 3
+  SeriesTimerCreatedMessage: object 3
+  SeriesTimerInfoDto: object 35
+  SeriesTimerInfoDtoQueryResult: object 3
+  ServerConfiguration: object 56
+  ServerDiscoveryInfo: object 4
+  ServerRestartingMessage: object 2
+  ServerShuttingDownMessage: object 2
+  SessionInfoDto: object 28
+  SessionMessageType: enum 34
+  SessionUserInfo: object 2
+  SessionsMessage: object 3
+  SessionsStartMessage: object 2
+  SessionsStopMessage: object 1
+  SetChannelMappingDto: object 3
+  SetPlaylistItemRequestDto: object 1
+  SetRepeatModeRequestDto: object 1
+  SetShuffleModeRequestDto: object 1
+  SongInfo: object 14
+  SortOrder: enum 2
+  SpecialViewOptionDto: object 2
+  StartupConfigurationDto: object 4
+  StartupRemoteAccessDto: object 1
+  StartupUserDto: object 2
+  SubtitleDeliveryMethod: enum 5
+  SubtitlePlaybackMode: enum 5
+  SubtitleProfile: object 5
+  SyncPlayCommandMessage: object 3
+  SyncPlayGroupDoesNotExistUpdate: object 3
+  SyncPlayGroupJoinedUpdate: object 3
+  SyncPlayGroupLeftUpdate: object 3
+  SyncPlayGroupUpdateMessage: object 3
+  SyncPlayLibraryAccessDeniedUpdate: object 3
+  SyncPlayNotInGroupUpdate: object 3
+  SyncPlayPlayQueueUpdate: object 3
+  SyncPlayQueueItem: object 2
+  SyncPlayStateUpdate: object 3
+  SyncPlayUserAccessType: enum 3
+  SyncPlayUserJoinedUpdate: object 3
+  SyncPlayUserLeftUpdate: object 3
+  SystemInfo: object 27
+  SystemStorageDto: object 8
+  TaskCompletionStatus: enum 4
+  TaskInfo: object 10
+  TaskResult: object 8
+  TaskState: enum 3
+  TaskTriggerInfo: object 5
+  TaskTriggerInfoType: enum 4
+  ThemeMediaResult: object 4
+  TimerCancelledMessage: object 3
+  TimerCreatedMessage: object 3
+  TimerEventInfo: object 2
+  TimerInfoDto: object 28
+  TimerInfoDtoQueryResult: object 3
+  TonemappingAlgorithm: enum 8
+  TonemappingMode: enum 5
+  TonemappingRange: enum 3
+  TrailerInfo: object 11
+  TrailerInfoRemoteSearchQuery: object 4
+  TranscodeReason: enum 28
+  TranscodeSeekInfo: enum 2
+  TranscodingInfo: object 13
+  TranscodingProfile: object 17
+  TransportStreamTimestamp: enum 3
+  TrickplayInfoDto: object 7
+  TrickplayOptions: object 12
+  TrickplayScanBehavior: enum 2
+  TunerChannelMapping: object 4
+  TunerHostInfo: object 16
+  TypeOptions: object 8
+  UnratedItem: enum 9
+  UpdateLibraryOptionsDto: object 2
+  UpdateMediaPathRequestDto: object 2
+  UpdatePlaylistDto: object 4
+  UpdatePlaylistUserDto: object 1
+  UpdateUserItemDataDto: object 11
+  UpdateUserPassword: object 4
+  UploadSubtitleDto: object 5
+  UserConfiguration: object 17
+  UserDataChangeInfo: object 2
+  UserDataChangedMessage: object 3
+  UserDeletedMessage: object 3
+  UserDto: object 14
+  UserItemDataDto: object 11
+  UserPolicy: object 44
+  UserUpdatedMessage: object 3
+  UtcTimeResponse: object 2
+  ValidatePathDto: object 3
+  VersionInfo: object 9
+  Video3DFormat: enum 5
+  VideoRange: enum 3
+  VideoRangeType: enum 13
+  VideoType: enum 4
+  VirtualFolderInfo: object 8
+  WebSocketMessage: oneOf 2
+  XbmcMetadataOptions: object 5
+GET /api-docs/swagger/index.html -> 200 [text/html]
+GET /api-docs/redoc/index.html -> 200 [text/html]
+GET /api-docs/swagger/custom.css -> 200 [text/css]
+GET /api-docs/redoc/custom.css -> 200 [text/css]

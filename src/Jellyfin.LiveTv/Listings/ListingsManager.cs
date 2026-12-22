@@ -128,28 +128,18 @@ public class ListingsManager : IListingsManager
         {
             if (!IsListingProviderEnabledForTuner(providerInfo, channel.TunerHostId))
             {
-                _logger.LogDebug(
-                    "Skipping getting programs for channel {0}-{1} from {2}-{3}, because it's not enabled for this tuner.",
-                    channel.Number,
-                    channel.Name,
-                    provider.Name,
-                    providerInfo.ListingsId ?? string.Empty);
+                LogProgramsSkippedForTuner(channel, provider, providerInfo);
                 continue;
             }
 
-            _logger.LogDebug(
-                "Getting programs for channel {0}-{1} from {2}-{3}",
-                channel.Number,
-                channel.Name,
-                provider.Name,
-                providerInfo.ListingsId ?? string.Empty);
+            LogGettingPrograms(channel, provider, providerInfo);
 
             var epgChannels = await GetEpgChannels(provider, providerInfo, true, cancellationToken).ConfigureAwait(false);
 
             var epgChannel = GetEpgChannelFromTunerChannel(providerInfo.ChannelMappings, channel, epgChannels);
             if (epgChannel is null)
             {
-                _logger.LogDebug("EPG channel not found for tuner channel {0}-{1} from {2}-{3}", channel.Number, channel.Name, provider.Name, providerInfo.ListingsId ?? string.Empty);
+                LogEpgChannelNotFound(channel, provider, providerInfo);
                 continue;
             }
 
@@ -157,12 +147,7 @@ public class ListingsManager : IListingsManager
                 .GetProgramsAsync(providerInfo, epgChannel.Id, startDateUtc, endDateUtc, cancellationToken).ConfigureAwait(false))
                 .ToList();
 
-            // Replace the value that came from the provider with a normalized value
-            foreach (var program in programs)
-            {
-                program.ChannelId = channel.Id;
-                program.Id += "_" + channel.Id;
-            }
+            NormalizeProgramChannelIds(programs, channel);
 
             if (programs.Count > 0)
             {
@@ -171,6 +156,41 @@ public class ListingsManager : IListingsManager
         }
 
         return Enumerable.Empty<ProgramInfo>();
+    }
+
+    private void LogProgramsSkippedForTuner(ChannelInfo channel, IListingsProvider provider, ListingsProviderInfo providerInfo)
+    {
+        _logger.LogDebug(
+            "Skipping getting programs for channel {0}-{1} from {2}-{3}, because it's not enabled for this tuner.",
+            channel.Number,
+            channel.Name,
+            provider.Name,
+            providerInfo.ListingsId ?? string.Empty);
+    }
+
+    private void LogGettingPrograms(ChannelInfo channel, IListingsProvider provider, ListingsProviderInfo providerInfo)
+    {
+        _logger.LogDebug(
+            "Getting programs for channel {0}-{1} from {2}-{3}",
+            channel.Number,
+            channel.Name,
+            provider.Name,
+            providerInfo.ListingsId ?? string.Empty);
+    }
+
+    private void LogEpgChannelNotFound(ChannelInfo channel, IListingsProvider provider, ListingsProviderInfo providerInfo)
+    {
+        _logger.LogDebug("EPG channel not found for tuner channel {0}-{1} from {2}-{3}", channel.Number, channel.Name, provider.Name, providerInfo.ListingsId ?? string.Empty);
+    }
+
+    private static void NormalizeProgramChannelIds(List<ProgramInfo> programs, ChannelInfo channel)
+    {
+        // Replace the value that came from the provider with a normalized value
+        foreach (var program in programs)
+        {
+            program.ChannelId = channel.Id;
+            program.Id += "_" + channel.Id;
+        }
     }
 
     /// <inheritdoc />
@@ -191,7 +211,7 @@ public class ListingsManager : IListingsManager
 
             try
             {
-                await AddMetadata(provider, providerInfo, enabledChannels, enableCache, cancellationToken).ConfigureAwait(false);
+                await AddMetadata(new ProviderListing(provider, providerInfo), enabledChannels, enableCache, cancellationToken).ConfigureAwait(false);
             }
             catch (NotSupportedException)
             {
@@ -284,17 +304,16 @@ public class ListingsManager : IListingsManager
             .ToList()!; // Already filtered out null
 
     private async Task AddMetadata(
-        IListingsProvider provider,
-        ListingsProviderInfo info,
+        ProviderListing listing,
         IEnumerable<ChannelInfo> tunerChannels,
         bool enableCache,
         CancellationToken cancellationToken)
     {
-        var epgChannels = await GetEpgChannels(provider, info, enableCache, cancellationToken).ConfigureAwait(false);
+        var epgChannels = await GetEpgChannels(listing.Provider, listing.Info, enableCache, cancellationToken).ConfigureAwait(false);
 
         foreach (var tunerChannel in tunerChannels)
         {
-            var epgChannel = GetEpgChannelFromTunerChannel(info.ChannelMappings, tunerChannel, epgChannels);
+            var epgChannel = GetEpgChannelFromTunerChannel(listing.Info.ChannelMappings, tunerChannel, epgChannels);
             if (epgChannel is null)
             {
                 continue;
@@ -407,6 +426,14 @@ public class ListingsManager : IListingsManager
             }
         }
 
+        return GetEpgChannelFromTunerChannelId(mappings, tunerChannel, epgChannelData);
+    }
+
+    private static ChannelInfo? GetEpgChannelFromTunerChannelId(
+        NameValuePair[] mappings,
+        ChannelInfo tunerChannel,
+        EpgChannelData epgChannelData)
+    {
         if (!string.IsNullOrWhiteSpace(tunerChannel.TunerChannelId))
         {
             var tunerChannelId = tunerChannel.TunerChannelId;
@@ -428,6 +455,14 @@ public class ListingsManager : IListingsManager
             }
         }
 
+        return GetEpgChannelFromNumberOrName(mappings, tunerChannel, epgChannelData);
+    }
+
+    private static ChannelInfo? GetEpgChannelFromNumberOrName(
+        NameValuePair[] mappings,
+        ChannelInfo tunerChannel,
+        EpgChannelData epgChannelData)
+    {
         if (!string.IsNullOrWhiteSpace(tunerChannel.Number))
         {
             var tunerChannelNumber = GetMappedChannel(tunerChannel.Number, mappings);
@@ -443,6 +478,13 @@ public class ListingsManager : IListingsManager
             }
         }
 
+        return GetEpgChannelFromName(tunerChannel, epgChannelData);
+    }
+
+    private static ChannelInfo? GetEpgChannelFromName(
+        ChannelInfo tunerChannel,
+        EpgChannelData epgChannelData)
+    {
         if (!string.IsNullOrWhiteSpace(tunerChannel.Name))
         {
             var normalizedName = EpgChannelData.NormalizeName(tunerChannel.Name);
@@ -503,4 +545,6 @@ public class ListingsManager : IListingsManager
     private IListingsProvider GetProvider(string? providerType)
         => _listingsProviders.FirstOrDefault(i => string.Equals(providerType, i.Type, StringComparison.OrdinalIgnoreCase))
            ?? throw new ResourceNotFoundException($"Couldn't find provider of type {providerType}");
+
+    private readonly record struct ProviderListing(IListingsProvider Provider, ListingsProviderInfo Info);
 }

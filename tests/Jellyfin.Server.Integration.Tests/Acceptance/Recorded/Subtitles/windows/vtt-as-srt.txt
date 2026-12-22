@@ -1,0 +1,8 @@
+GET /Videos/<id1>/<id2>/Subtitles/5/Stream.srt -> 200 OK [application/x-subrip]
+1
+00:00:00,500 --> 00:00:02,000
+Bonjour
+
+2
+00:00:20,000 --> 00:00:22,500
+<b>Au revoir</b>

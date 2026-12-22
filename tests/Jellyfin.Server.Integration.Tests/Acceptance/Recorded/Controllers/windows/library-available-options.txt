@@ -1,0 +1,259 @@
+GET /Libraries/AvailableOptions -> 200 OK [application/json]
+{
+  "MetadataSavers": [
+    {
+      "Name": "Nfo",
+      "DefaultEnabled": true
+    }
+  ],
+  "MetadataReaders": [
+    {
+      "Name": "Nfo",
+      "DefaultEnabled": true
+    }
+  ],
+  "SubtitleFetchers": [],
+  "LyricFetchers": [],
+  "MediaSegmentProviders": [],
+  "TypeOptions": [
+    {
+      "Type": "Series",
+      "MetadataFetchers": [
+        {
+          "Name": "TheMovieDb",
+          "DefaultEnabled": true
+        },
+        {
+          "Name": "The Open Movie Database",
+          "DefaultEnabled": true
+        }
+      ],
+      "ImageFetchers": [
+        {
+          "Name": "TheMovieDb",
+          "DefaultEnabled": true
+        }
+      ],
+      "SimilarItemProviders": [
+        {
+          "Name": "TheMovieDb",
+          "DefaultEnabled": false
+        },
+        {
+          "Name": "Local Genre/Tag",
+          "DefaultEnabled": true
+        }
+      ],
+      "SupportedImageTypes": [
+        "Primary",
+        "Backdrop",
+        "Logo",
+        "Thumb"
+      ],
+      "DefaultImageOptions": [
+        {
+          "Type": "Backdrop",
+          "Limit": 1,
+          "MinWidth": 1280
+        },
+        {
+          "Type": "Art",
+          "Limit": 0,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Primary",
+          "Limit": 1,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Banner",
+          "Limit": 1,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Thumb",
+          "Limit": 1,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Logo",
+          "Limit": 1,
+          "MinWidth": 0
+        }
+      ]
+    },
+    {
+      "Type": "Season",
+      "MetadataFetchers": [
+        {
+          "Name": "TheMovieDb",
+          "DefaultEnabled": true
+        }
+      ],
+      "ImageFetchers": [
+        {
+          "Name": "TheMovieDb",
+          "DefaultEnabled": true
+        }
+      ],
+      "SimilarItemProviders": [],
+      "SupportedImageTypes": [
+        "Primary"
+      ],
+      "DefaultImageOptions": [
+        {
+          "Type": "Backdrop",
+          "Limit": 0,
+          "MinWidth": 1280
+        },
+        {
+          "Type": "Primary",
+          "Limit": 1,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Banner",
+          "Limit": 0,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Thumb",
+          "Limit": 0,
+          "MinWidth": 0
+        }
+      ]
+    },
+    {
+      "Type": "Episode",
+      "MetadataFetchers": [
+        {
+          "Name": "TheMovieDb",
+          "DefaultEnabled": true
+        },
+        {
+          "Name": "The Open Movie Database",
+          "DefaultEnabled": true
+        }
+      ],
+      "ImageFetchers": [
+        {
+          "Name": "TheMovieDb",
+          "DefaultEnabled": true
+        },
+        {
+          "Name": "The Open Movie Database",
+          "DefaultEnabled": true
+        },
+        {
+          "Name": "Embedded Image Extractor",
+          "DefaultEnabled": true
+        },
+        {
+          "Name": "Screen Grabber",
+          "DefaultEnabled": true
+        }
+      ],
+      "SimilarItemProviders": [],
+      "SupportedImageTypes": [
+        "Primary"
+      ],
+      "DefaultImageOptions": [
+        {
+          "Type": "Backdrop",
+          "Limit": 0,
+          "MinWidth": 1280
+        },
+        {
+          "Type": "Primary",
+          "Limit": 1,
+          "MinWidth": 0
+        }
+      ]
+    },
+    {
+      "Type": "Movie",
+      "MetadataFetchers": [
+        {
+          "Name": "TheMovieDb",
+          "DefaultEnabled": true
+        },
+        {
+          "Name": "The Open Movie Database",
+          "DefaultEnabled": true
+        }
+      ],
+      "ImageFetchers": [
+        {
+          "Name": "TheMovieDb",
+          "DefaultEnabled": true
+        },
+        {
+          "Name": "The Open Movie Database",
+          "DefaultEnabled": true
+        },
+        {
+          "Name": "Embedded Image Extractor",
+          "DefaultEnabled": true
+        },
+        {
+          "Name": "Screen Grabber",
+          "DefaultEnabled": true
+        }
+      ],
+      "SimilarItemProviders": [
+        {
+          "Name": "TheMovieDb",
+          "DefaultEnabled": false
+        },
+        {
+          "Name": "Local Genre/Tag",
+          "DefaultEnabled": true
+        }
+      ],
+      "SupportedImageTypes": [
+        "Primary",
+        "Backdrop",
+        "Logo",
+        "Thumb"
+      ],
+      "DefaultImageOptions": [
+        {
+          "Type": "Backdrop",
+          "Limit": 1,
+          "MinWidth": 1280
+        },
+        {
+          "Type": "Art",
+          "Limit": 0,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Disc",
+          "Limit": 0,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Primary",
+          "Limit": 1,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Banner",
+          "Limit": 0,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Thumb",
+          "Limit": 1,
+          "MinWidth": 0
+        },
+        {
+          "Type": "Logo",
+          "Limit": 1,
+          "MinWidth": 0
+        }
+      ]
+    }
+  ]
+}

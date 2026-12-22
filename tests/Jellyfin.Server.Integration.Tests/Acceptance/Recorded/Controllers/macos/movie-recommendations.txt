@@ -1,0 +1,2 @@
+GET /Movies/Recommendations?userId=<id1>&categoryLimit=2&itemLimit=2 -> 200 OK [application/json]
+[]

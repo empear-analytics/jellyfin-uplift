@@ -69,6 +69,11 @@ public static class HttpClientExtension
             return tryConnectAsyncIPv6.GetAwaiter().GetResult();
         }
 
+        return await ConnectIPv4OrIPv6Async(tryConnectAsyncIPv6, cancelIPv6, context, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async ValueTask<Stream> ConnectIPv4OrIPv6Async(Task<Stream> tryConnectAsyncIPv6, CancellationTokenSource cancelIPv6, SocketsHttpConnectionContext context, CancellationToken cancellationToken)
+    {
         using var cancelIPv4 = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var tryConnectAsyncIPv4 = AttemptConnection(AddressFamily.InterNetwork, context, cancelIPv4.Token);
 
@@ -82,16 +87,14 @@ public static class HttpClientExtension
 
             return tryConnectAsyncIPv4.GetAwaiter().GetResult();
         }
-        else
-        {
-            if (tryConnectAsyncIPv4.IsCompletedSuccessfully)
-            {
-                await cancelIPv6.CancelAsync().ConfigureAwait(false);
-                return tryConnectAsyncIPv4.GetAwaiter().GetResult();
-            }
 
-            return tryConnectAsyncIPv6.GetAwaiter().GetResult();
+        if (tryConnectAsyncIPv4.IsCompletedSuccessfully)
+        {
+            await cancelIPv6.CancelAsync().ConfigureAwait(false);
+            return tryConnectAsyncIPv4.GetAwaiter().GetResult();
         }
+
+        return tryConnectAsyncIPv6.GetAwaiter().GetResult();
     }
 
     private static async Task<Stream> AttemptConnection(AddressFamily addressFamily, SocketsHttpConnectionContext context, CancellationToken cancellationToken)

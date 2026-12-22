@@ -1,0 +1,57 @@
+GET /LiveTv/Programs?userId=<id1>&isMovie=true&sortBy=SortName -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "The Acceptance Movie",
+      "ServerId": "<id2>",
+      "Id": "<id3>",
+      "OfficialRating": "PG-13",
+      "ChannelId": "<id4>",
+      "RunTimeTicks": 72000000000,
+      "ProductionYear": 1999,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id5>",
+        "ItemId": "<id3>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "IsMovie": true
+    },
+    {
+      "Name": "Sequel of Acceptance",
+      "ServerId": "<id2>",
+      "Id": "<id6>",
+      "ChannelId": "<id4>",
+      "RunTimeTicks": 72000000000,
+      "ProductionYear": 2001,
+      "Type": "Program",
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id7>",
+        "ItemId": "<id6>"
+      },
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "MediaType": "Unknown",
+      "EndDate": "<time>",
+      "StartDate": "<time>",
+      "IsMovie": true,
+      "IsPremiere": true
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}

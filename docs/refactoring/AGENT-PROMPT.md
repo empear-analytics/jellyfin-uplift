@@ -24,42 +24,25 @@ your task, your worktree and anything specific to the file. Everything below app
 
 ## How you work
 
-- Follow the task file and the playbook exactly. The playbook is a closed catalogue: a change that
-  is not one of its recipes exactly as written (a lookup table, a type other than the context struct
-  of Recipe E rule 12, merging nested `if`s into one condition, a change to a signature other than rule 14's
-  parameter object for a private method) is not yours
-  to make. Report it as a candidate. The recipes of 2026-10-18 are in force: rules 10 (a block that
-  ends in `continue`), 11 (a suffix of a `switch` expression's arms) and 12 (a context struct) of
-  Recipe E, `x = default;` for `out` parameters and local-function predicates in Recipe P, Recipe D
-  for two differing values (never a log template: CA2254), and a pair of FLAT steps of two recipes
-  in one commit. The additions of the evening of 2026-10-18 are in force too: rule 10 with a
-  `switch` inside the block, rule 11 for a `switch` statement, up to two context structs per method
-  in rule 12, and rule 13 (the tail of an `if` / `else if` chain).
-  Added on 2026-10-19: rule 11 for a `switch` statement whose sections end in `break` (a void switch), and
-  rule 13 with a void tail. The measuring scripts (`codehealth_check.py`) now go through the CodeScene MCP
-  server by themselves and fall back to the CLI; you change nothing, but if the server throttles
-  ("Access token is invalid or expired" although the token is fine) the script waits and retries, which
-  can take a minute or two. Do not delete or restart the server.
-  Added on 2026-10-21 (rule 12): a helper may take both structs of its method; the guard may stay at the
-  call site when the whole statement needs more than fifteen values; write a struct construction on one line.
-  Later on 2026-10-21: one struct per family of blocks, at most three per method; and Recipe D for the two
-  branches of an `if` / `else` that differ only in one value (choose the value with `?:`, keep one body).
-  Also on 2026-10-21: rule 14 of Recipe E, a parameter object for a PRIVATE method with too many parameters
-  (read its conditions exactly; public, protected and internal signatures stay frozen).
-  Later the same day: rule 11 for a switch whose sections mix `return` and `break` (followed by `return v;`),
-  and rule 15, a result struct for a block that writes two or three locals read later.
-  Also added on 2026-10-21: rule 16, an exit helper for a block whose paths either `return` or fall
-  through (void `return;`, one constant, or any expression with a `(Returned, Value)` struct as the last
-  statement of a loop body); and in rule 14, a struct shared by two methods with identical runs.
-  Later on 2026-10-21 (the owner's goal: every smell gone that needs no public API change): rule 14
-  for Primitive Obsession / String Heavy Function Arguments (runs with a primitive in private methods of
-  any parameter count, applied as one group per commit); rule 12 with up to four structs; rule 15 with a
-  `Stopped` flag for `break`; rule 17 (stacked case labels to an `is A or B` predicate); and Recipe P
-  with a pattern variable as a `[NotNullWhen(true)] out` parameter.
+- Follow the task file and the playbook exactly: apply its recipes exactly as written. In phase 2
+  (from 2026-12-11) the catalogue grows. When a finding, or a blocker that recurs, has no recipe, you
+  may add a recipe or an amendment as the playbook's *Growing the catalogue* says: in its own
+  `playbook: add Recipe <code> - <name>` commit before the step that uses it, with a row in *Changes
+  to this playbook* and the 20,000-input comparison it asks for. A change you cannot write up that
+  way is not yours to make: report it as a candidate. The three rules, the prohibitions and the
+  verification loop stay the owner's.
+- Older task files and reports name rules 7 and 10 to 17 of Recipe E. They are now the recipes ET,
+  CI, SS, CX, XL, PO, XR, EH and OR, unchanged (the table in Recipe E). Use the codes.
+- Every refactor commit ends with a `Recipe: <code>` trailer, one line per recipe when a commit
+  applies two.
+- The measuring scripts (`codehealth_check.py`) go through the CodeScene MCP server by themselves
+  and fall back to the CLI; you change nothing, but if the server throttles ("Access token is invalid
+  or expired" although the token is fine) the script waits and retries, which can take a minute or
+  two. Do not delete or restart the server.
 - Before a step that adds methods, follow "Choosing the next step": measure the candidate
   applications on their own first and commit the best `UP` one.
 - After every step, before committing it, run all four checks from section 7 of the task file.
-  When a step uses Recipe D, run the guard with `--dedup`; when it uses Recipe S, with
+  When a step uses Recipe D (or Recipe OR on a switch expression), run the guard with `--dedup`; when it uses Recipe S, with
   `--together` over the original and the new files (both flags when both apply).
 - Keep a step only on the verdict `UP`. On `WORSE`, `FLAT` or `DOWN`, or if any check fails,
   revert it. A step that adds a parameter named with `@` (such as `bool? @static`) is `WORSE`
@@ -75,12 +58,14 @@ your task, your worktree and anything specific to the file. Everything below app
 
 Stop after at most 25 commits, or when no step scores `UP` any more, whichever comes first.
 
-Before you report, run the full solution test suite once (`dotnet test Jellyfin.sln --no-build`)
-after a `dotnet build Jellyfin.sln --no-incremental`, and give the result.
+Before you report, run the end-of-task checks of *The verification loop*: `dotnet build Jellyfin.sln`
+with no new warning, then `dotnet test tests/Jellyfin.Server.Integration.Tests --no-build`, and give
+the results. The full suite runs once per lane batch, not per task.
 
 ## What to report
 
 Finish with the report block at the end of the task file, filled in. If you split the file, give
 the score of the original and of each new file. For each smell still present when you stop, give
-one line: whether you tried it and its verdict, or why no recipe applies. List candidates for new
-recipes separately, with the file and method where each came up.
+one line: whether you tried it and its verdict, or why no recipe applies. List the recipes you added
+(with their codes) and the candidates you did not add separately, with the file and method where
+each came up.

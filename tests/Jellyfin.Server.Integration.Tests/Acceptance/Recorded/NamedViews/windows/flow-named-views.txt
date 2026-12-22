@@ -1,0 +1,23 @@
+-- a user's views
+grouped movies: name stored "Grouped Movies", view type movies, refreshed True
+grouped movies: id from "38_namedview_<user>movies": True
+grouped movies: id as the library structure computes it True, for the user True, path ends in its id True
+user-specific folder: name stored "Own Folder", view type none, refreshed True
+user-specific folder: id from "38_namedview_<user><parent>": True
+grouped movies again: same view True, name stored "Grouped Movies", saved again False, refreshed False
+grouped movies under another name: same view True, name stored "Movies, Grouped", saved again True, refreshed False
+grouped movies, refreshed a day ago: same view True, name stored "Movies, Grouped", refreshed True
+movies library folder: name stored "Movies Folder", view type movies, refreshed True
+movies library folder: id from "38_namedview_<user><movies library>movies": True
+movies library folder again: same view True, name stored "Movies Folder", saved again False, refreshed False
+movies library folder, after the library was saved: same view True, name stored "Movies Folder", refreshed True
+-- sub views
+sub view in the movies library, with type and unique id: name stored "Latest", view type movies, refreshed False
+sub view in the movies library, with type and unique id: id from "37_namedview_<movies library>moviesunique": True
+sub view without parent, type or unique id: name stored "Plain", view type none, refreshed True
+sub view without parent, type or unique id: id from "37_namedview_": True
+sub view of the user view manager: id from "37_namedview_<parent>moviesd4d4d4d4-0000-4000-8000-000000000001subviewmovies": True
+sub view again: same view True, name stored "Latest", saved again False, refreshed False
+sub view under another name: same view True, name stored "Newest", saved again True, refreshed False
+-- no name
+sub view without a name: ArgumentException

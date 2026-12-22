@@ -1,0 +1,102 @@
+GET /Users/<id1>/Items/<id2> -> 200 OK [application/json]
+{
+  "Name": "Movie 1",
+  "ServerId": "<id3>",
+  "Id": "<id4>",
+  "Etag": "<id5>",
+  "DateCreated": "<time>",
+  "CanDelete": true,
+  "CanDownload": true,
+  "SortName": "Movie 1",
+  "PremiereDate": "<time>",
+  "ExternalUrls": "<masked>",
+  "MediaSources": [
+    {
+      "Protocol": "File",
+      "Id": "<id4>",
+      "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 1",
+      "Type": "Default",
+      "Container": "",
+      "Name": "Movie 1",
+      "IsRemote": false,
+      "ETag": "<id6>",
+      "RunTimeTicks": 54000000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": true,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "VideoType": "VideoFile",
+      "MediaStreams": [],
+      "MediaAttachments": [],
+      "Formats": [],
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "HasSegments": false
+    }
+  ],
+  "ProductionLocations": [],
+  "Path": "<media>\\controllers-acceptance-host\\movies\\Movie 1",
+  "EnableMediaSourceDisplay": true,
+  "OfficialRating": "PG",
+  "ChannelId": null,
+  "Taglines": [],
+  "Genres": [
+    "Comedy"
+  ],
+  "CommunityRating": 1,
+  "RunTimeTicks": 54000000000,
+  "PlayAccess": "Full",
+  "ProductionYear": 2025,
+  "RemoteTrailers": [],
+  "ProviderIds": {},
+  "IsFolder": false,
+  "ParentId": "<id7>",
+  "Type": "Movie",
+  "People": [],
+  "Studios": [
+    {
+      "Name": "Studio Two",
+      "Id": "<id8>"
+    }
+  ],
+  "GenreItems": [
+    {
+      "Name": "Comedy",
+      "Id": "<id9>"
+    }
+  ],
+  "LocalTrailerCount": 0,
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "<id2>",
+    "ItemId": "<id4>"
+  },
+  "SpecialFeatureCount": 0,
+  "DisplayPreferencesId": "<id10>",
+  "Tags": [
+    "tag1"
+  ],
+  "MediaStreams": [],
+  "VideoType": "VideoFile",
+  "ImageTags": {},
+  "BackdropImageTags": [],
+  "ImageBlurHashes": {},
+  "Chapters": [],
+  "Trickplay": {},
+  "LocationType": "FileSystem",
+  "MediaType": "Video",
+  "LockedFields": [],
+  "LockData": false
+}

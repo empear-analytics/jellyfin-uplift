@@ -1,0 +1,40 @@
+-- after the migration with no library.db
+items in the server's database: some
+provider ids: none
+images: none
+item values: none
+user data: none
+streams: none
+attachments: none
+people: none
+chapters: none
+ancestors: none
+old files: none
+the migration with an unknown locked field throws ArgumentException: Requested value 'NotAField' was not found.
+-- after the migration with an unknown locked field
+items in the server's database: none
+provider ids: none
+images: none
+item values: none
+user data: none
+streams: none
+attachments: none
+people: none
+chapters: none
+ancestors: none
+old files: library.db
+-- after the migration with a library.db
+folder: Folder 'Legacy Folder', parent none, folder True, year none, premiere none, overview none, genres none, studios none, tags none, artists none, album artists none, album none, loudness none, virtual False, media type none
+movie: Movie 'Legacy Movie', parent folder, folder False, year 2001, premiere 2001-02-03, overview An old film., genres Drama|Comedy, studios Old Studio, tags kept|old, artists none, album artists none, album none, loudness none, virtual False, media type Video
+song: Audio 'Legacy Song', parent folder, folder False, year none, premiere none, overview none, genres none, studios none, tags none, artists Singer|Band, album artists Band, album Old Album, loudness -14.5, virtual True, media type Audio
+items in the server's database: some
+provider ids: movie Imdb=tt0000001, movie Tmdb=42
+images: movie Backdrop /old/images/fanart.jpg 0x0 2020-01-01, movie Primary /old/images/poster.jpg 300x450 2020-01-01
+item values: movie Genre Drama (drama), movie Studios Old Studio (old studio), song Artist Singer (singer)
+user data: movie of the administrator: key legacy-movie-key, played True, count 3, favorite True, position 12345, rating 8.5, last played 2020-04-05, audio 1, subtitle 2
+streams: movie #0 Video h264 no language 1080x1920 default True forced False hearing impaired False dolby vision 5, movie #1 Audio aac eng -x- default True forced False hearing impaired False dolby vision none, movie #2 Subtitle subrip swe -x- default False forced True hearing impaired True dolby vision none
+attachments: movie #3 ttf font.ttf font/ttf
+people: movie Ann Old (Actor) as Hero, sort 1, list 0, song Ann Old (Actor) as Singer, sort none, list 0, movie Bo Old (Director) as , sort none, list 1
+chapters: movie #0 at 0 Opening image /old/chapters/0.jpg, movie #1 at 6000000000 no name image none
+ancestors: movie under folder, song under folder
+old files: library.db.old

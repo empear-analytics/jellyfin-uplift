@@ -124,7 +124,7 @@ public class ArtistsController : BaseJellyfinApiController
     {
         userId = RequestHelpers.GetUserId(User, userId);
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, enableUserData, imageTypeLimit), enableImageTypes);
 
         // Asking for a type filter has always implied wanting that type's counts back.
         if (includeItemTypes.Length != 0 && !dtoOptions.ContainsField(ItemFields.ItemCounts))
@@ -167,33 +167,9 @@ public class ArtistsController : BaseJellyfinApiController
             OrderBy = RequestHelpers.GetOrderBy(sortBy, sortOrder)
         };
 
-        if (parentId.HasValue)
-        {
-            if (parentItem is Folder)
-            {
-                query.AncestorIds = new[] { parentId.Value };
-            }
-            else
-            {
-                query.ItemIds = new[] { parentId.Value };
-            }
-        }
+        ApplyParentFilter(query, parentId, parentItem);
 
-        // Studios
-        if (studios.Length != 0)
-        {
-            query.StudioIds = studios.Select(i =>
-            {
-                try
-                {
-                    return _libraryManager.GetStudio(i);
-                }
-                catch
-                {
-                    return null;
-                }
-            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
-        }
+        ApplyStudioFilter(query, studios);
 
         query.ApplyFilters(filters);
 
@@ -278,7 +254,7 @@ public class ArtistsController : BaseJellyfinApiController
     {
         userId = RequestHelpers.GetUserId(User, userId);
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, enableUserData, imageTypeLimit), enableImageTypes);
 
         // Asking for a type filter has always implied wanting that type's counts back.
         if (includeItemTypes.Length != 0 && !dtoOptions.ContainsField(ItemFields.ItemCounts))
@@ -321,33 +297,9 @@ public class ArtistsController : BaseJellyfinApiController
             OrderBy = RequestHelpers.GetOrderBy(sortBy, sortOrder)
         };
 
-        if (parentId.HasValue)
-        {
-            if (parentItem is Folder)
-            {
-                query.AncestorIds = new[] { parentId.Value };
-            }
-            else
-            {
-                query.ItemIds = new[] { parentId.Value };
-            }
-        }
+        ApplyParentFilter(query, parentId, parentItem);
 
-        // Studios
-        if (studios.Length != 0)
-        {
-            query.StudioIds = studios.Select(i =>
-            {
-                try
-                {
-                    return _libraryManager.GetStudio(i);
-                }
-                catch
-                {
-                    return null;
-                }
-            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
-        }
+        ApplyStudioFilter(query, studios);
 
         query.ApplyFilters(filters);
 
@@ -381,5 +333,39 @@ public class ArtistsController : BaseJellyfinApiController
         }
 
         return _dtoService.GetBaseItemDto(item, dtoOptions);
+    }
+
+    private static void ApplyParentFilter(InternalItemsQuery query, Guid? parentId, BaseItem parentItem)
+    {
+        if (parentId.HasValue)
+        {
+            if (parentItem is Folder)
+            {
+                query.AncestorIds = new[] { parentId.Value };
+            }
+            else
+            {
+                query.ItemIds = new[] { parentId.Value };
+            }
+        }
+    }
+
+    private void ApplyStudioFilter(InternalItemsQuery query, string[] studios)
+    {
+        // Studios
+        if (studios.Length != 0)
+        {
+            query.StudioIds = studios.Select(i =>
+            {
+                try
+                {
+                    return _libraryManager.GetStudio(i);
+                }
+                catch
+                {
+                    return null;
+                }
+            }).Where(i => i is not null).Select(i => i!.Id).ToArray();
+        }
     }
 }

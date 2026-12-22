@@ -1,0 +1,13 @@
+GET /Videos/<id1>/<id2>/Subtitles/3/Stream.vtt?addVttTimeMap=true -> 200 OK [text/vtt]
+WEBVTT
+X-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000
+
+00:00:01.000 --> 00:00:03.500
+Hello, <i>world</i>.
+
+00:00:05.000 --> 00:00:08.000
+Two lines,
+one cue.
+
+00:01:10.250 --> 00:01:12.000
+A cue after a minute &amp; more.

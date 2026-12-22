@@ -453,30 +453,10 @@ public class PlaylistsController : BaseJellyfinApiController
     {
         var callingUserId = User.GetUserId();
 
-        if (!callingUserId.IsEmpty())
+        var denied = GetRemoveItemsDenial(playlistId, callingUserId);
+        if (denied is not null)
         {
-            var playlist = _playlistManager.GetPlaylistForUser(Guid.Parse(playlistId), callingUserId);
-            if (playlist is null)
-            {
-                return NotFound("Playlist not found");
-            }
-
-            var isPermitted = playlist.OwnerUserId.Equals(callingUserId)
-                              || playlist.Shares.Any(s => s.CanEdit && s.UserId.Equals(callingUserId));
-
-            if (!isPermitted)
-            {
-                return Forbid();
-            }
-        }
-        else
-        {
-            var isApiKey = User.GetIsApiKey();
-
-            if (!isApiKey)
-            {
-                return Forbid();
-            }
+            return denied;
         }
 
         try
@@ -551,7 +531,7 @@ public class PlaylistsController : BaseJellyfinApiController
         }
 
         var dtoOptions = new DtoOptions { Fields = fields }
-            .AddAdditionalDtoOptions(enableImages, enableUserData, imageTypeLimit, enableImageTypes);
+            .AddAdditionalDtoOptions(new DtoExtensions.ImageOptions(enableImages, enableUserData, imageTypeLimit), enableImageTypes);
 
         var dtos = _dtoService.GetBaseItemDtos(items.Select(i => i.Item2).ToList(), dtoOptions, user);
         for (int index = 0; index < dtos.Count; index++)
@@ -565,5 +545,36 @@ public class PlaylistsController : BaseJellyfinApiController
             dtos);
 
         return result;
+    }
+
+    private ActionResult? GetRemoveItemsDenial(string playlistId, Guid callingUserId)
+    {
+        if (callingUserId.IsEmpty())
+        {
+            var isApiKey = User.GetIsApiKey();
+
+            if (!isApiKey)
+            {
+                return Forbid();
+            }
+
+            return null;
+        }
+
+        var playlist = _playlistManager.GetPlaylistForUser(Guid.Parse(playlistId), callingUserId);
+        if (playlist is null)
+        {
+            return NotFound("Playlist not found");
+        }
+
+        var isPermitted = playlist.OwnerUserId.Equals(callingUserId)
+                          || playlist.Shares.Any(s => s.CanEdit && s.UserId.Equals(callingUserId));
+
+        if (!isPermitted)
+        {
+            return Forbid();
+        }
+
+        return null;
     }
 }

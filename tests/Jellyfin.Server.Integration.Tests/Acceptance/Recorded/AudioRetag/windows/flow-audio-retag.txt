@@ -1,0 +1,222 @@
+== first scan
+-- books/Book Author/Commented Book/Commented Book.flac (AudioBook)
+name "Commented Book v1", album Commented Book, track -, disc -, year -, premiere year 0001, gain -
+artists [Artist Author 1], album artists [Artist Author 1], genres [], studios []
+overview "Only a comment 1"
+people [Artist Author 1 (Author), Narrator 1 (Narrator)]
+provider ids 
+-- books/Book Author/Described Book/Described Book.flac (AudioBook)
+name "Described Book v1", album Described Book, track -, disc -, year -, premiere year 0001, gain -
+artists [Book Author 1, Reader 1], album artists [Book Author 1], genres [], studios []
+overview "Description 1"
+people [Reader 1 (Actor), Book Author 1 (Author)]
+provider ids 
+-- music/Retag Artist/Alt Album/01 - alt.mp3 (Audio)
+name "Alt v1", album Alt Album v1, track 1, disc 1, year -, premiere year 0001, gain -
+artists [Alt Artist 1], album artists [Alt Artist 1], genres [Alt Genre 1], studios []
+overview "-"
+people [Alt Artist 1 (Artist)]
+provider ids MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzArtist=<id3>, MusicBrainzRecording=<id4>, MusicBrainzReleaseGroup=<id5>, MusicBrainzTrack=<id6>
+-- music/Retag Artist/Alt Album/02 - ufid.mp3 (Audio)
+name "Ufid v1", album Alt Album v1, track 2, disc 1, year -, premiere year 0001, gain -
+artists [Alt Artist 1], album artists [Alt Artist 1], genres [], studios []
+overview "-"
+people [Alt Artist 1 (Artist)]
+provider ids MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzRecording=<id7>, MusicBrainzReleaseGroup=<id5>
+-- music/Retag Artist/Alt Album/03 - other ufid.flac (Audio)
+name "Other Ufid v1", album Alt Album v1, track 3, disc 1, year -, premiere year 0001, gain -
+artists [Alt Artist 1], album artists [Alt Artist 1], genres [], studios []
+overview "-"
+people [Alt Artist 1 (Artist)]
+provider ids 
+-- music/Retag Artist/Id Album/01 - first.flac (Audio)
+name "First v1", album Id Album v1, track 1, disc 1, year 2011, premiere year 2011, gain -3.1
+artists [Id Artist 1], album artists [Id Album Artist 1], genres [Genre 1, Shared], studios []
+overview "-"
+people [Id Album Artist 1 (AlbumArtist), Id Artist 1 (Artist)]
+provider ids MusicBrainzAlbum=<id8>, MusicBrainzAlbumArtist=<id9>, MusicBrainzReleaseGroup=<id10>
+-- music/Retag Artist/Id Album/02 - second.flac (Audio)
+name "Second v1", album Id Album v1, track 2, disc 1, year -, premiere year 0001, gain 1.1
+artists [Id Artist 1, Guest], album artists [Id Album Artist 1], genres [Genre 1], studios []
+overview "-"
+people [Id Album Artist 1 (AlbumArtist), Id Artist 1 (Artist), Guest (Artist)]
+provider ids MusicBrainzAlbum=<id8>, MusicBrainzAlbumArtist=<id9>, MusicBrainzReleaseGroup=<id10>
+-- music/Retag Artist/Nfo Album/01 - nfo.flac (Audio)
+name "Nfo v1", album Nfo Album v1, track 1, disc 1, year -, premiere year 0001, gain -
+artists [Nfo Artist 1], album artists [Nfo Album Artist 1], genres [], studios []
+overview "-"
+people [Nfo Album Artist 1 (AlbumArtist), Nfo Artist 1 (Artist)]
+provider ids 
+-- music/Retag Artist/Nfo Album/02 - undated.flac (Audio)
+name "Undated v1", album Nfo Album v1, track 2, disc 1, year 1999, premiere year 0001, gain -
+artists [Undated Artist 1], album artists [Undated Artist 1], genres [], studios []
+overview "-"
+people [Undated Artist 1 (Artist)]
+provider ids 
+-- music/Retag Artist/Alt Album (MusicAlbum)
+name "Alt Album v1", album -, track -, disc -, year -, premiere year -, gain -
+artists [Alt Artist 1], album artists [Alt Artist 1], genres [Alt Genre 1], studios []
+overview "-"
+people [Alt Artist 1 (AlbumArtist), Alt Artist 1 (Artist)]
+provider ids MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzReleaseGroup=<id5>
+-- music/Retag Artist/Id Album (MusicAlbum)
+name "Id Album v1", album -, track -, disc -, year -, premiere year -, gain -
+artists [Id Artist 1, Guest], album artists [Id Album Artist 1], genres [Genre 1, Shared], studios []
+overview "-"
+people [Id Album Artist 1 (AlbumArtist), Id Artist 1 (Artist), Guest (Artist)]
+provider ids MusicBrainzAlbum=<id8>, MusicBrainzAlbumArtist=<id9>, MusicBrainzReleaseGroup=<id10>
+-- music/Retag Artist/Nfo Album (MusicAlbum)
+name "Nfo Album v1", album -, track -, disc -, year -, premiere year -, gain -
+artists [Nfo Artist 1, Undated Artist 1], album artists [Nfo Album Artist 1, Undated Artist 1], genres [], studios []
+overview "-"
+people [Nfo Album Artist 1 (AlbumArtist), Undated Artist 1 (AlbumArtist), Nfo Artist 1 (Artist), Undated Artist 1 (Artist)]
+provider ids MusicBrainzAlbum=<id11>, MusicBrainzAlbumArtist=<id12>, MusicBrainzReleaseGroup=<id13>
+== files retagged, refresh without replacing
+-- books/Book Author/Commented Book/Commented Book.flac (AudioBook)
+name "Commented Book v2", album Commented Book, track -, disc -, year -, premiere year 0001, gain -
+artists [Artist Author 1], album artists [Artist Author 1], genres [], studios []
+overview "Only a comment 1"
+people [Artist Author 2 (Author), Narrator 2 (Narrator)]
+provider ids 
+-- books/Book Author/Described Book/Described Book.flac (AudioBook)
+name "Described Book v2", album Described Book, track -, disc -, year -, premiere year 0001, gain -
+artists [Book Author 1, Reader 1], album artists [Book Author 1], genres [], studios []
+overview "Description 1"
+people [Reader 2 (Actor), Book Author 2 (Author)]
+provider ids 
+-- music/Retag Artist/Alt Album/01 - alt.mp3 (Audio)
+name "Alt v2", album Alt Album v1, track 1, disc 1, year -, premiere year 0001, gain -
+artists [Alt Artist 1], album artists [Alt Artist 1], genres [Alt Genre 1], studios []
+overview "-"
+people [Alt Artist 2 (Artist)]
+provider ids MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzArtist=<id3>, MusicBrainzRecording=<id4>, MusicBrainzReleaseGroup=<id5>, MusicBrainzTrack=<id6>
+-- music/Retag Artist/Alt Album/02 - ufid.mp3 (Audio)
+name "Ufid v2", album Alt Album v1, track 2, disc 1, year -, premiere year 0001, gain -
+artists [Alt Artist 1], album artists [Alt Artist 1], genres [], studios []
+overview "-"
+people [Alt Artist 2 (Artist)]
+provider ids MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzRecording=<id7>, MusicBrainzReleaseGroup=<id5>
+-- music/Retag Artist/Alt Album/03 - other ufid.flac (Audio)
+name "Other Ufid v2", album Alt Album v1, track 3, disc 1, year -, premiere year 0001, gain -
+artists [Alt Artist 1], album artists [Alt Artist 1], genres [], studios []
+overview "-"
+people [Alt Artist 2 (Artist)]
+provider ids 
+-- music/Retag Artist/Id Album/01 - first.flac (Audio)
+name "First v2", album Id Album v1, track 1, disc 1, year 2012, premiere year 2012, gain -3.2
+artists [Id Artist 1], album artists [Id Album Artist 1], genres [Genre 1, Shared], studios []
+overview "-"
+people [Id Album Artist 2 (AlbumArtist), Id Artist 2 (Artist)]
+provider ids MusicBrainzAlbum=<id8>, MusicBrainzAlbumArtist=<id9>, MusicBrainzReleaseGroup=<id10>
+-- music/Retag Artist/Id Album/02 - second.flac (Audio)
+name "Second v2", album Id Album v1, track 2, disc 1, year -, premiere year 0001, gain 1.2
+artists [Id Artist 1, Guest], album artists [Id Album Artist 1], genres [Genre 1], studios []
+overview "-"
+people [Id Album Artist 2 (AlbumArtist), Id Artist 2 (Artist), Guest (Artist)]
+provider ids MusicBrainzAlbum=<id8>, MusicBrainzAlbumArtist=<id9>, MusicBrainzReleaseGroup=<id10>
+-- music/Retag Artist/Nfo Album/01 - nfo.flac (Audio)
+name "Nfo v2", album Nfo Album v1, track 1, disc 1, year -, premiere year 0001, gain -
+artists [Nfo Artist 1], album artists [Nfo Album Artist 1], genres [], studios []
+overview "-"
+people [Nfo Album Artist 2 (AlbumArtist), Nfo Artist 2 (Artist)]
+provider ids 
+-- music/Retag Artist/Nfo Album/02 - undated.flac (Audio)
+name "Undated v2", album Nfo Album v1, track 2, disc 1, year 1999, premiere year 0001, gain -
+artists [Undated Artist 1], album artists [Undated Artist 1], genres [], studios []
+overview "-"
+people [Undated Artist 2 (Artist)]
+provider ids 
+-- music/Retag Artist/Alt Album (MusicAlbum)
+name "Alt Album v1", album -, track -, disc -, year -, premiere year -, gain -
+artists [Alt Artist 1], album artists [Alt Artist 1], genres [Alt Genre 1], studios []
+overview "-"
+people [Alt Artist 1 (AlbumArtist), Alt Artist 1 (Artist)]
+provider ids MusicBrainzAlbum=<id1>, MusicBrainzAlbumArtist=<id2>, MusicBrainzReleaseGroup=<id5>
+-- music/Retag Artist/Id Album (MusicAlbum)
+name "Id Album v1", album -, track -, disc -, year -, premiere year -, gain -4.2
+artists [Id Artist 1, Guest], album artists [Id Album Artist 1], genres [Genre 1, Shared], studios []
+overview "-"
+people [Id Album Artist 1 (AlbumArtist), Id Artist 1 (Artist), Guest (Artist)]
+provider ids MusicBrainzAlbum=<id8>, MusicBrainzAlbumArtist=<id9>, MusicBrainzReleaseGroup=<id10>
+-- music/Retag Artist/Nfo Album (MusicAlbum)
+name "Nfo Album v1", album -, track -, disc -, year -, premiere year -, gain -
+artists [Nfo Artist 1, Undated Artist 1], album artists [Nfo Album Artist 1, Undated Artist 1], genres [], studios []
+overview "-"
+people [Nfo Album Artist 1 (AlbumArtist), Undated Artist 1 (AlbumArtist), Nfo Artist 1 (Artist), Undated Artist 1 (Artist)]
+provider ids MusicBrainzAlbum=<id11>, MusicBrainzAlbumArtist=<id12>, MusicBrainzReleaseGroup=<id13>
+lock 01 - first.flac: data False, fields [Genres, Cast, Name]: 204
+lock Described Book.flac: data False, fields [Overview]: 204
+lock 02 - second.flac: data True, fields []: 204
+== first song locks genres, cast and name; described book locks its overview; second song is locked; files retagged, refresh replacing all
+-- books/Book Author/Commented Book/Commented Book.flac (AudioBook)
+name "Commented Book v3", album Commented Book, track -, disc -, year -, premiere year 0001, gain -
+artists [Artist Author 3], album artists [], genres [], studios []
+overview "Only a comment 3"
+people [Artist Author 3 (Author), Narrator 3 (Narrator)]
+provider ids 
+-- books/Book Author/Described Book/Described Book.flac (AudioBook)
+name "Described Book v3", album Described Book, track -, disc -, year -, premiere year 0001, gain -
+artists [Book Author 3, Reader 3], album artists [], genres [], studios [Publisher 3]
+overview "Description 1"
+people [Reader 3 (Actor), Book Author 3 (Author)]
+provider ids 
+-- music/Retag Artist/Alt Album/01 - alt.mp3 (Audio)
+name "Alt v3", album Alt Album v3, track 21, disc 3, year -, premiere year 0001, gain -
+artists [Alt Artist 3], album artists [Alt Artist 3], genres [Alt Genre 3], studios []
+overview "-"
+people [Alt Artist 3 (Artist)]
+provider ids MusicBrainzAlbum=<id14>, MusicBrainzAlbumArtist=<id15>, MusicBrainzArtist=<id16>, MusicBrainzRecording=<id17>, MusicBrainzReleaseGroup=<id18>, MusicBrainzTrack=<id19>
+-- music/Retag Artist/Alt Album/02 - ufid.mp3 (Audio)
+name "Ufid v3", album Alt Album v3, track 22, disc 3, year -, premiere year 0001, gain -
+artists [Alt Artist 3], album artists [Alt Artist 3], genres [], studios []
+overview "-"
+people [Alt Artist 3 (Artist)]
+provider ids MusicBrainzAlbum=<id14>, MusicBrainzAlbumArtist=<id15>, MusicBrainzRecording=<id20>, MusicBrainzReleaseGroup=<id18>
+-- music/Retag Artist/Alt Album/03 - other ufid.flac (Audio)
+name "Other Ufid v3", album Alt Album v3, track 23, disc 3, year -, premiere year 0001, gain -
+artists [Alt Artist 3], album artists [Alt Artist 3], genres [], studios []
+overview "-"
+people [Alt Artist 3 (Artist)]
+provider ids 
+-- music/Retag Artist/Id Album/01 - first.flac (Audio)
+name "First v2", album Id Album v3, track 21, disc 3, year 2013, premiere year 2013, gain -3.3
+artists [Id Artist 1], album artists [Id Album Artist 1], genres [Genre 1, Shared], studios []
+overview "-"
+people [Id Album Artist 2 (AlbumArtist), Id Artist 2 (Artist)]
+provider ids MusicBrainzAlbum=<id21>, MusicBrainzAlbumArtist=<id22>, MusicBrainzReleaseGroup=<id23>
+-- music/Retag Artist/Id Album/02 - second.flac (Audio)
+name "Second v2", album Id Album v1, track 2, disc 1, year -, premiere year 0001, gain 1.2
+artists [Id Artist 1, Guest], album artists [Id Album Artist 1], genres [Genre 1], studios []
+overview "-"
+people [Id Album Artist 2 (AlbumArtist), Id Artist 2 (Artist), Guest (Artist)]
+provider ids MusicBrainzAlbum=<id8>, MusicBrainzAlbumArtist=<id9>, MusicBrainzReleaseGroup=<id10>
+-- music/Retag Artist/Nfo Album/01 - nfo.flac (Audio)
+name "Nfo v3", album Nfo Album v3, track 21, disc 3, year -, premiere year 0001, gain -
+artists [Nfo Artist 1], album artists [Nfo Album Artist 1], genres [], studios []
+overview "-"
+people []
+provider ids 
+-- music/Retag Artist/Nfo Album/02 - undated.flac (Audio)
+name "Undated v3", album Nfo Album v3, track 22, disc 3, year 1999, premiere year 0001, gain -
+artists [Undated Artist 3], album artists [], genres [], studios []
+overview "-"
+people [Undated Artist 3 (Artist)]
+provider ids 
+-- music/Retag Artist/Alt Album (MusicAlbum)
+name "Alt Album v3", album -, track -, disc -, year -, premiere year -, gain -
+artists [Alt Artist 3], album artists [Alt Artist 3], genres [Alt Genre 3], studios []
+overview "-"
+people [Alt Artist 3 (AlbumArtist), Alt Artist 3 (Artist)]
+provider ids MusicBrainzAlbum=<id14>, MusicBrainzAlbumArtist=<id15>, MusicBrainzReleaseGroup=<id18>
+-- music/Retag Artist/Id Album (MusicAlbum)
+name "Id Album v1", album -, track -, disc -, year -, premiere year -, gain -4.2
+artists [Id Artist 1, Guest], album artists [Id Album Artist 1], genres [Genre 1, Shared], studios []
+overview "-"
+people [Id Album Artist 1 (AlbumArtist), Id Artist 1 (Artist), Guest (Artist)]
+provider ids MusicBrainzAlbum=<id8>, MusicBrainzAlbumArtist=<id9>, MusicBrainzReleaseGroup=<id10>
+-- music/Retag Artist/Nfo Album (MusicAlbum)
+name "Nfo Album", album -, track -, disc -, year -, premiere year -, gain -
+artists [], album artists [], genres [], studios []
+overview "-"
+people []
+provider ids MusicBrainzAlbum=<id24>, MusicBrainzAlbumArtist=<id25>, MusicBrainzReleaseGroup=<id26>

@@ -1,0 +1,6 @@
+GET /Items?userId=<id1>&recursive=true&includeItemTypes=Movie&sortBy=SortName&person=Ann Actor&personTypes=Director -> 200 OK [application/json]
+{
+  "Items": [],
+  "TotalRecordCount": 0,
+  "StartIndex": 0
+}

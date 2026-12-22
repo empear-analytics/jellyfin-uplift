@@ -1,0 +1,8 @@
+a user made before the backup: 200
+backup made: 200
+restoring newer-server.zip: NotSupportedException
+restoring newer-format.zip: NotSupportedException
+restoring no-history.zip: InvalidOperationException
+restoring no-activity-log.zip: restored
+users after the restores: "Kept User", "<admin>"
+the extra metadata file after the restores: kept with the item metadata

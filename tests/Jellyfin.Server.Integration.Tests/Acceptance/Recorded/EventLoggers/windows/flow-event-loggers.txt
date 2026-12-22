@@ -1,0 +1,108 @@
+-- scheduled tasks that end
+failed with both messages, after no time: 1 new entries
+  TaskFailed [Error] Clean Activity Log failed
+    short: Running time: 0 seconds
+    overview: It broke | At the second step
+    item: <none>
+failed with only the long message, after one second: 1 new entries
+  TaskFailed [Error] Clean Activity Log failed
+    short: Running time: 1 second
+    overview: Only the long story
+    item: <none>
+failed with no message, after minutes and seconds: 1 new entries
+  TaskFailed [Error] Scan Media Library failed
+    short: Running time: 59 minutes and 2 seconds
+    overview: 
+    item: <none>
+failed after one hour: 1 new entries
+  TaskFailed [Error] Scan Media Library failed
+    short: Running time: 1 hour
+    overview: Late
+    item: <none>
+failed after a day and two hours: 1 new entries
+  TaskFailed [Error] Scan Media Library failed
+    short: Running time: 1 day and 2 hours
+    overview: Later
+    item: <none>
+failed after 31 days: 1 new entries
+  TaskFailed [Error] Scan Media Library failed
+    short: Running time: 1 month and 1 day
+    overview: Much later
+    item: <none>
+failed after 400 days, 3 hours, 4 minutes and 5 seconds: 1 new entries
+  TaskFailed [Error] Scan Media Library failed
+    short: Running time: 1 year, 1 month, 5 days, 3 hours, 4 minutes and 5 seconds
+    overview: Over a year
+    item: <none>
+failed after 800 days: 1 new entries
+  TaskFailed [Error] Scan Media Library failed
+    short: Running time: 2 years, 2 months and 10 days
+    overview: Over two years
+    item: <none>
+done: 0 new entries
+cancelled: 0 new entries
+aborted: 0 new entries
+-- downloads that fail
+a movie: 2 new entries
+  SubtitleDownloadFailure [Information] Subtitles failed to download from Edge Subtitles for Movie 1
+    short: No subtitles today
+    overview: <none>
+    item: movie
+  LyricDownloadFailure [Information] Lyrics failed to download from Edge Lyrics for Movie 1
+    short: No lyrics today
+    overview: <none>
+    item: movie
+an episode: 2 new entries
+  SubtitleDownloadFailure [Information] Subtitles failed to download from Edge Subtitles for Show S - S1, Ep1 - Episode 1
+    short: No subtitles today
+    overview: <none>
+    item: episode
+  LyricDownloadFailure [Information] Lyrics failed to download from Edge Lyrics for Show S - S1, Ep1 - Episode 1
+    short: No lyrics today
+    overview: <none>
+    item: episode
+an episode without numbers: 2 new entries
+  SubtitleDownloadFailure [Information] Subtitles failed to download from Edge Subtitles for Loose Show - Loose End
+    short: No subtitles today
+    overview: <none>
+    item: <empty>
+  LyricDownloadFailure [Information] Lyrics failed to download from Edge Lyrics for Loose Show - Loose End
+    short: No lyrics today
+    overview: <none>
+    item: <empty>
+a track: 2 new entries
+  SubtitleDownloadFailure [Information] Subtitles failed to download from Edge Subtitles for Zzyzx Acceptance Quartet - Track 1
+    short: No subtitles today
+    overview: <none>
+    item: track
+  LyricDownloadFailure [Information] Lyrics failed to download from Edge Lyrics for Zzyzx Acceptance Quartet - Track 1
+    short: No lyrics today
+    overview: <none>
+    item: track
+a track without album artists: 2 new entries
+  SubtitleDownloadFailure [Information] Subtitles failed to download from Edge Subtitles for Lone Song
+    short: No subtitles today
+    overview: <none>
+    item: <empty>
+  LyricDownloadFailure [Information] Lyrics failed to download from Edge Lyrics for Lone Song
+    short: No lyrics today
+    overview: <none>
+    item: <empty>
+a music video: 2 new entries
+  SubtitleDownloadFailure [Information] Subtitles failed to download from Edge Subtitles for Clip Artist - Clip
+    short: No subtitles today
+    overview: <none>
+    item: <empty>
+  LyricDownloadFailure [Information] Lyrics failed to download from Edge Lyrics for Clip Artist - Clip
+    short: No lyrics today
+    overview: <none>
+    item: <empty>
+a music video without artists: 2 new entries
+  SubtitleDownloadFailure [Information] Subtitles failed to download from Edge Subtitles for Bare Clip
+    short: No subtitles today
+    overview: <none>
+    item: <empty>
+  LyricDownloadFailure [Information] Lyrics failed to download from Edge Lyrics for Bare Clip
+    short: No lyrics today
+    overview: <none>
+    item: <empty>

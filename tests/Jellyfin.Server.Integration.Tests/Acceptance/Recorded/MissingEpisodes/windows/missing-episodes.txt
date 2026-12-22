@@ -1,0 +1,94 @@
+== before the series refresh
+season 1 "Missing season 1, a season folder has it", virtual True, location Virtual
+season 1 "Season 1", virtual False, location FileSystem
+season 3 "Missing season 3, empty", virtual True, location Virtual
+season 4 "Season 4", virtual True, location Virtual
+episode S-E8 "Missing no season, tvdb 102 of s01e02", missing True, tvdb 102, in "-"
+episode S-E9 "Missing no season, no id", missing True, tvdb -, in "-"
+episode S1E- "Missing s01, no number", missing True, tvdb -, in "-"
+episode S1E1 "Gap Show S01E01", missing False, tvdb 101, in "Season 1"
+episode S1E2 "Gap Show S01E02", missing False, tvdb 102, in "Season 1"
+episode S1E2 "Missing s01e02, a file has it", missing True, tvdb -, in "-"
+episode S1E3-E4 "Gap Show S01E03-E04", missing False, tvdb -, in "Season 1"
+episode S1E4 "Missing s01e04, inside a two-episode file", missing True, tvdb -, in "-"
+episode S1E6 "Gap Show S01E06", missing False, tvdb 200, in "Season 1"
+episode S1E7 "Gap Show S01E07", missing False, tvdb 200, in "Season 1"
+episode S2E1 "Missing s02e01, tvdb 101 of s01e01", missing True, tvdb 101, in "-"
+episode S2E2 "Missing s02e02, tvdb 200 that two files share", missing True, tvdb 200, in "-"
+episode S2E3 "Missing s02e03, tvdb 999", missing True, tvdb 999, in "-"
+episode S2E4 "Missing s02e04, a gap", missing True, tvdb -, in "-"
+episode S4E1 "Gap Show S04E01", missing False, tvdb -, in "Season 4"
+== after the series refresh
+season - "Season Unknown", virtual True, location Virtual
+season 1 "Season 1", virtual False, location FileSystem
+season 2 "Season 2", virtual True, location Virtual
+season 4 "Season 4", virtual False, location Virtual
+episode S-E9 "Missing no season, no id", missing True, tvdb -, in "Season Unknown"
+episode S1E1 "Gap Show S01E01", missing False, tvdb 101, in "Season 1"
+episode S1E2 "Gap Show S01E02", missing False, tvdb 102, in "Season 1"
+episode S1E3-E4 "Gap Show S01E03-E04", missing False, tvdb -, in "Season 1"
+episode S1E6 "Gap Show S01E06", missing False, tvdb 200, in "Season 1"
+episode S1E7 "Gap Show S01E07", missing False, tvdb 200, in "Season 1"
+episode S2E2 "Missing s02e02, tvdb 200 that two files share", missing True, tvdb 200, in "Season 2"
+episode S2E3 "Missing s02e03, tvdb 999", missing True, tvdb 999, in "Season 2"
+episode S2E4 "Missing s02e04, a gap", missing True, tvdb -, in "Season 2"
+episode S4E1 "Gap Show S04E01", missing False, tvdb -, in "Season 4"
+GET /Shows/<id1>/Seasons?userId=<id2>&isMissing=true -> 200 OK [application/json]
+{
+  "Items": [
+    {
+      "Name": "Season 1",
+      "ServerId": "<id3>",
+      "Id": "<id4>",
+      "ChannelId": null,
+      "IndexNumber": 1,
+      "IsFolder": true,
+      "Type": "Season",
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 5,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id5>001",
+        "ItemId": "<id4>"
+      },
+      "SeriesName": "Gap Show",
+      "SeriesId": "<id1>",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Season 4",
+      "ServerId": "<id3>",
+      "Id": "<id6>",
+      "ChannelId": null,
+      "IndexNumber": 4,
+      "IsFolder": true,
+      "Type": "Season",
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 1,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "<id5>004",
+        "ItemId": "<id6>"
+      },
+      "SeriesName": "Gap Show",
+      "SeriesId": "<id1>",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "Virtual",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}
