@@ -22,10 +22,50 @@ public static partial class OrderMapper
         return (sortBy, query.User) switch
         {
             (ItemSortBy.IsPlayed, _) => e => e.UserData!.Where(f => f.UserId.Equals(query.User!.Id)).OrderBy(f => f.CustomDataKey).FirstOrDefault()!.Played,
+            _ => MapOrderByUnplayedField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByUnplayedField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.IsUnplayed, _) => e => !e.UserData!.Where(f => f.UserId.Equals(query.User!.Id)).OrderBy(f => f.CustomDataKey).FirstOrDefault()!.Played,
+            _ => MapOrderByContentAddedField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByContentAddedField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.DateLastContentAdded, _) => e => e.DateLastMediaAdded,
+            _ => MapOrderByArtistField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByArtistField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.Artist, _) => e => e.ItemValues!.Where(f => f.ItemValue.Type == ItemValueType.Artist).OrderBy(f => f.ItemValue.CleanValue).Select(f => f.ItemValue.CleanValue).FirstOrDefault(),
+            _ => MapOrderByAlbumArtistField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByAlbumArtistField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.AlbumArtist, _) => e => e.ItemValues!.Where(f => f.ItemValue.Type == ItemValueType.AlbumArtist).OrderBy(f => f.ItemValue.CleanValue).Select(f => f.ItemValue.CleanValue).FirstOrDefault(),
+            _ => MapOrderByStudioField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByStudioField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.Studio, _) => e => e.ItemValues!.Where(f => f.ItemValue.Type == ItemValueType.Studios).OrderBy(f => f.ItemValue.CleanValue).Select(f => f.ItemValue.CleanValue).FirstOrDefault(),
             _ => MapOrderByMetadataField(sortBy, query, jellyfinDbContext)
         };
