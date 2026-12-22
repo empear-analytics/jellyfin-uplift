@@ -23,10 +23,34 @@ public static partial class OrderMapper
         {
             (ItemSortBy.Name, _) => e => e.CleanName,
             (ItemSortBy.CommunityRating, _) => e => e.CommunityRating,
+            _ => MapOrderByYearField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByYearField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.ProductionYear, _) => e => e.ProductionYear,
             (ItemSortBy.CriticRating, _) => e => e.CriticRating,
+            _ => MapOrderByBitRateField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByBitRateField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.VideoBitRate, _) => e => e.TotalBitrate,
             (ItemSortBy.ParentIndexNumber, _) => e => e.ParentIndexNumber,
+            _ => MapOrderByIndexNumberField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByIndexNumberField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.IndexNumber, _) => e => e.IndexNumber,
             _ => MapOrderBySeriesField(sortBy, query, jellyfinDbContext)
         };
