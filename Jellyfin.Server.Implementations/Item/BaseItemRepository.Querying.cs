@@ -31,7 +31,7 @@ public sealed partial class BaseItemRepository
     public QueryResult<BaseItemDto> GetItems(InternalItemsQuery filter)
     {
         ArgumentNullException.ThrowIfNull(filter);
-        if (!filter.EnableTotalRecordCount || (!filter.Limit.HasValue && (filter.StartIndex ?? 0) == 0))
+        if (SkipsTotalRecordCount(filter))
         {
             var returnList = GetItemList(filter);
             return new QueryResult<BaseItemDto>(
@@ -62,6 +62,11 @@ public sealed partial class BaseItemRepository
         result.Items = dbQuery.AsEnumerable().Where(e => e != null).Select(w => DeserializeBaseItem(w, filter.SkipDeserialization)).Where(dto => dto != null).ToArray()!;
         result.StartIndex = filter.StartIndex ?? 0;
         return result;
+    }
+
+    private static bool SkipsTotalRecordCount(InternalItemsQuery filter)
+    {
+        return !filter.EnableTotalRecordCount || (!filter.Limit.HasValue && (filter.StartIndex ?? 0) == 0);
     }
 
     /// <inheritdoc />
