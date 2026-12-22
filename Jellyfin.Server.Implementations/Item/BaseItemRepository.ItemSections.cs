@@ -130,17 +130,10 @@ public sealed partial class BaseItemRepository
                 .Select(f => f.ItemId);
             var allowedByAncestor = ItemsBelowTaggedAncestor(context, allowedTagItemIds);
 
-            baseQuery = baseQuery.Where(e =>
-                allowedTagItemIds.Contains(e.Id)
-                || (e.SeriesId.HasValue && allowedTagItemIds.Contains(e.SeriesId.Value))
-                || allowedByAncestor.Contains(e.Id)
-                || (e.TopParentId.HasValue && allowedTagItemIds.Contains(e.TopParentId.Value))
-
-                // People don't carry the tags of the media they appear in and would never match
-                || e.Type == personTypeName
-
-                // A playlist should be accessible to its owner regardless of allowed tags
-                || (isPlaylistOnlyQuery && e.Data!.Contains($"OwnerUserId\":\"{filter.User!.Id:N}\"")));
+            baseQuery = baseQuery.Where(BuildIncludedInheritedTagPredicate(allowedTagItemIds, allowedByAncestor, personTypeName)
+                .Or(e =>
+                    // A playlist should be accessible to its owner regardless of allowed tags
+                    isPlaylistOnlyQuery && e.Data!.Contains($"OwnerUserId\":\"{filter.User!.Id:N}\"")));
         }
 
         return baseQuery;
