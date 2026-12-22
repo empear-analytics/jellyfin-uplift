@@ -398,8 +398,7 @@ public sealed partial class BaseItemRepository
                     .Where(x => x.Type == episodeTypeName)
                     .Select(x => (x.CleanName, x.SeriesId, x.Count))
                     .ToList(),
-                seriesTypeName,
-                episodeTypeName)
+                new CountedTypeNames(seriesTypeName, episodeTypeName))
             : rawCounts
                 .Where(x => x.Type == episodeTypeName)
                 .GroupBy(x => x.CleanName)
@@ -456,14 +455,13 @@ public sealed partial class BaseItemRepository
         IQueryable<BaseItemEntity> scopedItems,
         IQueryable<ItemValueMap> valueLinks,
         IReadOnlyList<(string CleanName, Guid? SeriesId, int Count)> taggedEpisodes,
-        string seriesTypeName,
-        string episodeTypeName)
+        CountedTypeNames typeNames)
     {
         // Resolved in steps rather than as one union: each of these drives off an index, while the
         // single-statement form leaves SQLite free to scan every episode in the library instead.
         var taggedSeries = valueLinks
             .Join(
-                scopedItems.Where(e => e.Type == seriesTypeName),
+                scopedItems.Where(e => e.Type == typeNames.SeriesTypeName),
                 ivm => ivm.ItemId,
                 e => e.Id,
                 (ivm, e) => new { CleanName = ivm.ItemValue.CleanValue, SeriesId = e.Id })
@@ -473,7 +471,7 @@ public sealed partial class BaseItemRepository
         var episodesPerSeries = seriesIds.Length == 0
             ? []
             : scopedItems
-                .Where(e => e.Type == episodeTypeName && e.SeriesId != null)
+                .Where(e => e.Type == typeNames.EpisodeTypeName && e.SeriesId != null)
                 .WhereOneOrMany(seriesIds, e => e.SeriesId!.Value)
                 .GroupBy(e => e.SeriesId!.Value)
                 .Select(g => new { SeriesId = g.Key, Count = g.Count() })
@@ -508,4 +506,6 @@ public sealed partial class BaseItemRepository
         => seriesId is not null
             && seriesByCleanName.TryGetValue(cleanName, out var series)
             && series.Contains(seriesId.Value);
+
+    private readonly record struct CountedTypeNames(string SeriesTypeName, string EpisodeTypeName);
 }
