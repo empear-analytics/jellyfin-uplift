@@ -33,24 +33,10 @@ public sealed partial class BaseItemRepository
 
         if (filter.IsHD.HasValue || filter.Is4K.HasValue)
         {
-            bool includeSD = false;
-            bool includeHD = false;
-            bool include4K = false;
-
-            if (filter.IsHD.HasValue && !filter.IsHD.Value)
-            {
-                includeSD = true;
-            }
-
-            if (filter.IsHD.HasValue && filter.IsHD.Value)
-            {
-                includeHD = true;
-            }
-
-            if (filter.Is4K.HasValue && filter.Is4K.Value)
-            {
-                include4K = true;
-            }
+            var buckets = SelectResolutionBuckets(filter);
+            var includeSD = buckets.IncludeSD;
+            var includeHD = buckets.IncludeHD;
+            var include4K = buckets.Include4K;
 
             // A 4K remux of an SD primary is a version of the same item, so the bucket a caller filters
             // on is the best any of the item's versions offers, not just the primary file's. Three sets,
@@ -127,4 +113,30 @@ public sealed partial class BaseItemRepository
 
         return baseQuery;
     }
+
+    private static ResolutionBuckets SelectResolutionBuckets(InternalItemsQuery filter)
+    {
+        bool includeSD = false;
+        bool includeHD = false;
+        bool include4K = false;
+
+        if (filter.IsHD.HasValue && !filter.IsHD.Value)
+        {
+            includeSD = true;
+        }
+
+        if (filter.IsHD.HasValue && filter.IsHD.Value)
+        {
+            includeHD = true;
+        }
+
+        if (filter.Is4K.HasValue && filter.Is4K.Value)
+        {
+            include4K = true;
+        }
+
+        return new ResolutionBuckets(includeSD, includeHD, include4K);
+    }
+
+    private readonly record struct ResolutionBuckets(bool IncludeSD, bool IncludeHD, bool Include4K);
 }
