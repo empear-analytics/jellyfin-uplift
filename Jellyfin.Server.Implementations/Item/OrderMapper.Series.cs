@@ -27,6 +27,14 @@ public static partial class OrderMapper
                 jellyfinDbContext.UserData
                     .Where(w => w.UserId == query.User.Id && w.Played && w.Item!.SeriesPresentationUniqueKey == e.PresentationUniqueKey)
                     .Max(f => f.LastPlayedDate),
+            _ => MapOrderByUnscopedSeriesField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByUnscopedSeriesField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.SeriesDatePlayed, null) => e =>
                 jellyfinDbContext.UserData
                     .Where(w => w.Played && w.Item!.SeriesPresentationUniqueKey == e.PresentationUniqueKey)
