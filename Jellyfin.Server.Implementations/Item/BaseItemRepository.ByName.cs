@@ -467,9 +467,7 @@ public sealed partial class BaseItemRepository
 
         foreach (var (cleanName, seriesId, count) in taggedEpisodes)
         {
-            if (seriesId is not null
-                && seriesByCleanName.TryGetValue(cleanName, out var series)
-                && series.Contains(seriesId.Value))
+            if (IsCountedUnderTaggedSeries(seriesByCleanName, cleanName, seriesId))
             {
                 continue;
             }
@@ -479,4 +477,12 @@ public sealed partial class BaseItemRepository
 
         return episodeCounts;
     }
+
+    private static bool IsCountedUnderTaggedSeries(
+        Dictionary<string, HashSet<Guid>> seriesByCleanName,
+        string cleanName,
+        Guid? seriesId)
+        => seriesId is not null
+            && seriesByCleanName.TryGetValue(cleanName, out var series)
+            && series.Contains(seriesId.Value);
 }
