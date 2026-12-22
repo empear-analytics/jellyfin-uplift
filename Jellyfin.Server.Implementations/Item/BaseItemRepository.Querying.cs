@@ -291,31 +291,7 @@ public sealed partial class BaseItemRepository
         // Episodes added within this window are considered "recently added together"
         const double RecentAdditionWindowHours = 24.0;
 
-        // Step 1: Find the top N series with recently added content, ordered by most recent addition
-        var topSeriesWithDates = baseQuery
-            .Where(e => e.SeriesName != null)
-            .GroupBy(e => e.SeriesName)
-            .Select(g => new { SeriesName = g.Key!, MaxDate = g.Max(e => e.DateCreated) })
-            .OrderByDescending(g => g.MaxDate);
-
-        if (limit.HasValue)
-        {
-            topSeriesWithDates = topSeriesWithDates.Take(limit.Value).OrderByDescending(g => g.MaxDate);
-        }
-
-        // Materialize series names and cutoff to avoid embedding the GroupBy+OrderBy
-        // expression tree as a subquery inside the episode query.
-        var topSeriesData = topSeriesWithDates
-            .Select(g => new { g.SeriesName, g.MaxDate })
-            .ToList();
-        var topSeriesNames = topSeriesData.Select(g => g.SeriesName).ToList();
-
-        // Compute a global date cutoff: the oldest series' max date minus the window.
-        // Episodes before this cutoff cannot be in any series' "recent additions" window,
-        // so we can safely exclude them to avoid loading ancient episodes.
-        var globalCutoff = topSeriesData.Count > 0
-            ? topSeriesData.Min(g => g.MaxDate)?.AddHours(-RecentAdditionWindowHours)
-            : null;
+        var (topSeriesNames, globalCutoff) = LoadTopSeries(baseQuery, limit, RecentAdditionWindowHours);
 
         // Restrict to episodes of the top series, optionally bounded by the global cutoff.
         var episodeQuery = RestrictToTopSeries(baseQuery, topSeriesNames, globalCutoff);
@@ -425,6 +401,37 @@ public sealed partial class BaseItemRepository
         }
 
         return results;
+    }
+
+    private static (List<string> TopSeriesNames, DateTime? GlobalCutoff) LoadTopSeries(IQueryable<BaseItemEntity> baseQuery, int? limit, double recentAdditionWindowHours)
+    {
+        // Step 1: Find the top N series with recently added content, ordered by most recent addition
+        var topSeriesWithDates = baseQuery
+            .Where(e => e.SeriesName != null)
+            .GroupBy(e => e.SeriesName)
+            .Select(g => new { SeriesName = g.Key!, MaxDate = g.Max(e => e.DateCreated) })
+            .OrderByDescending(g => g.MaxDate);
+
+        if (limit.HasValue)
+        {
+            topSeriesWithDates = topSeriesWithDates.Take(limit.Value).OrderByDescending(g => g.MaxDate);
+        }
+
+        // Materialize series names and cutoff to avoid embedding the GroupBy+OrderBy
+        // expression tree as a subquery inside the episode query.
+        var topSeriesData = topSeriesWithDates
+            .Select(g => new { g.SeriesName, g.MaxDate })
+            .ToList();
+        var topSeriesNames = topSeriesData.Select(g => g.SeriesName).ToList();
+
+        // Compute a global date cutoff: the oldest series' max date minus the window.
+        // Episodes before this cutoff cannot be in any series' "recent additions" window,
+        // so we can safely exclude them to avoid loading ancient episodes.
+        var globalCutoff = topSeriesData.Count > 0
+            ? topSeriesData.Min(g => g.MaxDate)?.AddHours(-recentAdditionWindowHours)
+            : null;
+
+        return (topSeriesNames, globalCutoff);
     }
 
     private static IQueryable<BaseItemEntity> RestrictToTopSeries(IQueryable<BaseItemEntity> baseQuery, List<string> topSeriesNames, DateTime? globalCutoff)
