@@ -357,15 +357,7 @@ public sealed partial class BaseItemRepository
             analysisData.Add((recentEpisodeCount, seasonIds, firstRecentSeriesId, mostRecentDate, episodes[0].Id));
 
             // Track all unique season/series IDs for batch lookups
-            foreach (var sid in seasonIds)
-            {
-                allSeasonIds.Add(sid);
-            }
-
-            if (firstRecentSeriesId.HasValue)
-            {
-                allSeriesIds.Add(firstRecentSeriesId.Value);
-            }
+            TrackLookupIds(seasonIds, firstRecentSeriesId, allSeasonIds, allSeriesIds);
         }
 
         // Step 4: Batch fetch counts - episodes per season and seasons per series
@@ -442,6 +434,19 @@ public sealed partial class BaseItemRepository
         }
 
         return episodeQuery;
+    }
+
+    private static void TrackLookupIds(List<Guid> seasonIds, Guid? firstRecentSeriesId, HashSet<Guid> allSeasonIds, HashSet<Guid> allSeriesIds)
+    {
+        foreach (var sid in seasonIds)
+        {
+            allSeasonIds.Add(sid);
+        }
+
+        if (firstRecentSeriesId.HasValue)
+        {
+            allSeriesIds.Add(firstRecentSeriesId.Value);
+        }
     }
 
     private void RestrictContainers(
