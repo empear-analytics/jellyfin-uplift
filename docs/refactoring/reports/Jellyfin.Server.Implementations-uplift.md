@@ -243,3 +243,29 @@ in the SQL into a parameter). Checks I could not complete: the golden SQL harnes
 repository and was not available here, so SQL equality of the ordering expressions rests on build, the unit tests, the
 guard and the acceptance classes. All 22 query acceptance classes passed on the Windows recordings (run after the last
 code commit, one invocation per class, no failure). Stryker not run (per instruction). Full integration suite not run.
+## Finishing pass: BaseItemRepository.ResolutionFilters and BaseItemRepository.StructureFilters
+
+| File | Before | After |
+|---|---|---|
+| `Item/BaseItemRepository.StructureFilters.cs` | 9.84 | 10.00 |
+| `Item/BaseItemRepository.StructureFilters.ItemTypes.cs` (new) | new | 10.00 |
+| `Item/BaseItemRepository.ResolutionFilters.cs` | 8.41 | 8.65 |
+
+Commits (on `pr35-c`):
+
+1. Split `ApplyItemTypeFilters` and `ApplyExcludedItemTypeFilters` into `StructureFilters.ItemTypes` (Recipe S). The
+   bump step in place scored DOWN (Overall Code Complexity, 9.84 to 9.38), so the method moved first.
+2. `ApplyExcludedItemTypeFilters`: the multi-type loop becomes `CollectExcludedTypeNames` (Recipe E), new file 9.84 to 10.00.
+3. `ApplyResolutionFilters`: the three bucket flags come from `SelectResolutionBuckets` (Recipe XR), 8.41 to 8.55.
+4. `ApplyResolutionFilters`: the predicate lambda moves verbatim into `BuildResolutionPredicate(context, ResolutionScope)`
+   (Recipes LL and CX step 9: values copied to locals of the same name so the EF closure is unchanged), 8.55 to 8.65.
+
+Remaining smells:
+
+* `ResolutionFilters.BuildResolutionPredicate` (cc 51, Complex Method): one expression tree whose three copies of the
+  bucket test differ in how they reach width, height and id (`e`, `a.Item`, `lc.Child`) and sit inside nested
+  `Any(...)` lambdas. No recipe splits them: a nested lambda cannot be passed as an `Expression` variable to the
+  `Enumerable.Any` of a navigation collection, and a plain `bool` helper is not translatable by EF. Blocked at this
+  floor unless an expression-composition recipe is added.
+* The EF translation was not compared against the golden SQL harness (not available in this worktree); the move keeps the
+  lambda text identical and the acceptance classes listed in the task pass (see the report).
