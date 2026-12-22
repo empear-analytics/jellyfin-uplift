@@ -319,13 +319,7 @@ public sealed partial class BaseItemRepository
 
             orderedQuery = ApplyNameTiebreak(orderedQuery, firstOrdering);
 
-            foreach (var item in orderBy.Skip(1))
-            {
-                expression = MapOrderKey(item.OrderBy, filter, context);
-                orderedQuery = item.SortOrder == SortOrder.Ascending
-                    ? orderedQuery.ThenBy(expression)
-                    : orderedQuery.ThenByDescending(expression);
-            }
+            orderedQuery = ApplyThenOrderings(orderedQuery, orderBy, filter, context);
         }
 
         if (orderedQuery is null)
@@ -337,6 +331,23 @@ public sealed partial class BaseItemRepository
         if (NeedsSortNameTiebreaker(hasSearch, orderBy))
         {
             orderedQuery = orderedQuery.ThenBy(e => e.SortName);
+        }
+
+        return orderedQuery;
+    }
+
+    private IOrderedQueryable<BaseItemEntity> ApplyThenOrderings(
+        IOrderedQueryable<BaseItemEntity> orderedQuery,
+        (ItemSortBy OrderBy, SortOrder SortOrder)[] orderBy,
+        InternalItemsQuery filter,
+        JellyfinDbContext context)
+    {
+        foreach (var item in orderBy.Skip(1))
+        {
+            var expression = MapOrderKey(item.OrderBy, filter, context);
+            orderedQuery = item.SortOrder == SortOrder.Ascending
+                ? orderedQuery.ThenBy(expression)
+                : orderedQuery.ThenByDescending(expression);
         }
 
         return orderedQuery;
