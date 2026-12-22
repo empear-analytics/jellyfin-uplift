@@ -223,6 +223,17 @@ public sealed partial class BaseItemRepository
         result.StartIndex = filter.StartIndex ?? 0;
         var page = query.AsEnumerable().Where(e => e is not null).ToList();
 
+        result.Items = BuildItemValueRows(context, filter, itemValueTypes, page);
+
+        return result;
+    }
+
+    private IReadOnlyList<(BaseItemDto Item, ItemCounts? ItemCounts)> BuildItemValueRows(
+        JellyfinDbContext context,
+        InternalItemsQuery filter,
+        IReadOnlyList<ItemValueType> itemValueTypes,
+        List<BaseItemEntity> page)
+    {
         if (filter.DtoOptions.ContainsField(ItemFields.ItemCounts))
         {
             var pageCleanNames = page
@@ -232,7 +243,7 @@ public sealed partial class BaseItemRepository
                 .ToList();
 
             var countsByCleanName = BuildItemCountsByCleanName(context, filter, itemValueTypes, pageCleanNames);
-            result.Items =
+            return
             [
                 .. page
                     .Select(e =>
@@ -247,7 +258,7 @@ public sealed partial class BaseItemRepository
         }
         else
         {
-            result.Items =
+            return
             [
                 .. page
                     .Select(e => DeserializeBaseItem(e, filter.SkipDeserialization))
@@ -255,8 +266,6 @@ public sealed partial class BaseItemRepository
                     .Select(item => (item!, (ItemCounts?)null))
             ];
         }
-
-        return result;
     }
 
     private IQueryable<BaseItemEntity> BuildInnerQueryFilter(JellyfinDbContext context, InternalItemsQuery filter)
