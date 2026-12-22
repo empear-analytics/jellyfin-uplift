@@ -304,11 +304,7 @@ public sealed partial class BaseItemRepository
             : null;
 
         // Restrict to episodes of the top series, optionally bounded by the global cutoff.
-        var episodeQuery = baseQuery.Where(e => e.SeriesName != null && topSeriesNames.Contains(e.SeriesName));
-        if (globalCutoff is not null)
-        {
-            episodeQuery = episodeQuery.Where(e => e.DateCreated >= globalCutoff);
-        }
+        var episodeQuery = RestrictToTopSeries(baseQuery, topSeriesNames, globalCutoff);
 
         // Lightweight projection: only the columns needed for the in-memory analysis below.
         var allEpisodes = episodeQuery
@@ -343,16 +339,18 @@ public sealed partial class BaseItemRepository
 
             foreach (var ep in episodes)
             {
-                if (ep.DateCreated >= recentCutoff)
+                if (!(ep.DateCreated >= recentCutoff))
                 {
-                    recentEpisodeCount++;
-                    if (ep.SeasonId.HasValue)
-                    {
-                        seasonIdSet.Add(ep.SeasonId.Value);
-                    }
-
-                    firstRecentSeriesId ??= ep.SeriesId;
+                    continue;
                 }
+
+                recentEpisodeCount++;
+                if (ep.SeasonId.HasValue)
+                {
+                    seasonIdSet.Add(ep.SeasonId.Value);
+                }
+
+                firstRecentSeriesId ??= ep.SeriesId;
             }
 
             var seasonIds = seasonIdSet.ToList();
@@ -433,6 +431,17 @@ public sealed partial class BaseItemRepository
         }
 
         return results;
+    }
+
+    private static IQueryable<BaseItemEntity> RestrictToTopSeries(IQueryable<BaseItemEntity> baseQuery, List<string> topSeriesNames, DateTime? globalCutoff)
+    {
+        var episodeQuery = baseQuery.Where(e => e.SeriesName != null && topSeriesNames.Contains(e.SeriesName));
+        if (globalCutoff is not null)
+        {
+            episodeQuery = episodeQuery.Where(e => e.DateCreated >= globalCutoff);
+        }
+
+        return episodeQuery;
     }
 
     private void RestrictContainers(
