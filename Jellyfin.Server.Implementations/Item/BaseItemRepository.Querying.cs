@@ -390,36 +390,7 @@ public sealed partial class BaseItemRepository
         // Step 5b: A container is what gets returned, so it has to pass the user's access
         // filters on its own - a matching episode does not make a Season or Series the user
         // may not see visible. Containers that don't pass are replaced by their episode.
-        if (RequiresParentalRestrictions(filter) && entitiesToFetch.Count > 0)
-        {
-            var allowedContainerIds = ApplyParentalRestrictions(
-                    context,
-                    context.BaseItems.AsNoTracking().Where(e => entitiesToFetch.Contains(e.Id)),
-                    filter)
-                .Select(e => e.Id)
-                .ToHashSet();
-
-            for (var i = 0; i < seriesResults.Count; i++)
-            {
-                var (seasonId, seriesId, maxDate, mostRecentEpisodeId) = seriesResults[i];
-                if (seasonId.HasValue && !allowedContainerIds.Contains(seasonId.Value))
-                {
-                    seasonId = null;
-                }
-
-                if (seriesId.HasValue && !allowedContainerIds.Contains(seriesId.Value))
-                {
-                    seriesId = null;
-                }
-
-                if (seasonId is null && seriesId is null)
-                {
-                    entitiesToFetch.Add(mostRecentEpisodeId);
-                }
-
-                seriesResults[i] = (seasonId, seriesId, maxDate, mostRecentEpisodeId);
-            }
-        }
+        RestrictContainers(context, filter, seriesResults, entitiesToFetch);
 
         // Step 6: Fetch the Season/Series entities we decided to return
         var entities = entitiesToFetch.Count > 0
@@ -454,6 +425,52 @@ public sealed partial class BaseItemRepository
         }
 
         return OrderAndDeserialize(results, filter, limit);
+    }
+
+    private void RestrictContainers(
+        JellyfinDbContext context,
+        InternalItemsQuery filter,
+        List<(Guid? SeasonId, Guid? SeriesId, DateTime MaxDate, Guid MostRecentEpisodeId)> seriesResults,
+        HashSet<Guid> entitiesToFetch)
+    {
+        if (RequiresParentalRestrictions(filter) && entitiesToFetch.Count > 0)
+        {
+            var allowedContainerIds = ApplyParentalRestrictions(
+                    context,
+                    context.BaseItems.AsNoTracking().Where(e => entitiesToFetch.Contains(e.Id)),
+                    filter)
+                .Select(e => e.Id)
+                .ToHashSet();
+
+            for (var i = 0; i < seriesResults.Count; i++)
+            {
+                seriesResults[i] = RestrictContainer(seriesResults[i], allowedContainerIds, entitiesToFetch);
+            }
+        }
+    }
+
+    private static (Guid? SeasonId, Guid? SeriesId, DateTime MaxDate, Guid MostRecentEpisodeId) RestrictContainer(
+        (Guid? SeasonId, Guid? SeriesId, DateTime MaxDate, Guid MostRecentEpisodeId) seriesResult,
+        HashSet<Guid> allowedContainerIds,
+        HashSet<Guid> entitiesToFetch)
+    {
+        var (seasonId, seriesId, maxDate, mostRecentEpisodeId) = seriesResult;
+        if (seasonId.HasValue && !allowedContainerIds.Contains(seasonId.Value))
+        {
+            seasonId = null;
+        }
+
+        if (seriesId.HasValue && !allowedContainerIds.Contains(seriesId.Value))
+        {
+            seriesId = null;
+        }
+
+        if (seasonId is null && seriesId is null)
+        {
+            entitiesToFetch.Add(mostRecentEpisodeId);
+        }
+
+        return (seasonId, seriesId, maxDate, mostRecentEpisodeId);
     }
 
     private IReadOnlyList<BaseItemDto> OrderAndDeserialize(List<(BaseItemEntity Entity, DateTime MaxDate)> results, InternalItemsQuery filter, int? limit)
