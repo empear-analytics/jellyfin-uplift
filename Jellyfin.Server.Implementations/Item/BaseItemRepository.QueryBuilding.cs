@@ -310,33 +310,16 @@ public sealed partial class BaseItemRepository
             orderedQuery = query.OrderBy(relevanceExpression);
         }
 
-        // Folders carry no played flag of their own, so these two keys go through the same predicate
-        // the isPlayed filter uses rather than through the stored-column lookup in OrderMapper.
-        Expression<Func<BaseItemEntity, object?>> MapOrderByField(ItemSortBy sortBy) => sortBy switch
-        {
-            ItemSortBy.IsPlayed when filter.User is not null
-                => AsOrderKey(BuildIsPlayedFilter(context, filter.User)),
-            ItemSortBy.IsUnplayed when filter.User is not null
-                => AsOrderKey(BuildIsPlayedFilter(context, filter.User).Not()),
-            _ => OrderMapper.MapOrderByField(sortBy, filter, context)
-        };
-
         if (orderBy.Length > 0)
         {
             var firstOrdering = orderBy[0];
-            var expression = MapOrderByField(firstOrdering.OrderBy);
+            var expression = MapOrderKey(firstOrdering.OrderBy, filter, context);
 
             orderedQuery = ApplyFirstOrdering(query, orderedQuery, firstOrdering, expression);
 
             orderedQuery = ApplyNameTiebreak(orderedQuery, firstOrdering);
 
-            foreach (var item in orderBy.Skip(1))
-            {
-                expression = MapOrderByField(item.OrderBy);
-                orderedQuery = item.SortOrder == SortOrder.Ascending
-                    ? orderedQuery.ThenBy(expression)
-                    : orderedQuery.ThenByDescending(expression);
-            }
+            orderedQuery = ApplyThenOrderings(orderedQuery, orderBy, filter, context);
         }
 
         if (orderedQuery is null)
@@ -352,6 +335,35 @@ public sealed partial class BaseItemRepository
 
         return orderedQuery;
     }
+
+    private IOrderedQueryable<BaseItemEntity> ApplyThenOrderings(
+        IOrderedQueryable<BaseItemEntity> orderedQuery,
+        (ItemSortBy OrderBy, SortOrder SortOrder)[] orderBy,
+        InternalItemsQuery filter,
+        JellyfinDbContext context)
+    {
+        foreach (var item in orderBy.Skip(1))
+        {
+            var expression = MapOrderKey(item.OrderBy, filter, context);
+            orderedQuery = item.SortOrder == SortOrder.Ascending
+                ? orderedQuery.ThenBy(expression)
+                : orderedQuery.ThenByDescending(expression);
+        }
+
+        return orderedQuery;
+    }
+
+    // Folders carry no played flag of their own, so these two keys go through the same predicate
+    // the isPlayed filter uses rather than through the stored-column lookup in OrderMapper.
+    private Expression<Func<BaseItemEntity, object?>> MapOrderKey(ItemSortBy sortBy, InternalItemsQuery filter, JellyfinDbContext context)
+        => sortBy switch
+        {
+            ItemSortBy.IsPlayed when filter.User is not null
+                => AsOrderKey(BuildIsPlayedFilter(context, filter.User)),
+            ItemSortBy.IsUnplayed when filter.User is not null
+                => AsOrderKey(BuildIsPlayedFilter(context, filter.User).Not()),
+            _ => OrderMapper.MapOrderByField(sortBy, filter, context)
+        };
 
     private IQueryable<BaseItemEntity> ApplySeriesDatePlayedOrder(
         IQueryable<BaseItemEntity> query,
@@ -479,7 +491,7 @@ public sealed partial class BaseItemRepository
         baseQuery = baseQuery.Where(e => exemptedItemByNameTypes.Contains(e.Type) || queryTopParentIds.Any(w => w == e.TopParentId!.Value));
         if (filter.UserHasContentRestrictions)
         {
-            baseQuery = ApplyItemByNameAccessFiltering(baseQuery, context, filter, exemptedItemByNameTypes, queryTopParentIds);
+            baseQuery = ApplyItemByNameAccessFiltering(baseQuery, context, filter, new ByNameAccessScope(exemptedItemByNameTypes, queryTopParentIds));
         }
 
         return baseQuery;
@@ -507,25 +519,23 @@ public sealed partial class BaseItemRepository
     /// <param name="baseQuery">The query to filter.</param>
     /// <param name="context">The database context.</param>
     /// <param name="filter">The query filter.</param>
-    /// <param name="itemByNameTypes">The exempted by-name type names.</param>
-    /// <param name="topParentIds">The libraries the user may open.</param>
+    /// <param name="scope">The exempted by-name type names and the libraries the user may open.</param>
     /// <returns>The filtered query.</returns>
     private IQueryable<BaseItemEntity> ApplyItemByNameAccessFiltering(
         IQueryable<BaseItemEntity> baseQuery,
         JellyfinDbContext context,
         InternalItemsQuery filter,
-        IReadOnlyList<string> itemByNameTypes,
-        Guid[] topParentIds)
+        ByNameAccessScope scope)
     {
         // IncludeOwnedItems: a credit on an alternate version of a reachable movie still counts.
         var accessibleItems = ApplyAccessFiltering(
             context,
             context.BaseItems.AsNoTracking(),
-            new InternalItemsQuery(filter.User) { TopParentIds = topParentIds, IncludeOwnedItems = true });
+            new InternalItemsQuery(filter.User) { TopParentIds = scope.TopParentIds, IncludeOwnedItems = true });
 
-        baseQuery = ApplyPersonByNameFilter(baseQuery, context, itemByNameTypes, accessibleItems);
+        baseQuery = ApplyPersonByNameFilter(baseQuery, context, scope.ItemByNameTypes, accessibleItems);
 
-        baseQuery = ApplyItemValueByNameFilters(baseQuery, context, itemByNameTypes, accessibleItems);
+        baseQuery = ApplyItemValueByNameFilters(baseQuery, context, scope.ItemByNameTypes, accessibleItems);
 
         return baseQuery;
     }
@@ -641,4 +651,6 @@ public sealed partial class BaseItemRepository
                 && (descendants.Any(d => d.Id == lc.ChildId)
                     || context.AncestorIds.Any(a => a.ParentItemId == lc.ChildId && descendants.Any(d => d.Id == a.ItemId))));
     }
+
+    private readonly record struct ByNameAccessScope(IReadOnlyList<string> ItemByNameTypes, Guid[] TopParentIds);
 }
