@@ -365,17 +365,7 @@ public sealed partial class BaseItemRepository
 
         // The counts describe everything the value is attached to, not only the types the list was
         // filtered down to.
-        var scopeQuery = new InternalItemsQuery(filter.User)
-        {
-            ExcludeItemTypes = filter.ExcludeItemTypes,
-            MediaTypes = filter.MediaTypes,
-            AncestorIds = filter.AncestorIds,
-            ExcludeItemIds = filter.ExcludeItemIds,
-            ItemIds = filter.ItemIds,
-            TopParentIds = filter.TopParentIds,
-            ParentId = filter.ParentId,
-            IsPlayed = filter.IsPlayed
-        };
+        var scopeQuery = BuildCountsScopeQuery(filter);
 
         var scopedItems = TranslateQuery(context.BaseItems.AsNoTracking().Where(e => e.Id != EF.Constant(PlaceholderId)), context, scopeQuery);
         var valueLinks = context.ItemValuesMap
@@ -424,6 +414,32 @@ public sealed partial class BaseItemRepository
             countsByCleanName[group.Key] = counts;
         }
 
+        AddEpisodeOnlyCounts(countsByCleanName, episodeCounts);
+
+        return countsByCleanName;
+    }
+
+    private static InternalItemsQuery BuildCountsScopeQuery(InternalItemsQuery filter)
+    {
+        var scopeQuery = new InternalItemsQuery(filter.User)
+        {
+            ExcludeItemTypes = filter.ExcludeItemTypes,
+            MediaTypes = filter.MediaTypes,
+            AncestorIds = filter.AncestorIds,
+            ExcludeItemIds = filter.ExcludeItemIds,
+            ItemIds = filter.ItemIds,
+            TopParentIds = filter.TopParentIds,
+            ParentId = filter.ParentId,
+            IsPlayed = filter.IsPlayed
+        };
+
+        return scopeQuery;
+    }
+
+    private static void AddEpisodeOnlyCounts(
+        Dictionary<string, ItemCounts> countsByCleanName,
+        Dictionary<string, int> episodeCounts)
+    {
         // A value carried by nothing but the episodes below a tagged series has no row of its own.
         foreach (var (cleanName, episodeCount) in episodeCounts)
         {
@@ -434,8 +450,6 @@ public sealed partial class BaseItemRepository
                 countsByCleanName[cleanName] = counts;
             }
         }
-
-        return countsByCleanName;
     }
 
     private static Dictionary<string, int> BuildEpisodeCountsByCleanName(
