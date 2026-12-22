@@ -220,6 +220,11 @@ public sealed partial class BaseItemRepository
             return true;
         }
 
+        return IncludesGroupableItemType(query);
+    }
+
+    private static bool IncludesGroupableItemType(InternalItemsQuery query)
+    {
         return query.IncludeItemTypes.Contains(BaseItemKind.Episode)
             || query.IncludeItemTypes.Contains(BaseItemKind.Video)
             || query.IncludeItemTypes.Contains(BaseItemKind.Movie)

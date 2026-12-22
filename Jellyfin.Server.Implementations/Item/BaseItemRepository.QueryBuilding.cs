@@ -278,21 +278,7 @@ public sealed partial class BaseItemRepository
         // CollectionFolder for manual linking; every video type for alternate versions).
         // When IncludeItemTypes is empty (any type may be returned), always include them to ensure
         // LinkedChildren are loaded before items are saved back, preventing accidental deletion.
-        var linkedChildTypes = new[]
-        {
-            BaseItemKind.BoxSet,
-            BaseItemKind.Playlist,
-            BaseItemKind.CollectionFolder,
-            BaseItemKind.Video,
-            BaseItemKind.Movie,
-            BaseItemKind.Episode,
-            BaseItemKind.MusicVideo,
-            BaseItemKind.Trailer
-        };
-        if (filter.IncludeItemTypes.Length == 0 || filter.IncludeItemTypes.Any(linkedChildTypes.Contains))
-        {
-            dbQuery = dbQuery.Include(e => e.LinkedChildEntities!.OrderBy(l => l.SortOrder));
-        }
+        dbQuery = ApplyLinkedChildIncludes(dbQuery, filter);
 
         if (filter.IncludeExtras)
         {
@@ -324,49 +310,16 @@ public sealed partial class BaseItemRepository
             orderedQuery = query.OrderBy(relevanceExpression);
         }
 
-        // Folders carry no played flag of their own, so these two keys go through the same predicate
-        // the isPlayed filter uses rather than through the stored-column lookup in OrderMapper.
-        Expression<Func<BaseItemEntity, object?>> MapOrderByField(ItemSortBy sortBy) => sortBy switch
-        {
-            ItemSortBy.IsPlayed when filter.User is not null
-                => AsOrderKey(BuildIsPlayedFilter(context, filter.User)),
-            ItemSortBy.IsUnplayed when filter.User is not null
-                => AsOrderKey(BuildIsPlayedFilter(context, filter.User).Not()),
-            _ => OrderMapper.MapOrderByField(sortBy, filter, context)
-        };
-
         if (orderBy.Length > 0)
         {
             var firstOrdering = orderBy[0];
-            var expression = MapOrderByField(firstOrdering.OrderBy);
+            var expression = MapOrderKey(firstOrdering.OrderBy, filter, context);
 
-            if (orderedQuery is null)
-            {
-                orderedQuery = firstOrdering.SortOrder == SortOrder.Ascending
-                    ? query.OrderBy(expression)
-                    : query.OrderByDescending(expression);
-            }
-            else
-            {
-                orderedQuery = firstOrdering.SortOrder == SortOrder.Ascending
-                    ? orderedQuery.ThenBy(expression)
-                    : orderedQuery.ThenByDescending(expression);
-            }
+            orderedQuery = ApplyFirstOrdering(query, orderedQuery, firstOrdering, expression);
 
-            if (firstOrdering.OrderBy is ItemSortBy.Default or ItemSortBy.SortName)
-            {
-                orderedQuery = firstOrdering.SortOrder == SortOrder.Ascending
-                    ? orderedQuery.ThenBy(e => e.Name)
-                    : orderedQuery.ThenByDescending(e => e.Name);
-            }
+            orderedQuery = ApplyNameTiebreak(orderedQuery, firstOrdering);
 
-            foreach (var item in orderBy.Skip(1))
-            {
-                expression = MapOrderByField(item.OrderBy);
-                orderedQuery = item.SortOrder == SortOrder.Ascending
-                    ? orderedQuery.ThenBy(expression)
-                    : orderedQuery.ThenByDescending(expression);
-            }
+            orderedQuery = ApplyThenOrderings(orderedQuery, orderBy, filter, context);
         }
 
         if (orderedQuery is null)
@@ -375,13 +328,42 @@ public sealed partial class BaseItemRepository
         }
 
         // Add SortName as final tiebreaker
-        if (!hasSearch && (orderBy.Length == 0 || orderBy.All(o => o.OrderBy is not ItemSortBy.SortName and not ItemSortBy.Name)))
+        if (NeedsSortNameTiebreaker(hasSearch, orderBy))
         {
             orderedQuery = orderedQuery.ThenBy(e => e.SortName);
         }
 
         return orderedQuery;
     }
+
+    private IOrderedQueryable<BaseItemEntity> ApplyThenOrderings(
+        IOrderedQueryable<BaseItemEntity> orderedQuery,
+        (ItemSortBy OrderBy, SortOrder SortOrder)[] orderBy,
+        InternalItemsQuery filter,
+        JellyfinDbContext context)
+    {
+        foreach (var item in orderBy.Skip(1))
+        {
+            var expression = MapOrderKey(item.OrderBy, filter, context);
+            orderedQuery = item.SortOrder == SortOrder.Ascending
+                ? orderedQuery.ThenBy(expression)
+                : orderedQuery.ThenByDescending(expression);
+        }
+
+        return orderedQuery;
+    }
+
+    // Folders carry no played flag of their own, so these two keys go through the same predicate
+    // the isPlayed filter uses rather than through the stored-column lookup in OrderMapper.
+    private Expression<Func<BaseItemEntity, object?>> MapOrderKey(ItemSortBy sortBy, InternalItemsQuery filter, JellyfinDbContext context)
+        => sortBy switch
+        {
+            ItemSortBy.IsPlayed when filter.User is not null
+                => AsOrderKey(BuildIsPlayedFilter(context, filter.User)),
+            ItemSortBy.IsUnplayed when filter.User is not null
+                => AsOrderKey(BuildIsPlayedFilter(context, filter.User).Not()),
+            _ => OrderMapper.MapOrderByField(sortBy, filter, context)
+        };
 
     private IQueryable<BaseItemEntity> ApplySeriesDatePlayedOrder(
         IQueryable<BaseItemEntity> query,
@@ -509,7 +491,7 @@ public sealed partial class BaseItemRepository
         baseQuery = baseQuery.Where(e => exemptedItemByNameTypes.Contains(e.Type) || queryTopParentIds.Any(w => w == e.TopParentId!.Value));
         if (filter.UserHasContentRestrictions)
         {
-            baseQuery = ApplyItemByNameAccessFiltering(baseQuery, context, filter, exemptedItemByNameTypes, queryTopParentIds);
+            baseQuery = ApplyItemByNameAccessFiltering(baseQuery, context, filter, new ByNameAccessScope(exemptedItemByNameTypes, queryTopParentIds));
         }
 
         return baseQuery;
@@ -537,42 +519,23 @@ public sealed partial class BaseItemRepository
     /// <param name="baseQuery">The query to filter.</param>
     /// <param name="context">The database context.</param>
     /// <param name="filter">The query filter.</param>
-    /// <param name="itemByNameTypes">The exempted by-name type names.</param>
-    /// <param name="topParentIds">The libraries the user may open.</param>
+    /// <param name="scope">The exempted by-name type names and the libraries the user may open.</param>
     /// <returns>The filtered query.</returns>
     private IQueryable<BaseItemEntity> ApplyItemByNameAccessFiltering(
         IQueryable<BaseItemEntity> baseQuery,
         JellyfinDbContext context,
         InternalItemsQuery filter,
-        IReadOnlyList<string> itemByNameTypes,
-        Guid[] topParentIds)
+        ByNameAccessScope scope)
     {
         // IncludeOwnedItems: a credit on an alternate version of a reachable movie still counts.
         var accessibleItems = ApplyAccessFiltering(
             context,
             context.BaseItems.AsNoTracking(),
-            new InternalItemsQuery(filter.User) { TopParentIds = topParentIds, IncludeOwnedItems = true });
+            new InternalItemsQuery(filter.User) { TopParentIds = scope.TopParentIds, IncludeOwnedItems = true });
 
-        var personType = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Person];
-        if (itemByNameTypes.Contains(personType))
-        {
-            baseQuery = baseQuery.Where(e => e.Type != personType
-                || context.Peoples.Any(p => p.Name == e.Name
-                    && context.PeopleBaseItemMap.Any(m => m.PeopleId == p.Id && accessibleItems.Any(i => i.Id == m.ItemId))));
-        }
+        baseQuery = ApplyPersonByNameFilter(baseQuery, context, scope.ItemByNameTypes, accessibleItems);
 
-        foreach (var (kind, valueTypes) in _itemByNameValueTypes)
-        {
-            var typeName = _itemTypeLookup.BaseItemKindNames[kind];
-            if (!itemByNameTypes.Contains(typeName))
-            {
-                continue;
-            }
-
-            baseQuery = baseQuery.Where(e => e.Type != typeName
-                || context.ItemValues.Any(v => valueTypes.Contains(v.Type) && v.CleanValue == e.CleanName
-                    && context.ItemValuesMap.Any(m => m.ItemValueId == v.ItemValueId && accessibleItems.Any(i => i.Id == m.ItemId))));
-        }
+        baseQuery = ApplyItemValueByNameFilters(baseQuery, context, scope.ItemByNameTypes, accessibleItems);
 
         return baseQuery;
     }
@@ -606,41 +569,10 @@ public sealed partial class BaseItemRepository
         // Apply excluded tags filtering (blocked tags).
         // Pre-build the blocked-item-id set as a sub-select; then four index-seek Contains checks
         // instead of one EXISTS over a 4-way OR predicate that defeats index seeks.
-        if (filter.ExcludeInheritedTags.Length > 0)
-        {
-            var excludedTags = filter.ExcludeInheritedTags.Select(e => e.GetCleanValue()).ToArray();
-            var blockedTagItemIds = context.ItemValuesMap
-                .Where(f => f.ItemValue.Type == ItemValueType.Tags && excludedTags.Contains(f.ItemValue.CleanValue))
-                .Select(f => f.ItemId);
-            var blockedByAncestor = ItemsBelowTaggedAncestor(context, blockedTagItemIds);
-
-            baseQuery = baseQuery.Where(e =>
-                !blockedTagItemIds.Contains(e.Id)
-                && !(e.SeriesId.HasValue && blockedTagItemIds.Contains(e.SeriesId.Value))
-                && !blockedByAncestor.Contains(e.Id)
-                && !(e.TopParentId.HasValue && blockedTagItemIds.Contains(e.TopParentId.Value)));
-        }
+        baseQuery = ApplyExcludedInheritedTagRestriction(context, baseQuery, filter);
 
         // Apply included tags filtering (allowed tags - item must have at least one).
-        if (filter.IncludeInheritedTags.Length > 0)
-        {
-            var includeTags = filter.IncludeInheritedTags.Select(e => e.GetCleanValue()).ToArray();
-            var personTypeName = _itemTypeLookup.BaseItemKindNames[BaseItemKind.Person];
-            var allowedTagItemIds = context.ItemValuesMap
-                .Where(f => f.ItemValue.Type == ItemValueType.Tags && includeTags.Contains(f.ItemValue.CleanValue))
-                .Select(f => f.ItemId);
-
-            var allowedByAncestor = ItemsBelowTaggedAncestor(context, allowedTagItemIds);
-
-            baseQuery = baseQuery.Where(e =>
-                allowedTagItemIds.Contains(e.Id)
-                || (e.SeriesId.HasValue && allowedTagItemIds.Contains(e.SeriesId.Value))
-                || allowedByAncestor.Contains(e.Id)
-                || (e.TopParentId.HasValue && allowedTagItemIds.Contains(e.TopParentId.Value))
-
-                // People don't carry the tags of the media they appear in and would never match
-                || e.Type == personTypeName);
-        }
+        baseQuery = ApplyIncludedInheritedTagRestriction(context, baseQuery, filter);
 
         return baseQuery;
     }
@@ -719,4 +651,6 @@ public sealed partial class BaseItemRepository
                 && (descendants.Any(d => d.Id == lc.ChildId)
                     || context.AncestorIds.Any(a => a.ParentItemId == lc.ChildId && descendants.Any(d => d.Id == a.ItemId))));
     }
+
+    private readonly record struct ByNameAccessScope(IReadOnlyList<string> ItemByNameTypes, Guid[] TopParentIds);
 }

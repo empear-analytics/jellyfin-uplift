@@ -177,6 +177,99 @@ public sealed partial class BaseItemRepository
 
         using var context = _dbProvider.CreateDbContext();
 
+        var innerQueryFilter = BuildInnerQueryFilter(context, filter);
+
+        var innerQuery = PrepareItemQuery(context, filter)
+            .Where(e => e.Type == returnType)
+            .Where(e => context.ItemValuesMap
+                .Where(ivm => itemValueTypes.Contains(ivm.ItemValue.Type) && ivm.ItemValue.CleanValue == e.CleanName)
+                .Join(
+                    innerQueryFilter,
+                    ivm => ivm.ItemId,
+                    g => g.Id,
+                    (ivm, g) => ivm.ItemId)
+                .Any());
+
+        var outerQueryFilter = BuildOuterQueryFilter(filter);
+
+        // Collapse rows that share a PresentationUniqueKey (e.g. alternate versions) into one
+        // representative id per group, then materialize the representative ids once.
+        var masterQuery = TranslateQuery(innerQuery, context, outerQueryFilter);
+        var isMusicArtist = returnType == _itemTypeLookup.BaseItemKindNames[BaseItemKind.MusicArtist];
+        var representativeIds = GetRepresentativeIds(masterQuery, filter, isMusicArtist);
+
+        var result = new QueryResult<(BaseItemDto, ItemCounts?)>();
+        if (filter.EnableTotalRecordCount)
+        {
+            result.TotalRecordCount = representativeIds.Count;
+        }
+
+        var query = ApplyNavigations(
+                context.BaseItems.AsNoTracking().AsSingleQuery().WhereOneOrMany(representativeIds, e => e.Id),
+                filter);
+
+        query = ApplyOrder(query, filter, context);
+
+        if (filter.StartIndex.HasValue && filter.StartIndex.Value > 0)
+        {
+            query = query.Skip(filter.StartIndex.Value);
+        }
+
+        if (filter.Limit.HasValue)
+        {
+            query = query.Take(filter.Limit.Value);
+        }
+
+        result.StartIndex = filter.StartIndex ?? 0;
+        var page = query.AsEnumerable().Where(e => e is not null).ToList();
+
+        result.Items = BuildItemValueRows(context, filter, itemValueTypes, page);
+
+        return result;
+    }
+
+    private IReadOnlyList<(BaseItemDto Item, ItemCounts? ItemCounts)> BuildItemValueRows(
+        JellyfinDbContext context,
+        InternalItemsQuery filter,
+        IReadOnlyList<ItemValueType> itemValueTypes,
+        List<BaseItemEntity> page)
+    {
+        if (filter.DtoOptions.ContainsField(ItemFields.ItemCounts))
+        {
+            var pageCleanNames = page
+                .Where(e => !string.IsNullOrEmpty(e.CleanName))
+                .Select(e => e.CleanName!)
+                .Distinct()
+                .ToList();
+
+            var countsByCleanName = BuildItemCountsByCleanName(context, filter, itemValueTypes, pageCleanNames);
+            return
+            [
+                .. page
+                    .Select(e =>
+                    {
+                        var item = DeserializeBaseItem(e, filter.SkipDeserialization);
+                        countsByCleanName.TryGetValue(e.CleanName ?? string.Empty, out var itemCount);
+                        return (item, itemCount);
+                    })
+                    .Where(x => x.item is not null)
+                    .Select(x => (x.item!, x.itemCount))
+            ];
+        }
+        else
+        {
+            return
+            [
+                .. page
+                    .Select(e => DeserializeBaseItem(e, filter.SkipDeserialization))
+                    .Where(item => item != null)
+                    .Select(item => (item!, (ItemCounts?)null))
+            ];
+        }
+    }
+
+    private IQueryable<BaseItemEntity> BuildInnerQueryFilter(JellyfinDbContext context, InternalItemsQuery filter)
+    {
         var innerQueryFilter = TranslateQuery(context.BaseItems.Where(e => e.Id != EF.Constant(PlaceholderId)), context, new InternalItemsQuery(filter.User)
         {
             ExcludeItemTypes = filter.ExcludeItemTypes,
@@ -194,17 +287,40 @@ public sealed partial class BaseItemRepository
             IsSeries = filter.IsSeries
         });
 
-        var innerQuery = PrepareItemQuery(context, filter)
-            .Where(e => e.Type == returnType)
-            .Where(e => context.ItemValuesMap
-                .Where(ivm => itemValueTypes.Contains(ivm.ItemValue.Type) && ivm.ItemValue.CleanValue == e.CleanName)
-                .Join(
-                    innerQueryFilter,
-                    ivm => ivm.ItemId,
-                    g => g.Id,
-                    (ivm, g) => ivm.ItemId)
-                .Any());
+        return innerQueryFilter;
+    }
 
+    private static List<Guid> GetRepresentativeIds(IQueryable<BaseItemEntity> masterQuery, InternalItemsQuery filter, bool isMusicArtist)
+    {
+        List<Guid> representativeIds;
+        if (isMusicArtist)
+        {
+            // For MusicArtist, prefer the entity from a library the user can actually access.
+            // Materialize to prevent correlated per-group first-row queries which hurt performance.
+            var topParentIds = filter.TopParentIds;
+            representativeIds = masterQuery
+                .Select(e => new { e.Id, e.PresentationUniqueKey, e.TopParentId })
+                .AsEnumerable()
+                .GroupBy(e => e.PresentationUniqueKey)
+                .Select(g => g
+                    .OrderBy(e => topParentIds.Contains(e.TopParentId ?? Guid.Empty) ? 0 : 1)
+                    .ThenBy(e => e.Id)
+                    .First().Id)
+                .ToList();
+        }
+        else
+        {
+            representativeIds = masterQuery
+                .GroupBy(e => e.PresentationUniqueKey)
+                .Select(g => g.Min(e => e.Id))
+                .ToList();
+        }
+
+        return representativeIds;
+    }
+
+    private static InternalItemsQuery BuildOuterQueryFilter(InternalItemsQuery filter)
+    {
         var outerQueryFilter = new InternalItemsQuery(filter.User)
         {
             IsPlayed = filter.IsPlayed,
@@ -232,93 +348,7 @@ public sealed partial class BaseItemRepository
             IncludeInheritedTags = []
         };
 
-        // Collapse rows that share a PresentationUniqueKey (e.g. alternate versions) into one
-        // representative id per group, then materialize the representative ids once.
-        var masterQuery = TranslateQuery(innerQuery, context, outerQueryFilter);
-        var isMusicArtist = returnType == _itemTypeLookup.BaseItemKindNames[BaseItemKind.MusicArtist];
-        List<Guid> representativeIds;
-        if (isMusicArtist)
-        {
-            // For MusicArtist, prefer the entity from a library the user can actually access.
-            // Materialize to prevent correlated per-group first-row queries which hurt performance.
-            var topParentIds = filter.TopParentIds;
-            representativeIds = masterQuery
-                .Select(e => new { e.Id, e.PresentationUniqueKey, e.TopParentId })
-                .AsEnumerable()
-                .GroupBy(e => e.PresentationUniqueKey)
-                .Select(g => g
-                    .OrderBy(e => topParentIds.Contains(e.TopParentId ?? Guid.Empty) ? 0 : 1)
-                    .ThenBy(e => e.Id)
-                    .First().Id)
-                .ToList();
-        }
-        else
-        {
-            representativeIds = masterQuery
-                .GroupBy(e => e.PresentationUniqueKey)
-                .Select(g => g.Min(e => e.Id))
-                .ToList();
-        }
-
-        var result = new QueryResult<(BaseItemDto, ItemCounts?)>();
-        if (filter.EnableTotalRecordCount)
-        {
-            result.TotalRecordCount = representativeIds.Count;
-        }
-
-        var query = ApplyNavigations(
-                context.BaseItems.AsNoTracking().AsSingleQuery().WhereOneOrMany(representativeIds, e => e.Id),
-                filter);
-
-        query = ApplyOrder(query, filter, context);
-
-        if (filter.StartIndex.HasValue && filter.StartIndex.Value > 0)
-        {
-            query = query.Skip(filter.StartIndex.Value);
-        }
-
-        if (filter.Limit.HasValue)
-        {
-            query = query.Take(filter.Limit.Value);
-        }
-
-        result.StartIndex = filter.StartIndex ?? 0;
-        var page = query.AsEnumerable().Where(e => e is not null).ToList();
-
-        if (filter.DtoOptions.ContainsField(ItemFields.ItemCounts))
-        {
-            var pageCleanNames = page
-                .Where(e => !string.IsNullOrEmpty(e.CleanName))
-                .Select(e => e.CleanName!)
-                .Distinct()
-                .ToList();
-
-            var countsByCleanName = BuildItemCountsByCleanName(context, filter, itemValueTypes, pageCleanNames);
-            result.Items =
-            [
-                .. page
-                    .Select(e =>
-                    {
-                        var item = DeserializeBaseItem(e, filter.SkipDeserialization);
-                        countsByCleanName.TryGetValue(e.CleanName ?? string.Empty, out var itemCount);
-                        return (item, itemCount);
-                    })
-                    .Where(x => x.item is not null)
-                    .Select(x => (x.item!, x.itemCount))
-            ];
-        }
-        else
-        {
-            result.Items =
-            [
-                .. page
-                    .Select(e => DeserializeBaseItem(e, filter.SkipDeserialization))
-                    .Where(item => item != null)
-                    .Select(item => (item!, (ItemCounts?)null))
-            ];
-        }
-
-        return result;
+        return outerQueryFilter;
     }
 
     private Dictionary<string, ItemCounts> BuildItemCountsByCleanName(
@@ -335,17 +365,7 @@ public sealed partial class BaseItemRepository
 
         // The counts describe everything the value is attached to, not only the types the list was
         // filtered down to.
-        var scopeQuery = new InternalItemsQuery(filter.User)
-        {
-            ExcludeItemTypes = filter.ExcludeItemTypes,
-            MediaTypes = filter.MediaTypes,
-            AncestorIds = filter.AncestorIds,
-            ExcludeItemIds = filter.ExcludeItemIds,
-            ItemIds = filter.ItemIds,
-            TopParentIds = filter.TopParentIds,
-            ParentId = filter.ParentId,
-            IsPlayed = filter.IsPlayed
-        };
+        var scopeQuery = BuildCountsScopeQuery(filter);
 
         var scopedItems = TranslateQuery(context.BaseItems.AsNoTracking().Where(e => e.Id != EF.Constant(PlaceholderId)), context, scopeQuery);
         var valueLinks = context.ItemValuesMap
@@ -378,8 +398,7 @@ public sealed partial class BaseItemRepository
                     .Where(x => x.Type == episodeTypeName)
                     .Select(x => (x.CleanName, x.SeriesId, x.Count))
                     .ToList(),
-                seriesTypeName,
-                episodeTypeName)
+                new CountedTypeNames(seriesTypeName, episodeTypeName))
             : rawCounts
                 .Where(x => x.Type == episodeTypeName)
                 .GroupBy(x => x.CleanName)
@@ -394,6 +413,32 @@ public sealed partial class BaseItemRepository
             countsByCleanName[group.Key] = counts;
         }
 
+        AddEpisodeOnlyCounts(countsByCleanName, episodeCounts);
+
+        return countsByCleanName;
+    }
+
+    private static InternalItemsQuery BuildCountsScopeQuery(InternalItemsQuery filter)
+    {
+        var scopeQuery = new InternalItemsQuery(filter.User)
+        {
+            ExcludeItemTypes = filter.ExcludeItemTypes,
+            MediaTypes = filter.MediaTypes,
+            AncestorIds = filter.AncestorIds,
+            ExcludeItemIds = filter.ExcludeItemIds,
+            ItemIds = filter.ItemIds,
+            TopParentIds = filter.TopParentIds,
+            ParentId = filter.ParentId,
+            IsPlayed = filter.IsPlayed
+        };
+
+        return scopeQuery;
+    }
+
+    private static void AddEpisodeOnlyCounts(
+        Dictionary<string, ItemCounts> countsByCleanName,
+        Dictionary<string, int> episodeCounts)
+    {
         // A value carried by nothing but the episodes below a tagged series has no row of its own.
         foreach (var (cleanName, episodeCount) in episodeCounts)
         {
@@ -404,22 +449,19 @@ public sealed partial class BaseItemRepository
                 countsByCleanName[cleanName] = counts;
             }
         }
-
-        return countsByCleanName;
     }
 
     private static Dictionary<string, int> BuildEpisodeCountsByCleanName(
         IQueryable<BaseItemEntity> scopedItems,
         IQueryable<ItemValueMap> valueLinks,
         IReadOnlyList<(string CleanName, Guid? SeriesId, int Count)> taggedEpisodes,
-        string seriesTypeName,
-        string episodeTypeName)
+        CountedTypeNames typeNames)
     {
         // Resolved in steps rather than as one union: each of these drives off an index, while the
         // single-statement form leaves SQLite free to scan every episode in the library instead.
         var taggedSeries = valueLinks
             .Join(
-                scopedItems.Where(e => e.Type == seriesTypeName),
+                scopedItems.Where(e => e.Type == typeNames.SeriesTypeName),
                 ivm => ivm.ItemId,
                 e => e.Id,
                 (ivm, e) => new { CleanName = ivm.ItemValue.CleanValue, SeriesId = e.Id })
@@ -429,7 +471,7 @@ public sealed partial class BaseItemRepository
         var episodesPerSeries = seriesIds.Length == 0
             ? []
             : scopedItems
-                .Where(e => e.Type == episodeTypeName && e.SeriesId != null)
+                .Where(e => e.Type == typeNames.EpisodeTypeName && e.SeriesId != null)
                 .WhereOneOrMany(seriesIds, e => e.SeriesId!.Value)
                 .GroupBy(e => e.SeriesId!.Value)
                 .Select(g => new { SeriesId = g.Key, Count = g.Count() })
@@ -446,9 +488,7 @@ public sealed partial class BaseItemRepository
 
         foreach (var (cleanName, seriesId, count) in taggedEpisodes)
         {
-            if (seriesId is not null
-                && seriesByCleanName.TryGetValue(cleanName, out var series)
-                && series.Contains(seriesId.Value))
+            if (IsCountedUnderTaggedSeries(seriesByCleanName, cleanName, seriesId))
             {
                 continue;
             }
@@ -458,4 +498,14 @@ public sealed partial class BaseItemRepository
 
         return episodeCounts;
     }
+
+    private static bool IsCountedUnderTaggedSeries(
+        Dictionary<string, HashSet<Guid>> seriesByCleanName,
+        string cleanName,
+        Guid? seriesId)
+        => seriesId is not null
+            && seriesByCleanName.TryGetValue(cleanName, out var series)
+            && series.Contains(seriesId.Value);
+
+    private readonly record struct CountedTypeNames(string SeriesTypeName, string EpisodeTypeName);
 }
