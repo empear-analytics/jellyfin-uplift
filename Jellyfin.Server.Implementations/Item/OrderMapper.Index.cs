@@ -17,24 +17,6 @@ namespace Jellyfin.Server.Implementations.Item;
 
 public static partial class OrderMapper
 {
-    private static Expression<Func<BaseItemEntity, object?>> MapOrderBySeriesField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
-    {
-        return (sortBy, query.User) switch
-        {
-            // SeriesDatePlayed is normally handled via pre-aggregated join in ApplySeriesDatePlayedOrder.
-            // This correlated subquery fallback is only reached when combined with search.
-            (ItemSortBy.SeriesDatePlayed, not null) => e =>
-                jellyfinDbContext.UserData
-                    .Where(w => w.UserId == query.User.Id && w.Played && w.Item!.SeriesPresentationUniqueKey == e.PresentationUniqueKey)
-                    .Max(f => f.LastPlayedDate),
-            (ItemSortBy.SeriesDatePlayed, null) => e =>
-                jellyfinDbContext.UserData
-                    .Where(w => w.Played && w.Item!.SeriesPresentationUniqueKey == e.PresentationUniqueKey)
-                    .Max(f => f.LastPlayedDate),
-            _ => e => e.SortName
-        };
-    }
-
     private static Expression<Func<BaseItemEntity, object?>> MapOrderByIndexField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
     {
         return (sortBy, query.User) switch
