@@ -185,3 +185,27 @@ applies unchanged. The per-file figures and the "please look at" items for the d
 After the merge: `dotnet build Jellyfin.sln` 0 errors, `Jellyfin.Server.Implementations.Tests` 1102 passed, 17 skipped;
 nothing under `tests/` differs from master.
 
+
+## Finishing pass: BaseItemRepository.QueryBuilding.cs and BaseItemRepository.ByName.cs
+
+| File | Before | After |
+|---|---|---|
+| `BaseItemRepository.ByName.cs` | 8.66 | 10.00 |
+| `BaseItemRepository.QueryBuilding.cs` | 8.45 | 9.04 |
+
+Commits (one recipe each; each kept on UP, with build, `Jellyfin.Server.Implementations.Tests` 1102 passed / 17 skipped, and `refactor_guard` PASS):
+
+1. `QueryBuilding`, `ApplyOrder`: the `MapOrderByField` local function lifted to `MapOrderKey` (Recipe LL), 8.45 to 8.55.
+2. `ByName`, `BuildEpisodeCountsByCleanName`: the series test of the loop became `IsCountedUnderTaggedSeries` (Recipe P), 8.66 to 8.94.
+3. `ByName`, `GetItemValues`: the page-to-rows if/else became `BuildItemValueRows` (Recipe E), 8.94 to 9.31.
+4. `ByName`, `BuildItemCountsByCleanName`: the scope query became `BuildCountsScopeQuery` and the episode-only loop `AddEpisodeOnlyCounts` (Recipe E), 9.31 to 9.68.
+5. `ByName`, `BuildEpisodeCountsByCleanName`: the two type names travel as `CountedTypeNames` (Recipe PO), 9.68 to 10.00.
+6. `QueryBuilding`, `ApplyItemByNameAccessFiltering`: `ByNameAccessScope` parameter object (Recipe PO), 8.55 to 8.82.
+7. `QueryBuilding`, `ApplyOrder`: the ThenBy loop became `ApplyThenOrderings` (Recipe E), 8.82 to 9.04.
+
+Remaining smell: `BuildMaxParentalRatingFilter` (cc 13) and the file-level Overall Code Complexity that goes with it. Not tried. The method returns one
+expression tree that EF translates, and the item's own rating test and the linked child's rating test are the same condition on two
+parameters. Splitting them needs `Expression.Invoke` or an expression visitor, which can change the generated SQL, and the method is also
+called from `BaseItemRepository.MetadataFilters.cs` as an expression. No recipe keeps the tree identical, so it stays at cc 13.
+
+Checks: see the acceptance run recorded in the final report of the agent; the integration acceptance classes were run once after commit 7.
