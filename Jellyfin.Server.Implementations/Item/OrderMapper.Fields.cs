@@ -17,20 +17,6 @@ namespace Jellyfin.Server.Implementations.Item;
 
 public static partial class OrderMapper
 {
-    private static Expression<Func<BaseItemEntity, object?>> MapOrderByMetadataField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
-    {
-        return (sortBy, query.User) switch
-        {
-            (ItemSortBy.OfficialRating, _) => e => e.InheritedParentalRatingValue,
-            (ItemSortBy.SeriesSortName, _) => e => e.SeriesName,
-            (ItemSortBy.Album, _) => e => e.Album,
-            (ItemSortBy.DateCreated, _) => e => e.DateCreated,
-            (ItemSortBy.PremiereDate, _) => e => e.PremiereDate ?? (e.ProductionYear.HasValue ? DateTime.MinValue.AddYears(e.ProductionYear.Value - 1) : null),
-            (ItemSortBy.StartDate, _) => e => e.StartDate,
-            _ => MapOrderByIndexField(sortBy, query, jellyfinDbContext)
-        };
-    }
-
     private static Expression<Func<BaseItemEntity, object?>> MapOrderByItemField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
     {
         return (sortBy, query.User) switch
