@@ -23,9 +23,41 @@ public static partial class OrderMapper
         {
             (ItemSortBy.AirTime, _) => e => e.SortName,
             (ItemSortBy.Runtime, _) => e => e.RunTimeTicks,
+            _ => MapOrderByRandomField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByRandomField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.Random, _) => e => EF.Functions.Random(),
+            _ => MapOrderByPlayCountField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByPlayCountField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.PlayCount, _) => e => e.UserData!.Where(f => f.UserId.Equals(query.User!.Id)).OrderBy(f => f.CustomDataKey).FirstOrDefault()!.PlayCount,
+            _ => MapOrderByFavoriteField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByFavoriteField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.IsFavoriteOrLiked, _) => e => e.UserData!.Where(f => f.UserId.Equals(query.User!.Id)).OrderBy(f => f.CustomDataKey).Select(f => (bool?)f.IsFavorite).FirstOrDefault() ?? false,
+            _ => MapOrderByFolderField(sortBy, query, jellyfinDbContext)
+        };
+    }
+
+    private static Expression<Func<BaseItemEntity, object?>> MapOrderByFolderField(ItemSortBy sortBy, InternalItemsQuery query, JellyfinDbContext jellyfinDbContext)
+    {
+        return (sortBy, query.User) switch
+        {
             (ItemSortBy.IsFolder, _) => e => e.IsFolder,
             _ => MapOrderByItemField(sortBy, query, jellyfinDbContext)
         };
